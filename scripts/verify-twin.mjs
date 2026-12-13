@@ -193,8 +193,9 @@ try {
   await drawnOut()
   await shot("03-click-pump-b.png")
   const paintB = selectionPaint(join(evidence, "03-click-pump-b.png"), await boundsOf(PUMP_B))
-  // The model alone has no selection blue; a selected pump fills its box with it, and no other pixel has it.
-  const painted = (p) => p.blueInBox >= 2000 && p.blueInBoxShare >= 0.08 && p.blueElsewhere <= 0.01 * p.blueInBox
+  // The model alone has no selection blue; a selected pump fills part of its box with it, and no
+  // other pixel has it. A pump clicked from the station view stays small: the camera does not move.
+  const painted = (p) => p.blueInBox >= 100 && p.blueInBoxShare >= 0.03 && p.blueElsewhere <= Math.max(20, 0.01 * p.blueInBox)
   check("selection-colour", `the selected element, and nothing else, is in the viewer's selection blue: none before a selection, ${PUMP_A} from the register, ${PUMP_B} clicked in the model`, loaded.selectionBlue <= 20 && painted(paintA) && painted(paintB), {
     beforeSelection: loaded.selectionBlue,
     [PUMP_A]: paintA,

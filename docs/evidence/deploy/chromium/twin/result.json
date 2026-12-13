@@ -1,0 +1,219 @@
+{
+  "ranAt": "2026-12-13T14:28:26.966Z",
+  "chromium": "156.0.8078.4",
+  "renderer": "swiftshader (software WebGL)",
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
+  },
+  "checks": [
+    {
+      "id": "render",
+      "name": "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model",
+      "pass": true,
+      "detail": {
+        "stddev": 0.1671,
+        "selectionBlue": 0,
+        "tagsInModel": 2048
+      }
+    },
+    {
+      "id": "select-fly",
+      "name": "selecting SCS-P-2101A in the register selects it in the model and flies to it; the GlobalId matches the register",
+      "pass": true,
+      "detail": {
+        "ack": "14:26:18.224 ✓ context.ack from twin {\"selection\":\"a1bd3e85-58f3-475e-9275-ce82746e8e6d\",\"panel\":\"twin\",\"handled\":true} 801 ms",
+        "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
+        "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
+        "measures": [
+          {
+            "name": "twin:select-to-highlight",
+            "ms": 115,
+            "tag": "SCS-P-2101A"
+          },
+          {
+            "name": "twin:select-to-settled",
+            "ms": 761,
+            "tag": "SCS-P-2101A"
+          }
+        ]
+      }
+    },
+    {
+      "id": "selection-colour",
+      "name": "the selected element, and nothing else, is in the viewer's selection blue: none before a selection, SCS-P-2101A from the register, SCS-P-2101B clicked in the model",
+      "pass": true,
+      "detail": {
+        "beforeSelection": 0,
+        "SCS-P-2101A": {
+          "box": {
+            "x": 248,
+            "y": 226,
+            "w": 205,
+            "h": 269
+          },
+          "blueInBox": 7526,
+          "blueInBoxShare": 0.1365,
+          "blueElsewhere": 0
+        },
+        "SCS-P-2101B": {
+          "box": {
+            "x": 538,
+            "y": 522,
+            "w": 47,
+            "h": 56
+          },
+          "blueInBox": 144,
+          "blueInBoxShare": 0.0547,
+          "blueElsewhere": 0
+        }
+      }
+    },
+    {
+      "id": "click-select",
+      "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
+      "pass": true,
+      "detail": {
+        "message": "14:26:29.877 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 734 ms",
+        "registerDetail": "SCS-P-2101B"
+      }
+    },
+    {
+      "id": "no-3d",
+      "name": "SCS-PT-1191A (no model object) shows its sub-system module with a banner and acks handled false with a reason",
+      "pass": true,
+      "detail": {
+        "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
+        "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
+        "ack": "14:26:38.506 ◐ context.ack from twin {\"selection\":\"f86199ad-4952-476e-bcde-72e3dbaf1181\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 762 ms"
+      }
+    },
+    {
+      "id": "card-pid-locator",
+      "name": "the card locates SCS-P-2101A on JIC-SCS-PR-PID-2101 by the zone printed around its hotspot on the generated sheet, with no sheet number",
+      "pass": true,
+      "detail": {
+        "cardRow": "P&ID JIC-SCS-PR-PID-2101 D4 · C3",
+        "printedZone": "D4",
+        "hotspot": {
+          "x": 597,
+          "y": 427,
+          "width": 86,
+          "height": 134
+        }
+      }
+    },
+    {
+      "id": "context-card",
+      "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
+      "pass": true,
+      "detail": {
+        "message": "14:26:50.176 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 644 ms",
+        "dmsSelected": "JIC-SCS-ME-DS-P2101A"
+      }
+    },
+    {
+      "id": "card-drawing",
+      "name": "the card's P&ID row sends context.select of document JIC-SCS-PR-PID-2101; SmartPlant P&ID and the DMS both open it",
+      "pass": true,
+      "detail": {
+        "select": "14:26:51.794 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 216 ms",
+        "acks": {
+          "pid": "14:26:52.000 ✓ context.ack from pid {\"selection\":\"288d86ad-f543-421e-9154-8fbf9766afa3\",\"panel\":\"pid\",\"handled\":true} 206 ms",
+          "docs": "14:26:51.990 ✓ context.ack from docs {\"selection\":\"288d86ad-f543-421e-9154-8fbf9766afa3\",\"panel\":\"docs\",\"handled\":true} 196 ms"
+        },
+        "pidDrawing": "JIC-SCS-PR-PID-2101",
+        "dmsDocument": "JIC-SCS-PR-PID-2101"
+      }
+    },
+    {
+      "id": "timings",
+      "name": "every selection recorded select-to-highlight and select-to-settled",
+      "pass": true,
+      "detail": {
+        "highlightMs": {
+          "median": 30.5,
+          "min": 24,
+          "max": 121,
+          "n": 6
+        },
+        "settledMs": {
+          "median": 801.5,
+          "min": 679,
+          "max": 1092,
+          "n": 6
+        }
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion the camera cuts: settled well under the 600 ms move",
+      "pass": true,
+      "detail": {
+        "settledMs": {
+          "median": 77.5,
+          "min": 53,
+          "max": 673,
+          "n": 4
+        },
+        "animatedMedian": 801.5
+      }
+    },
+    {
+      "id": "deep-link",
+      "name": "/tag/SCS-P-2101B opens the model on that tag",
+      "pass": true,
+      "detail": {
+        "url": "/tag/SCS-P-2101B"
+      }
+    },
+    {
+      "id": "matches",
+      "name": "alias HV-4162 opens a picker of its tags; XX-9999 is reported as in neither the model nor the register",
+      "pass": true,
+      "detail": {
+        "choices": [
+          "SCMS-HV-4162",
+          "TIE-HV-4162"
+        ],
+        "unknownBanner": "No tag XX-9999 in the model or the register."
+      }
+    },
+    {
+      "id": "csp",
+      "name": "the twin sends frame-ancestors with the shell origin only; the token route refuses an anonymous caller",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/model": "frame-ancestors https://capitcalc.vercel.app",
+          "/tag/SCS-P-2101A": "frame-ancestors https://capitcalc.vercel.app"
+        },
+        "anonymousTokenStatus": 401
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries the APS token, a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "apsTokensSearchedFor": 4,
+        "secretsSearchedFor": 15,
+        "searched": {
+          "messageLog": 113,
+          "urls": 456,
+          "console": 10,
+          "serverLog": 220
+        },
+        "leaks": []
+      }
+    }
+  ]
+}
