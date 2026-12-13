@@ -240,7 +240,9 @@ try {
     statusEntries: statusChanges,
     leaks,
   })
-  await page.getByTestId("message-log").scrollIntoViewIfNeeded()
+  await page.getByTestId("drawer-log").click()
+  await page.getByTestId("message-log").waitFor()
+  await page.waitForTimeout(400)
   await shot("06-message-log.png")
 
   writeFileSync(join(evidence, "message-log.json"), JSON.stringify({ messageLog: logEntries, shellReceived: received.map((r) => JSON.parse(r)) }, null, 2) + "\n")

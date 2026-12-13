@@ -1,42 +1,22 @@
 import { Workspace, type PanelEntry } from "@/app/workspace"
 
+/**
+ * The registry: every framed app, the environment variable that holds the exact origin it is
+ * served from, and the narrowest width its own layout holds at. An app whose origin is unset
+ * is not registered.
+ */
+const REGISTRY: ReadonlyArray<Omit<PanelEntry, "origin"> & { env: string }> = [
+  { id: "register", title: "Asset Register", env: "REGISTER_ORIGIN", minWidth: 720 },
+  { id: "docs", title: "Document Register", env: "DOCS_ORIGIN", minWidth: 720 },
+  { id: "pid", title: "SmartPlant P&ID", env: "PID_ORIGIN", minWidth: 560 },
+  { id: "twin", title: "3D Model", env: "TWIN_ORIGIN", minWidth: 480 },
+  { id: "falkor", title: "Falkor Surface", env: "FALKOR_ORIGIN", minWidth: 800 },
+]
+
 export default function Page() {
-  // The registry: every framed app and the exact origin it is served from, per environment.
-  const panels: PanelEntry[] = []
-  if (process.env.REGISTER_ORIGIN) {
-    panels.push({
-      id: "register",
-      title: "Asset Register",
-      origin: process.env.REGISTER_ORIGIN,
-    })
-  }
-  if (process.env.DOCS_ORIGIN) {
-    panels.push({
-      id: "docs",
-      title: "Document Register",
-      origin: process.env.DOCS_ORIGIN,
-    })
-  }
-  if (process.env.PID_ORIGIN) {
-    panels.push({
-      id: "pid",
-      title: "SmartPlant P&ID",
-      origin: process.env.PID_ORIGIN,
-    })
-  }
-  if (process.env.TWIN_ORIGIN) {
-    panels.push({
-      id: "twin",
-      title: "3D Model",
-      origin: process.env.TWIN_ORIGIN,
-    })
-  }
-  if (process.env.FALKOR_ORIGIN) {
-    panels.push({
-      id: "falkor",
-      title: "Falkor Surface",
-      origin: process.env.FALKOR_ORIGIN,
-    })
-  }
+  const panels: PanelEntry[] = REGISTRY.flatMap(({ env, ...panel }) => {
+    const origin = process.env[env]
+    return origin ? [{ ...panel, origin }] : []
+  })
   return <Workspace panels={panels} />
 }
