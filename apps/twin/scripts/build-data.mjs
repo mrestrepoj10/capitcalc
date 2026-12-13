@@ -13,6 +13,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { FEED_FILES } from "@capitcalc/seed"
+import { deriveMaterials, RISK_RULES } from "@capitcalc/seed/materials"
+
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
 const COMMIT = "e27a634"
 const here = dirname(fileURLToPath(import.meta.url))
@@ -209,7 +212,46 @@ function buildCompletion() {
   }
 }
 
-const overlays = { completion: buildCompletion() }
+/**
+ * The model's colours for late and at-risk material: apart from each other, from the no-status
+ * grey and from the selection blue under protanopia and deuteranopia (validator run in
+ * docs/evidence/tracking/overlay-palette.txt). Red is late; amber is at risk of it.
+ */
+const EXPOSURE_COLOUR = { late: "#ff4d5e", "at-risk": "#ffb02e" }
+
+/**
+ * UC4 (RFP 3.5 step 1): every tag whose material is late for its need date or at risk of it, by
+ * the tracking rules over the seed's feeds, the same rules the tracking panel shows.
+ */
+function buildMaterials() {
+  const feeds = Object.fromEntries(Object.entries(FEED_FILES).map(([key, file]) => [key, seedRows(`feeds/${file}.jsonl`)]))
+  const facts = new Map(feeds.materials.map((m) => [m.materialId, m]))
+  const asOf = feeds.feeds.find((f) => f.feed === "procurement").asOf
+  const byTag = {}
+  const unmodelled = {}
+  for (const s of deriveMaterials(feeds)) {
+    if (!s.risk.exposure) continue
+    byTag[s.tag] = s.risk.exposure
+    if (!facts.get(s.materialId).hasModelObject) (unmodelled[s.subsystem.split(" ")[0]] ??= []).push(s.tag)
+  }
+  const rules = (exposure) => RISK_RULES.filter((r) => r.exposure === exposure)
+  return {
+    id: "materials",
+    source: `tracking rules over the procurement feed as of ${asOf}`,
+    statuses: ["late", "at-risk"].map((key) => ({
+      key,
+      label: key === "late" ? "Late for need date" : "At risk",
+      colour: EXPOSURE_COLOUR[key],
+      meaning: rules(key).map((r) => `${r.status}: ${r.when}`).join("; "),
+      source: rules(key).map((r) => r.id).join(", "),
+    })),
+    bySubsystem: {},
+    byTag,
+    unmodelled,
+  }
+}
+
+const overlays = { completion: buildCompletion(), materials: buildMaterials() }
 
 // The CMS's grouping of sub-systems into systems: how a system selection is scoped.
 const systems = []

@@ -1,0 +1,51 @@
+{
+ "id": "materials",
+ "source": "tracking rules over the procurement feed as of 2026-12-13",
+ "statuses": [
+  {
+   "key": "late",
+   "label": "Late for need date",
+   "colour": "#ff4d5e",
+   "meaning": "Late for required-on-site: Forecast arrival is after the required-on-site date",
+   "source": "M-04"
+  },
+  {
+   "key": "at-risk",
+   "label": "At risk",
+   "colour": "#ffb02e",
+   "meaning": "On hold: Fabrication is complete and the vendor inspection release is held by an outstanding vendor action; At risk: Forecast arrival is fewer than 14 days before the required-on-site date",
+   "source": "M-03, M-05"
+  }
+ ],
+ "bySubsystem": {},
+ "byTag": {
+  "TIE-PLET-4162": "at-risk",
+  "DN900-PG-4161": "late",
+  "TIE-HV-4162": "late",
+  "TIE-HC-4162": "late",
+  "TIE-HC-4161": "late",
+  "TIE-PT-4162": "late",
+  "TIE-ZT-4162": "late",
+  "TIE-PLET-4164": "late",
+  "DN900-PG-4163": "late",
+  "TIE-HV-4164": "late",
+  "TIE-HC-4164": "late",
+  "TIE-HC-4163": "late",
+  "TIE-PT-4164": "late",
+  "TIE-ZT-4164": "late",
+  "FCS-VSD-6111C": "late",
+  "FCS-CU-6113C": "late",
+  "FCS-TX-6112C": "late",
+  "FCS-CP-6114C": "late",
+  "FCS-RX-6115C": "late",
+  "FCS-TT-6117C": "late",
+  "FCS-FT-6118C": "late",
+  "FCS-CP-6151F": "late",
+  "FCS-TT-6152F": "late",
+  "FCS-LT-6153F": "late",
+  "FCS-PT-6154F": "late",
+  "FCS-CBL-6142C": "late",
+  "FCS-CBL-6144C": "late"
+ },
+ "unmodelled": {}
+}

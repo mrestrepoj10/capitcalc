@@ -22,6 +22,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@capitcalc/seed": "workspace:*",
     "@tailwindcss/postcss": "^4",
     "@types/forge-viewer": "7.99.3",
     "@types/node": "^24",

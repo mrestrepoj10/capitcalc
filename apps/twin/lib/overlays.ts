@@ -5,7 +5,7 @@
 // viewer, no React. Adding an overlay is one entry here and one builder in build-data.mjs.
 
 import type { LucideIcon } from "lucide-react"
-import { ListChecks } from "lucide-react"
+import { ListChecks, Truck } from "lucide-react"
 
 export interface OverlaySpec {
   title: string
@@ -18,6 +18,7 @@ export interface OverlaySpec {
 
 export const OVERLAYS = {
   completion: { title: "Completion status", rfp: "3.2", icon: ListChecks, scopedBySystem: true },
+  materials: { title: "Late or at-risk material", rfp: "3.5", icon: Truck, scopedBySystem: false },
 } as const satisfies Record<string, OverlaySpec>
 
 export type OverlayId = keyof typeof OVERLAYS
