@@ -1,9 +1,11 @@
 @layer ui-sdk;
 
 @import "tailwindcss";
+@import "@capitcalc/contract/context.css";
 
 /* Falkor Surface stays dark (DECISIONS: source app look). The selection colour is the
-   shell's context magenta, brightened for a dark ground. */
+   shared context colour (packages/contract/src/context.css); on a dark ground it is the
+   mark itself. */
 :root {
   --bg: #0d0e10;
   --surface: #141518;
@@ -14,9 +16,8 @@
   --fg: #e8e9ec;
   --muted-fg: #9a9ca5;
   --faint-fg: #6b6e77;
-  --ctx: #ff4fb8;
-  --ctx-deep: #d1007e;
-  --ctx-tint: rgb(255 79 184 / 0.14);
+  --ctx-deep: color-mix(in oklab, var(--ctx) 40%, var(--bg));
+  --ctx-tint: color-mix(in oklab, var(--ctx) 14%, transparent);
   --red: #ff6b5e;
   --red-tint: rgb(255 107 94 / 0.14);
   --amber: #f2b544;

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@capitcalc/contract/context.css";
 
 /* Tokens from the approved mockup (design/mockups/pass-2/workspace.html). */
 :root {
@@ -10,11 +11,6 @@
   --faint-foreground: #8b8b95;
   --border: #e4e4e8;
   --border-strong: #cfcfd6;
-  --ctx: #d1007e;
-  --ctx-bright: #ff4fb8;
-  --ctx-ink: #a8006a;
-  --ctx-tint: #fce8f3;
-  --ctx-edge: #f6bfde;
   --warn: #9a6200;
   --warn-tint: #fdf3dc;
   --warn-edge: #f0d696;
@@ -37,9 +33,6 @@
   --color-faint-foreground: var(--faint-foreground);
   --color-border: var(--border);
   --color-ctx: var(--ctx);
-  --color-ctx-bright: var(--ctx-bright);
-  --color-ctx-ink: var(--ctx-ink);
-  --color-ctx-tint: var(--ctx-tint);
   --color-warn: var(--warn);
   --color-warn-tint: var(--warn-tint);
   --color-warn-edge: var(--warn-edge);

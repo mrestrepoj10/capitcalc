@@ -1,0 +1,18 @@
+/* The shared context colour: the one value every panel paints the shared selection with.
+   It means only "the shared context", never a warning or a status (design/principles.md).
+   Swap the accent by changing --ctx; every app derives its marks from these tokens.
+
+   On a light ground the accent is a fill only, held by an ink hairline, with ink text on
+   it; thin marks on light (lines, outlines, focus) are ink. On a dark ground (Falkor
+   Surface, the 3D scene) the accent is the mark itself. */
+:root {
+  --ctx: #ffe600;
+  /* Text and glyphs drawn on a --ctx fill. */
+  --ctx-foreground: #0b0b0c;
+  /* A thin context mark on a light ground. */
+  --ctx-line: #0b0b0c;
+  /* The hairline that holds a --ctx fill on a light ground. */
+  --ctx-edge: rgb(11 11 12 / 0.55);
+  /* A quiet context fill on light: the typed-token highlight, a hover row. */
+  --ctx-tint: color-mix(in oklab, var(--ctx) 30%, white);
+}

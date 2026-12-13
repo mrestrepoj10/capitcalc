@@ -6,8 +6,8 @@ import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
 // the page; dbIds never leave lib/viewer. Nothing here sets React state: the camera moves
 // through the viewer's own navigation, frame by frame, and callbacks fire once per gesture.
 
-/** The selection colour that travels across every panel (--ctx in the approved mockup). */
-const CONTEXT = { r: 0xd1 / 255, g: 0x00 / 255, b: 0x7e / 255 }
+/** The shared context colour (--ctx, from packages/contract/src/context.css). In the scene it is the mark itself. */
+const contextColour = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--ctx").trim())
 /** --d-camera in the approved mockup. */
 const CAMERA_MS = 600
 /** Pointer travel below which a right press is a click, not a pan. */
@@ -55,7 +55,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const viewer = new Autodesk.Viewing.Viewer3D(element as HTMLDivElement)
   viewer.start()
   viewer.setBackgroundColor(74, 79, 85, 40, 43, 47)
-  viewer.setSelectionColor(new THREE.Color(CONTEXT.r, CONTEXT.g, CONTEXT.b), Autodesk.Viewing.SelectionType.MIXED)
+  viewer.setSelectionColor(contextColour(), Autodesk.Viewing.SelectionType.MIXED)
   void viewer.loadExtension("Autodesk.ViewCubeUi").catch(() => undefined)
 
   const geometry = new Promise<void>((resolve) =>

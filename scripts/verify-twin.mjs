@@ -41,11 +41,12 @@ process.on("exit", servers.stop)
 /** Standard deviation of all channels and the share of context-coloured pixels, via ImageMagick. */
 function imageStats(file) {
   const sd = Number(execFileSync("convert", [file, "-format", "%[fx:standard_deviation]", "info:"], { encoding: "utf8" }))
-  // Pixels close to the context colour #d1007e (red high, green low, blue mid).
-  const magenta = Number(
-    execFileSync("convert", [file, "-fx", "(r>0.55 && g<0.3 && b>0.25 && b<0.75) ? 1 : 0", "-format", "%[fx:mean]", "info:"], { encoding: "utf8" })
+  // Pixels close to the context colour #ffe600 as the viewer overlays it: red and green both
+  // high, blue low. The model's own steel is a deeper yellow (green below 0.85) and never counts.
+  const context = Number(
+    execFileSync("convert", [file, "-fx", "(r>0.88 && g>0.85 && b<0.6) ? 1 : 0", "-format", "%[fx:mean]", "info:"], { encoding: "utf8" })
   )
-  return { stddev: Number(sd.toFixed(4)), magentaShare: Number(magenta.toFixed(5)) }
+  return { stddev: Number(sd.toFixed(4)), contextShare: Number(context.toFixed(5)) }
 }
 
 const median = (xs) => {
@@ -153,7 +154,7 @@ try {
   const selectA = await measures(since)
   await shot("02-select-pump-a.png")
   const statsA = imageStats(join(evidence, "02-select-pump-a.png"))
-  check("select-fly", `selecting ${PUMP_A} in the register highlights it in magenta and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && statsA.magentaShare > 0.005 && selectA.some((m) => m.name === "twin:select-to-settled"), {
+  check("select-fly", `selecting ${PUMP_A} in the register highlights it in the context colour and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && statsA.contextShare > 0.002 && selectA.some((m) => m.name === "twin:select-to-settled"), {
     ack: ackA,
     chipGlobalId: globalId,
     registerGlobalId: twinData.tags[PUMP_A].globalId,

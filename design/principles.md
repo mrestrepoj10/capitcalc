@@ -6,7 +6,7 @@ References: **M-n** is principle n in `chevron-rfp/design/mobbin-references.md` 
 
 ## The one idea
 
-The accent colour means one thing: **the shared context**. It appears on the active pill in the command bar, on the sync chip in every panel header, and on the selected object inside every framed app. It appears nowhere else. No button, link, badge or chart in the shell uses it. When a room sees magenta, it sees the tag that every panel agrees on.
+The accent colour means one thing: **the shared context**. It appears on the active pill in the command bar, on the sync chip in every panel header, and on the selected object inside every framed app. It appears nowhere else. No button, link, badge or chart in the shell uses it. When a room sees yellow, it sees the tag that every panel agrees on.
 
 ## Colour
 
@@ -20,26 +20,27 @@ The accent colour means one thing: **the shared context**. It appears on the act
 | `--faint-foreground` | `#8b8b95` | Units, keyboard hints, 3.4:1, never for body text | M-5 |
 | `--border` | `#e4e4e8` | Every hairline | M-1 |
 | `--border-strong` | `#cfcfd6` | Input edges, neutral pill | M-3 |
-| `--ctx` | `#d1007e` | The context. Lines, the active pill, marks. 5.2:1 on white | see below |
-| `--ctx-ink` | `#a8006a` | Context text on tint | |
-| `--ctx-tint` / `--ctx-edge` | `#fce8f3` / `#f6bfde` | Chip fill, typed-token highlight | HI (tinted token with an edge) |
-| `--ctx-bright` | `#ff4fb8` | Context on dark surfaces: the 3D scene, Falkor Surface | |
+| `--ctx` | `#ffe600` | The context. A fill on light: the active pill, the sync chip, the seam band. The mark itself on dark: the 3D scene, Falkor Surface | see below |
+| `--ctx-foreground` | `#0b0b0c` | Text and glyphs on a `--ctx` fill | ey-pilot `--brand-foreground` |
+| `--ctx-edge` | ink at 55% | The hairline that holds a `--ctx` fill on light | ey-pilot `--brand-edge` |
+| `--ctx-line` | `#0b0b0c` | A thin context mark on light: an outline, the edge of the seam band | ey-pilot `--brand-line` |
+| `--ctx-tint` | `--ctx` at 30% on white | Typed-token highlight | HI (tinted token with an edge) |
+
+The context tokens live in one file, `packages/contract/src/context.css`, which every app imports. Changing the accent is one edit to `--ctx` there. The shell, the P&ID, the 3D Model and Falkor Surface derive every context mark from it; the 3D viewer reads `--ctx` from the page when it starts.
 | `--ok` / tint / edge | `#1a7f4b` / `#e6f4ec` / `#b9dfc9` | Live source, signed in, acknowledged | M-4, Stripe badges |
 | `--warn` / tint / edge | `#9a6200` / `#fdf3dc` / `#f0d696` | Read-only, held, inferred, gap | M-4 |
 | `--bad` / tint / edge | `#c0271f` / `#fdecea` / `#f3c1bc` | No access, conflict, source down | M-4 |
 | `--info` / tint / edge | `#1f5fbf` / `#e8f0fc` / `#bdd3f5` | Derived view | M-8 |
 
-### Why magenta
+### Why yellow, and how it reads on light
 
-The accent has to be visible on every panel at once, so it was chosen by elimination against what the panels already contain.
+The operator approved direction A with EY colours: the context accent is EY yellow `#ffe600`. It stays swappable from one token (above). Pass 2 had chosen magenta by elimination; that reasoning still names the risks yellow carries, and each one has a rule.
 
-- Yellow is the subsea structure in the model, and another firm's brand.
-- Blue and teal are the iPIMS top bars, every link in Omega 365, the P6 data-date line and the SDx hotspots.
-- Green, amber and red are status in every app, and the P6 critical path.
-- Cyan and amber are in the UC1 completion legend (`#4FC3F7`, `#F29900`).
-- Violet reads as Stripe or Linear and sits too close to the blues.
-
-Magenta is the only hue none of the source apps use. It is also the selection colour engineers already know from CAD and model review tools. `#d1007e` passes AA for text on white (5.2:1). On the mid-grey 3D scene its luminance contrast is only 1.1:1, so the viewer uses `--ctx-bright` with a white corner bracket and dims the rest of the scene.
+- **Yellow on white has almost no contrast** (1.2:1), so on a light ground yellow is never a line or text. It is a fill, held by an ink hairline (`--ctx-edge`), with ink text on it (`--ctx-foreground`). This is ey-pilot's light rule for `--brand`, `--brand-edge` and `--brand-line`. Thin marks on light (outlines, the edge of the seam band, focus) are ink.
+- **The seam travel must read from across a room.** A 1 px line cannot do that in yellow, so the travelling mark is a 3 px yellow band between two 1 px ink edges.
+- **On dark grounds yellow is the mark itself.** Falkor Surface pins, outlines and labels, and the 3D selection, are plain `--ctx`.
+- **The model's structural steel is yellow.** The 3D selection is a lighter, purer yellow than the steel and sits on grey equipment, and the focus chip names the tag in yellow on dark. Watch this on a projector: if the highlighted pump does not separate from its frame, the scene needs its own treatment (ghosting the rest), not another hue.
+- **Yellow is never a warning or a status.** Warnings stay amber (`--warn`, `#9a6200`), darker and browner than the accent, and always carry a word.
 
 One accent plus three status hues plus one informational blue is the count M-4 found in all five products.
 
@@ -84,7 +85,7 @@ Status is a glyph plus a word, next to the thing it describes, never colour alon
 |---|---|---|
 | Live source | Panel header | Solid green dot, "Live source", solid 1 px edge |
 | Derived | Panel header | Hollow blue ring, "Derived", what it was built from, age. Dashed edge. Click for run log and refresh |
-| In sync | Sync chip | Magenta dot, the tag in mono, acknowledgement time in ms. "origin" on the panel that sent it |
+| In sync | Sync chip | Yellow fill held by an ink hairline, the tag in mono, acknowledgement time in ms. "origin" on the panel that sent it |
 | Held | Sync chip | Amber, the tag, "held". The panel is signed out or has no access, so the shell keeps the context for it |
 | Signed in | Header, right | Initials, name, the right the app reports: Write, Read-only (amber), Approver, Viewer |
 | Signed out | Header and body | Hollow "?" and "Signed out"; the app draws its own sign-in card |
@@ -138,12 +139,12 @@ Purpose: state indication. Four separate sites acknowledged one message, and the
 
 | Element | Role | Starts | Duration | Motion | Relationship |
 |---|---|---|---|---|---|
-| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms | Magenta line grows along the seam from the point nearest the origin, then fades | Together, one wave |
+| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms | A yellow band with ink edges grows along the seam from the point nearest the origin, then fades | Together, one wave |
 | Sync chip, origin panel | Support | 0 ms | instant | Text and tint change, reads "origin" | Together with the seams |
 | Sync chips, other panels | Support | 45, 80, 105 ms by distance (30, 70, 100, 122 from the bar) | instant | Tag and ms appear | Overlap, shrinking gaps |
 | In-app mark (row, hotspot, cell) | Support | With its chip | 150 ms | Overlay fades in | Together with its chip |
 | 3D camera | Viewer's own | With its chip | 600 ms | Fly-to, then the bracket fades in | Sequence inside the viewer |
-| Command bar pill | Static | 0 ms | none | Already magenta | |
+| Command bar pill | Static | 0 ms | none | Already yellow | |
 
 What does not move: panel headers, panel bodies, the top bar, the bottom bar. The count in the bottom bar updates without animation. A per-header underline was built in pass 1 and cut in pass 2, because seams plus chips already say it.
 
@@ -155,12 +156,12 @@ Feel check: scrub `pass-2/shots/13-sync-travel-midframe` against the live file. 
 
 Purpose: feedback. The bar tells you what it understood before you commit.
 
-- While you type, a recognised tag or alias gets a tinted box behind the text (HI). Magenta tint means one exact match. Grey means several.
+- While you type, a recognised tag or alias gets a tinted box behind the text (HI). Yellow tint with an ink hairline means one exact match. Grey means several.
 - Results hang under the bar and do not dim the page (Vercel Find menu, 3b, without its blur). First row is preselected. The footer prints the keys and says how many panels will receive the broadcast.
 - Several matches: the header says "Nothing broadcast yet" in amber until you pick.
 - An alias commits as a pill that keeps its chain: `NKS-P-69838 → SCS-P-2101B`, with PROVIDED or INFERRED and its confidence on the result row.
 - No match: Enter keeps a dashed "no match" pill. Nothing is broadcast.
-- A pill is three joined segments, kind, value, remove (Linear filter tokens, 3c). The active pill is solid magenta. Earlier pills stay neutral and one click makes them the context again, which is how the demo flips between pump A and pump B.
+- A pill is three joined segments, kind, value, remove (Linear filter tokens, 3c). The active pill is a solid yellow fill with an ink edge and ink text. Earlier pills stay neutral and one click makes them the context again, which is how the demo flips between pump A and pump B.
 
 | Element | Role | Starts | Duration | Motion |
 |---|---|---|---|---|

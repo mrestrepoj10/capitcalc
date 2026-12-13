@@ -1,12 +1,13 @@
 {
-  "ranAt": "2026-12-13T07:59:40.312Z",
+  "ranAt": "2026-12-13T12:58:11.302Z",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
     "docs": "http://127.0.0.2:3102",
     "pid": "http://127.0.0.3:3103",
     "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105"
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
   },
   "checks": [
     {
@@ -14,12 +15,12 @@
       "name": "searching SCS-P-2101A in Falkor and choosing it shows its card and pin and sends context.select; the register, DMS, P&ID and 3D model all follow and ack handled true",
       "pass": true,
       "detail": {
-        "select": "07:59:11.214 context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"}",
+        "select": "12:57:34.727 context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"}",
         "acks": {
-          "register": "07:59:11.970 context.ack from register {\"selection\":\"6148e4f6-bd83-49de-be4e-bf02742ff670\",\"panel\":\"register\",\"handled\":true}",
-          "docs": "07:59:12.027 context.ack from docs {\"selection\":\"6148e4f6-bd83-49de-be4e-bf02742ff670\",\"panel\":\"docs\",\"handled\":true}",
-          "pid": "07:59:12.044 context.ack from pid {\"selection\":\"6148e4f6-bd83-49de-be4e-bf02742ff670\",\"panel\":\"pid\",\"handled\":true}",
-          "twin": "07:59:13.851 context.ack from twin {\"selection\":\"6148e4f6-bd83-49de-be4e-bf02742ff670\",\"panel\":\"twin\",\"handled\":true}"
+          "register": "12:57:35.770 context.ack from register {\"selection\":\"3d0e9ff1-4abb-4380-9974-211e883517dc\",\"panel\":\"register\",\"handled\":true}",
+          "docs": "12:57:35.909 context.ack from docs {\"selection\":\"3d0e9ff1-4abb-4380-9974-211e883517dc\",\"panel\":\"docs\",\"handled\":true}",
+          "pid": "12:57:35.930 context.ack from pid {\"selection\":\"3d0e9ff1-4abb-4380-9974-211e883517dc\",\"panel\":\"pid\",\"handled\":true}",
+          "twin": "12:57:37.509 context.ack from twin {\"selection\":\"3d0e9ff1-4abb-4380-9974-211e883517dc\",\"panel\":\"twin\",\"handled\":true}"
         },
         "falkorCard": "SCS-P-2101A",
         "falkorView": "station",
@@ -44,7 +45,7 @@
       "name": "selecting SCS-P-2101B in the register shows its card and pin in Falkor; Falkor acks handled true",
       "pass": true,
       "detail": {
-        "ack": "07:59:20.945 context.ack from falkor {\"selection\":\"b10d9735-199b-4c2d-9887-0de01dc4f466\",\"panel\":\"falkor\",\"handled\":true}"
+        "ack": "12:57:44.624 context.ack from falkor {\"selection\":\"048ce1b2-2412-4f6f-89db-58d35be8cbf5\",\"panel\":\"falkor\",\"handled\":true}"
       }
     },
     {
@@ -62,7 +63,7 @@
       "pass": true,
       "detail": {
         "hitAlias": "NKS-P-23049",
-        "select": "07:59:28.901 context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"}",
+        "select": "12:57:53.714 context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"}",
         "card": "Found by alias NKS-P-23049"
       }
     },
@@ -104,9 +105,9 @@
         "secretsSearchedFor": 13,
         "searched": {
           "messageLog": 46,
-          "urls": 498,
-          "console": 18,
-          "serverLog": 131
+          "urls": 501,
+          "console": 20,
+          "serverLog": 162
         },
         "leaks": []
       }

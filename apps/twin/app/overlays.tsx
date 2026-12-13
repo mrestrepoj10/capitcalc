@@ -54,7 +54,7 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
 export function FocusChip({ focus }: { focus: Focus }) {
   return (
     <div className={cn("pop-in absolute bottom-3 left-3 max-w-[45%] rounded-md px-3 py-2 font-mono", chrome)} data-testid="focus-chip">
-      <div className="truncate text-[13px] font-medium text-[var(--ctx-bright)]" data-testid="focus-tag">
+      <div className="truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
         {focus.kind === "tag" ? focus.tag : focus.subsystem}
       </div>
       <div className="truncate text-[11px] text-white/60 tabular-nums">
@@ -311,7 +311,7 @@ export function ContextCard({
       <div className="min-h-0 overflow-auto">
         <header className="px-3 pt-3 pb-2">
           <div className="flex items-center gap-2 font-mono text-[14px] font-semibold">
-            <span className="size-2 rounded-full bg-[var(--ctx)]" aria-hidden />
+            <span className="size-2 rounded-full bg-[var(--ctx)] shadow-[0_0_0_1px_var(--ctx-edge)]" aria-hidden />
             {card.tag}
           </div>
           {record && (
@@ -443,7 +443,7 @@ function LinkRow({ label, number, meta, onClick, testId }: { label: string; numb
       onClick={onClick}
       disabled={!onClick}
       data-testid={testId}
-      className="grid w-full grid-cols-[100px_1fr_auto] items-baseline gap-2 px-3 py-1 text-left enabled:hover:bg-[var(--ctx-tint)] disabled:opacity-60"
+      className="grid w-full grid-cols-[100px_1fr_auto] items-baseline gap-2 px-3 py-1 text-left enabled:hover:bg-[var(--muted)] disabled:opacity-60"
     >
       <span className="text-[var(--muted-foreground)]">{label}</span>
       <span className="truncate font-mono text-[12px]">{number}</span>
