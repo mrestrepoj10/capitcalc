@@ -1,6 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:26:38.232Z",
-  "shell": "double",
+  "ranAt": "2026-12-13T13:33:40.710Z",
   "reused": [],
   "origins": {
     "shell": "http://localhost:3000",
@@ -17,7 +16,6 @@
       "name": "the ECL signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the ECL opened top-level is signed out",
       "pass": true,
       "detail": {
-        "shell": "double",
         "cookie": {
           "name": "ecl_session",
           "httpOnly": true,
@@ -26,7 +24,7 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "panelStatus": "Signed in as Project reviewer · ok"
+        "panelStatus": "PRSigned in as Project reviewer"
       }
     },
     {
@@ -34,10 +32,10 @@
       "name": "selecting SCS-P-2101B in the register opens class Pump in the ECL with SCS-P-2101B as context; Discharge pressure (DischargePressure_barg, barg) is required and critical; the ECL acks handled true; the register is blank, the datasheet 125, the P&ID 110",
       "pass": true,
       "detail": {
-        "ack": "13:26:29.084 context.ack from ecl {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"ecl\",\"handled\":true}",
+        "ack": "13:33:30.512 ✓ context.ack from ecl {\"selection\":\"075ad079-2add-41b4-80e6-4b717023e2a8\",\"panel\":\"ecl\",\"handled\":true} 1021 ms",
         "otherAcks": [
-          "13:26:28.117 context.ack from docs {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"docs\",\"handled\":true}",
-          "13:26:28.130 context.ack from pid {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"pid\",\"handled\":true}"
+          "13:33:29.637 ✓ context.ack from docs {\"selection\":\"075ad079-2add-41b4-80e6-4b717023e2a8\",\"panel\":\"docs\",\"handled\":true} 146 ms",
+          "13:33:29.713 ✓ context.ack from pid {\"selection\":\"075ad079-2add-41b4-80e6-4b717023e2a8\",\"panel\":\"pid\",\"handled\":true} 222 ms"
         ],
         "story": {
           "register": "(blank)",
@@ -69,7 +67,7 @@
       "name": "a context.select for XX-9999, a tag no app knows, makes the ECL ack handled false with a reason and say so in the panel",
       "pass": true,
       "detail": {
-        "ack": "13:26:31.145 context.ack from ecl {\"selection\":\"1938cc9b-8385-4a7f-a453-ea141e95ea32\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"}",
+        "ack": "13:33:32.766 ◐ context.ack from ecl {\"selection\":\"d8520be3-b4c7-4ab1-96aa-cebd7350b612\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"} 188 ms",
         "notice": "No class applies to XX-9999: the tag is not in the class library's applicability list."
       }
     },
@@ -78,11 +76,11 @@
       "name": "choosing SCS-P-2101A among the Pump class's tags sends context.select; the register opens it and acks handled true",
       "pass": true,
       "detail": {
-        "sent": "13:26:32.275 context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"}",
+        "sent": "13:33:34.095 ✓ context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"} 1012 ms",
         "acks": [
-          "13:26:32.874 context.ack from register {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"register\",\"handled\":true}",
-          "13:26:32.883 context.ack from docs {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"docs\",\"handled\":true}",
-          "13:26:32.889 context.ack from pid {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"pid\",\"handled\":true}"
+          "13:33:35.037 ✓ context.ack from register {\"selection\":\"e295f6ca-63ee-49f6-8724-48d59f8591cd\",\"panel\":\"register\",\"handled\":true} 942 ms",
+          "13:33:35.074 ✓ context.ack from docs {\"selection\":\"e295f6ca-63ee-49f6-8724-48d59f8591cd\",\"panel\":\"docs\",\"handled\":true} 979 ms",
+          "13:33:35.107 ✓ context.ack from pid {\"selection\":\"e295f6ca-63ee-49f6-8724-48d59f8591cd\",\"panel\":\"pid\",\"handled\":true} 1012 ms"
         ]
       }
     },
@@ -118,9 +116,9 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 32,
-          "urls": 370,
-          "console": 9,
-          "serverLog": 96
+          "urls": 290,
+          "console": 6,
+          "serverLog": 84
         },
         "leaks": []
       }

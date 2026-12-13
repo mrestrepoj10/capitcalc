@@ -1,12 +1,14 @@
 {
-  "ranAt": "2026-12-13T07:45:50.065Z",
+  "ranAt": "2026-12-13T13:20:50.528Z",
   "chromium": "156.0.8078.4",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
     "docs": "http://127.0.0.2:3102",
     "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104"
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
   },
   "checks": [
     {
@@ -21,7 +23,7 @@
           "dischargePressure": "125 barg"
         },
         "hotspotInCanvas": true,
-        "ack": "07:45:36.291 context.ack from pid {\"selection\":\"adea3019-1231-4ca4-9b4f-f92d23cebfdd\",\"panel\":\"pid\",\"handled\":true}"
+        "ack": "13:20:35.335 ✓ context.ack from pid {\"selection\":\"61f7c843-5330-4a84-99e1-b5092c21a3fc\",\"panel\":\"pid\",\"handled\":true} 227 ms"
       }
     },
     {
@@ -51,12 +53,12 @@
       "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
       "pass": true,
       "detail": {
-        "select": "07:45:40.150 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}",
+        "select": "13:20:39.291 ✓ context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 962 ms",
         "registerDetail": "SCS-PT-2102A",
         "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
         "acks": {
-          "register": "07:45:41.003 context.ack from register {\"selection\":\"6032e5ea-a50f-488e-968e-fabb36ac683c\",\"panel\":\"register\",\"handled\":true}",
-          "docs": "07:45:41.021 context.ack from docs {\"selection\":\"6032e5ea-a50f-488e-968e-fabb36ac683c\",\"panel\":\"docs\",\"handled\":true}"
+          "register": "13:20:40.225 ✓ context.ack from register {\"selection\":\"35037858-85e7-4b26-9199-68f5cd6b624d\",\"panel\":\"register\",\"handled\":true} 934 ms",
+          "docs": "13:20:40.253 ✓ context.ack from docs {\"selection\":\"35037858-85e7-4b26-9199-68f5cd6b624d\",\"panel\":\"docs\",\"handled\":true} 962 ms"
         }
       }
     },
@@ -68,7 +70,7 @@
         "itemTag": "PT-2102A",
         "plantTag": "SCS-PT-2102A",
         "bubbleOpen": true,
-        "select": "07:45:40.150 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
+        "select": "13:20:39.291 ✓ context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 962 ms"
       }
     },
     {
@@ -76,7 +78,7 @@
       "name": "Show in Model sends context.select for the item's plant tag with its native tag",
       "pass": true,
       "detail": {
-        "select": "07:45:41.930 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
+        "select": "13:20:41.343 ✓ context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 502 ms"
       }
     },
     {
@@ -113,7 +115,7 @@
         "drawing": "JIC-SCS-PR-PID-3102",
         "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
         "pidDesignPressure": "250 barg",
-        "ack": "07:45:44.539 context.ack from pid {\"selection\":\"34e326a9-8220-49d9-98e3-32c95bef44ba\",\"panel\":\"pid\",\"handled\":true}"
+        "ack": "13:20:44.450 ✓ context.ack from pid {\"selection\":\"b14ecbe4-2b3a-4d0d-a1c8-94f35af083fb\",\"panel\":\"pid\",\"handled\":true} 134 ms"
       }
     },
     {
@@ -162,8 +164,8 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 33,
-          "urls": 358,
-          "serverLog": 73
+          "urls": 365,
+          "serverLog": 75
         },
         "leaks": []
       }

@@ -1,12 +1,14 @@
 {
-  "ranAt": "2026-12-13T07:13:36.168Z",
+  "ranAt": "2026-12-13T13:20:13.382Z",
   "chromium": "156.0.8078.4",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
     "docs": "http://127.0.0.2:3102",
     "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104"
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
   },
   "checks": [
     {
@@ -17,8 +19,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "07:12:24.677 context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"}",
-          "07:12:24.879 context.ack from docs {\"selection\":\"b36f93e4-8302-4c2b-8cad-76002c9b7dd8\",\"panel\":\"docs\",\"handled\":true}"
+          "13:19:36.179 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 129 ms",
+          "13:19:36.308 ✓ context.ack from docs {\"selection\":\"1402a16e-ae50-467e-ba0d-931c9c7f3489\",\"panel\":\"docs\",\"handled\":true} 129 ms"
         ]
       }
     },
@@ -29,8 +31,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "07:12:29.291 context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"}",
-          "07:12:31.406 context.ack from register {\"selection\":\"3adbb8f9-5fad-4c70-a502-f9a77b8131a3\",\"panel\":\"register\",\"handled\":true}"
+          "13:19:38.447 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 954 ms",
+          "13:19:39.401 ✓ context.ack from register {\"selection\":\"3447d8b8-779f-4665-8357-7c9f511ceaad\",\"panel\":\"register\",\"handled\":true} 954 ms"
         ]
       }
     },
@@ -64,8 +66,8 @@
         "status": 200,
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "logEntries": [
-          "13.12.2026 07:12ApproverApprovedDischarge pressure(blank)125 barg",
-          "13.12.2026 07:12Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "13.12.2026 13:19ApproverApprovedDischarge pressure(blank)125 barg",
+          "13.12.2026 13:19Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
@@ -150,8 +152,8 @@
         "secretsSearchedFor": 12,
         "searched": {
           "messageLog": 36,
-          "urls": 645,
-          "serverLog": 156
+          "urls": 624,
+          "serverLog": 127
         },
         "leaks": []
       }

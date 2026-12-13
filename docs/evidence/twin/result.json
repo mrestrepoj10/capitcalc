@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T08:02:23.202Z",
+  "ranAt": "2026-12-13T13:36:01.529Z",
   "chromium": "156.0.8078.4",
   "renderer": "swiftshader (software WebGL)",
   "origins": {
@@ -8,7 +8,8 @@
     "docs": "http://127.0.0.2:3102",
     "pid": "http://127.0.0.3:3103",
     "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105"
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
   },
   "checks": [
     {
@@ -16,30 +17,30 @@
       "name": "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model",
       "pass": true,
       "detail": {
-        "stddev": 0.1524,
-        "magentaShare": 0,
+        "stddev": 0.1514,
+        "contextShare": 0,
         "tagsInModel": 2048
       }
     },
     {
       "id": "select-fly",
-      "name": "selecting SCS-P-2101A in the register highlights it in magenta and flies to it; the GlobalId matches the register",
+      "name": "selecting SCS-P-2101A in the register highlights it in the context colour and flies to it; the GlobalId matches the register",
       "pass": true,
       "detail": {
-        "ack": "08:00:48.365 context.ack from twin {\"selection\":\"4cac3209-bdb4-4118-bb0e-69b1178f4c68\",\"panel\":\"twin\",\"handled\":true}",
+        "ack": "13:34:24.765 ✓ context.ack from twin {\"selection\":\"ea035548-039d-48e5-9bea-79974f912fe4\",\"panel\":\"twin\",\"handled\":true} 963 ms",
         "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
-        "stddev": 0.1838,
-        "magentaShare": 0.01119,
+        "stddev": 0.1814,
+        "contextShare": 0.0058,
         "measures": [
           {
             "name": "twin:select-to-highlight",
-            "ms": 33,
+            "ms": 271,
             "tag": "SCS-P-2101A"
           },
           {
             "name": "twin:select-to-settled",
-            "ms": 682,
+            "ms": 906,
             "tag": "SCS-P-2101A"
           }
         ]
@@ -50,7 +51,7 @@
       "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
       "pass": true,
       "detail": {
-        "message": "08:00:56.409 context.select from twin to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"}",
+        "message": "13:34:32.303 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 1471 ms",
         "registerDetail": "SCS-P-2101B"
       }
     },
@@ -61,7 +62,7 @@
       "detail": {
         "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
         "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
-        "ack": "08:01:05.798 context.ack from twin {\"selection\":\"257ea847-053d-4f0e-8e82-5d32b7b5dd7e\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"}"
+        "ack": "13:34:42.252 ◐ context.ack from twin {\"selection\":\"97787959-13b2-4ccf-8652-59142c814e5d\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 2029 ms"
       }
     },
     {
@@ -84,7 +85,7 @@
       "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
       "pass": true,
       "detail": {
-        "message": "08:01:18.852 context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"}",
+        "message": "13:34:55.584 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 1248 ms",
         "dmsSelected": "JIC-SCS-ME-DS-P2101A"
       }
     },
@@ -93,10 +94,10 @@
       "name": "the card's P&ID row sends context.select of document JIC-SCS-PR-PID-2101; SmartPlant P&ID and the DMS both open it",
       "pass": true,
       "detail": {
-        "select": "08:01:21.035 context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"}",
+        "select": "13:34:58.293 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 578 ms",
         "acks": {
-          "pid": "08:01:21.353 context.ack from pid {\"selection\":\"c68de8a7-24f0-4c89-84a2-1b4a44734296\",\"panel\":\"pid\",\"handled\":true}",
-          "docs": "08:01:21.317 context.ack from docs {\"selection\":\"c68de8a7-24f0-4c89-84a2-1b4a44734296\",\"panel\":\"docs\",\"handled\":true}"
+          "pid": "13:34:58.871 ✓ context.ack from pid {\"selection\":\"b0ab75c2-c43a-4fae-9b91-68fdf21160e8\",\"panel\":\"pid\",\"handled\":true} 578 ms",
+          "docs": "13:34:58.786 ✓ context.ack from docs {\"selection\":\"b0ab75c2-c43a-4fae-9b91-68fdf21160e8\",\"panel\":\"docs\",\"handled\":true} 493 ms"
         },
         "pidDrawing": "JIC-SCS-PR-PID-2101",
         "dmsDocument": "JIC-SCS-PR-PID-2101"
@@ -108,15 +109,15 @@
       "pass": true,
       "detail": {
         "highlightMs": {
-          "median": 39,
-          "min": 30,
-          "max": 161,
+          "median": 149,
+          "min": 20,
+          "max": 287,
           "n": 6
         },
         "settledMs": {
-          "median": 690,
+          "median": 925.5,
           "min": 668,
-          "max": 1234,
+          "max": 1605,
           "n": 6
         }
       }
@@ -127,12 +128,12 @@
       "pass": true,
       "detail": {
         "settledMs": {
-          "median": 307,
-          "min": 118,
-          "max": 830,
+          "median": 471.5,
+          "min": 173,
+          "max": 750,
           "n": 4
         },
-        "animatedMedian": 690
+        "animatedMedian": 925.5
       }
     },
     {
@@ -177,9 +178,9 @@
         "secretsSearchedFor": 15,
         "searched": {
           "messageLog": 85,
-          "urls": 618,
-          "console": 16,
-          "serverLog": 156
+          "urls": 623,
+          "console": 18,
+          "serverLog": 165
         },
         "leaks": []
       }

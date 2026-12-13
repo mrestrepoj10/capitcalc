@@ -1,0 +1,282 @@
+{
+  "ranAt": "2026-12-13T13:37:13.548Z",
+  "origins": {
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
+  },
+  "checks": [
+    {
+      "id": "layout",
+      "name": "UC0 shows all five built panels edge to edge, Falkor first (top left), split by seams",
+      "pass": true,
+      "detail": {
+        "order": [
+          "falkor",
+          "twin",
+          "pid",
+          "register",
+          "docs"
+        ],
+        "seams": 4,
+        "boxes": {
+          "falkor": {
+            "x": 0,
+            "y": 48,
+            "width": 690,
+            "height": 497
+          },
+          "twin": {
+            "x": 691,
+            "y": 48,
+            "width": 614,
+            "height": 497
+          },
+          "pid": {
+            "x": 1306,
+            "y": 48,
+            "width": 614,
+            "height": 497
+          },
+          "register": {
+            "x": 0,
+            "y": 546,
+            "width": 960,
+            "height": 497
+          },
+          "docs": {
+            "x": 961,
+            "y": 546,
+            "width": 959,
+            "height": 497
+          }
+        }
+      }
+    },
+    {
+      "id": "trust",
+      "name": "each header's trust badge comes from the panel's own manifest and status: twin is derived, the rest live sources",
+      "pass": true,
+      "detail": {
+        "falkor": "live",
+        "twin": "derived",
+        "pid": "live",
+        "register": "live",
+        "docs": "live"
+      }
+    },
+    {
+      "id": "enter-syncs",
+      "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
+      "pass": true,
+      "detail": {
+        "select": "13:36:27.860 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3561 ms",
+        "acks": {
+          "falkor": "13:36:31.016 ✓ context.ack from falkor {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"falkor\",\"handled\":true} 3156 ms",
+          "twin": "13:36:31.421 ✓ context.ack from twin {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"twin\",\"handled\":true} 3561 ms",
+          "pid": "13:36:29.080 ✓ context.ack from pid {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"pid\",\"handled\":true} 1220 ms",
+          "register": "13:36:28.722 ✓ context.ack from register {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"register\",\"handled\":true} 862 ms",
+          "docs": "13:36:28.982 ✓ context.ack from docs {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"docs\",\"handled\":true} 1122 ms"
+        }
+      }
+    },
+    {
+      "id": "travel",
+      "name": "the seam travel plays on Enter: one band per seam animates",
+      "pass": true,
+      "detail": {
+        "seamAnimations": 4,
+        "seams": 4
+      }
+    },
+    {
+      "id": "chip-acks",
+      "name": "every header chip shows the tag and its own ack time, equal to the time the log measured for that panel",
+      "pass": true,
+      "detail": {
+        "chips": {
+          "falkor": "SCS-P-2101A 3156 ms",
+          "twin": "SCS-P-2101A 3561 ms",
+          "pid": "SCS-P-2101A 1220 ms",
+          "register": "SCS-P-2101A 862 ms",
+          "docs": "SCS-P-2101A 1122 ms"
+        },
+        "logAckMs": {
+          "falkor": "3156 ms",
+          "twin": "3561 ms",
+          "pid": "1220 ms",
+          "register": "862 ms",
+          "docs": "1122 ms"
+        }
+      }
+    },
+    {
+      "id": "drawer-log",
+      "name": "the drawer pushes the panels up, and its log shows the very envelope the register frame received",
+      "pass": true,
+      "detail": {
+        "stageBottom": 723,
+        "drawerTop": 723,
+        "lowestPanelBottom": 723,
+        "shown": {
+          "protocol": "capitcalc.context",
+          "v": 1,
+          "id": "49bcd13c-1057-4c24-a1c6-e4a65be6fdf0",
+          "ts": 1797168987860,
+          "from": "shell",
+          "topic": "context.select",
+          "payload": {
+            "target": {
+              "kind": "tag",
+              "id": "SCS-P-2101A"
+            },
+            "origin": "shell"
+          }
+        },
+        "receivedByRegister": {
+          "protocol": "capitcalc.context",
+          "v": 1,
+          "id": "49bcd13c-1057-4c24-a1c6-e4a65be6fdf0",
+          "ts": 1797168987860,
+          "from": "shell",
+          "topic": "context.select",
+          "payload": {
+            "target": {
+              "kind": "tag",
+              "id": "SCS-P-2101A"
+            },
+            "origin": "shell"
+          }
+        }
+      }
+    },
+    {
+      "id": "scorecard",
+      "name": "the scorecard shows measured values: five panels active and a p50 from the acks",
+      "pass": true,
+      "detail": {
+        "panelsActive": "5of 5 registered",
+        "p50": "1220ms p50"
+      }
+    },
+    {
+      "id": "alias",
+      "name": "NKS-P-69838 resolves to SCS-P-2101B (INFERRED 0.98) and broadcasts it with resolvedFrom; the pill keeps the chain; P-2101A resolves to SCS-P-2101A as PROVIDED",
+      "pass": true,
+      "detail": {
+        "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
+        "provenance": "INFERRED 0.98",
+        "select": "13:36:40.502 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 1641 ms",
+        "activePill": "tag NKS-P-69838 → SCS-P-2101B",
+        "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
+      }
+    },
+    {
+      "id": "no-match",
+      "name": "SCS-P-2101 offers its two pumps and broadcasts nothing until a pick; SCS-P-9999 becomes a dashed pill and nothing is broadcast",
+      "pass": true,
+      "detail": {
+        "matches": [
+          "SCS-P-2101A",
+          "SCS-P-2101B"
+        ],
+        "selectsBefore": 12,
+        "selectsAfter": 12
+      }
+    },
+    {
+      "id": "origin",
+      "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
+      "pass": true,
+      "detail": {
+        "falkor": "SCS-P-2101A 470 ms",
+        "twin": "SCS-P-2101A 794 ms",
+        "pid": "SCS-P-2101A 213 ms",
+        "register": "SCS-P-2101A origin",
+        "docs": "SCS-P-2101A 78 ms"
+      }
+    },
+    {
+      "id": "switch-keeps-context",
+      "name": "keys 2 then 1 and a click on UC3 change the layout; the context, the pills and every chip stay, and nothing is re-broadcast; keys switch without motion, the pointer with it",
+      "pass": true,
+      "detail": {
+        "uc1Visible": [
+          "docs",
+          "twin"
+        ],
+        "uc1Chips": {
+          "docs": "SCS-P-2101A 78 ms",
+          "twin": "SCS-P-2101A 794 ms"
+        },
+        "pillsBefore": [
+          "tag\nSCS-P-2101A",
+          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
+          "no match\nSCS-P-9999"
+        ],
+        "pillsAfter": [
+          "tag\nSCS-P-2101A",
+          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
+          "no match\nSCS-P-9999"
+        ],
+        "selectsAtSwitch": 13,
+        "selectsAfterSwitch": 13,
+        "layoutAnimationsByKey": 0,
+        "layoutAnimationsByPointer": 4
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion the seams never animate and no panel travels, while every chip still takes the new tag",
+      "pass": true,
+      "detail": {
+        "seamAnimations": 0,
+        "layoutMoves": 0,
+        "chips": {
+          "falkor": "SCS-P-2101B 2225 ms",
+          "twin": "SCS-P-2101B 1486 ms",
+          "pid": "SCS-P-2101B 1332 ms",
+          "register": "SCS-P-2101B 1163 ms",
+          "docs": "SCS-P-2101B 1248 ms"
+        }
+      }
+    },
+    {
+      "id": "twin-late",
+      "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
+      "pass": true,
+      "detail": {
+        "falkor": "3156 ms",
+        "twin": "3561 ms",
+        "pid": "1220 ms",
+        "register": "862 ms",
+        "docs": "1122 ms"
+      }
+    },
+    {
+      "id": "switcher-1440",
+      "name": "at 1440 px only the active use case shows its name",
+      "pass": true,
+      "detail": {
+        "names": [
+          "Core"
+        ]
+      }
+    },
+    {
+      "id": "no-key",
+      "name": "the shell's backbone key appears in no response the browser received, no URL and no message",
+      "pass": true,
+      "detail": {
+        "responsesSearched": 30,
+        "urlsSearched": 398,
+        "messages": 55,
+        "leaks": 0
+      }
+    }
+  ]
+}
