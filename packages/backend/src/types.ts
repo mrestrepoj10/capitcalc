@@ -15,3 +15,15 @@ export type DocsDetail = FunctionReturnType<typeof api.docs.get>
 export type PidIndex = FunctionReturnType<typeof api.pid.index>
 export type PidDrawingDetail = FunctionReturnType<typeof api.pid.drawing>
 export type PidItemRow = PidDrawingDetail["items"][number]
+
+export type CmsOverview = FunctionReturnType<typeof api.cms.overview>
+export type CmsSubsystem = CmsOverview["subsystems"][number]
+export type CmsStatus = CmsOverview["statuses"][number]
+export type CmsCertificate = CmsOverview["certificates"][number]
+export type CmsRecords = FunctionReturnType<typeof api.cms.records>
+export type CmsChecksheetRow = CmsRecords["checksheets"][number]
+export type CmsPunchRow = CmsRecords["punch"][number]
+export type CmsChecksheetDetail = FunctionReturnType<typeof api.cms.checksheet>
+export type CmsPunchDetail = FunctionReturnType<typeof api.cms.punchItem>
+export type CmsApprovals = FunctionReturnType<typeof api.cms.approvals>
+export type CmsChange = CmsApprovals["pending"][number]

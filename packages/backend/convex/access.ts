@@ -53,6 +53,14 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read"],
     planner: ["read"],
   },
+  // Completions: the engineer completes check sheets and raises punch items; a completion
+  // takes effect only when an approver accepts it, and never the person who submitted it.
+  cms: {
+    "package-engineer": ["read", "submit"],
+    "project-reviewer": ["read"],
+    approver: ["read", "submit", "approve"],
+    planner: ["read"],
+  },
   // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
   pid: {
     "package-engineer": ["read"],

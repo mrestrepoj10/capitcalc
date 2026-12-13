@@ -1,13 +1,27 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
 // auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, Falkor Surface, falkor, and the class library, ecl, have only these), register_* (iPIMS Asset
-// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), backbone_* (the relationship index). Rows of the seeded
+// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
+
+const cmsStage = v.union(
+  v.literal("Not installed"),
+  v.literal("Installed"),
+  v.literal("MC in progress"),
+  v.literal("MC complete"),
+  v.literal("Pre-commissioning"),
+  v.literal("Commissioning"),
+  v.literal("Ready for start-up"),
+  v.literal("Conflicting records"),
+  v.literal("No completion records")
+)
+const cmsDates = v.object({ planned: nullable(v.string()), forecast: nullable(v.string()), actual: nullable(v.string()) })
+export const checkResult = v.union(v.literal("Pass"), v.literal("N/A"))
 
 export const changeStatus = v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"))
 
@@ -230,4 +244,123 @@ export default defineSchema({
     nearestTag: v.string(),
     similarity: v.number(),
   }),
+
+  cms_statuses: defineTable({
+    stage: cmsStage,
+    colour: v.string(),
+    order: v.number(),
+    meaning: v.string(),
+    sourceRule: v.string(),
+    kind: v.union(v.literal("stage"), v.literal("record status")),
+  }),
+
+  cms_subsystems: defineTable({
+    subsystem: v.string(),
+    name: v.string(),
+    system: v.string(),
+    stage: cmsStage,
+    colour: v.string(),
+    mcStatus: nullable(v.union(v.literal("Not started"), v.literal("In progress"), v.literal("Complete"))),
+    commissioningStatus: v.union(v.literal("Not started"), v.literal("Pre-commissioning"), v.literal("Commissioning"), v.literal("Ready for start-up")),
+    mc: cmsDates,
+    rfc: cmsDates,
+    rfsu: cmsDates,
+    rfcSlipDays: nullable(v.number()),
+    tags: v.number(),
+    tagsWithoutModel: v.array(v.string()),
+    counts: v.object({
+      itrATotal: v.number(),
+      itrAComplete: v.number(),
+      itrBTotal: v.number(),
+      itrBComplete: v.number(),
+      itrBlocked: v.number(),
+      punchAOpen: v.number(),
+      punchBOpen: v.number(),
+    }),
+    recordIssues: v.object({ conflicting: v.array(v.string()), incomplete: v.array(v.string()), noRecords: v.array(v.string()) }),
+    vendorHold: nullable(v.object({ reason: v.string(), awaitingDocument: v.string() })),
+  }).index("by_subsystem", ["subsystem"]),
+
+  cms_checksheets: defineTable({
+    itrId: v.string(),
+    tag: v.string(),
+    subsystem: v.string(),
+    type: v.union(v.literal("A"), v.literal("B")),
+    form: v.string(),
+    title: v.string(),
+    discipline: v.string(),
+    status: v.union(v.literal("Complete"), v.literal("Blocked"), v.literal("Open")),
+    planned: v.string(),
+    completed: nullable(v.string()),
+    result: nullable(checkResult),
+    completedBy: nullable(v.string()),
+    blockedReason: nullable(v.string()),
+    awaitingDocument: nullable(v.string()),
+  })
+    .index("by_itr", ["itrId"])
+    .index("by_tag", ["tag"])
+    .index("by_subsystem", ["subsystem"]),
+
+  cms_punch: defineTable({
+    punchId: v.string(),
+    tag: v.string(),
+    subsystem: v.string(),
+    category: v.union(v.literal("A"), v.literal("B")),
+    description: v.string(),
+    discipline: v.string(),
+    status: v.union(v.literal("Open"), v.literal("Closed")),
+    raised: v.string(),
+    cleared: nullable(v.string()),
+    blocks: v.string(),
+    raisedBy: nullable(v.string()),
+  })
+    .index("by_punch", ["punchId"])
+    .index("by_tag", ["tag"])
+    .index("by_subsystem", ["subsystem"]),
+
+  cms_certificates: defineTable({
+    number: v.string(),
+    type: v.union(v.literal("Mechanical completion certificate"), v.literal("Ready for commissioning certificate"), v.literal("Ready for start-up certificate")),
+    subsystem: v.string(),
+    status: v.union(v.literal("Issued"), v.literal("Pending")),
+    date: nullable(v.string()),
+    planned: nullable(v.string()),
+    forecast: nullable(v.string()),
+    signedBy: v.array(v.string()),
+    exceptions: v.array(v.string()),
+    document: nullable(v.string()),
+  }).index("by_subsystem", ["subsystem"]),
+
+  /** A check sheet completion waiting for, or decided by, the approver. */
+  cms_changes: defineTable({
+    itrId: v.string(),
+    tag: v.string(),
+    subsystem: v.string(),
+    title: v.string(),
+    type: v.union(v.literal("A"), v.literal("B")),
+    result: checkResult,
+    comment: nullable(v.string()),
+    status: changeStatus,
+    submittedBy: v.string(),
+    /** Who submitted, by persona, so no one approves their own completion. */
+    submittedPersona: v.string(),
+    submittedAt: v.number(),
+    decidedBy: nullable(v.string()),
+    decidedAt: nullable(v.number()),
+    decisionComment: nullable(v.string()),
+  })
+    .index("by_status", ["status"])
+    .index("by_itr", ["itrId", "status"]),
+
+  cms_log: defineTable({
+    /** The check sheet or punch item the entry is about. */
+    record: v.string(),
+    tag: v.string(),
+    at: v.number(),
+    actor: v.string(),
+    action: v.union(v.literal("Submitted for approval"), v.literal("Approved"), v.literal("Rejected"), v.literal("Punch raised")),
+    detail: nullable(v.string()),
+  })
+    .index("by_record", ["record", "at"])
+    .index("by_at", ["at"]),
 })
