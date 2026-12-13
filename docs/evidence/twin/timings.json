@@ -5,12 +5,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 190,
+          "ms": 249,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 828,
+          "ms": 898,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -20,12 +20,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 647,
+          "ms": 188,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 1531,
+          "ms": 1111,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -35,12 +35,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 334,
+          "ms": 206,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 970,
+          "ms": 846,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -50,12 +50,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 170,
+          "ms": 177,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 1187,
+          "ms": 1173,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -65,12 +65,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 574,
+          "ms": 311,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 1215,
+          "ms": 959,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -80,12 +80,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 222,
+          "ms": 153,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 863,
+          "ms": 1180,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -97,12 +97,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 769,
+          "ms": 336,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 866,
+          "ms": 364,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -112,12 +112,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 128,
+          "ms": 164,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 251,
+          "ms": 205,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -127,12 +127,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 118,
+          "ms": 155,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 166,
+          "ms": 431,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -142,13 +142,171 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 112,
+          "ms": 117,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 311,
+          "ms": 337,
           "tag": "SCS-P-2101A"
+        }
+      ]
+    }
+  ],
+  "overlayPaint": [
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 43
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 64
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 9
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 24
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 4
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 22
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 3
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 27
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 7
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 21
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 3
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 131
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 4
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 74
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 2
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 13
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 6
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 19
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 3
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 25
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 6
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 18
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 2
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 24
         }
       ]
     }

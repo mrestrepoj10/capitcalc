@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Drives the 3D Model panel (apps/twin) inside the shell beside the register, the DMS and SmartPlant P&ID,
-// in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps.
+// in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps. Then RFP 3.2's
+// completion colours: the overlay over the whole model and, through a UC1 context link, over sub-system
+// 21-01 beside the iPIMS CMS, whose counts it must equal.
 //
-//   node scripts/verify-twin.mjs           starts shell, register, docs, pid and twin dev servers, runs, stops them
+//   node scripts/verify-twin.mjs           starts shell, register, docs, pid, twin and cms dev servers, runs, stops them
 //   node scripts/verify-twin.mjs --reuse   uses servers already running on the origins below
 //   VERIFY_SHELL_ORIGIN=... VERIFY_<APP>_ORIGIN=... node scripts/verify-twin.mjs
 //                                          drives deployed apps (see scripts/lib/dev-servers.mjs)
@@ -16,13 +18,15 @@ import { chromium } from "playwright"
 
 import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
-const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN } = ORIGINS
+const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, cms: CMS } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const REGISTER_ONLY = "SCS-PT-1191A" // model_status no_model_object in the asset register
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
 const UNKNOWN = "XX-9999"
+const SUBSYSTEM = "21-01" // UC1: the liquid pump module, pre-commissioning, late for RFC
+const PAINT_ROUNDS = 6
 const TIMING_ROUNDS = 6
 const evidence = evidenceDir("twin")
 mkdirSync(evidence, { recursive: true })
@@ -34,9 +38,9 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 500)}`)
 }
 
-const servers = devServers(["shell", "register", "docs", "pid", "twin"])
+const servers = devServers(["shell", "register", "docs", "pid", "twin", "cms"])
 if (!process.argv.includes("--reuse") && !deployed) {
-  await assertFree([SHELL, REGISTER, DOCS, PID, TWIN])
+  await assertFree([SHELL, REGISTER, DOCS, PID, TWIN, CMS])
   servers.start()
 }
 process.on("exit", servers.stop)
@@ -70,6 +74,35 @@ function selectionPaint(file, box) {
   return { box: { x: x0, y: y0, w, h }, blueInBox: inside, blueInBoxShare: Number((inside / (w * h)).toFixed(4)), blueElsewhere: all - inside }
 }
 
+/**
+ * Pixels per legend colour in a shot. A themed surface is drawn as the colour times its light,
+ * so a pixel matches a colour by chromaticity (each channel over the brightest), not by value.
+ */
+function chroma(file, hexes, crop = []) {
+  const ppm = execFileSync("convert", [file, ...crop, "+repage", "-depth", "8", "ppm:-"], { maxBuffer: 64 << 20 })
+  const header = ppm.subarray(0, 32).toString("latin1").match(/^P6\s+(\d+)\s+(\d+)\s+255\s/)
+  const data = ppm.subarray(header[0].length)
+  const targets = hexes.map((h) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+    return c.map((v) => v / Math.max(...c))
+  })
+  const counts = hexes.map(() => 0)
+  for (let i = 0; i < data.length; i += 3) {
+    const m = Math.max(data[i], data[i + 1], data[i + 2])
+    if (m < 64) continue
+    const p = [data[i] / m, data[i + 1] / m, data[i + 2] / m]
+    targets.forEach((t, k) => {
+      if (Math.abs(p[0] - t[0]) < 0.04 && Math.abs(p[1] - t[1]) < 0.04 && Math.abs(p[2] - t[2]) < 0.04) counts[k]++
+    })
+  }
+  return Object.fromEntries(hexes.map((h, k) => [h, counts[k]]))
+}
+/** A near-grey colour: its chromaticity matches every grey surface, so it cannot be told apart by pixels. */
+const neutral = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return (Math.max(...c) - Math.min(...c)) / Math.max(...c) < 0.1
+}
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null
@@ -80,9 +113,9 @@ const secrets = { codes: [], cookies: [], apsTokens: [] }
 const urls = []
 const consoleLines = []
 let messageLog = []
-const timings = { rounds: [], reducedMotion: [] }
+const timings = { rounds: [], reducedMotion: [], overlayPaint: [] }
 try {
-  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID), waitUp(TWIN)])
+  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID), waitUp(TWIN), waitUp(CMS)])
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 2200, height: 1600 } })
   context.on("request", (r) => {
@@ -325,6 +358,209 @@ try {
     animatedMedian: median(st),
   })
 
+  // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
+  const legendRows = (frame) =>
+    frame.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, colour: r.dataset.colour, tags: Number(r.dataset.tags), objects: Number(r.dataset.objects) })))
+  let modelRows = []
+  let modelCrop = []
+  {
+    await frames.twin.getByRole("button", { name: "Home view" }).click()
+    await drawnOut()
+    await shot("11-before-overlay.png")
+    const toggle = frames.twin.getByTestId("overlay-completion")
+    // Alternate on and off: each paint is the whole model's 12,752 elements, or none.
+    for (let i = 0; i < PAINT_ROUNDS * 2; i++) {
+      const from = await now()
+      await toggle.click()
+      if (i % 2 === 0) await frames.twin.getByTestId("overlay-legend").waitFor()
+      else await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
+      let got = []
+      for (let wait = 0; wait < 40 && got.length < 2; wait++) {
+        await page.waitForTimeout(100)
+        got = (await measures(from)).filter((m) => m.name.startsWith("twin:overlay"))
+      }
+      timings.overlayPaint.push({ on: i % 2 === 0, measures: got })
+      if (i === PAINT_ROUNDS * 2 - 2) {
+        await drawnOut()
+        await shot("12-overlay-whole-model.png")
+        modelRows = await legendRows(frames.twin)
+        const frameBox = await page.locator('iframe[title="3D Model"]').boundingBox()
+        const legendBox = await frames.twin.getByTestId("overlay-legend").boundingBox()
+        modelCrop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
+      }
+    }
+    await drawnOut()
+    await shot("13-overlay-cleared.png")
+    const rmse = (a, b) => {
+      // compare exits 1 when the images differ; its metric is on stderr either way.
+      try {
+        execFileSync("compare", ["-metric", "RMSE", join(evidence, a), join(evidence, b), "null:"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+        return 0
+      } catch (e) {
+        return Number(/\(([\d.e-]+)\)/.exec(String(e.stderr))?.[1] ?? 1)
+      }
+    }
+    const painted = rmse("11-before-overlay.png", "12-overlay-whole-model.png")
+    const seen = chroma(join(evidence, "12-overlay-whole-model.png"), modelRows.map((r) => r.colour), modelCrop)
+    const pixels = Object.fromEntries(modelRows.map((r) => [r.status, seen[r.colour]]))
+    // Every chromatic status the legend counts no object for is absent from the picture; the ones it counts mostly show.
+    const absentOk = modelRows.filter((r) => !r.objects && !neutral(r.colour)).every((r) => pixels[r.status] <= 20)
+    const shown = modelRows.filter((r) => r.objects >= 100 && pixels[r.status] > 0).length
+    const restored = rmse("11-before-overlay.png", "13-overlay-cleared.png")
+    const ms = (on, name) => timings.overlayPaint.filter((r) => r.on === on).flatMap((r) => r.measures.filter((m) => m.name === name).map((m) => m.ms))
+    const stats = (xs) => ({ median: median(xs), min: Math.min(...xs), max: Math.max(...xs), n: xs.length })
+    check("overlay-model", `the 3D Model's completion control paints every element by its CMS stage and taking it off restores the scene pixel for pixel; ${PAINT_ROUNDS} paints of the whole model, each timed`, painted > 0.05 && restored < 0.01 && ms(true, "twin:overlay-paint").length === PAINT_ROUNDS && modelRows.reduce((n, r) => n + r.objects, 0) > 12000 && absentOk && shown >= 5, {
+      pixelsPerStatus: pixels,
+      rmseOverlayVsBefore: painted,
+      rmseClearedVsBefore: restored,
+      objectsPainted: modelRows.reduce((n, r) => n + r.objects, 0),
+      paintMs: stats(ms(true, "twin:overlay-paint")),
+      paintToDrawnMs: stats(ms(true, "twin:overlay-drawn")),
+      clearMs: stats(ms(false, "twin:overlay-paint")),
+      clearToDrawnMs: stats(ms(false, "twin:overlay-drawn")),
+    })
+  }
+
+  // ---- UC1: a context link selects sub-system 21-01; the model colours it beside the CMS ----------
+  {
+    const uc1 = await context.newPage()
+    uc1.on("console", (m) => consoleLines.push(m.text()))
+    await uc1.goto(`${SHELL}/?uc=uc1&system=${SUBSYSTEM}`)
+    const twin = uc1.frameLocator('iframe[title="3D Model"]')
+    const cms = uc1.frameLocator('iframe[title="Completions"]')
+    const twinFrame = () => uc1.frames().find((f) => f.url().startsWith(TWIN))
+    const twinShot = (file) => uc1.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+    const uc1Log = () => uc1.getByTestId("message-log").locator("li").allTextContents()
+    // The twin keeps its sign-in (same shell, same partition); the CMS signs in itself.
+    await cms.getByRole("button", { name: "Sign in" }).and(cms.locator(":enabled")).waitFor({ timeout: 60_000 })
+    const popup = uc1.waitForEvent("popup")
+    await cms.getByRole("button", { name: "Sign in" }).click()
+    const p = await popup
+    await p.getByRole("button", { name: "Package engineer" }).and(p.locator(":enabled")).click()
+    await cms.getByTestId("auth-state").filter({ hasText: "Signed in as Package engineer" }).waitFor({ timeout: 30_000 })
+    for (const c of await context.cookies(CMS)) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+    await twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+    const legend = twin.getByTestId("overlay-legend")
+    await twin.locator(`[data-testid="overlay-legend"][data-scope="${SUBSYSTEM}"]`).waitFor({ timeout: 60_000 })
+    let settled = []
+    for (let wait = 0; wait < 40 && !settled.length; wait++) {
+      await uc1.waitForTimeout(250)
+      settled = (await twinFrame().evaluate(() => performance.getEntriesByType("measure").filter((m) => m.name === "twin:select-to-settled" && m.detail?.system).map((m) => Math.round(m.duration))))
+    }
+    await uc1.waitForTimeout(5000)
+    await twinShot("14-uc1-subsystem-21-01.png")
+    await uc1.screenshot({ path: join(evidence, "15-uc1-beside-cms.png") })
+    const rows = await legendRows(twin)
+    const chip = await twin.getByTestId("focus-tag").innerText()
+    const messages = await uc1Log()
+    const ack = messages.filter((l) => l.includes("context.ack from twin") && l.includes('"handled":true')).at(-1) ?? ""
+    const overview = await uc1.frames().find((f) => f.url().startsWith(CMS)).evaluate(async () => (await (await fetch("/api/overview", { credentials: "include" })).json()))
+    const stageOf = Object.fromEntries(rows.map((r) => [r.status, r]))
+    const inScope = rows.filter((r) => r.objects || r.tags)
+    check("uc1-subsystem", `a context.select of sub-system ${SUBSYSTEM} (UC1 context link) colours its elements by CMS stage, frames it and acks handled; the rest of the model stays dimmed`, ack && chip.includes(SUBSYSTEM) && inScope.length === 1 && inScope[0].status === overview.subsystems.find((s) => s.subsystem === SUBSYSTEM).stage && settled.length > 0, {
+      ack,
+      chip,
+      legend: inScope,
+      cmsStage: overview.subsystems.find((s) => s.subsystem === SUBSYSTEM).stage,
+      selectToSettledMs: settled,
+    })
+
+    // Counts: per status, the legend's tags (with and without a model object) equal the CMS's.
+    const expected = (subsystems) => {
+      const out = {}
+      const add = (k, n) => n && (out[k] = (out[k] ?? 0) + n)
+      for (const s of subsystems) {
+        add(s.stage, s.tags - s.recordIssues.conflicting.length - s.recordIssues.noRecords.length)
+        add("Conflicting records", s.recordIssues.conflicting.length)
+        add("No completion records", s.recordIssues.noRecords.length)
+      }
+      return out
+    }
+    const shown = (list) => Object.fromEntries(list.filter((r) => r.tags).map((r) => [r.status, r.tags]))
+    const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
+    const want21 = expected(overview.subsystems.filter((s) => s.subsystem === SUBSYSTEM))
+    const wantAll = expected(overview.subsystems)
+    check("uc1-counts", `the legend's tags per stage equal the CMS's, for sub-system ${SUBSYSTEM} and for the whole model (${overview.subsystems.length} sub-systems, record issues and tags without a model object included)`, same(shown(rows), want21) && same(shown(modelRows), wantAll), {
+      [SUBSYSTEM]: { legend: shown(rows), cms: want21, objects: stageOf[inScope[0]?.status]?.objects },
+      wholeModel: { legend: shown(modelRows), cms: wantAll },
+      unmodelled: await twin.getByTestId("overlay-unmodelled").count(),
+    })
+
+    // Pixels: the scene (left of the legend) holds the legend's colour for the stage, and no other status colour.
+    const frameBox = await uc1.locator('iframe[title="3D Model"]').boundingBox()
+    const legendBox = await legend.boundingBox()
+    const sceneCrop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
+    const near = (file, hex, crop = sceneCrop) => chroma(join(evidence, file), [hex], crop)[hex]
+    const counted = chroma(join(evidence, "14-uc1-subsystem-21-01.png"), rows.map((r) => r.colour), sceneCrop)
+    const colours = Object.fromEntries(rows.map((r) => [r.status, counted[r.colour]]))
+    const stage = inScope[0]?.status
+    // A near-white or grey status matches every grey surface of the model, so only the chromatic ones are counted.
+    const others = rows.filter((r) => r.status !== stage && !neutral(r.colour)).reduce((n, r) => n + colours[r.status], 0)
+    const swatch = await twin.locator(`[data-testid="legend-row"][data-status="${stage}"] span[aria-hidden]`).evaluate((el) => getComputedStyle(el).backgroundColor)
+    check("uc1-pixels", `the model's pixels match the legend: ${SUBSYSTEM} is drawn in the ${stage} swatch's colour (shaded), and no other chromatic status colour is on screen`, colours[stage] >= 2000 && others <= 0.01 * colours[stage] && swatch === `rgb(${[1, 3, 5].map((i) => parseInt(stageOf[stage].colour.slice(i, i + 2), 16)).join(", ")})`, {
+      pixelsPerStatus: colours,
+      otherChromatic: others,
+      notCounted: rows.filter((r) => neutral(r.colour)).map((r) => r.status),
+      swatch,
+      legendColour: stageOf[stage]?.colour,
+    })
+
+    // Reduced motion: the Fit to the sub-system cuts, and the legend appears without its pop.
+    async function fit() {
+      const from = await twinFrame().evaluate(() => performance.now())
+      await twin.getByRole("button", { name: "Fit the selection" }).click()
+      let got = []
+      for (let wait = 0; wait < 40 && !got.length; wait++) {
+        await uc1.waitForTimeout(100)
+        got = await twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:fit-to-settled" && m.startTime >= from).map((m) => Math.round(m.duration)), from)
+      }
+      return got
+    }
+    // A Fit from where the camera already rests still runs the full eased move: the animated baseline.
+    const animatedFits = []
+    for (let i = 0; i < 4; i++) animatedFits.push(...(await fit()))
+    await uc1.emulateMedia({ reducedMotion: "reduce" })
+    const fits = []
+    for (let i = 0; i < 4; i++) fits.push(...(await fit()))
+    // The media query is live: the shown legend's pop is off while motion is reduced, and back after.
+    const legendAnimation = await legend.evaluate((el) => getComputedStyle(el).animationName)
+    await uc1.emulateMedia({ reducedMotion: "no-preference" })
+    const legendAnimationNormally = await legend.evaluate((el) => getComputedStyle(el).animationName)
+    check("uc1-reduced-motion", `with prefers-reduced-motion the Fit to ${SUBSYSTEM} cuts (well under the 600 ms move) and the legend has no pop`, fits.length === 4 && animatedFits.length === 4 && median(fits) < median(animatedFits) - 300 && legendAnimation === "none" && legendAnimationNormally === "pop-in", {
+      fitSettledMs: { median: median(fits), min: Math.min(...fits), max: Math.max(...fits), n: fits.length },
+      animatedFitMs: { median: median(animatedFits), min: Math.min(...animatedFits), max: Math.max(...animatedFits), n: animatedFits.length },
+      legendAnimation: { reduced: legendAnimation, normally: legendAnimationNormally },
+    })
+
+    // The selection wins: a pump of the coloured sub-system clicked in the model is the viewer's blue.
+    const point = await twinFrame().evaluate((t) => window.capitcalcTwin.pointOf(t), PUMP_A)
+    if (!point) throw new Error(`${PUMP_A} is not visible in the UC1 3D Model panel`)
+    await uc1.mouse.click(frameBox.x + point.x, frameBox.y + point.y)
+    await twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
+    await uc1.waitForTimeout(5000)
+    await twinShot("16-uc1-pump-selected.png")
+    const box = await twinFrame().evaluate((t) => window.capitcalcTwin.boundsOf(t), PUMP_A)
+    const paint = selectionPaint(join(evidence, "16-uc1-pump-selected.png"), box)
+    const teal = near("16-uc1-pump-selected.png", stageOf[stage].colour)
+    const status = await twin.getByTestId("focus-status").innerText()
+    check("uc1-selection-blue", `${PUMP_A}, clicked inside the coloured ${SUBSYSTEM}, is in the viewer's selection blue and nothing else is; the rest of ${SUBSYSTEM} keeps its ${stage} colour and the chip names the stage`, paint.blueInBox >= 100 && paint.blueElsewhere <= Math.max(20, 0.01 * paint.blueInBox) && teal >= 1000 && status.includes(stage), {
+      ...paint,
+      stagePixels: teal,
+      chipStatus: status,
+    })
+
+    // Clearing: the overlay's colours leave the model.
+    await twin.getByTestId("overlay-close").click()
+    await legend.waitFor({ state: "detached" })
+    await uc1.waitForTimeout(5000)
+    await twinShot("17-uc1-cleared.png")
+    const after = near("17-uc1-cleared.png", stageOf[stage].colour, [])
+    const pressed = await twin.getByTestId("overlay-completion").getAttribute("aria-pressed")
+    check("uc1-clear", `closing the legend takes the colours off: no ${stage} pixel is left and the control is off`, after <= 20 && pressed === "false", { stagePixelsBefore: teal, stagePixelsAfter: after, pressed })
+    messageLog.push(...(await uc1Log()))
+    await uc1.close()
+  }
+
   // ---- deep link, top level -------------------------------------------------------------------
   // Top level is another cookie partition than the frame in the shell: sign in again, as a person would.
   const solo = await context.newPage()
@@ -365,7 +601,7 @@ try {
 
   // ---- nothing secret in messages, URLs, console or server logs ----------------------------------
   await shot("08-final.png")
-  messageLog = await log()
+  messageLog = [...(await log()), ...messageLog]
   const needles = [...secrets.codes, ...secrets.cookies, ...secrets.apsTokens].filter(Boolean)
   if (deployed) await new Promise((r) => setTimeout(r, 15_000)) // let Vercel ingest the run's log lines
   const serverLog = deployed ? deployedServerLog(startedAt) : servers.log

@@ -1,0 +1,35 @@
+# Completion overlay palette on the 3D scene (background #3c4045)
+# Stages in CMS order: Not installed, Installed, MC in progress, MC complete, Pre-commissioning, Commissioning, Ready for start-up
+# Record statuses: Conflicting records #ad1a50, No completion records #eceef0; no status #5b6066
+# References: steel #c9a227, dimmed steel #8a7126, viewer selection blue #5a7cbd (sampled from docs/evidence/twin/02-select-pump-a.png)
+
+## dataviz validate_palette.js, adjacent stages, dark mode
+
+Palette (dark, surface #3c4045, categorical): 7 slots
+  [FAIL] Lightness band         outside band: [["#4e3978",0.399],["#feb39a",0.832],["#17b3cc",0.705],["#7ee6ca",0.854]]
+  [FAIL] Chroma floor           below floor (reads gray): [["#feb39a",0.095]]
+  [PASS] CVD separation         worst adjacent #932fac↔#4e3978 ΔE 9.5 (protan) · tritan 13.0
+  [PASS] Normal-vision floor    worst adjacent #932fac↔#4e3978 ΔE 15.5 (normal)
+  [WARN] Contrast vs surface    below 3:1 — relief required (visible labels or table view): [["#4e3978",1.08],["#932fac",1.61]]
+
+  → FAILED — fix the marked checks  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+
+## Closest pairs, all colours and references: name name CVD-ΔE(min protan,deutan) normal-ΔE (OKLab x100)
+Conflicting bg 2.9 22.2
+Conflicting NoStatus 5.1 18.6
+MCcomplete Commissioning 6.4 18.7
+MCinProgress ReadyForStartUp 6.6 26.7
+Commissioning NoRecords 6.6 14.1
+Installed selection 8.0 18.5
+NotInstalled Conflicting 8.3 19.7
+NotInstalled bg 8.6 10.1
+Conflicting steelDim 8.8 20.7
+NotInstalled Installed 9.5 15.5
+ReadyForStartUp steelDim 9.7 14.9
+ReadyForStartUp steel 9.9 17.7
+MCinProgress steel 10.1 18.5
+MCcomplete PreCommissioning 10.8 24.9
+
+Lightness band and chroma floor fail by design: the stages are ordinal and span lightness so neighbours stay apart; MC complete is a light peach. Relief: the legend names every status with its counts, and the selected tag's chip names its stage.
