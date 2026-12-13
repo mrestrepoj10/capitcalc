@@ -1,0 +1,203 @@
+{
+  "messageLog": [
+    "05:47:58.176 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "05:47:58.188 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "05:47:58.189 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "05:47:58.206 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "05:48:01.909 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+    "05:48:04.929 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "05:48:04.941 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+    "05:48:04.963 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "05:48:04.981 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+    "05:48:07.474 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "05:48:08.565 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
+  ],
+  "shellReceived": [
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "402df1a1-d046-4131-ae70-021d5f07c52a",
+      "ts": 1797140878148,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "93501e08-c349-4c9f-83c6-c7b31b05dcbb",
+      "ts": 1797140878150,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d244206f-4d16-4f7d-ab2a-96db9eddd34a",
+      "ts": 1797140878158,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "b08f3540-1217-436f-b4e0-070734b11753",
+      "ts": 1797140878159,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2d15fd02-19ca-49da-ae5a-e8ef704c55d3",
+      "ts": 1797140881886,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Package engineer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a8f8c8ce-a5f5-4fca-aa27-22d4735897a9",
+      "ts": 1797140884909,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "dc91070f-ca14-4053-890b-e6e54eb3864a",
+      "ts": 1797140884910,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Package engineer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0e9057c8-4e5c-445e-af0f-8f09ae177c5d",
+      "ts": 1797140884921,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "05e91aa4-729f-486d-ade2-df8843b53c69",
+      "ts": 1797140884921,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Package engineer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "9bfbd25a-b432-4222-80c0-534564305bfd",
+      "ts": 1797140887464,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d1a8dd8d-06dd-4937-8e67-bf87edb63516",
+      "ts": 1797140888557,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Project reviewer"
+          }
+        },
+        "health": "ok"
+      }
+    }
+  ]
+}

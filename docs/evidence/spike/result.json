@@ -1,0 +1,109 @@
+{
+  "ranAt": "2026-12-13T05:48:10.073Z",
+  "chromium": "156.0.8078.4",
+  "shell": "http://localhost:3000",
+  "register": "http://127.0.0.1:3101",
+  "checks": [
+    {
+      "id": "a",
+      "name": "framed register request is cross-site",
+      "pass": true,
+      "detail": {
+        "browserSent": "cross-site",
+        "secFetchDest": "iframe",
+        "registerServerSaw": "cross-site",
+        "shell": "http://localhost:3000",
+        "register": "http://127.0.0.1:3101"
+      }
+    },
+    {
+      "id": "f",
+      "name": "shell JS cannot read the register frame's document",
+      "pass": true,
+      "detail": {
+        "contentDocument": "null",
+        "documentAccess": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://localhost:3000\" from accessing a cross-origin frame."
+      }
+    },
+    {
+      "id": "b",
+      "name": "package engineer signed in, update returns 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "shown": "200 Saved"
+      }
+    },
+    {
+      "id": "e",
+      "name": "reload keeps the framed session (partitioned cookie persists)",
+      "pass": true,
+      "detail": {
+        "survivedReload": true,
+        "partitionKey": "http://localhost",
+        "sameSite": "None",
+        "secure": true,
+        "httpOnly": true,
+        "setCookieAttributes": [
+          "path=/",
+          "expires=sun, 13 dec 2026 13:48:01 gmt",
+          "max-age=28800",
+          "secure",
+          "httponly",
+          "samesite=none",
+          "partitioned"
+        ],
+        "registerOpenedTopLevel": "Signed out"
+      }
+    },
+    {
+      "id": "extra",
+      "name": "a spent sign-in code is refused on replay",
+      "pass": true,
+      "detail": {
+        "replayStatus": 401
+      }
+    },
+    {
+      "id": "c",
+      "name": "project reviewer update returns 403 from the server",
+      "pass": true,
+      "detail": {
+        "viaUi": {
+          "status": 403,
+          "shown": "403 your role has read-only access"
+        },
+        "directFetch": {
+          "status": 403,
+          "body": {
+            "error": "your role has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "d",
+      "name": "log shows the status change; no envelope, URL or server log line carries the code or session",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 5,
+        "searched": {
+          "messageLog": 11,
+          "shellReceived": 11,
+          "urls": 194,
+          "serverLog": 29
+        },
+        "statusEntries": [
+          "05:47:58.188 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "05:47:58.206 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "05:48:01.909 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "05:48:04.941 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "05:48:04.981 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "05:48:07.474 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "05:48:08.565 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
+        ],
+        "leaks": []
+      }
+    }
+  ]
+}
