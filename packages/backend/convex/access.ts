@@ -33,6 +33,12 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read"],
     planner: ["read"],
   },
+  twin: {
+    "package-engineer": ["read"],
+    "project-reviewer": ["read"],
+    approver: ["read"],
+    planner: ["read"],
+  },
 }
 
 export type ErrorCode = "unauthenticated" | "forbidden" | "invalid" | "not_found" | "conflict"
