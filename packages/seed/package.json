@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/seed.ts",
-    "./materials": "./src/materials.ts"
+    "./materials": "./src/materials.ts",
+    "./xer": "./src/xer.ts"
   },
   "scripts": {
     "build": "node src/build.ts",

@@ -1,0 +1,77 @@
+{"wbsId":"50000","code":"JIC-SYN","shortName":"JIC-SYN","name":"JIC synthetic subsea compression model","parent":null,"seq":0}
+{"wbsId":"50001","code":"JIC-SYN.MS","shortName":"MS","name":"Project milestones","parent":"50000","seq":10}
+{"wbsId":"50002","code":"JIC-SYN.SU","shortName":"SU","name":"Start-up","parent":"50000","seq":20}
+{"wbsId":"50003","code":"JIC-SYN.00","shortName":"00","name":"Seabed and Existing Infrastructure","parent":"50000","seq":30}
+{"wbsId":"50004","code":"JIC-SYN.11","shortName":"11","name":"Gas Compression","parent":"50000","seq":40}
+{"wbsId":"50005","code":"JIC-SYN.15","shortName":"15","name":"Compression Station Structure","parent":"50000","seq":50}
+{"wbsId":"50006","code":"JIC-SYN.21","shortName":"21","name":"Liquid Pumping","parent":"50000","seq":60}
+{"wbsId":"50007","code":"JIC-SYN.31","shortName":"31","name":"Process Cooling","parent":"50000","seq":70}
+{"wbsId":"50008","code":"JIC-SYN.41","shortName":"41","name":"Manifold and Tie-ins","parent":"50000","seq":80}
+{"wbsId":"50009","code":"JIC-SYN.51","shortName":"51","name":"Subsea Controls","parent":"50000","seq":90}
+{"wbsId":"50010","code":"JIC-SYN.55","shortName":"55","name":"Subsea Power Distribution","parent":"50000","seq":100}
+{"wbsId":"50011","code":"JIC-SYN.61","shortName":"61","name":"FCS HV Power","parent":"50000","seq":110}
+{"wbsId":"50012","code":"JIC-SYN.65","shortName":"65","name":"FCS LV Power and Utilities","parent":"50000","seq":120}
+{"wbsId":"50013","code":"JIC-SYN.71","shortName":"71","name":"Telecom and Control","parent":"50000","seq":130}
+{"wbsId":"50014","code":"JIC-SYN.75","shortName":"75","name":"Safety","parent":"50000","seq":140}
+{"wbsId":"50015","code":"JIC-SYN.81","shortName":"81","name":"Hull and Marine","parent":"50000","seq":150}
+{"wbsId":"50016","code":"JIC-SYN.85","shortName":"85","name":"Mooring","parent":"50000","seq":160}
+{"wbsId":"50017","code":"JIC-SYN.91","shortName":"91","name":"Export Power Cable","parent":"50000","seq":170}
+{"wbsId":"50018","code":"JIC-SYN.95","shortName":"95","name":"Field Umbilical and Power Cable","parent":"50000","seq":180}
+{"wbsId":"50019","code":"JIC-SYN.00.01","shortName":"01","name":"Seabed Survey and Terrain","parent":"50003","seq":10}
+{"wbsId":"50020","code":"JIC-SYN.00.02","shortName":"02","name":"Existing Trunkline and Crossed Services","parent":"50003","seq":20}
+{"wbsId":"50021","code":"JIC-SYN.11.01","shortName":"01","name":"Compressor Module A","parent":"50004","seq":10}
+{"wbsId":"50022","code":"JIC-SYN.11.02","shortName":"02","name":"Compressor Module B","parent":"50004","seq":20}
+{"wbsId":"50023","code":"JIC-SYN.11.03","shortName":"03","name":"Compressor Module C","parent":"50004","seq":30}
+{"wbsId":"50024","code":"JIC-SYN.11.04","shortName":"04","name":"Process Headers and Station Valves","parent":"50004","seq":40}
+{"wbsId":"50025","code":"JIC-SYN.15.01","shortName":"01","name":"Station Foundation","parent":"50005","seq":10}
+{"wbsId":"50026","code":"JIC-SYN.15.02","shortName":"02","name":"Station Frame and Guide Structures","parent":"50005","seq":20}
+{"wbsId":"50027","code":"JIC-SYN.21.01","shortName":"01","name":"Liquid Pump Module A","parent":"50006","seq":10}
+{"wbsId":"50028","code":"JIC-SYN.21.02","shortName":"02","name":"Liquid Pump Module B","parent":"50006","seq":20}
+{"wbsId":"50029","code":"JIC-SYN.31.01","shortName":"01","name":"Inlet Cooler","parent":"50007","seq":10}
+{"wbsId":"50030","code":"JIC-SYN.31.02","shortName":"02","name":"Discharge Cooler","parent":"50007","seq":20}
+{"wbsId":"50031","code":"JIC-SYN.41.01","shortName":"01","name":"Compression Manifold Station","parent":"50008","seq":10}
+{"wbsId":"50032","code":"JIC-SYN.41.02","shortName":"02","name":"Rigid Tie-in Spools","parent":"50008","seq":20}
+{"wbsId":"50033","code":"JIC-SYN.41.03","shortName":"03","name":"Existing Trunkline Tie-in","parent":"50008","seq":30}
+{"wbsId":"50034","code":"JIC-SYN.51.01","shortName":"01","name":"Station Control Modules","parent":"50009","seq":10}
+{"wbsId":"50035","code":"JIC-SYN.51.02","shortName":"02","name":"Manifold Controls","parent":"50009","seq":20}
+{"wbsId":"50036","code":"JIC-SYN.51.03","shortName":"03","name":"Flying Leads","parent":"50009","seq":30}
+{"wbsId":"50037","code":"JIC-SYN.55.01","shortName":"01","name":"Subsea Transformers and Power Distribution","parent":"50010","seq":10}
+{"wbsId":"50038","code":"JIC-SYN.55.02","shortName":"02","name":"HV Jumpers","parent":"50010","seq":20}
+{"wbsId":"50039","code":"JIC-SYN.61.01","shortName":"01","name":"145 kV Switchgear","parent":"50011","seq":10}
+{"wbsId":"50040","code":"JIC-SYN.61.02","shortName":"02","name":"Main Transformers and Reactor","parent":"50011","seq":20}
+{"wbsId":"50041","code":"JIC-SYN.61.03","shortName":"03","name":"Compressor Drive A","parent":"50011","seq":30}
+{"wbsId":"50042","code":"JIC-SYN.61.04","shortName":"04","name":"Compressor Drive B","parent":"50011","seq":40}
+{"wbsId":"50043","code":"JIC-SYN.61.05","shortName":"05","name":"Compressor Drive C","parent":"50011","seq":50}
+{"wbsId":"50044","code":"JIC-SYN.61.06","shortName":"06","name":"Pump Drives","parent":"50011","seq":60}
+{"wbsId":"50045","code":"JIC-SYN.61.07","shortName":"07","name":"33 kV Distribution","parent":"50011","seq":70}
+{"wbsId":"50046","code":"JIC-SYN.65.01","shortName":"01","name":"LV Switchboards and UPS","parent":"50012","seq":10}
+{"wbsId":"50047","code":"JIC-SYN.65.02","shortName":"02","name":"Emergency Generation","parent":"50012","seq":20}
+{"wbsId":"50048","code":"JIC-SYN.65.03","shortName":"03","name":"HVAC and Cooling","parent":"50012","seq":30}
+{"wbsId":"50049","code":"JIC-SYN.65.04","shortName":"04","name":"Cable Containment and Lighting","parent":"50012","seq":40}
+{"wbsId":"50050","code":"JIC-SYN.71.01","shortName":"01","name":"Telecom Tower and Radio","parent":"50013","seq":10}
+{"wbsId":"50051","code":"JIC-SYN.71.02","shortName":"02","name":"Integrated Control and Remote Operations","parent":"50013","seq":20}
+{"wbsId":"50052","code":"JIC-SYN.75.01","shortName":"01","name":"Fire and Gas Detection","parent":"50014","seq":10}
+{"wbsId":"50053","code":"JIC-SYN.75.02","shortName":"02","name":"Lifesaving and Helideck","parent":"50014","seq":20}
+{"wbsId":"50054","code":"JIC-SYN.81.01","shortName":"01","name":"Hull","parent":"50015","seq":10}
+{"wbsId":"50055","code":"JIC-SYN.81.02","shortName":"02","name":"Deck Box and Topsides Structure","parent":"50015","seq":20}
+{"wbsId":"50056","code":"JIC-SYN.81.03","shortName":"03","name":"Marine Systems","parent":"50015","seq":30}
+{"wbsId":"50057","code":"JIC-SYN.81.04","shortName":"04","name":"Pedestal Crane","parent":"50015","seq":40}
+{"wbsId":"50058","code":"JIC-SYN.81.05","shortName":"05","name":"Marine Transport and Positioning","parent":"50015","seq":50}
+{"wbsId":"50059","code":"JIC-SYN.85.01","shortName":"01","name":"Mooring Cluster NE","parent":"50016","seq":10}
+{"wbsId":"50060","code":"JIC-SYN.85.02","shortName":"02","name":"Mooring Cluster NW","parent":"50016","seq":20}
+{"wbsId":"50061","code":"JIC-SYN.85.03","shortName":"03","name":"Mooring Cluster SW","parent":"50016","seq":30}
+{"wbsId":"50062","code":"JIC-SYN.85.04","shortName":"04","name":"Mooring Cluster SE","parent":"50016","seq":40}
+{"wbsId":"50063","code":"JIC-SYN.91.01","shortName":"01","name":"Export Cable Static Section","parent":"50017","seq":10}
+{"wbsId":"50064","code":"JIC-SYN.91.02","shortName":"02","name":"Export Cable Dynamic Riser","parent":"50017","seq":20}
+{"wbsId":"50065","code":"JIC-SYN.91.03","shortName":"03","name":"Export Cable Crossing","parent":"50017","seq":30}
+{"wbsId":"50066","code":"JIC-SYN.95.01","shortName":"01","name":"Field Umbilical","parent":"50018","seq":10}
+{"wbsId":"50067","code":"JIC-SYN.95.02","shortName":"02","name":"Umbilical Termination","parent":"50018","seq":20}
+{"wbsId":"50068","code":"JIC-SYN.95.03","shortName":"03","name":"Field Power Cable","parent":"50018","seq":30}
+{"wbsId":"50069","code":"JIC-SYN.95.04","shortName":"04","name":"Power Cable Termination","parent":"50018","seq":40}
+{"wbsId":"50070","code":"JIC-SYN.11.05","shortName":"05","name":"Pigging Facilities","parent":"50004","seq":50}
+{"wbsId":"50071","code":"JIC-SYN.41.04","shortName":"04","name":"Manifold Pigging Loop and Utilities","parent":"50008","seq":40}
+{"wbsId":"50072","code":"JIC-SYN.51.04","shortName":"04","name":"Station Control and Chemical Distribution","parent":"50009","seq":40}
+{"wbsId":"50073","code":"JIC-SYN.65.06","shortName":"06","name":"Fresh Water, Diesel Storage and Drains","parent":"50012","seq":50}
+{"wbsId":"50074","code":"JIC-SYN.75.03","shortName":"03","name":"Firewater and Deluge","parent":"50014","seq":30}
+{"wbsId":"50075","code":"JIC-SYN.75.04","shortName":"04","name":"Navigation Aids and Escape Routes","parent":"50014","seq":40}
+{"wbsId":"50076","code":"JIC-SYN.81.06","shortName":"06","name":"Mooring Equipment on the Hull","parent":"50015","seq":60}

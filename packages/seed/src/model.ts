@@ -491,8 +491,45 @@ export const Schedule = z.looseObject({
       status: z.string(),
     })
   ),
+  /** The prepared alternatives; each is a second XER of the whole project. */
+  scenarios: z.array(
+    z.looseObject({
+      id: z.string(),
+      title: z.string(),
+      basis: z.string(),
+      xer: z.string(),
+      status: z.string(),
+    })
+  ),
 })
 export type Schedule = z.infer<typeof Schedule>
+
+/** Which model objects and tags each Primavera activity is about, with provenance (RFP 3.3). */
+export const ActivityLinks = z.strictObject({
+  summary: z.looseObject({ links: z.number() }),
+  rules: z.array(z.string()),
+  links: z.array(
+    z.strictObject({
+      activity: z.string(),
+      stage: z.string(),
+      relation: z.string(),
+      scope: z.enum(["work_pack", "subsystem", "project"]),
+      subsystem: z.string().nullable(),
+      work_pack: z.string().nullable(),
+      tags: z.array(z.string()),
+      model_objects: z.number().int(),
+      global_ids: z.array(z.string()),
+      ifc_group: z.string().nullable(),
+      provenance: Provenance,
+      method: z.string(),
+      confidence: z.number(),
+      cardinality: z.enum(["none", "one-to-many", "many-to-many"]),
+      status: z.enum(["confirmed", "inferred", "uncertain"]),
+    })
+  ),
+  activities_by_tag: z.record(z.string(), z.array(z.string())),
+})
+export type ActivityLinks = z.infer<typeof ActivityLinks>
 
 export const DemoStory = z.looseObject({
   use_case: z.string(),
@@ -519,7 +556,11 @@ export const MODEL_FILES = {
   "planted-defects.json": null,
   "schedule.json": Schedule,
   "procurement.json": Procurement,
+  "activity-links.json": ActivityLinks,
 } as const
+
+/** The Primavera exports the schedule panel holds: the current schedule, its baseline and the prepared what-if. */
+export const XER_FILES = { current: "jic.xer", baseline: "jic-baseline.xer", S1: "jic-scenario-S1.xer" } as const
 
 export type ModelFile = keyof typeof MODEL_FILES
 export type ModelRecords = {

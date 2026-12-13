@@ -78,6 +78,15 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read", "submit", "approve"],
     planner: ["read", "submit"],
   },
+  // Primavera: the package engineer and the planner record progress (actual dates and percent
+  // complete) on the current schedule; the reviewer and the approver read it. The baseline and the
+  // what-if are read-only projects for everyone.
+  schedule: {
+    "package-engineer": ["read", "submit"],
+    "project-reviewer": ["read"],
+    approver: ["read"],
+    planner: ["read", "submit"],
+  },
   // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
   pid: {
     "package-engineer": ["read"],

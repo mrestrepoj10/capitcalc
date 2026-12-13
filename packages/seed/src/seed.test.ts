@@ -4,7 +4,8 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { modelDir, repoRoot } from "./load.ts"
-import type { BackboneLink, BackboneUnmatched, CmsChecksheet, CmsPunch, CmsSubsystem, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject } from "./seed.ts"
+import type { BackboneLink, BackboneUnmatched, CmsChecksheet, CmsPunch, CmsSubsystem, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject, ScheduleActivity, ScheduleVersionDates } from "./seed.ts"
+import { finishOf, startOf } from "./xer.ts"
 
 const data = join(repoRoot, "packages/seed/data")
 const rows = <T>(app: string, table: string): T[] =>
@@ -190,5 +191,94 @@ describe("iPIMS CMS", () => {
       compared++
     }
     expect(compared).toBeGreaterThan(2000)
+  })
+})
+
+describe("Primavera", () => {
+  type Model = { records: { activities: Array<Record<string, unknown> & { id: string }>; summary: { critical_path: string[] }; scenarios: Array<{ id: string; affected_activities: Array<{ activity: string; scenario_start: string; scenario_finish: string }> }> } }
+  const model = (JSON.parse(readFileSync(join(modelDir, "out/schedule.json"), "utf8")) as Model).records
+  const stories = (JSON.parse(readFileSync(join(modelDir, "out/demo-stories.json"), "utf8")) as { records: Array<{ use_case: string; checks: Array<Record<string, unknown>> }> }).records
+  const activities = rows<ScheduleActivity>("schedule", "schedule_activities")
+  const versions = rows<ScheduleVersionDates>("schedule", "schedule_versions")
+  const byId = new Map(activities.map((a) => [a.activityId, a]))
+  const version = (v: string, id: string) => versions.find((x) => x.version === v && x.activityId === id)!
+  const STATUS: Record<string, string> = { not_started: "Not Started", in_progress: "In Progress", complete: "Completed" }
+
+  it("every activity the XER holds has the dates, float, status and critical flag the model's schedule.json gives", () => {
+    expect(activities.length).toBe(model.activities.length)
+    for (const m of model.activities) {
+      const a = byId.get(m.id)!
+      expect(
+        {
+          baseline: [a.plannedStart, a.plannedFinish],
+          actual: [a.actualStart, a.actualFinish],
+          forecast: [a.remainingStart, a.remainingFinish],
+          float: a.totalFloat,
+          critical: a.critical,
+          status: a.status,
+          percent: a.percentComplete,
+          vessel: a.vessel,
+        },
+        m.id
+      ).toEqual({
+        baseline: [m.baseline_start, m.baseline_finish],
+        actual: [m.actual_start, m.actual_finish],
+        forecast: [m.forecast_start, m.forecast_finish],
+        float: m.total_float_days,
+        critical: m.critical,
+        status: STATUS[m.status as string],
+        percent: m.percent_complete,
+        vessel: m.vessel,
+      })
+    }
+  })
+
+  it("the baseline project's dates are the current schedule's planned dates", () => {
+    for (const a of activities) expect([version("baseline", a.activityId).start, version("baseline", a.activityId).finish], a.activityId).toEqual([a.plannedStart, a.plannedFinish])
+  })
+
+  it("the what-if S1 moves exactly the activities the model's scenario names, to its dates", () => {
+    const moved = activities.filter((a) => {
+      const s = version("S1", a.activityId)
+      return s.start !== startOf(a) || s.finish !== finishOf(a)
+    })
+    const affected = model.scenarios.find((s) => s.id === "S1")!.affected_activities
+    expect(moved.map((a) => a.activityId).sort()).toEqual(affected.map((x) => x.activity).sort())
+    for (const x of affected) expect([version("S1", x.activity).start, version("S1", x.activity).finish], x.activity).toEqual([x.scenario_start, x.scenario_finish])
+  })
+
+  it("the UC2 stories' activity checks hold, and the critical path is the activities P6 flags critical", () => {
+    let checked = 0
+    for (const story of stories.filter((s) => s.use_case === "UC2")) {
+      for (const c of story.checks) {
+        if (c.check === "activity") {
+          const a = byId.get(c.id as string)!
+          expect({ bs: a.plannedStart, bf: a.plannedFinish, as: a.actualStart, af: a.actualFinish, fs: a.remainingStart, ff: a.remainingFinish, tf: a.totalFloat, cr: a.critical }, a.activityId).toEqual({
+            bs: c.baseline_start,
+            bf: c.baseline_finish,
+            as: c.actual_start,
+            af: c.actual_finish,
+            fs: c.forecast_start,
+            ff: c.forecast_finish,
+            tf: c.total_float_days,
+            cr: c.critical,
+          })
+          checked++
+        }
+        if (c.check === "scenario_activity") {
+          expect(version("S1", c.id as string).start).toBe(c.forecast_start)
+          checked++
+        }
+        if (c.check === "record" && c.file === "activity-links.json") {
+          const where = c.where as { activity: string }
+          const expectLink = c.expect as { tags: string[]; provenance: string; work_pack: string }
+          const link = byId.get(where.activity)!.link
+          expect({ tags: link.tags, provenance: link.provenance, workPack: link.workPack }).toEqual({ tags: expectLink.tags, provenance: expectLink.provenance, workPack: expectLink.work_pack })
+          checked++
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(15)
+    expect(activities.filter((a) => a.critical).map((a) => a.activityId).sort()).toEqual([...model.summary.critical_path].sort())
   })
 })

@@ -17,7 +17,11 @@
     "data-dictionary.json": "bcdd9153888659f7a8ec1d8273fce0e47fbea7925f01c8697b00f76ac5818b0f",
     "planted-defects.json": "4100ff34863a94079210cdea76c6c65dba73b6ed730d48c8250cd6bf634ea3a2",
     "schedule.json": "3125f81929ce650c136556be9cf13cd55af57cf0b49cfb094def47381b954a51",
-    "procurement.json": "b63d78371d45aa477fbf7e29d85a92f52ebb7dc502f624b6efe1a415c79ab210"
+    "procurement.json": "b63d78371d45aa477fbf7e29d85a92f52ebb7dc502f624b6efe1a415c79ab210",
+    "activity-links.json": "894d721956129e982037e38686d0c4afc9280d189cabefe8c585cf3d9e951790",
+    "jic.xer": "403cccaf347dd5ad1cf723edb280008e877b877bfc81832003bbee023ae88b6b",
+    "jic-baseline.xer": "91e3f8420afd4783b8102a4842f59ffd1bf029c6a157a3e214fcd82fe2a2d810",
+    "jic-scenario-S1.xer": "d67728d01831024820596eb7e2c1332307bb51709db380902a1e73708c9bfdf8"
   },
   "tables": {
     "register_objects": 2076,
@@ -40,6 +44,12 @@
     "cms_log": 0,
     "findings_reviews": 0,
     "tracking_escalations": 0,
+    "schedule_projects": 3,
+    "schedule_wbs": 77,
+    "schedule_activities": 620,
+    "schedule_versions": 1240,
+    "schedule_tags": 2078,
+    "schedule_log": 0,
     "feeds": 3,
     "procurement_milestones": 8,
     "procurement_orders": 55,

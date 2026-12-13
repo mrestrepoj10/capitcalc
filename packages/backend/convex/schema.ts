@@ -1,11 +1,11 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
 // auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, Falkor Surface, falkor, and the class library, ecl, have only these), register_* (iPIMS Asset
-// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), findings_* (validation findings, a derived panel), tracking_* (material tracking, a derived panel), backbone_* (the relationship index). Rows of the seeded
+// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), findings_* (validation findings, a derived panel), tracking_* (material tracking, a derived panel), schedule_* (Primavera), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"), v.literal("findings"), v.literal("tracking"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"), v.literal("findings"), v.literal("tracking"), v.literal("schedule"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
 
@@ -30,6 +30,20 @@ export const mitigation = v.union(
   v.literal("expedite-shipment"),
   v.literal("resequence-installation")
 )
+
+const day = v.string()
+const scheduleConstraint = nullable(v.object({ type: v.string(), date: day }))
+export const activityStatus = v.union(v.literal("Not Started"), v.literal("In Progress"), v.literal("Completed"))
+/** The progress fields a native update may change, each logged with its value before. */
+export const progressFields = {
+  status: activityStatus,
+  percentComplete: v.number(),
+  actualStart: nullable(day),
+  actualFinish: nullable(day),
+  remainingDuration: v.number(),
+  remainingStart: nullable(day),
+  remainingFinish: nullable(day),
+}
 
 export const changeStatus = v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"))
 
@@ -274,6 +288,93 @@ export default defineSchema({
     decisionComment: nullable(v.string()),
   })
     .index("by_material", ["materialId", "status"])
+    .index("by_at", ["at"]),
+
+  /** The current schedule, its baseline and the prepared what-if (Primavera). */
+  schedule_projects: defineTable({
+    version: v.union(v.literal("current"), v.literal("baseline"), v.literal("S1")),
+    shortName: v.string(),
+    name: v.string(),
+    dataDate: day,
+    finish: day,
+    title: v.string(),
+    basis: v.string(),
+    readOnly: v.boolean(),
+  }),
+
+  schedule_wbs: defineTable({
+    wbsId: v.string(),
+    code: v.string(),
+    shortName: v.string(),
+    name: v.string(),
+    parent: nullable(v.string()),
+    seq: v.number(),
+  }),
+
+  /** The current schedule's activities: the live source, updated natively. */
+  schedule_activities: defineTable({
+    activityId: v.string(),
+    name: v.string(),
+    wbs: v.string(),
+    type: v.union(v.literal("Task Dependent"), v.literal("Start Milestone"), v.literal("Finish Milestone")),
+    calendar: v.string(),
+    ...progressFields,
+    originalDuration: v.number(),
+    plannedStart: day,
+    plannedFinish: day,
+    lateStart: nullable(day),
+    lateFinish: nullable(day),
+    totalFloat: nullable(v.number()),
+    freeFloat: nullable(v.number()),
+    critical: v.boolean(),
+    constraint: scheduleConstraint,
+    codes: v.record(v.string(), v.object({ value: v.string(), description: v.string() })),
+    vessel: nullable(v.string()),
+    workArea: nullable(v.string()),
+    workPack: nullable(v.string()),
+    predecessors: v.array(v.object({ activityId: v.string(), type: v.union(v.literal("FS"), v.literal("SS"), v.literal("FF"), v.literal("SF")), lag: v.number() })),
+    link: v.object({
+      relation: v.string(),
+      scope: v.union(v.literal("work_pack"), v.literal("subsystem"), v.literal("project")),
+      subsystem: nullable(v.string()),
+      workPack: nullable(v.string()),
+      tags: v.array(v.string()),
+      modelObjects: v.number(),
+      provenance: v.union(v.literal("given"), v.literal("derived")),
+      method: v.string(),
+      confidence: v.number(),
+      cardinality: v.union(v.literal("none"), v.literal("one-to-many"), v.literal("many-to-many")),
+      status: v.union(v.literal("confirmed"), v.literal("inferred"), v.literal("uncertain")),
+    }),
+  }).index("by_activity", ["activityId"]),
+
+  /** An activity's dates in a read-only project: the baseline or the what-if. */
+  schedule_versions: defineTable({
+    version: v.union(v.literal("baseline"), v.literal("S1")),
+    activityId: v.string(),
+    start: day,
+    finish: day,
+    totalFloat: nullable(v.number()),
+    critical: v.boolean(),
+    constraint: scheduleConstraint,
+  }).index("by_version", ["version", "activityId"]),
+
+  /** Every activity a tag is linked to, from the relationship index. */
+  schedule_tags: defineTable({
+    tag: v.string(),
+    activities: v.array(v.string()),
+  }).index("by_tag", ["tag"]),
+
+  /** Each native progress update: who, when, and every field's value before and after. */
+  schedule_log: defineTable({
+    activityId: v.string(),
+    at: v.number(),
+    actor: v.string(),
+    persona: v.string(),
+    changes: v.array(v.object({ field: v.string(), from: v.union(v.string(), v.number(), v.null()), to: v.union(v.string(), v.number(), v.null()) })),
+    before: v.object(progressFields),
+  })
+    .index("by_activity", ["activityId", "at"])
     .index("by_at", ["at"]),
 
   backbone_tags: defineTable({

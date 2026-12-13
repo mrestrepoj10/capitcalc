@@ -27,3 +27,9 @@ export type CmsChecksheetDetail = FunctionReturnType<typeof api.cms.checksheet>
 export type CmsPunchDetail = FunctionReturnType<typeof api.cms.punchItem>
 export type CmsApprovals = FunctionReturnType<typeof api.cms.approvals>
 export type CmsChange = CmsApprovals["pending"][number]
+
+export type ScheduleOverview = FunctionReturnType<typeof api.schedule.overview>
+export type ScheduleProjectRow = ScheduleOverview["projects"][number]
+export type ScheduleWbsRow = ScheduleOverview["wbs"][number]
+export type ScheduleRow = ScheduleOverview["activities"][number]
+export type ScheduleDetail = FunctionReturnType<typeof api.schedule.activity>

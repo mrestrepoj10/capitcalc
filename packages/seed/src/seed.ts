@@ -1,6 +1,8 @@
 // The seed rows, one type per Convex table. Built by build.ts from the JIC model and
 // committed under data/<app>/<table>.jsonl. Convex validates them again on import.
 
+import type { XerActivity } from "./xer.ts"
+
 export type AttributeValue = number | string | null
 
 // ---- register (iPIMS Asset Register) ---------------------------------------
@@ -451,6 +453,70 @@ export const FEED_FILES = {
   installations: "schedule_installations",
 } as const satisfies Record<keyof Feeds, string>
 
+// ---- schedule (Primavera P6 EPPM) -------------------------------------------------------------
+// The current schedule is the live source: its activities take native progress updates. The
+// baseline and the prepared what-if are read-only projects; only what differs between versions
+// (dates, float, the critical flag, a constraint) is kept per version.
+
+export type ScheduleVersion = "current" | "baseline" | "S1"
+
+export interface ScheduleProject {
+  version: ScheduleVersion
+  /** P6 project id, e.g. JIC-SYN-S1. */
+  shortName: string
+  name: string
+  dataDate: string
+  finish: string
+  /** What the project is for: the live schedule, its baseline, or the what-if's title. */
+  title: string
+  basis: string
+  readOnly: boolean
+}
+
+export interface ScheduleWbs {
+  wbsId: string
+  code: string
+  shortName: string
+  name: string
+  parent: string | null
+  seq: number
+}
+
+/** The model objects and tags an activity is about, as the relationship index holds it, with provenance. */
+export interface ScheduleActivityLink {
+  relation: string
+  scope: "work_pack" | "subsystem" | "project"
+  subsystem: string | null
+  workPack: string | null
+  /** The tags of a work pack; empty for a sub-system (all its objects) or the project. */
+  tags: string[]
+  modelObjects: number
+  provenance: "given" | "derived"
+  method: string
+  confidence: number
+  cardinality: "none" | "one-to-many" | "many-to-many"
+  status: "confirmed" | "inferred" | "uncertain"
+}
+
+export type ScheduleActivity = XerActivity & { link: ScheduleActivityLink }
+
+/** An activity's dates in a read-only project (the baseline or a what-if). */
+export interface ScheduleVersionDates {
+  version: Exclude<ScheduleVersion, "current">
+  activityId: string
+  start: string
+  finish: string
+  totalFloat: number | null
+  critical: boolean
+  constraint: { type: string; date: string } | null
+}
+
+/** Every activity a tag is linked to (the relationship index's activities by tag). */
+export interface ScheduleTag {
+  tag: string
+  activities: string[]
+}
+
 export interface SeedMeta {
   model: { commit: string; dirty: boolean; dataDate: string }
   files: Record<string, string>
@@ -465,5 +531,6 @@ export const TABLES = {
   cms: ["cms_statuses", "cms_subsystems", "cms_checksheets", "cms_punch", "cms_certificates", "cms_changes", "cms_log"],
   findings: ["findings_reviews"],
   tracking: ["tracking_escalations"],
+  schedule: ["schedule_projects", "schedule_wbs", "schedule_activities", "schedule_versions", "schedule_tags", "schedule_log"],
 } as const
 export type App = keyof typeof TABLES

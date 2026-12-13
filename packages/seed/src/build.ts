@@ -9,6 +9,7 @@ import { buildFeeds } from "./feeds.ts"
 import { loadModel, repoRoot } from "./load.ts"
 import { gridOf } from "./pid-drawing.ts"
 import { renderPreviews } from "./render.ts"
+import { buildSchedule } from "./schedule.ts"
 import type { App, SeedMeta } from "./seed.ts"
 import { FEED_FILES, TABLES } from "./seed.ts"
 
@@ -60,6 +61,7 @@ const feeds = buildFeeds({
     completions: { source: model.sources["completions.json"]!, asOf: model.dataDate },
   },
 })
+const schedule = buildSchedule({ xer: model.xer, links: r["activity-links.json"], schedule: r["schedule.json"] })
 const previews = await renderPreviews(
   model,
   pid.drawings.flatMap((d) => (d.svg && d.row.sheet ? [{ number: d.row.number, svg: d.svg, width: d.row.sheet.width, height: d.row.sheet.height, hotspots: d.row.hotspots }] : []))
@@ -86,6 +88,12 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   cms_log: [],
   findings_reviews: [],
   tracking_escalations: [],
+  schedule_projects: schedule.projects,
+  schedule_wbs: schedule.wbs,
+  schedule_activities: schedule.activities,
+  schedule_versions: schedule.versions,
+  schedule_tags: schedule.tags,
+  schedule_log: [],
 }
 
 rmSync(dataDir, { recursive: true, force: true })
