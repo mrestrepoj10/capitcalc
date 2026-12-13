@@ -1,10 +1,12 @@
 import {
   CONTRACT_VERSION,
+  createEnvelope,
+  PanelId,
   parseEnvelope,
   type Envelope,
-  type PanelId,
   type PanelManifest,
   type PanelStatus,
+  type Selection,
 } from "./envelope"
 
 /** The slice of a Window the broker needs. A frame's contentWindow satisfies it. */
@@ -40,9 +42,14 @@ export interface InboundMessage {
   data: unknown
 }
 
+/** The id the shell sends under when it selects for every panel (the tag command bar). */
+export const SHELL_ID = PanelId.parse("shell")
+
 export interface Broker {
   /** Handle one inbound message. `listen` calls this for every window message event. */
   receive(message: InboundMessage): void
+  /** The shell's own selection: relayed to every subscribed panel and logged like any other. */
+  select(selection: Omit<Selection, "origin">): Envelope
   listen(host: Pick<Window, "addEventListener" | "removeEventListener">): () => void
   subscribe(onChange: () => void): () => void
   getSnapshot(): BrokerSnapshot
@@ -58,6 +65,7 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
       throw new Error(`panel ${registration.id}: origin must be exact, got ${registration.origin}`)
     }
     if (byOrigin.has(origin)) throw new Error(`two panels registered on ${origin}`)
+    if (registration.id === SHELL_ID) throw new Error(`"${SHELL_ID}" is the shell's own id`)
     byOrigin.set(origin, registration)
   }
 
@@ -143,6 +151,11 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
 
   return {
     receive,
+    select(selection) {
+      const envelope = createEnvelope(SHELL_ID, "context.select", { ...selection, origin: SHELL_ID })
+      commit({ kind: "relayed", at: Date.now(), envelope, to: relay(envelope) })
+      return envelope
+    },
     listen(host) {
       const onMessage = (event: MessageEvent) =>
         receive({ origin: event.origin, source: event.source, data: event.data })

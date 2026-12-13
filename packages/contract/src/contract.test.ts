@@ -5,6 +5,7 @@ import {
   createPanelClient,
   PanelId,
   parseEnvelope,
+  SHELL_ID,
   TagId,
   type MessageTarget,
   type PanelManifest,
@@ -127,6 +128,20 @@ describe("broker", () => {
 
     expect(docs.received).toEqual([{ message: envelope, targetOrigin: DOCS_ORIGIN }])
     expect(register.received).toEqual([])
+  })
+
+  it("relays and logs the shell's own selection to every subscribed panel", () => {
+    const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+
+    const envelope = broker.select({ target: { kind: "tag", id: TagId.parse("SCS-P-2101B") }, resolvedFrom: "NKS-P-69838" })
+
+    expect(envelope).toMatchObject({ from: SHELL_ID, topic: "context.select", payload: { origin: SHELL_ID, resolvedFrom: "NKS-P-69838" } })
+    expect(parseEnvelope(envelope)).toEqual({ ok: true, envelope })
+    expect(register.received).toEqual([{ message: envelope, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([{ message: envelope, targetOrigin: DOCS_ORIGIN }])
+    expect(lastLog()).toEqual({ kind: "relayed", at: expect.any(Number), envelope, to: [REGISTER, DOCS] })
   })
 
   it("does not relay a topic the panel did not subscribe to", () => {
