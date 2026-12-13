@@ -2,7 +2,9 @@
 // Drives the 3D Model panel (apps/twin) inside the shell beside the register, the DMS and SmartPlant P&ID,
 // in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps. Then RFP 3.2's
 // completion colours: the overlay over the whole model and, through a UC1 context link, over sub-system
-// 21-01 beside the iPIMS CMS, whose counts it must equal.
+// 21-01 beside the iPIMS CMS, whose counts it must equal. Then RFP 3.3's 4D schedule overlay through a
+// UC2 context link: activity selection, the legend at three dates and the version comparisons against
+// the seed's Primavera exports recomputed here, play with reduced motion, and the scrub frame time.
 //
 //   node scripts/verify-twin.mjs           starts shell, register, docs, pid, twin and cms dev servers, runs, stops them
 //   node scripts/verify-twin.mjs --reuse   uses servers already running on the origins below
@@ -16,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
+import { finishOf, startOf } from "../packages/seed/src/xer.ts"
 import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, cms: CMS } = ORIGINS
@@ -27,6 +30,19 @@ const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
 const UNKNOWN = "XX-9999"
 const SUBSYSTEM = "21-01" // UC1: the liquid pump module, pre-commissioning, late for RFC
 const PAINT_ROUNDS = 6
+// UC2: an installation activity (a rigid spool of 41-02, in derived conflict CF-01), a sub-system
+// activity, a project-level milestone and an id the schedule does not hold.
+const WORK_PACK_ACTIVITY = "4102-I03"
+const SUBSYSTEM_ACTIVITY = "4102-MC"
+const PROJECT_ACTIVITY = "M-FID"
+const UNKNOWN_ACTIVITY = "X-0000-NONE"
+/** Installation in progress (2024-08-10), the data date, and the FCS drive C lift window (2027-01-20). */
+const LEGEND_DATES = ["2024-08-10", null, "2027-01-20"]
+/** Inside CF-01, the vessel double-booking S1 resolves. */
+const COMPARE_DATE = "2026-12-22"
+const MODEL_ELEMENTS = 12_752 // MODEL.md
+const DRAG_ROUNDS = 5
+const DRAG_MOVES = 120
 const TIMING_ROUNDS = 6
 const evidence = evidenceDir("twin")
 mkdirSync(evidence, { recursive: true })
@@ -113,7 +129,7 @@ const secrets = { codes: [], cookies: [], apsTokens: [] }
 const urls = []
 const consoleLines = []
 let messageLog = []
-const timings = { rounds: [], reducedMotion: [], overlayPaint: [] }
+const timings = { rounds: [], reducedMotion: [], overlayPaint: [], scrub: [] }
 try {
   await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID), waitUp(TWIN), waitUp(CMS)])
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
@@ -570,6 +586,363 @@ try {
     await uc1.close()
   }
 
+  // ---- UC2: the 4D schedule overlay (RFP 3.3) -----------------------------------------------------
+  {
+    const seedRows = (file) =>
+      readFileSync(join(root, "packages/seed/data", file), "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+    const activities = seedRows("schedule/schedule_activities.jsonl")
+    const byId = new Map(activities.map((a) => [a.activityId, a]))
+    const DATA_DATE = seedRows("schedule/schedule_projects.jsonl").find((p) => p.version === "current").dataDate
+    // Per version [start, finish]: the baseline and S1 as exported, the current schedule as Primavera holds it (actual, else remaining, else planned).
+    const dates = Object.fromEntries(activities.map((a) => [a.activityId, { current: [startOf(a), finishOf(a)] }]))
+    for (const v of seedRows("schedule/schedule_versions.jsonl")) dates[v.activityId][v.version] = [v.start, v.finish]
+    const RANK = { "not-started": 0, "in-progress": 1, complete: 2 }
+    const stateAt = ([start, finish], day) => (finish <= day ? "complete" : start <= day ? "in-progress" : "not-started")
+    const keyAt = (id, version, day) => {
+      const state = stateAt(dates[id][version], day)
+      return version !== "baseline" && RANK[state] < RANK[stateAt(dates[id].baseline, day)] ? "late" : state
+    }
+    // An element's installation activity: the work-pack activity of its JIC_Tag.WorkPackage; a register tag
+    // with no model object takes the one whose link names it. Objects per activity as the link counts them.
+    const installs = activities.filter((a) => a.link.scope === "work_pack")
+    const linked = new Set(installs.flatMap((a) => a.link.tags))
+    const registerTags = seedRows("register/register_objects.jsonl").filter((o) => o.modelStatus === "modelled").map((o) => o.tag)
+    function expectedLegend(version, day) {
+      const out = Object.fromEntries(["not-started", "in-progress", "complete", "late", "none"].map((k) => [k, { tags: new Set(), objects: 0 }]))
+      for (const a of installs) {
+        const row = out[keyAt(a.activityId, version, day)]
+        for (const t of a.link.tags) row.tags.add(t)
+        row.objects += a.link.modelObjects
+      }
+      for (const t of registerTags) if (!linked.has(t)) out.none.tags.add(t)
+      out.none.objects = MODEL_ELEMENTS - installs.reduce((n, a) => n + a.link.modelObjects, 0)
+      return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { tags: v.tags.size, objects: v.objects }]))
+    }
+    const expectedDiff = (shown, other, day) => activities.filter((a) => stateAt(dates[a.activityId][shown], day) !== stateAt(dates[a.activityId][other], day)).map((a) => a.activityId).sort()
+    const modelSchedule = JSON.parse(execFileSync("git", ["-C", process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model", "show", "e27a634:out/schedule.json"], { encoding: "utf8", maxBuffer: 64 << 20 }))
+    const expectedConflicts = (day) => modelSchedule.records.conflicts.filter((c) => c.from <= day && day <= c.to).map((c) => c.id).sort()
+
+    const uc2 = await context.newPage()
+    uc2.on("console", (m) => consoleLines.push(m.text()))
+    await uc2.goto(`${SHELL}/?uc=uc2&activity=${WORK_PACK_ACTIVITY}`)
+    const twin = uc2.frameLocator('iframe[title="3D Model"]')
+    const twinFrame = () => uc2.frames().find((f) => f.url().startsWith(TWIN))
+    const twinShot = (file) => uc2.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+    const uc2Log = () => uc2.getByTestId("message-log").locator("li").allTextContents()
+    const chip = twin.getByTestId("focus-chip")
+    await twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+
+    // A work-pack activity from the shell's context link: its work pack's elements are selected and flown to.
+    await twin.locator(`[data-testid="focus-chip"][data-activity="${WORK_PACK_ACTIVITY}"]`).waitFor({ timeout: 60_000 })
+    await uc2.waitForFunction(() => document.querySelector('[data-testid="message-log"]')?.textContent?.includes("context.ack from twin"), null, { timeout: 20_000 })
+    await uc2.waitForTimeout(5000)
+    await twinShot("20-uc2-activity-selected.png")
+    const workPack = byId.get(WORK_PACK_ACTIVITY)
+    const chipText = await chip.innerText()
+    const ack = (await uc2Log()).filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
+    const blue = bluePixels(join(evidence, "20-uc2-activity-selected.png"))
+    check("uc2-activity-select", `a context.select of activity ${WORK_PACK_ACTIVITY} (UC2 context link) selects the ${workPack.link.modelObjects} objects of work pack ${workPack.workPack} in the viewer's blue, flies to them and acks handled; the chip names the activity`, ack.includes('"handled":true') && chipText.includes(WORK_PACK_ACTIVITY) && chipText.includes(workPack.name) && chipText.includes(`${workPack.link.modelObjects} objects`) && blue >= 100, {
+      ack,
+      chip: chipText,
+      seedModelObjects: workPack.link.modelObjects,
+      selectionBluePixels: blue,
+    })
+
+    // The other kinds of activity, sent as the shell sends a selection; the twin's own ack is read off the wire.
+    const sendSelect = (target) =>
+      uc2.evaluate(
+        async ({ target, twinOrigin }) => {
+          const frame = document.querySelector('iframe[title="3D Model"]')
+          const id = `verify-${Math.random().toString(36).slice(2, 14)}`
+          const ack = new Promise((resolve) => {
+            const on = (e) => {
+              if (e.origin !== twinOrigin || e.data?.topic !== "context.ack" || e.data.payload?.selection !== id) return
+              removeEventListener("message", on)
+              resolve(e.data.payload)
+            }
+            addEventListener("message", on)
+          })
+          frame.contentWindow.postMessage({ protocol: "capitcalc.context", v: 1, id, ts: Date.now(), from: "shell", topic: "context.select", payload: { target, origin: "shell" } }, twinOrigin)
+          return Promise.race([ack, new Promise((r) => setTimeout(() => r(null), 30_000))])
+        },
+        { target, twinOrigin: TWIN }
+      )
+    const subsystemAck = await sendSelect({ kind: "activity", id: SUBSYSTEM_ACTIVITY })
+    const subsystemChip = await twin
+      .locator(`[data-testid="focus-chip"][data-activity="${SUBSYSTEM_ACTIVITY}"]`)
+      .innerText({ timeout: 20_000 })
+      .catch(() => chip.innerText({ timeout: 1000 }).catch(() => "no chip"))
+    const projectAck = await sendSelect({ kind: "activity", id: PROJECT_ACTIVITY })
+    const projectBanner = await twin.getByTestId("banner").innerText()
+    const unknownAck = await sendSelect({ kind: "activity", id: UNKNOWN_ACTIVITY })
+    const subsystemCode = byId.get(SUBSYSTEM_ACTIVITY).link.subsystem.split(" ")[0]
+    check("uc2-activity-kinds", `a sub-system activity (${SUBSYSTEM_ACTIVITY}) frames sub-system ${subsystemCode} and acks handled; a project-level activity (${PROJECT_ACTIVITY}) and an unknown id ack handled false with a reason`, subsystemAck?.handled === true && subsystemChip.includes(SUBSYSTEM_ACTIVITY) && subsystemChip.includes("sub-system framed") && projectAck?.handled === false && /project-level/.test(projectAck.reason) && unknownAck?.handled === false && unknownAck.reason.includes(UNKNOWN_ACTIVITY), {
+      subsystem: { ack: subsystemAck, chip: subsystemChip },
+      project: { ack: projectAck, banner: projectBanner },
+      unknown: { ack: unknownAck },
+    })
+
+    await twin.getByTestId("banner").getByRole("button", { name: "Dismiss" }).click()
+
+    // The 4D overlay: the legend at three dates of the current schedule, equal to the seed recomputed.
+    await twin.getByTestId("overlay-schedule").click()
+    await twin.getByTestId("scrubber").waitFor()
+    const readDay = () => twin.getByTestId("scrub-date").getAttribute("data-day")
+    async function goTo(day) {
+      await twin.getByTestId("scrub-input").fill(day)
+      await twin.getByTestId("scrub-input").press("Enter")
+      await twin.locator(`[data-testid="scrub-date"][data-day="${day}"]`).waitFor({ timeout: 10_000 })
+      await uc2.waitForTimeout(150)
+    }
+    const legendOf = async () => Object.fromEntries((await legendRows(twin)).map((r) => [r.status, { tags: r.tags, objects: r.objects }]))
+    const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
+    const legends = {}
+    for (const [i, d] of LEGEND_DATES.entries()) {
+      const day = d ?? DATA_DATE
+      await goTo(day)
+      legends[day] = { legend: await legendOf(), seed: expectedLegend("current", day) }
+      await uc2.waitForTimeout(5000)
+      await twinShot(`${21 + i}-uc2-4d-current-${day}.png`)
+    }
+    check("uc2-legend", `the 4D legend on the current schedule equals the seed recomputed (installation activity per work pack, state at the date, late against the baseline) at ${Object.keys(legends).join(", ")}`, Object.values(legends).every((l) => same(l.legend, l.seed)), legends)
+
+    // Version comparisons at a date inside CF-01: the activities whose state differs, by name; the conflicts active then.
+    const diffOf = async () => (await twin.getByTestId("diff-activity").evaluateAll((els) => els.map((e) => e.dataset.activity))).sort()
+    const namesOk = async () => {
+      const shown = await twin.getByTestId("diff-activity").evaluateAll((els) => els.map((e) => [e.dataset.activity, e.querySelector('[data-testid="diff-activity-name"]').textContent]))
+      return shown.every(([id, name]) => byId.get(id)?.name === name)
+    }
+    await goTo(COMPARE_DATE)
+    const comparisons = {}
+    for (const [shown, other] of [
+      ["baseline", "S1"],
+      ["current", "S1"],
+    ]) {
+      await twin.getByTestId(`version-${shown}`).click()
+      await twin.locator(`[data-testid="version-${shown}"][aria-pressed="true"]`).waitFor()
+      await twin.getByTestId("compare-select").selectOption(other)
+      await twin.locator(`[data-testid="diff-list"]`).waitFor()
+      comparisons[`${shown} vs ${other}`] = { shown: await diffOf(), seed: expectedDiff(shown, other, COMPARE_DATE), namesMatchSeed: await namesOk() }
+    }
+    const conflictsCurrent = (await twin.getByTestId("conflict").evaluateAll((els) => els.map((e) => e.dataset.conflict))).sort()
+    await twin.getByTestId("version-S1").click()
+    await twin.getByTestId("compare-select").selectOption("current")
+    await twin.locator(`[data-testid="diff-list"]`).waitFor()
+    comparisons["S1 vs current"] = { shown: await diffOf(), seed: expectedDiff("S1", "current", COMPARE_DATE), namesMatchSeed: await namesOk() }
+    const conflictsS1 = await twin.getByTestId("conflict").evaluateAll((els) => els.map((e) => ({ id: e.dataset.conflict, resolved: e.dataset.resolved, text: e.innerText })))
+    const resolvedByS1 = modelSchedule.records.conflicts.filter((c) => c.resolved_by_scenario === "S1").map((c) => c.id)
+    await uc2.waitForTimeout(5000)
+    await twinShot("24-uc2-4d-S1-against-current.png")
+    check("uc2-compare", `at ${COMPARE_DATE} the compare lists name exactly the activities whose state differs between the versions, recomputed from the seed: baseline vs S1, current vs S1 and S1 vs current`, Object.values(comparisons).every((c) => JSON.stringify(c.shown) === JSON.stringify(c.seed) && c.namesMatchSeed && c.shown.length > 0), comparisons)
+    check("uc2-conflicts", `the conflicts active at ${COMPARE_DATE} are the model's derived ones whose window holds the date, labelled derived, their temporary works named as demonstration assumptions; S1 marks the one it resolves`, JSON.stringify(conflictsCurrent) === JSON.stringify(expectedConflicts(COMPARE_DATE)) && conflictsS1.length === conflictsCurrent.length && conflictsS1.every((c) => /derived/i.test(c.text) && c.resolved === String(resolvedByS1.includes(c.id))) && conflictsS1.some((c) => c.resolved === "true") && conflictsS1.every((c) => /demonstration assumption/.test(c.text)), {
+      current: conflictsCurrent,
+      expected: expectedConflicts(COMPARE_DATE),
+      S1: conflictsS1.map(({ id, resolved }) => ({ id, resolved })),
+      resolvedByS1,
+    })
+
+    // A compared activity, clicked: the twin selects it and tells the other panels.
+    const clicked = (await diffOf())[0]
+    await twin.locator(`[data-testid="diff-activity"][data-activity="${clicked}"]`).click()
+    await twin.locator(`[data-testid="focus-chip"][data-activity="${clicked}"]`).waitFor({ timeout: 20_000 })
+    await uc2.waitForFunction((id) => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => li.textContent.includes("context.select from twin") && li.textContent.includes(id)), clicked, { timeout: 20_000 })
+    const sent = (await uc2Log()).filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
+    check("uc2-diff-select", `clicking ${clicked} in the compare list selects it in the model and sends context.select of the activity`, sent.includes('"kind":"activity"') && sent.includes(clicked), { message: sent, chip: await chip.innerText() })
+
+    // Keys and the look-ahead: arrows step a day, Shift a week, Home and End go to the range's ends.
+    await twin.getByTestId("version-current").click()
+    await twin.getByTestId("compare-select").selectOption("")
+    await goTo(DATA_DATE)
+    const slider = twin.getByTestId("scrubber")
+    const full = { from: await slider.getAttribute("data-from"), to: await slider.getAttribute("data-to") }
+    const shift = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+    await slider.focus()
+    const keyDays = {}
+    // The readout follows on the next animation frame, which software WebGL can hold back for a second or more.
+    for (const [key, want] of [
+      ["ArrowRight", shift(DATA_DATE, 1)],
+      ["Shift+ArrowRight", shift(DATA_DATE, 8)],
+      ["ArrowLeft", shift(DATA_DATE, 7)],
+      ["Home", full.from],
+      ["End", full.to],
+    ]) {
+      await slider.press(key)
+      await twin.locator(`[data-testid="scrub-date"][data-day="${want}"]`).waitFor({ timeout: 10_000 }).catch(() => {})
+      keyDays[key] = { want, got: await readDay() }
+    }
+    await twin.getByTestId("range-month").click()
+    await uc2.waitForTimeout(200)
+    const month = { from: await slider.getAttribute("data-from"), to: await slider.getAttribute("data-to"), day: await readDay() }
+    const lookAhead = modelSchedule.records.look_ahead.find((l) => l.name === "1 month")
+    check("uc2-keys-lookahead", "on the slider ArrowRight steps a day, Shift a week, Home and End reach the range's ends; the 1-month look-ahead spans the model's window from the data date and opens on it", Object.values(keyDays).every((k) => k.want === k.got) && month.from === lookAhead.from && month.to === lookAhead.to && month.day === lookAhead.from, {
+      keyDays,
+      full,
+      month,
+      modelWindow: { from: lookAhead.from, to: lookAhead.to },
+    })
+    await uc2.waitForTimeout(4000)
+    await twinShot("25-uc2-4d-look-ahead.png")
+
+    // Play, and its reduced-motion path: a week a step on a timer, no thumb transition, no pop.
+    const knob = twin.getByTestId("scrub-thumb")
+    async function play(ms) {
+      await twin.getByTestId("scrub-play").click()
+      const days = []
+      const until = Date.now() + ms
+      while (Date.now() < until) {
+        const d = await readDay()
+        if (days.at(-1) !== d) days.push(d)
+        await uc2.waitForTimeout(40)
+      }
+      await twin.getByTestId("scrub-play").click()
+      const steps = days.slice(1).map((d, i) => (Date.parse(d) - Date.parse(days[i])) / 86_400_000)
+      return { days: days.length, steps }
+    }
+    await goTo(lookAhead.from)
+    const normalPlay = await play(2500)
+    const motion = { knobTransition: await knob.evaluate((el) => getComputedStyle(el).transitionDuration), scrubberAnimation: await twin.getByTestId("scrubber-panel").evaluate((el) => getComputedStyle(el).animationName) }
+    await uc2.emulateMedia({ reducedMotion: "reduce" })
+    await goTo(lookAhead.from)
+    const reducedPlay = await play(2300)
+    const reduced = {
+      knobTransition: await knob.evaluate((el) => getComputedStyle(el).transitionDuration),
+      scrubberAnimation: await twin.getByTestId("scrubber-panel").evaluate((el) => getComputedStyle(el).animationName),
+      legendAnimation: await twin.getByTestId("overlay-legend").evaluate((el) => getComputedStyle(el).animationName),
+    }
+    await uc2.emulateMedia({ reducedMotion: "no-preference" })
+    check("uc2-reduced-motion", "with prefers-reduced-motion play steps a week at a time on a timer, the thumb has no transition and the scrubber and legend no pop; without it play moves day by day", reducedPlay.steps.length >= 2 && reducedPlay.steps.every((n) => n === 7) && reduced.knobTransition === "0s" && reduced.scrubberAnimation === "none" && reduced.legendAnimation === "none" && motion.knobTransition !== "0s" && motion.scrubberAnimation === "pop-in" && normalPlay.steps.length >= 2 && normalPlay.steps.some((n) => n !== 7), {
+      reduced: { ...reduced, steps: reducedPlay.steps },
+      normal: { ...motion, distinctDays: normalPlay.days, stepsHead: normalPlay.steps.slice(0, 12) },
+    })
+
+    // Scrub frame time over a scripted drag (benchmark-checklist): the main-thread time of each painted frame
+    // (twin:scrub-frame), the rAF intervals, and the twin's event-loop stalls over 50 ms (a 10 ms timer's late
+    // ticks; long-animation-frame entries are not reported in a cross-site frame). A control drag over July 2025
+    // to March 2026, where no installation activity changes state, paints nothing: it separates the frame cost of
+    // the viewer's own rendering from the repaint's.
+    await twin.getByTestId("range-full").click()
+    await goTo(DATA_DATE)
+    await uc2.waitForTimeout(1000)
+    const span = (Date.parse(full.to) - Date.parse(full.from)) / 86_400_000
+    /** The track where it is now: the frame's box on the page plus the track's box in the frame. */
+    const trackNow = async () => {
+      const frameBox = await uc2.locator('iframe[title="3D Model"]').boundingBox()
+      const r = await twin.getByTestId("scrubber").evaluate((el) => {
+        const b = el.getBoundingClientRect()
+        return { x: b.x, y: b.y, width: b.width, height: b.height }
+      })
+      return { x: frameBox.x + r.x, y: frameBox.y + r.y, width: r.width, height: r.height, frameX: frameBox.x, frameY: frameBox.y }
+    }
+    // Two animation frames in the twin: every frame the last input asked for has run (software WebGL can hold one back for seconds).
+    const flush = () => twinFrame().evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const quiet = ["2025-07-05", "2026-03-12"]
+    const busy = ["2021-07-10", "2027-06-10"]
+    async function drag([day0, day1]) {
+      await flush()
+      const track = await trackNow()
+      const xOf = (iso) => track.x + ((Date.parse(iso) - Date.parse(full.from)) / 86_400_000 / span) * track.width
+      const [x0, x1] = [xOf(day0), xOf(day1)]
+      await twinFrame().evaluate(() => {
+        performance.clearMeasures("twin:scrub-frame")
+        window.__scrub = { raf: [], stalls: [] }
+        let lastTick = performance.now()
+        window.__scrub.timer = setInterval(() => {
+          const t = performance.now()
+          if (t - lastTick - 10 > 50) window.__scrub.stalls.push(t - lastTick - 10)
+          lastTick = t
+        }, 10)
+        let last = performance.now()
+        const tick = (t) => {
+          window.__scrub.raf.push(t - last)
+          last = t
+          window.__scrub.id = requestAnimationFrame(tick)
+        }
+        window.__scrub.id = requestAnimationFrame(tick)
+      })
+      const y = track.y + track.height / 2
+      const hit = await twinFrame().evaluate(([x, y]) => {
+        const e = document.elementFromPoint(x, y)
+        return `${e?.tagName}[${e?.getAttribute("data-testid") ?? e?.className}]`
+      }, [x0 - track.frameX, y - track.frameY])
+      await uc2.mouse.move(x0, y)
+      await uc2.mouse.down()
+      for (let k = 1; k <= DRAG_MOVES; k++) {
+        await uc2.mouse.move(x0 + ((x1 - x0) * k) / DRAG_MOVES, y)
+        await uc2.waitForTimeout(16)
+      }
+      await uc2.mouse.up()
+      // Input can queue behind a stalled frame: wait until the release committed a day near the pointer's last one.
+      const end = Date.parse(day1)
+      const released = await twinFrame()
+        .waitForFunction(
+          (end) => {
+            const day = document.querySelector('[data-testid="scrub-date"]')?.dataset.day
+            const input = document.querySelector('[data-testid="scrub-input"]')?.value
+            return day && day === input && Math.abs(Date.parse(day) - end) <= 3 * 86_400_000
+          },
+          end,
+          { timeout: 30_000 }
+        )
+        .then(
+          () => true,
+          () => false
+        )
+      await flush()
+      const result = await twinFrame().evaluate(() => {
+        cancelAnimationFrame(window.__scrub.id)
+        clearInterval(window.__scrub.timer)
+        const frames = performance.getEntriesByType("measure").filter((m) => m.name === "twin:scrub-frame").map((m) => ({ ms: m.duration, ...m.detail }))
+        return { frames, raf: window.__scrub.raf.slice(1), stalls: window.__scrub.stalls, input: document.querySelector('[data-testid="scrub-input"]')?.value, day: document.querySelector('[data-testid="scrub-date"]').dataset.day }
+      })
+      return { ...result, released, hit, track: { x: Math.round(track.x), width: Math.round(track.width), frameX: track.frameX }, end: day1 }
+    }
+    // One warm-up drag each way, timed but not reported. They must land on the track too: a thumb layer that
+    // overflowed the panel once let the browser scroll the whole panel 663 px sideways.
+    const warmup = [await drag(busy), await drag([...busy].reverse())]
+    const runs = { busy: [], quiet: [] }
+    for (let i = 0; i < DRAG_ROUNDS; i++) {
+      runs.busy.push(await drag(i % 2 ? [...busy].reverse() : busy))
+      await goTo("2025-10-01") // inside the quiet window, so its first frame changes nothing either
+      runs.quiet.push(await drag(i % 2 ? [...quiet].reverse() : quiet))
+    }
+    const releasedDay = await readDay()
+    const releasedLegend = await legendOf()
+    const q = (xs, p) => {
+      const s = [...xs].sort((a, b) => a - b)
+      return s.length ? Number(s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2)) : null
+    }
+    const stats = (xs) => ({ n: xs.length, p50: q(xs, 0.5), p95: q(xs, 0.95), max: q(xs, 1) })
+    const summary = (list) => {
+      const frames = list.flatMap((r) => r.frames)
+      const raf = list.flatMap((r) => r.raf)
+      const stalls = list.flatMap((r) => r.stalls)
+      return {
+        paintedFrames: stats(frames.map((f) => f.ms)),
+        paintMs: stats(frames.map((f) => f.paintMs)),
+        tallyMs: stats(frames.map((f) => f.tallyMs)),
+        touched: stats(frames.map((f) => f.touched)),
+        framesOver16_7ms: frames.filter((f) => f.ms > 16.7).length,
+        rafIntervalsMs: stats(raf),
+        /** Intervals of two frames or more: a frame the display missed. */
+        rafMissed: raf.filter((x) => x > 16.7 * 1.5).length,
+        rafOver100ms: raf.filter((x) => x > 100).length,
+        rafMissedMs: Math.round(raf.filter((x) => x > 16.7 * 1.5).reduce((n, x) => n + x, 0)),
+        mainThreadStalls: { n: stalls.length, totalMs: Math.round(stalls.reduce((n, x) => n + x, 0)), max: q(stalls, 1) },
+        perRun: list.map((r) => ({ released: r.released, track: r.track, painted: r.frames.length, p50: q(r.frames.map((f) => f.ms), 0.5), max: q(r.frames.map((f) => f.ms), 1), rafP50: q(r.raf, 0.5), rafP95: q(r.raf, 0.95) })),
+      }
+    }
+    const scrub = { warmup: warmup.map((r) => ({ released: r.released, hit: r.hit, track: r.track, day: r.day, end: r.end })), busy: summary(runs.busy), quiet: summary(runs.quiet), load: execFileSync("uptime", { encoding: "utf8" }).trim(), releasedDay }
+    timings.scrub = scrub
+    const releasedOk = same(releasedLegend, expectedLegend("current", releasedDay))
+    check("uc2-scrub-frames", `a scripted drag over the whole schedule (${DRAG_ROUNDS} runs of ${DRAG_MOVES} moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, the control paints no frame, and on release the legend equals the seed at the released day`, [...warmup, ...runs.busy, ...runs.quiet].every((r) => r.released) && runs.busy.every((r) => r.frames.length > 0) && runs.quiet.every((r) => r.frames.length === 0) && releasedOk && scrub.busy.paintedFrames.p50 < 16.7, { ...scrub, releasedLegendMatchesSeed: releasedOk })
+
+    messageLog.push(...(await uc2Log()))
+    await uc2.close()
+  }
+
   // ---- deep link, top level -------------------------------------------------------------------
   // Top level is another cookie partition than the frame in the shell: sign in again, as a person would.
   const solo = await context.newPage()
@@ -626,6 +999,7 @@ try {
   })
 } catch (error) {
   check("run", "script completed", false, String(error?.stack ?? error))
+  console.log(consoleLines.slice(-20).join("\n"))
 } finally {
   await browser?.close()
   servers.stop()
