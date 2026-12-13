@@ -5,7 +5,7 @@ import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Banner, ContextCard, FocusChip, ModelBrowser, OverlayLegend, Picker, SearchBox, SignedOut, Toolbar, writeTally, type Focus, type ShownOverlay } from "@/app/overlays"
-import { ScheduleReview, Scrubber } from "@/app/scrubber"
+import { ScheduleReview, Scrubber, type FramePaint } from "@/app/scrubber"
 import { getJson } from "@/lib/fetch"
 import {
   colourer,
@@ -20,7 +20,7 @@ import {
   type OverlayId,
   type Scope,
 } from "@/lib/overlays"
-import { paintSignature, statusAt, type VersionKey, type When } from "@/lib/schedule"
+import { paintSignature, statusAt, type ScheduleVersion, type VersionKey, type When } from "@/lib/schedule"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
 import { createScene, type PaintTiming, type Scene } from "@/lib/viewer/scene"
@@ -210,20 +210,24 @@ export function TwinApp({
   /**
    * The timeline at a date, painted now: from an animation frame while the scrubber is dragged or
    * playing. Paints and counts only when an installation activity changed state; the legend's
-   * counts are written straight into its rows. True when it repainted.
+   * counts are written straight into its rows. Null when nothing changed state, so nothing painted.
    */
-  const paintWhen = useCallback((when: When): boolean => {
-    const o = shown.current
-    const loaded = ready
-    if (!o?.data.timeline || !loaded) return false
-    const signature = paintSignature(o.data.timeline, when)
-    if (signature === painted.current) return false
-    painted.current = signature
-    const status = statusFunction(o.data, when)
-    loaded.paintNow(colourer(o.data.statuses, status, o.scope))
-    writeTally(legend.current, tally(status, o.scope, loaded.elements, unmodelledRefs(o.data)))
-    return true
-  }, [ready])
+  const paintWhen = useCallback(
+    (when: When): FramePaint | null => {
+      const o = shown.current
+      const loaded = ready
+      if (!o?.data.timeline || !loaded) return null
+      const signature = paintSignature(o.data.timeline, when)
+      if (signature === painted.current) return null
+      painted.current = signature
+      const status = statusFunction(o.data, when)
+      const timing = loaded.paintNow(colourer(o.data.statuses, status, o.scope))
+      const counted = performance.now()
+      writeTally(legend.current, tally(status, o.scope, loaded.elements, unmodelledRefs(o.data)))
+      return { paintMs: timing.set, tallyMs: performance.now() - counted, touched: timing.touched }
+    },
+    [ready]
+  )
 
   /** A date or version the timeline settles on: painted if it is not yet, then held in React state once. */
   const commitWhen = useCallback(
@@ -485,7 +489,7 @@ export function TwinApp({
   }, [card, picker, focus])
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#2c2f33]" data-testid="twin" data-model-state={load.state} data-tags={load.state === "ready" ? load.tags : undefined}>
+    <div className="relative h-full overflow-clip bg-[#2c2f33]" data-testid="twin" data-model-state={load.state} data-tags={load.state === "ready" ? load.tags : undefined}>
       <div
         ref={slot}
         className="absolute inset-0 z-0"
@@ -538,9 +542,7 @@ export function TwinApp({
               legendRef={legend}
               subtitle={
                 timeline ? (
-                  <span data-testid="legend-version">
-                    {timeline.data.versions.find((v) => v.key === timeline.when.version)!.title}, {timeline.data.versions.find((v) => v.key === timeline.when.version)!.source}
-                  </span>
+                  <VersionLine version={timeline.data.versions.find((v) => v.key === timeline.when.version)!} />
                 ) : undefined
               }
             >
@@ -593,6 +595,15 @@ export function TwinApp({
         </>
       )}
     </div>
+  )
+}
+
+/** The shown version under the 4D legend's title; a scenario by its label, its full title and basis on hover. */
+function VersionLine({ version }: { version: ScheduleVersion }) {
+  return (
+    <span data-testid="legend-version" title={`${version.title}. ${version.basis}`}>
+      {version.key === "S1" ? `Scenario ${version.label}, proposed` : version.title}, {version.source}
+    </span>
   )
 }
 

@@ -226,7 +226,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   let appliedSet = new Set<number>()
   const dim = new THREE.Vector4(...DIM)
   // The viewer may echo a multi-node selection back as a subset of it (LAST_OBJECT mode).
-  const sameAsApplied = (dbIds: number[]) => dbIds.length > 0 && applied.length > 0 && dbIds.every((d) => appliedSet.has(d))
+  const sameAsApplied = (dbIds: number[]) => (dbIds.length ? applied.length > 0 && dbIds.every((d) => appliedSet.has(d)) : !applied.length)
   /** The overlay's colour per element (by element index, null for none), how many it colours, and whether anything is left uncoloured. */
   let layer: { colours: Array<THREE.Vector4 | null>; painted: number; partial: boolean } | null = null
   const vectors = new Map<string, THREE.Vector4>()

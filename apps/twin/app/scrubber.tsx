@@ -36,6 +36,13 @@ const LOOK_AHEAD = "1 month"
 
 type Range = "full" | "month"
 
+/** What one frame's repaint cost: setting the colours, counting the legend, and how many elements it set again. */
+export interface FramePaint {
+  paintMs: number
+  tallyMs: number
+  touched: number
+}
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 /** A date as the readout writes it: 13 Dec 2026. */
 export const formatDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
@@ -51,8 +58,8 @@ export function Scrubber({
   /** The committed date and version. */
   when: When
   onVersion: (version: VersionKey) => void
-  /** Paints the date now, from an animation frame; true when it repainted (an activity changed state). */
-  live: (when: When) => boolean
+  /** Paints the date now, from an animation frame; null when no installation activity changed state. */
+  live: (when: When) => FramePaint | null
   onCommit: (day: string) => void
 }) {
   const [range, setRange] = useState<Range>("full")
@@ -62,6 +69,8 @@ export function Scrubber({
 
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
+  /** The track's width, kept by a resize observer so a frame never reads layout. */
+  const width = useRef(0)
   const knob = useRef<HTMLSpanElement>(null)
   const readout = useRef<HTMLSpanElement>(null)
   const day = useRef(when.day)
@@ -80,7 +89,7 @@ export function Scrubber({
   function place(iso: string) {
     const { lo, hi } = latest.current
     const n = Math.min(Math.max(dayNumber(iso), lo), hi)
-    if (thumb.current) thumb.current.style.transform = `translateX(${(((n - lo) / Math.max(1, hi - lo)) * 100).toFixed(3)}%)`
+    if (thumb.current) thumb.current.style.transform = `translateX(${(((n - lo) / Math.max(1, hi - lo)) * width.current).toFixed(2)}px)`
     if (readout.current) {
       readout.current.textContent = formatDay(iso)
       readout.current.dataset.day = iso
@@ -98,7 +107,7 @@ export function Scrubber({
       const start = performance.now()
       place(day.current)
       const painted = latest.current.live({ version: latest.current.when.version, day: day.current })
-      if (painted) performance.measure("twin:scrub-frame", { start, end: performance.now(), detail: { day: day.current } })
+      if (painted) performance.measure("twin:scrub-frame", { start, end: performance.now(), detail: { day: day.current, ...painted } })
     })
   }
 
@@ -115,6 +124,17 @@ export function Scrubber({
   }, [when.day, lo, hi])
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      width.current = el.clientWidth
+      place(day.current)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   const clampIso = (n: number) => isoDay(Math.min(Math.max(Math.round(n), latest.current.lo), latest.current.hi))
   const dayAt = (clientX: number) => {
@@ -202,6 +222,8 @@ export function Scrubber({
                   : null
     if (next === null) return
     e.preventDefault()
+    // The viewer navigates on arrow keys from a window listener; a key meant for the slider stops here.
+    e.stopPropagation()
     setPlaying(false)
     keyed.current = true
     request(clampIso(next))
@@ -352,8 +374,8 @@ export function Scrubber({
             {t.label}
           </span>
         ))}
-        {/* The thumb: a track-wide layer moved by transform, so a frame writes one property. */}
-        <div ref={thumb} className="pointer-events-none absolute inset-x-0 top-0 h-0" style={{ transform: `translateX(${pct(when.day)})` }} aria-hidden>
+        {/* The thumb: a point at the track's start moved by transform, so a frame writes one property and nothing overflows. */}
+        <div ref={thumb} className="pointer-events-none absolute top-0 left-0 size-0" aria-hidden>
           <span ref={knob} className="scrub-knob absolute top-[4px] -ml-[6px] block size-[13px] rounded-full bg-white shadow-[0_0_0_2px_rgb(24_25_28/0.9)]" data-testid="scrub-thumb" />
         </div>
       </div>
@@ -457,14 +479,15 @@ export function ScheduleReview({
             const resolved = when.version !== "current" && c.resolvedBy === when.version
             return (
               <article key={c.id} className="mx-2 mb-1 rounded-md border border-white/10 px-2 py-1.5" data-testid="conflict" data-conflict={c.id} data-resolved={resolved}>
-                <div className="flex items-center gap-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                   <span className="size-1.5 shrink-0 rounded-full bg-[#ffb02e]" aria-hidden />
-                  <span className="font-mono text-white">{c.id}</span>
-                  <span className="rounded border border-white/20 px-1 text-[9.5px] tracking-wide text-white/60 uppercase">derived</span>
-                  {resolved && <span className="rounded bg-white/85 px-1 text-[9.5px] tracking-wide text-[#18191c] uppercase">resolved in {when.version}</span>}
-                  <span className="ml-auto text-[10.5px] text-white/50 tabular-nums">
-                    {c.from.slice(5)} to {c.to.slice(5)}
-                  </span>
+                  <span className="font-mono whitespace-nowrap text-white">{c.id}</span>
+                  <span className="rounded border border-white/20 px-1 text-[9.5px] tracking-wide whitespace-nowrap text-white/60 uppercase">derived</span>
+                  {resolved && <span className="rounded bg-white/85 px-1 text-[9.5px] tracking-wide whitespace-nowrap text-[#18191c] uppercase">resolved in {when.version}</span>}
+                </div>
+                <div className="mt-0.5 text-[10.5px] text-white/50 tabular-nums">
+                  {formatDay(c.from).slice(0, 6)} to {formatDay(c.to)}
+                  {c.vessel && ` · ${c.vessel}`}
                 </div>
                 <p className="mt-0.5 text-[11px] leading-snug text-white/75">{c.description}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
