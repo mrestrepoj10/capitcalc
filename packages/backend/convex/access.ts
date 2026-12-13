@@ -61,6 +61,14 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read", "submit", "approve"],
     planner: ["read"],
   },
+  // Validation findings: the engineer proposes a validated value, an approver decides it, and
+  // never the one who proposed it. The decision changes no source record.
+  findings: {
+    "package-engineer": ["read", "submit"],
+    "project-reviewer": ["read"],
+    approver: ["read", "submit", "approve"],
+    planner: ["read"],
+  },
   // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
   pid: {
     "package-engineer": ["read"],

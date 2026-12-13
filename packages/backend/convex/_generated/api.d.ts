@@ -13,6 +13,7 @@ import type * as auth from "../auth.js";
 import type * as backbone from "../backbone.js";
 import type * as cms from "../cms.js";
 import type * as docs from "../docs.js";
+import type * as findings from "../findings.js";
 import type * as pid from "../pid.js";
 import type * as register from "../register.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   backbone: typeof backbone;
   cms: typeof cms;
   docs: typeof docs;
+  findings: typeof findings;
   pid: typeof pid;
   register: typeof register;
 }>;

@@ -1,11 +1,11 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
 // auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, Falkor Surface, falkor, and the class library, ecl, have only these), register_* (iPIMS Asset
-// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), backbone_* (the relationship index). Rows of the seeded
+// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), findings_* (validation findings, a derived panel), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"), v.literal("findings"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
 
@@ -209,6 +209,34 @@ export default defineSchema({
     ),
     connections: v.array(v.array(v.string())),
   }).index("by_number", ["number"]),
+
+  /** A proposed validated value for a validation finding, and the decision on it (UC3, derived panel). */
+  findings_reviews: defineTable({
+    findingId: v.string(),
+    /** The validation run the finding came from. */
+    run: v.string(),
+    tag: v.string(),
+    attribute: v.string(),
+    label: v.string(),
+    unit: nullable(v.string()),
+    value,
+    source: v.union(v.literal("register"), v.literal("datasheet"), v.literal("pid")),
+    record: nullable(v.string()),
+    revision: nullable(v.string()),
+    comment: nullable(v.string()),
+    status: v.union(v.literal("proposed"), v.literal("approved"), v.literal("rejected")),
+    /** Who proposed, by persona, so no one approves their own. */
+    proposedBy: v.string(),
+    proposedByName: v.string(),
+    /** Last change: the proposal, then the decision. */
+    at: v.number(),
+    decidedBy: nullable(v.string()),
+    decidedByName: nullable(v.string()),
+    decidedAt: nullable(v.number()),
+    decisionComment: nullable(v.string()),
+  })
+    .index("by_finding", ["findingId", "status"])
+    .index("by_at", ["at"]),
 
   backbone_tags: defineTable({
     tag: v.string(),
