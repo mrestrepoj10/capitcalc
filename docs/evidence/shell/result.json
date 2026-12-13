@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T14:55:35.214Z",
+  "ranAt": "2026-12-13T16:29:25.632Z",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
@@ -30,29 +30,29 @@
             "x": 0,
             "y": 48,
             "width": 690,
-            "height": 497
+            "height": 498
           },
           "twin": {
             "x": 691,
             "y": 48,
             "width": 614,
-            "height": 497
+            "height": 498
           },
           "pid": {
             "x": 1306,
             "y": 48,
             "width": 614,
-            "height": 497
+            "height": 498
           },
           "register": {
             "x": 0,
-            "y": 546,
+            "y": 547,
             "width": 960,
             "height": 497
           },
           "docs": {
             "x": 961,
-            "y": 546,
+            "y": 547,
             "width": 959,
             "height": 497
           }
@@ -76,13 +76,13 @@
       "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
       "pass": true,
       "detail": {
-        "select": "14:54:49.059 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3279 ms",
+        "select": "16:27:50.194 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3105 ms",
         "acks": {
-          "falkor": "14:54:52.338 ✓ context.ack from falkor {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"falkor\",\"handled\":true} 3279 ms",
-          "twin": "14:54:52.131 ✓ context.ack from twin {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"twin\",\"handled\":true} 3072 ms",
-          "pid": "14:54:50.443 ✓ context.ack from pid {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"pid\",\"handled\":true} 1384 ms",
-          "register": "14:54:49.983 ✓ context.ack from register {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"register\",\"handled\":true} 924 ms",
-          "docs": "14:54:50.297 ✓ context.ack from docs {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"docs\",\"handled\":true} 1238 ms"
+          "falkor": "16:27:53.156 ✓ context.ack from falkor {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"falkor\",\"handled\":true} 2962 ms",
+          "twin": "16:27:53.299 ✓ context.ack from twin {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"twin\",\"handled\":true} 3105 ms",
+          "pid": "16:27:51.517 ✓ context.ack from pid {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"pid\",\"handled\":true} 1323 ms",
+          "register": "16:27:51.273 ✓ context.ack from register {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"register\",\"handled\":true} 1079 ms",
+          "docs": "16:27:51.463 ✓ context.ack from docs {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"docs\",\"handled\":true} 1269 ms"
         }
       }
     },
@@ -96,23 +96,37 @@
       }
     },
     {
+      "id": "drawer-alone",
+      "name": "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
+      "pass": true,
+      "detail": {
+        "frames": 42,
+        "panelFramesInMotion": 0,
+        "framesSlidingOverStage": 7,
+        "layoutChangedAt": [
+          "open",
+          "closing"
+        ]
+      }
+    },
+    {
       "id": "chip-acks",
       "name": "every header chip shows the tag and its own ack time, equal to the time the log measured for that panel",
       "pass": true,
       "detail": {
         "chips": {
-          "falkor": "SCS-P-2101A 3279 ms",
-          "twin": "SCS-P-2101A 3072 ms",
-          "pid": "SCS-P-2101A 1384 ms",
-          "register": "SCS-P-2101A 924 ms",
-          "docs": "SCS-P-2101A 1238 ms"
+          "falkor": "SCS-P-2101A 2962 ms",
+          "twin": "SCS-P-2101A 3105 ms",
+          "pid": "SCS-P-2101A 1323 ms",
+          "register": "SCS-P-2101A 1079 ms",
+          "docs": "SCS-P-2101A 1269 ms"
         },
         "logAckMs": {
-          "falkor": "3279 ms",
-          "twin": "3072 ms",
-          "pid": "1384 ms",
-          "register": "924 ms",
-          "docs": "1238 ms"
+          "falkor": "2962 ms",
+          "twin": "3105 ms",
+          "pid": "1323 ms",
+          "register": "1079 ms",
+          "docs": "1269 ms"
         }
       }
     },
@@ -121,14 +135,14 @@
       "name": "the drawer pushes the panels up, and its log shows the very envelope the register frame received",
       "pass": true,
       "detail": {
-        "stageBottom": 723,
-        "drawerTop": 723,
-        "lowestPanelBottom": 723,
+        "stageBottom": 724,
+        "drawerTop": 724,
+        "lowestPanelBottom": 724,
         "shown": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0",
-          "ts": 1797173689059,
+          "id": "b7844627-d59d-4373-9d77-26867c41bae9",
+          "ts": 1797179270194,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -142,8 +156,8 @@
         "receivedByRegister": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0",
-          "ts": 1797173689059,
+          "id": "b7844627-d59d-4373-9d77-26867c41bae9",
+          "ts": 1797179270194,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -162,7 +176,7 @@
       "pass": true,
       "detail": {
         "panelsActive": "5of 5 registered",
-        "p50": "1384ms p50"
+        "p50": "1323ms p50"
       }
     },
     {
@@ -172,7 +186,7 @@
       "detail": {
         "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
         "provenance": "INFERRED 0.98",
-        "select": "14:55:01.364 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2232 ms",
+        "select": "16:28:04.442 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2427 ms",
         "activePill": "tag NKS-P-69838 → SCS-P-2101B",
         "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
       }
@@ -195,11 +209,11 @@
       "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
       "pass": true,
       "detail": {
-        "falkor": "SCS-P-2101A 845 ms",
-        "twin": "SCS-P-2101A 952 ms",
-        "pid": "SCS-P-2101A 276 ms",
+        "falkor": "SCS-P-2101A 512 ms",
+        "twin": "SCS-P-2101A 1465 ms",
+        "pid": "SCS-P-2101A 317 ms",
         "register": "SCS-P-2101A origin",
-        "docs": "SCS-P-2101A 84 ms"
+        "docs": "SCS-P-2101A 91 ms"
       }
     },
     {
@@ -212,8 +226,8 @@
           "twin"
         ],
         "uc1Chips": {
-          "docs": "SCS-P-2101A 84 ms",
-          "twin": "SCS-P-2101A 952 ms"
+          "docs": "SCS-P-2101A 91 ms",
+          "twin": "SCS-P-2101A 1465 ms"
         },
         "pillsBefore": [
           "tag\nSCS-P-2101A",
@@ -232,6 +246,214 @@
       }
     },
     {
+      "id": "layout-no-scale",
+      "name": "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
+      "pass": true,
+      "detail": {
+        "frames": 25,
+        "panelFrames": 79,
+        "scaled": 0,
+        "dimmed": 0,
+        "translatedPanelFrames": 34,
+        "clippedPanelFrames": 51
+      }
+    },
+    {
+      "id": "pill-in-place",
+      "name": "clicking the SCS-P-2101B pill makes it the context, and every pill, the clicked one included, keeps its x position and width",
+      "pass": true,
+      "detail": {
+        "before": [
+          {
+            "text": "SCS-P-2101A",
+            "active": true,
+            "x": 903.4,
+            "w": 151
+          },
+          {
+            "text": "SCS-P-2101B",
+            "active": false,
+            "x": 1058.4,
+            "w": 257
+          },
+          {
+            "text": "SCS-P-9999",
+            "active": false,
+            "x": 1319.4,
+            "w": 178
+          }
+        ],
+        "after": [
+          {
+            "text": "SCS-P-2101A",
+            "active": false,
+            "x": 903.4,
+            "w": 151
+          },
+          {
+            "text": "SCS-P-2101B",
+            "active": true,
+            "x": 1058.4,
+            "w": 257
+          },
+          {
+            "text": "SCS-P-9999",
+            "active": false,
+            "x": 1319.4,
+            "w": 178
+          }
+        ]
+      }
+    },
+    {
+      "id": "travel-holds",
+      "name": "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
+      "pass": true,
+      "detail": {
+        "frames": 142,
+        "syncAt": 84,
+        "capMs": 1500,
+        "seams": [
+          {
+            "seam": "falkor twin",
+            "ackAt": {
+              "falkor": 2160,
+              "twin": 2273
+            },
+            "lastAck": 2273,
+            "grownAt": 1219,
+            "holdingFrames": 4,
+            "fadeAt": 2273,
+            "pass": true
+          },
+          {
+            "seam": "twin pid",
+            "ackAt": {
+              "twin": 2273,
+              "pid": 1427
+            },
+            "lastAck": 2273,
+            "grownAt": 1219,
+            "holdingFrames": 4,
+            "fadeAt": 2273,
+            "pass": true
+          },
+          {
+            "seam": "falkor twin pid register docs",
+            "ackAt": {
+              "falkor": 2160,
+              "twin": 2273,
+              "pid": 1427,
+              "register": 1219,
+              "docs": 1219
+            },
+            "lastAck": 2273,
+            "grownAt": 1219,
+            "holdingFrames": 4,
+            "fadeAt": 2273,
+            "pass": true
+          },
+          {
+            "seam": "register docs",
+            "ackAt": {
+              "register": 1219,
+              "docs": 1219
+            },
+            "lastAck": 1219,
+            "grownAt": 1219,
+            "holdingFrames": 0,
+            "fadeAt": 1487,
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "interrupt",
+      "name": "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps; a second context mid-travel grows each band on from where it is, never from nothing",
+      "pass": true,
+      "detail": {
+        "drawer": {
+          "opening": 165.608,
+          "closingFrom": 165.60800170898438,
+          "closing": 251.43,
+          "reopeningFrom": 251.42999267578125,
+          "reopening": 209.475,
+          "travel": 320
+        },
+        "layoutJumpsPx": [
+          {
+            "id": "register",
+            "from": [
+              0,
+              499,
+              1100,
+              497
+            ],
+            "startsAt": [
+              0,
+              499,
+              691,
+              497
+            ],
+            "by": 0
+          },
+          {
+            "id": "docs",
+            "from": [
+              961,
+              426,
+              959,
+              497
+            ],
+            "startsAt": [
+              961,
+              426,
+              959,
+              497
+            ],
+            "by": 0
+          },
+          {
+            "id": "pid",
+            "from": [
+              1116,
+              0,
+              664,
+              498
+            ],
+            "startsAt": [
+              1116,
+              0,
+              664,
+              498
+            ],
+            "by": 0
+          }
+        ],
+        "travel": {
+          "scalesWhenSecondPicked": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "secondStartsFrom": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "drops": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
       "id": "reduced-motion",
       "name": "with prefers-reduced-motion the seams never animate and no panel travels, while every chip still takes the new tag",
       "pass": true,
@@ -239,11 +461,11 @@
         "seamAnimations": 0,
         "layoutMoves": 0,
         "chips": {
-          "falkor": "SCS-P-2101B 2376 ms",
-          "twin": "SCS-P-2101B 1746 ms",
-          "pid": "SCS-P-2101B 1553 ms",
-          "register": "SCS-P-2101B 1438 ms",
-          "docs": "SCS-P-2101B 1488 ms"
+          "falkor": "SCS-P-2101B 1720 ms",
+          "twin": "SCS-P-2101B 1771 ms",
+          "pid": "SCS-P-2101B 1008 ms",
+          "register": "SCS-P-2101B 783 ms",
+          "docs": "SCS-P-2101B 879 ms"
         }
       }
     },
@@ -252,11 +474,81 @@
       "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
       "pass": true,
       "detail": {
-        "falkor": "3279 ms",
-        "twin": "3072 ms",
-        "pid": "1384 ms",
-        "register": "924 ms",
-        "docs": "1238 ms"
+        "falkor": "2962 ms",
+        "twin": "3105 ms",
+        "pid": "1323 ms",
+        "register": "1079 ms",
+        "docs": "1269 ms"
+      }
+    },
+    {
+      "id": "kit-keyboard",
+      "name": "Share is a kit popover (Enter opens it with focus in the link, Escape returns focus to the button); the drawer tabs are a kit tablist (Enter opens, arrows switch, Enter on the open tab closes); Replace is a kit menu; the tray segments are kit radio groups whose arrows check the travel and never switch persona",
+      "pass": true,
+      "detail": {
+        "share": {
+          "trigger": "popover-trigger",
+          "content": "popover-content",
+          "focusOnOpen": "input#context-link-url",
+          "url": "http://localhost:3000/?uc=uc0&tag=SCS-P-2101B",
+          "focusOnClose": "button#context-link-button[popover-trigger]"
+        },
+        "replace": {
+          "trigger": "menu-trigger",
+          "items": [
+            "3D Model",
+            "Falkor Surface"
+          ],
+          "highlighted": 1,
+          "focusOnClose": "button#replace-pid[menu-trigger]"
+        },
+        "tabs": {
+          "list": "tabs-list",
+          "tab": "tabs-tab",
+          "panels": 2,
+          "openedOn": "drawer-log",
+          "arrowTo": "drawer-score",
+          "closedByEnter": true
+        },
+        "tray": {
+          "group": "radiogroup",
+          "item": "segmented-control-item",
+          "travel450": "true",
+          "travel300": "true",
+          "personaArrowPopups": 0,
+          "howParagraphs": 0
+        }
+      }
+    },
+    {
+      "id": "frame-keys",
+      "name": "with focus inside the register frame, 3 switches to UC2 and 1 back to UC0 without motion, and / focuses the command bar: the panel sends shell.shortcut naming use-case-3, use-case-1 and command-bar, never the key; typed into the register's own filter field, 1 and 3 stay in the field",
+      "pass": true,
+      "detail": {
+        "focusInFrame": true,
+        "whileTyping": {
+          "useCase": "uc0",
+          "field": "13",
+          "messages": 0
+        },
+        "animatedByFrameKey": 0,
+        "named": [
+          "16:28:52.961 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
+          "16:28:53.291 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
+          "16:28:53.573 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
+        ]
+      }
+    },
+    {
+      "id": "removed",
+      "name": "pressing d no longer puts a dark class on the light-only shell; no native title tooltips remain; the tray has no how-to paragraphs; no tw-animate-css rule is loaded; components/ui/button.tsx is gone",
+      "pass": true,
+      "detail": {
+        "darkClass": false,
+        "nativeTitles": [],
+        "twAnimateRules": 0,
+        "trayHow": 0,
+        "buttonFile": false
       }
     },
     {
@@ -275,8 +567,8 @@
       "pass": true,
       "detail": {
         "responsesSearched": 31,
-        "urlsSearched": 398,
-        "messages": 55,
+        "urlsSearched": 432,
+        "messages": 83,
         "leaks": 0
       }
     }

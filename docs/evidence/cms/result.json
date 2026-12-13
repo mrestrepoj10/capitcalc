@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T14:47:40.342Z",
+  "ranAt": "2026-12-13T16:37:11.404Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [],
   "origins": {
@@ -53,12 +53,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "14:46:53.693 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 2665 ms",
+        "sent": "16:35:39.311 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 4324 ms",
         "acks": {
-          "register": "14:46:54.578 ✓ context.ack from register {\"selection\":\"20bc7d0e-7174-4a44-814a-617545dc3f9f\",\"panel\":\"register\",\"handled\":true} 885 ms",
-          "falkor": "14:46:56.293 ✓ context.ack from falkor {\"selection\":\"20bc7d0e-7174-4a44-814a-617545dc3f9f\",\"panel\":\"falkor\",\"handled\":true} 2600 ms",
-          "twin": "14:46:56.358 ✓ context.ack from twin {\"selection\":\"20bc7d0e-7174-4a44-814a-617545dc3f9f\",\"panel\":\"twin\",\"handled\":true} 2665 ms",
-          "docs": "14:46:54.719 ✓ context.ack from docs {\"selection\":\"20bc7d0e-7174-4a44-814a-617545dc3f9f\",\"panel\":\"docs\",\"handled\":true} 1026 ms"
+          "register": "16:35:40.921 ✓ context.ack from register {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"register\",\"handled\":true} 1610 ms",
+          "falkor": "16:35:43.635 ✓ context.ack from falkor {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"falkor\",\"handled\":true} 4324 ms",
+          "twin": "16:35:43.258 ✓ context.ack from twin {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"twin\",\"handled\":true} 3947 ms",
+          "docs": "16:35:41.233 ✓ context.ack from docs {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"docs\",\"handled\":true} 1922 ms"
         }
       }
     },
@@ -67,7 +67,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "14:47:00.123 ✓ context.ack from docs {\"selection\":\"5606f1c8-416b-4064-b32c-5d4d7f8fbdfb\",\"panel\":\"docs\",\"handled\":true} 1070 ms"
+        "docAck": "16:35:48.985 ✓ context.ack from docs {\"selection\":\"8695edcc-929e-446b-b16d-c993bc9f3b47\",\"panel\":\"docs\",\"handled\":true} 1649 ms"
       }
     },
     {
@@ -75,7 +75,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "14:47:02.718 ✓ context.ack from cms {\"selection\":\"a45f3269-a38b-4999-a17c-405e25c23929\",\"panel\":\"cms\",\"handled\":true} 460 ms"
+        "cmsAck": "16:35:53.278 ✓ context.ack from cms {\"selection\":\"76eca4a2-e8f9-44aa-9c74-b6fa8e734b2b\",\"panel\":\"cms\",\"handled\":true} 1217 ms"
       }
     },
     {
@@ -158,8 +158,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "13.12.2026 14:47\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "13.12.2026 14:47\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "13.12.2026 16:36\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "13.12.2026 16:36\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -211,7 +211,7 @@
         ],
         "restored": {
           "useCase": "uc1",
-          "pill": "tagSCS-PM-2101A",
+          "pill": "tagSCS-PM-2101AThe shared context",
           "addressBar": "http://localhost:3000/",
           "cmsBeforeSignIn": "Signed out",
           "cmsScope": "Tag SCS-PM-2101A",
@@ -261,9 +261,9 @@
         "secretsSearchedFor": 19,
         "searched": {
           "messageLog": 128,
-          "urls": 1134,
-          "console": 54,
-          "serverLog": 264
+          "urls": 1205,
+          "console": 74,
+          "serverLog": 305
         },
         "leaks": []
       }
