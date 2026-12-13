@@ -52,7 +52,8 @@ Settled on 2026-12-13 in a grilling session with the operator. Numbers (Q1 to Q4
 ## Design
 
 - **Stack.** Next.js 16.5, shadcn on the UI SDK base (pinned beta), Tailwind 4, Geist. (Q9)
-- **Theme.** Light, on ey-pilot's theme structure (`/home/exedev/projects/ey-pilot/app/globals.css`). The EY yellow accent may be replaced by the design loop. (Q12, Q27)
+- **Theme.** Light, on ey-pilot's theme structure (`/home/exedev/projects/ey-pilot/app/globals.css`). (Q12, Q27)
+- **Design direction A ("Seams") approved, with EY colours.** The context accent is EY yellow `#ffe600`, not the mockup's magenta, and stays swappable from one token. Yellow follows ey-pilot's light rule: on a light ground it is a fill only, held by an ink hairline (`--brand-edge`), with ink text on it; thin marks on light are ink. On the dark Falkor panel and in the 3D scene yellow is the mark itself. The other six choices as recommended: travel plays on Enter, keys 1–5 switch instantly; 300 ms travel with a 450 ms presenter-tray toggle; UC3 preset is findings, P&ID, DMS, register with 3D one click away; at 1440px only the active switcher tab shows its name; personas switch only in the presenter tray; the drawer pushes panels up.
 - **Layout.** Workbench: tiled panel grid, collapsible bottom message drawer, presets per use case with at most four panels visible, the rest one click away. No drag-to-dock. (Q13, Q38)
 - **Bold.** Three signature moments only (see AGENTS.md). Bold means nailing the UX. (Q40)
 - **Loop.** Fable design agents with the `emil:*` skills produce static HTML mockups, UC0 preset first, checked against `/home/exedev/projects/chevron-rfp/design/mobbin-references.md` and the UI SDK references (ui-sdk.dev, /sink, highlight-input, ui-sdk-demos). At most three passes, then the operator picks. The approved mockup binds the build. (Q39)
