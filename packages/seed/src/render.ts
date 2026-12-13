@@ -1,11 +1,12 @@
 // Renders the DMS preview pages for the documents on the demo path (equipment datasheets
-// and their P&IDs) from the seed values, in Chromium, and records the pixel box of every
-// value from the rendered layout. The PNGs go to apps/docs/previews/.
+// and their P&IDs) in Chromium, and records the pixel box of every value from the rendered
+// layout. A P&ID page is the sheet the P&ID generator drew, the one the P&ID app serves.
+// The PNGs go to apps/docs/previews/.
 import { mkdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { attributeDefs, datasheetRows, pidRows, type DatasheetRow } from "./derive.ts"
+import { attributeDefs, datasheetRows, type DatasheetRow } from "./derive.ts"
 import { repoRoot, type LoadedModel } from "./load.ts"
 import type { DocumentRecord, PidTagRecord, RegisterRecord } from "./model.ts"
 import type { DocsPreview, DocsPreviewField } from "./seed.ts"
@@ -20,6 +21,17 @@ interface Page {
   html: string
   width: number
   height: number
+  /** Boxes known before rendering, in page units; the rest are read from data-key elements. */
+  boxes?: Array<Omit<DocsPreviewField, "page">>
+}
+
+/** A drawing the P&ID generator drew (derive.ts buildPid). */
+export interface GeneratedSheet {
+  number: string
+  svg: string
+  width: number
+  height: number
+  hotspots: Array<{ tag: string; pidTag: string; box: DocsPreviewField["box"] }>
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
@@ -126,136 +138,19 @@ function datasheetPage(doc: DocumentRecord, rows: DatasheetRow[], record: Regist
 
 // ---- P&ID sheet ------------------------------------------------------------
 
-const ROWS = "ABCDEFGH"
-const COLS = 12
-
-function symbol(kind: string, x: number, y: number): string {
-  switch (kind) {
-    case "pump":
-      return `<circle cx="${x}" cy="${y}" r="24" class="sym"/><path d="M${x - 24} ${y + 4} L${x + 20} ${y - 14} M${x} ${y - 24} L${x + 30} ${y - 24}" class="ln"/>`
-    case "pump_motor":
-    case "compressor_motor":
-      return `<circle cx="${x}" cy="${y}" r="20" class="sym"/><text x="${x}" y="${y + 6}" class="mark">M</text>`
-    case "instrument":
-      return `<circle cx="${x}" cy="${y}" r="20" class="sym"/><line x1="${x - 20}" y1="${y}" x2="${x + 20}" y2="${y}" class="ln"/>`
-    case "line":
-      return `<path d="M${x - 70} ${y} L${x + 70} ${y} M${x + 60} ${y - 6} L${x + 70} ${y} L${x + 60} ${y + 6}" class="pipe"/>`
-    case "connector":
-    case "hv_connector":
-      return `<path d="M${x - 14} ${y - 10} L${x - 14} ${y + 10} L${x} ${y} Z M${x + 14} ${y - 10} L${x + 14} ${y + 10} L${x} ${y} Z" class="sym"/>`
-    case "module":
-      return `<rect x="${x - 90}" y="${y - 50}" width="180" height="100" class="mod"/>`
-    default:
-      return `<rect x="${x - 22}" y="${y - 16}" width="44" height="32" class="sym"/>`
+/** The sheet the P&ID app serves, as the DMS's page: same SVG, tags boxed where the generator placed their hotspots. */
+function pidPage(sheet: GeneratedSheet): Page {
+  return {
+    width: sheet.width,
+    height: sheet.height,
+    html: `<!doctype html><html><head><style>* { margin: 0; padding: 0; } svg { display: block; }</style></head><body>${sheet.svg}</body></html>`,
+    boxes: sheet.hotspots.map((h) => ({ key: h.tag, label: "Tag", text: h.pidTag, box: h.box })),
   }
-}
-
-function pidPages(doc: DocumentRecord, tags: PidTagRecord[], register: Map<string, RegisterRecord>, defs: ReturnType<typeof attributeDefs>): Page[] {
-  // The zoned drawing area sits above a strip that holds the equipment data and the
-  // title block, so no symbol placed by its grid reference is ever covered.
-  const width = 1414
-  const height = 1100
-  const margin = 40
-  const strip = 170
-  const cellW = (width - 2 * margin) / COLS
-  const cellH = (height - 2 * margin - strip) / ROWS.length
-  const sheets = Math.max(1, ...tags.map((t) => t.sheet ?? 1))
-  const pages: Page[] = []
-
-  for (let sheet = 1; sheet <= sheets; sheet++) {
-    const onSheet = tags.filter((t) => (t.sheet ?? 1) === sheet && t.grid)
-    const at = (t: PidTagRecord) => {
-      const row = ROWS.indexOf(t.grid![0]!)
-      const col = Number(t.grid!.slice(1)) - 1
-      return { x: margin + (col + 0.5) * cellW, y: margin + (row + 0.5) * cellH }
-    }
-    const ordered = [...onSheet].sort((a, b) => at(a).x - at(b).x || at(a).y - at(b).y)
-    const process = ordered
-      .filter((t) => t.kind !== "module")
-      .map((t, i, list) => {
-        const next = list[i + 1]
-        if (!next) return ""
-        const [p, q] = [at(t), at(next)]
-        return `<path d="M${p.x} ${p.y} L${q.x} ${p.y} L${q.x} ${q.y}" class="${t.kind === "instrument" || next.kind === "instrument" ? "sig" : "pipe"}"/>`
-      })
-      .join("")
-
-    const svg = ordered
-      .map((t) => {
-        const { x, y } = at(t)
-        const labelY = t.kind === "module" ? y - 58 : t.kind === "line" ? y - 12 : y + 42
-        return `${symbol(t.kind, x, y)}`.concat(
-          `<foreignObject x="${x - 110}" y="${labelY - 16}" width="220" height="22"><div class="tag">${field(t.tag, "Tag", t.pid_tag)}</div></foreignObject>`
-        )
-      })
-      .join("")
-
-    const equipment = onSheet.filter((t) => Object.keys(t.data).length && !["line", "connector", "hv_connector", "instrument"].includes(t.kind))
-    const callouts = equipment
-      .map((t) => {
-        const rows = pidRows(t, defs)
-          .map((r) => `<tr><td>${esc(r.label)}</td><td class="v">${field(`${t.tag}:${r.key}`, r.label, r.text)}</td><td>${esc(r.unit ?? "")}</td></tr>`)
-          .join("")
-        const desc = register.get(t.tag)?.description ?? t.kind
-        return `<div class="callout"><div class="ct">${esc(t.pid_tag)} &nbsp; ${esc(desc.toUpperCase())}</div><table>${rows}</table></div>`
-      })
-      .join("")
-
-    const ruler = (vertical: boolean) =>
-      (vertical ? [...ROWS] : Array.from({ length: COLS }, (_, i) => String(i + 1)))
-        .map((label, i) =>
-          vertical
-            ? `<text x="${margin / 2}" y="${margin + (i + 0.5) * cellH + 5}" class="zone">${label}</text><text x="${width - margin / 2}" y="${margin + (i + 0.5) * cellH + 5}" class="zone">${label}</text>`
-            : `<text x="${margin + (i + 0.5) * cellW}" y="${margin / 2 + 5}" class="zone">${label}</text><text x="${margin + (i + 0.5) * cellW}" y="${height - strip - margin / 2 + 5}" class="zone">${label}</text>`
-        )
-        .join("")
-
-    pages.push({
-      width,
-      height,
-      html: `<!doctype html><html><head><style>${BASE_CSS}
-        .page { position: relative; width: ${width}px; height: ${height}px; }
-        svg { position: absolute; inset: 0; }
-        .frame { fill: none; stroke: #111; stroke-width: 2; }
-        .zone { font-size: 13px; text-anchor: middle; fill: #111; }
-        .sym { fill: #fff; stroke: #111; stroke-width: 2; }
-        .ln { fill: none; stroke: #111; stroke-width: 1.5; }
-        .pipe { fill: none; stroke: #111; stroke-width: 2.2; }
-        .sig { fill: none; stroke: #111; stroke-width: 1.2; stroke-dasharray: 8 4; }
-        .mod { fill: none; stroke: #555; stroke-width: 1.5; stroke-dasharray: 12 6; }
-        .mark { font-size: 18px; font-weight: bold; text-anchor: middle; }
-        .tag { text-align: center; font-size: 13px; font-weight: bold; }
-        .tag span { background: #fff; padding: 0 2px; }
-        .callouts { position: absolute; left: ${margin}px; bottom: ${margin}px; display: flex; gap: 12px; }
-        .callout { border: 1.5px solid #111; background: #fff; width: 270px; }
-        .callout td { border: none; border-top: 1px solid #999; font-size: 12px; padding: 2px 6px; }
-        .callout .v { text-align: right; font-weight: bold; }
-        .ct { font-size: 12px; font-weight: bold; padding: 4px 6px; }
-        .tb { position: absolute; right: ${margin}px; bottom: ${margin}px; width: 500px; background: #fff; }
-        .tb td { font-size: 12px; }
-        .tb .big { font-size: 15px; font-weight: bold; }
-      </style></head><body><div class="page">
-        <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-          <rect x="${margin}" y="${margin}" width="${width - 2 * margin}" height="${height - 2 * margin - strip}" class="frame"/>
-          <rect x="4" y="4" width="${width - 8}" height="${height - 8}" class="frame"/>
-          ${ruler(false)}${ruler(true)}${process}${svg}
-        </svg>
-        <div class="callouts">${callouts}</div>
-        <table class="tb">
-          <tr><td colspan="2" class="big">PIPING AND INSTRUMENTATION DIAGRAM</td></tr>
-          <tr><td colspan="2">${esc(doc.title.replace(/^Piping and instrumentation diagram,\s*/, "").toUpperCase())}</td></tr>
-          <tr><td style="width:50%">Drawing No.<br>${field("document", "Document number", doc.number)}</td><td>Rev ${field("revision", "Revision", doc.revision)} &nbsp; Sheet ${sheet} of ${sheets}</td></tr>
-          <tr><td>${esc(doc.originator)}</td><td>${esc(doc.status)} ${esc(doc.revision_date)}</td></tr>
-        </table>
-      </div></body></html>`,
-    })
-  }
-  return pages
 }
 
 // ---- render ----------------------------------------------------------------
 
-export async function renderPreviews(model: LoadedModel): Promise<DocsPreview[]> {
+export async function renderPreviews(model: LoadedModel, sheets: GeneratedSheet[]): Promise<DocsPreview[]> {
   const r = model.records
   const defs = attributeDefs(r["ecl.json"], r["data-dictionary.json"])
   const docs = new Map(r["document-register.json"].map((d) => [d.number, d]))
@@ -281,7 +176,9 @@ export async function renderPreviews(model: LoadedModel): Promise<DocsPreview[]>
     if (pid) drawings.add(pid.drawing)
   }
   for (const number of drawings) {
-    jobs.push({ doc: need(number), pages: pidPages(need(number), r["pid-tags.json"].filter((p) => p.drawing === number), register, defs) })
+    const sheet = sheets.find((s) => s.number === number)
+    if (!sheet) throw new Error(`P&ID ${number} has a preview tag but no generated sheet`)
+    jobs.push({ doc: need(number), pages: [pidPage(sheet)] })
   }
 
   rmSync(previewDir, { recursive: true, force: true })
@@ -301,23 +198,18 @@ export async function renderPreviews(model: LoadedModel): Promise<DocsPreview[]>
         const file = `${job.doc.number}-${number}.png`
         await page.screenshot({ path: join(previewDir, file), clip: { x: 0, y: 0, width: p.width, height: p.height } })
         pages.push({ page: number, file, width: Math.round(p.width * SCALE), height: Math.round(p.height * SCALE) })
-        const boxes = await page.$$eval("[data-key]", (els) =>
+        const measured = await page.$$eval("[data-key]", (els) =>
           els.map((el) => {
             const b = el.getBoundingClientRect()
-            return { key: el.getAttribute("data-key")!, label: el.getAttribute("data-label")!, text: el.textContent ?? "", x: b.x, y: b.y, w: b.width, h: b.height }
+            return { key: el.getAttribute("data-key")!, label: el.getAttribute("data-label")!, text: el.textContent ?? "", box: { x: b.x, y: b.y, width: b.width, height: b.height } }
           })
         )
-        for (const b of boxes) {
+        for (const b of [...(p.boxes ?? []), ...measured]) {
           if (!b.text) continue
-          const x = Math.floor(b.x * SCALE)
-          const y = Math.floor(b.y * SCALE)
-          fields.push({
-            page: number,
-            key: b.key,
-            label: b.label,
-            text: b.text,
-            box: { x, y, width: Math.ceil((b.x + b.w) * SCALE) - x, height: Math.ceil((b.y + b.h) * SCALE) - y },
-          })
+          const x = Math.floor(b.box.x * SCALE)
+          const y = Math.floor(b.box.y * SCALE)
+          const box = { x, y, width: Math.ceil((b.box.x + b.box.width) * SCALE) - x, height: Math.ceil((b.box.y + b.box.height) * SCALE) - y }
+          fields.push({ page: number, key: b.key, label: b.label, text: b.text, box })
         }
       }
       previews.push({ document: job.doc.number, revision: job.doc.revision, pages, fields })

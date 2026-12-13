@@ -235,13 +235,6 @@ export function datasheetRows(sheet: DatasheetRecord, defs: Map<string, Attribut
   })
 }
 
-export function pidRows(tag: PidTagRecord, defs: Map<string, AttributeDef>): DatasheetRow[] {
-  return Object.entries(tag.data).map(([key, value]) => {
-    const def = defOf(defs, key, tag.drawing)
-    return { key, label: def.label, unit: def.unit, text: value === null ? "" : String(value) }
-  })
-}
-
 // ---- pid -------------------------------------------------------------------
 
 /**

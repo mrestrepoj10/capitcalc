@@ -102,6 +102,46 @@ try {
   await shot("02-register-to-pid.png")
   await pidShot("03-pid-panel-p2101a.png")
 
+  // ---- the DMS preview of the P&ID is the sheet the P&ID app serves ----------------------
+  {
+    const DRAWING = "JIC-SCS-PR-PID-2101"
+    const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
+    const served = await frameOf("pid").evaluate(async (n) => {
+      const detail = await (await fetch(`/api/drawings/${n}`, { credentials: "include" })).json()
+      const svg = await (await fetch(`/api/drawings/${n}/sheet`, { credentials: "include" })).text()
+      return { sheet: detail.drawing.sheet, hotspots: detail.drawing.hotspots, svg }
+    }, DRAWING)
+    const dms = await frameOf("docs").evaluate(async (n) => {
+      const detail = await (await fetch(`/api/documents/${n}`, { credentials: "include" })).json()
+      const bytes = new Uint8Array(await (await fetch(`/api/preview/${n}/1`, { credentials: "include" })).arrayBuffer())
+      let binary = ""
+      for (const b of bytes) binary += String.fromCharCode(b)
+      return { preview: detail.preview, png: btoa(binary) }
+    }, DRAWING)
+    const dmsPng = join(evidence, "14-dms-preview-pid-2101.png")
+    writeFileSync(dmsPng, Buffer.from(dms.png, "base64"))
+    // Rasterize the P&ID app's sheet at the DMS page size and compare pixels.
+    const scale = dms.preview.pages[0].width / served.sheet.width
+    const raster = await browser.newContext({ viewport: { width: served.sheet.width, height: served.sheet.height }, deviceScaleFactor: scale })
+    const rp = await raster.newPage()
+    await rp.setContent(`<style>*{margin:0}svg{display:block}</style>${served.svg}`)
+    const pidPng = join(evidence, "15-pid-sheet-2101-rasterized.png")
+    await rp.screenshot({ path: pidPng })
+    await raster.close()
+    const meanDiff = Number(execFileSync("convert", [dmsPng, pidPng, "-compose", "difference", "-composite", "-colorspace", "gray", "-format", "%[fx:mean]", "info:"], { encoding: "utf8" }))
+    const fieldOf = (key) => dms.preview.fields.find((f) => f.key === key)
+    const scaled = (b) => ({ x: Math.floor(b.x * scale), y: Math.floor(b.y * scale), width: Math.ceil((b.x + b.width) * scale) - Math.floor(b.x * scale), height: Math.ceil((b.y + b.height) * scale) - Math.floor(b.y * scale) })
+    const sameBox = (a, b) => Boolean(a) && ["x", "y", "width", "height"].every((k) => a[k] === b[k])
+    const boxMismatch = served.hotspots.filter((h) => !sameBox(fieldOf(h.tag)?.box, scaled(h.box))).map((h) => h.tag)
+    const pump = { dms: fieldOf("SCS-P-2101A:discharge_pressure_barg")?.text, pid: await prop("prop-discharge_pressure_barg") }
+    check(
+      "dms-pid-same-sheet",
+      `the DMS preview of ${DRAWING} is the P&ID app's sheet: one page, same pixels, a tag box at every hotspot, the same pump value`,
+      dms.preview.pages.length === 1 && meanDiff < 0.002 && served.hotspots.length > 40 && boxMismatch.length === 0 && pump.dms === pump.pid && pump.pid === "125 barg",
+      { pages: dms.preview.pages, meanPixelDiff: meanDiff, hotspots: served.hotspots.length, boxMismatch, pump }
+    )
+  }
+
   // ---- P&ID -> register and DMS: click the PT-2102A hotspot ----------------------------
   await pid.getByRole("button", { name: "Fit drawing" }).click()
   await page.waitForTimeout(400)

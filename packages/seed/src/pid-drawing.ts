@@ -60,8 +60,9 @@ const union = (...boxes: Box[]): Box => {
   }
 }
 const path = (d: string, cls: string) => `<path d="${d}" class="${cls}"/>`
-const text = (x: number, y: number, s: string, cls: string, anchor: "start" | "middle" | "end" = "start") =>
-  `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${esc(s)}</text>`
+/** `field` marks a value whose box the DMS preview records (render.ts reads data-key). */
+const text = (x: number, y: number, s: string, cls: string, anchor: "start" | "middle" | "end" = "start", field?: { key: string; label: string }) =>
+  `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}"${field ? ` data-key="${esc(field.key)}" data-label="${esc(field.label)}"` : ""}>${esc(s)}</text>`
 
 /** A label of one or two lines; its box is the hotspot when the symbol is small. */
 function label(x: number, y: number, lines: string[], anchor: "start" | "middle" = "start") {
@@ -331,7 +332,7 @@ function sheet(input: DrawingInput, body: string, equipment: PidTagRecord[]): st
       const rowsHtml = Object.entries(e.data).map(([key, value], j) => {
         const a = input.attribute(key)
         const v = value === null ? "" : `${value}${a.unit ? ` ${a.unit === "C" || a.unit === "degC" ? "°C" : a.unit}` : ""}`
-        return text(x, 76 + j * 12, a.label.toUpperCase(), "tbs") + text(x + 226, 76 + j * 12, v, "tbt", "end")
+        return text(x, 76 + j * 12, a.label.toUpperCase(), "tbs") + text(x + 226, 76 + j * 12, v, "tbt", "end", { key: `${e.tag}:${key}`, label: a.label })
       })
       return (
         text(x, 46, e.pid_tag, "eq") +
@@ -359,8 +360,8 @@ function sheet(input: DrawingInput, body: string, equipment: PidTagRecord[]): st
     text(tbx + 8, tby + 18, `JIC ${doc.area} · ${doc.subsystem.toUpperCase()}`, "tbh") +
     text(tbx + 8, tby + 42, kind, "tbt") +
     text(tbx + 8, tby + 56, title.toUpperCase(), "tbh") +
-    text(tbx + 8, tby + 74, "DWG NO", "tbs") + text(tbx + 50, tby + 76, doc.number, "tbh") +
-    text(tbx + 208, tby + 74, "REV", "tbs") + text(tbx + 228, tby + 76, doc.revision, "tbh") +
+    text(tbx + 8, tby + 74, "DWG NO", "tbs") + text(tbx + 50, tby + 76, doc.number, "tbh", "start", { key: "document", label: "Document number" }) +
+    text(tbx + 208, tby + 74, "REV", "tbs") + text(tbx + 228, tby + 76, doc.revision, "tbh", "start", { key: "revision", label: "Revision" }) +
     text(tbx + 8, tby + 100, "STATUS", "tbs") + text(tbx + 50, tby + 101, doc.status.toUpperCase(), "tbt") +
     text(tbx + 208, tby + 100, "BY", "tbs") + text(tbx + 228, tby + 101, doc.originator.toUpperCase(), "tbt") +
     `</g>`

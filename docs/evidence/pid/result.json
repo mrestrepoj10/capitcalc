@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T07:11:54.397Z",
+  "ranAt": "2026-12-13T07:45:50.065Z",
   "chromium": "156.0.8078.4",
   "origins": {
     "shell": "http://localhost:3000",
@@ -21,7 +21,29 @@
           "dischargePressure": "125 barg"
         },
         "hotspotInCanvas": true,
-        "ack": "07:11:31.291 context.ack from pid {\"selection\":\"d5f548e0-ec47-4eed-8808-6de250fb1367\",\"panel\":\"pid\",\"handled\":true}"
+        "ack": "07:45:36.291 context.ack from pid {\"selection\":\"adea3019-1231-4ca4-9b4f-f92d23cebfdd\",\"panel\":\"pid\",\"handled\":true}"
+      }
+    },
+    {
+      "id": "dms-pid-same-sheet",
+      "name": "the DMS preview of JIC-SCS-PR-PID-2101 is the P&ID app's sheet: one page, same pixels, a tag box at every hotspot, the same pump value",
+      "pass": true,
+      "detail": {
+        "pages": [
+          {
+            "file": "JIC-SCS-PR-PID-2101-1.png",
+            "height": 1350,
+            "page": 1,
+            "width": 2100
+          }
+        ],
+        "meanPixelDiff": 0,
+        "hotspots": 48,
+        "boxMismatch": [],
+        "pump": {
+          "dms": "125 barg",
+          "pid": "125 barg"
+        }
       }
     },
     {
@@ -29,12 +51,12 @@
       "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
       "pass": true,
       "detail": {
-        "select": "07:11:35.941 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}",
+        "select": "07:45:40.150 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}",
         "registerDetail": "SCS-PT-2102A",
         "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
         "acks": {
-          "register": "07:11:37.685 context.ack from register {\"selection\":\"7807b6ec-9743-4cf4-966b-f7465fd49275\",\"panel\":\"register\",\"handled\":true}",
-          "docs": "07:11:37.724 context.ack from docs {\"selection\":\"7807b6ec-9743-4cf4-966b-f7465fd49275\",\"panel\":\"docs\",\"handled\":true}"
+          "register": "07:45:41.003 context.ack from register {\"selection\":\"6032e5ea-a50f-488e-968e-fabb36ac683c\",\"panel\":\"register\",\"handled\":true}",
+          "docs": "07:45:41.021 context.ack from docs {\"selection\":\"6032e5ea-a50f-488e-968e-fabb36ac683c\",\"panel\":\"docs\",\"handled\":true}"
         }
       }
     },
@@ -46,7 +68,7 @@
         "itemTag": "PT-2102A",
         "plantTag": "SCS-PT-2102A",
         "bubbleOpen": true,
-        "select": "07:11:35.941 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
+        "select": "07:45:40.150 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
       }
     },
     {
@@ -54,7 +76,7 @@
       "name": "Show in Model sends context.select for the item's plant tag with its native tag",
       "pass": true,
       "detail": {
-        "select": "07:11:40.148 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
+        "select": "07:45:41.930 context.select from pid to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"}"
       }
     },
     {
@@ -91,7 +113,7 @@
         "drawing": "JIC-SCS-PR-PID-3102",
         "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
         "pidDesignPressure": "250 barg",
-        "ack": "07:11:45.061 context.ack from pid {\"selection\":\"01b55901-03c4-4f9a-868c-02e6b1d3dfb8\",\"panel\":\"pid\",\"handled\":true}"
+        "ack": "07:45:44.539 context.ack from pid {\"selection\":\"34e326a9-8220-49d9-98e3-32c95bef44ba\",\"panel\":\"pid\",\"handled\":true}"
       }
     },
     {
@@ -140,8 +162,8 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 33,
-          "urls": 359,
-          "serverLog": 75
+          "urls": 358,
+          "serverLog": 73
         },
         "leaks": []
       }

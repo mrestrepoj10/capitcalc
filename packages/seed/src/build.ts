@@ -45,7 +45,10 @@ const pid = buildPid({
   register: r["asset-register.json"],
   defs: attributeDefs(r["ecl.json"], r["data-dictionary.json"]),
 })
-const previews = await renderPreviews(model)
+const previews = await renderPreviews(
+  model,
+  pid.drawings.flatMap((d) => (d.svg && d.row.sheet ? [{ number: d.row.number, svg: d.svg, width: d.row.sheet.width, height: d.row.sheet.height, hotspots: d.row.hotspots }] : []))
+)
 
 const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   register_objects: register.objects,
