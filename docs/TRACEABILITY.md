@@ -32,7 +32,7 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 | UC3 P&ID record holds its own conflicting value (SCS-P-2101B discharge pressure 110 barg) | 3.4 steps 2–3 | done (verify:pid uc3-pid-value) |
 | UC3 validation findings panel with source, revision, attribute, PO, rule | 3.4 | planned |
 | UC3 dashboards by PO, discipline, equipment type, system | 3.4 | planned |
-| UC3 ECL required attributes | 3.4 | planned |
+| UC3 ECL required attributes | 3.4 | done (apps/ecl: light, read-only class library with its own popup sign-in; the ECL-SYN 3.2 version on screen; every class with its required attributes, critical marks, unit, data type and the deliverable of record with its basis; a selected tag opens its class with the tag as context; a class's tags send the tag; SCS-P-2101B opens Pump with Discharge pressure required and critical beside the blank register, the 125 datasheet and the 110 P&ID: verify:ecl sign-in, uc3-required, attribute-detail, unknown-tag, broadcast, csp, no-leak) |
 | UC3 re-run comparison after source correction | 3.4 step 7 | planned |
 | UC4 tag and material status through the supply chain, clearance states | 3.5 | planned |
 | UC4 late and at-risk model overlay, visible freshness | 3.5 | planned |
