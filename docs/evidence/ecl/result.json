@@ -1,0 +1,134 @@
+{
+  "ranAt": "2026-12-13T13:08:30.842Z",
+  "shell": "double",
+  "reused": [
+    "shell",
+    "register",
+    "docs",
+    "pid"
+  ],
+  "origins": {
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106"
+  },
+  "checks": [
+    {
+      "id": "sign-in",
+      "name": "the ECL signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the ECL opened top-level is signed out",
+      "pass": true,
+      "detail": {
+        "shell": "double",
+        "cookie": {
+          "name": "ecl_session",
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "None",
+          "partitionKey": "http://localhost"
+        },
+        "topLevelAuth": "Signed out",
+        "panelStatus": "Signed in as Project reviewer · ok"
+      }
+    },
+    {
+      "id": "uc3-required",
+      "name": "selecting SCS-P-2101B in the register opens class Pump in the ECL with SCS-P-2101B as context; Discharge pressure (DischargePressure_barg, barg) is required and critical; the ECL acks handled true; the register is blank, the datasheet 125, the P&ID 110",
+      "pass": true,
+      "detail": {
+        "ack": "13:08:18.512 context.ack from ecl {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"ecl\",\"handled\":true}",
+        "otherAcks": [
+          "13:08:16.311 context.ack from docs {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"docs\",\"handled\":true}",
+          "13:08:16.334 context.ack from pid {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"pid\",\"handled\":true}"
+        ],
+        "story": {
+          "register": "(blank)",
+          "datasheet": {
+            "number": "JIC-SCS-ME-DS-P2101B",
+            "revision": "C3",
+            "value": "125"
+          },
+          "pid": "110 barg",
+          "ecl": {
+            "class": "pump",
+            "text": "Discharge pressure DischargePressure_barg barg number Required Critical Equipment datasheet",
+            "required": "true",
+            "critical": "true"
+          }
+        }
+      }
+    },
+    {
+      "id": "attribute-detail",
+      "name": "selecting the attribute shows its key, requirement, the datasheet as value of record with its basis, and the other classes that require it",
+      "pass": true,
+      "detail": {
+        "detail": "Discharge pressure Key discharge_pressure_barg Property DischargePressure_barg Unit barg Data type number Requirement Required, critical, for every pump tag Value of record from Equipment datasheet Basis Vendor equipment data: the approved datasheet revision is the engineering deliverable of record Also required by Subsea gas compressor"
+      }
+    },
+    {
+      "id": "unknown-tag",
+      "name": "a context.select for XX-9999, a tag no app knows, makes the ECL ack handled false with a reason and say so in the panel",
+      "pass": true,
+      "detail": {
+        "ack": "13:08:20.407 context.ack from ecl {\"selection\":\"78f08622-239c-4ac1-af99-9f1da539267e\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"}",
+        "notice": "No class applies to XX-9999: the tag is not in the class library's applicability list."
+      }
+    },
+    {
+      "id": "broadcast",
+      "name": "choosing SCS-P-2101A among the Pump class's tags sends context.select; the register opens it and acks handled true",
+      "pass": true,
+      "detail": {
+        "sent": "13:08:22.421 context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"}",
+        "acks": [
+          "13:08:23.563 context.ack from register {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"register\",\"handled\":true}",
+          "13:08:23.577 context.ack from docs {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"docs\",\"handled\":true}",
+          "13:08:23.584 context.ack from pid {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"pid\",\"handled\":true}"
+        ]
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every ECL route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; the data routes refuse an anonymous caller",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors http://localhost:3000",
+          "/signin": "frame-ancestors http://localhost:3000",
+          "/class/pump": "frame-ancestors http://localhost:3000",
+          "/tag/SCS-P-2101B": "frame-ancestors http://localhost:3000",
+          "/api/library": "frame-ancestors http://localhost:3000"
+        },
+        "stranger": {
+          "origin": "http://127.0.0.9:3999",
+          "rendered": 0,
+          "console": "Framing 'http://127.0.0.6:3106/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3000\". The request has been blocked.\n"
+        },
+        "anonymous": {
+          "/api/library": 401,
+          "/api/tags/SCS-P-2101B": 401,
+          "/api/classes/pump/tags": 401
+        }
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 8,
+        "searched": {
+          "messageLog": 32,
+          "urls": 424,
+          "console": 11,
+          "serverLog": 27
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

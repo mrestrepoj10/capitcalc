@@ -17,7 +17,8 @@
     "verify:uc0": "node scripts/verify-uc0.mjs",
     "verify:twin": "node scripts/verify-twin.mjs",
     "verify:pid": "node scripts/verify-pid.mjs",
-    "verify:falkor": "node scripts/verify-falkor.mjs"
+    "verify:falkor": "node scripts/verify-falkor.mjs",
+    "verify:ecl": "node scripts/verify-ecl.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0",
