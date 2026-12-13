@@ -21,6 +21,7 @@ const LOCAL = {
   twin: "http://127.0.0.4:3104",
   falkor: "http://127.0.0.5:3105",
   ecl: "http://127.0.0.6:3106",
+  findings: "http://127.0.0.7:3107",
 }
 export const deployed = Boolean(process.env.VERIFY_SHELL_ORIGIN)
 export const ORIGINS = Object.fromEntries(
