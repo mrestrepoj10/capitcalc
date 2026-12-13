@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-13T22:52:55.672Z",
+  "ranAt": "2026-12-13T23:24:06.400Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3300",
-    "register": "http://127.0.0.1:3401",
-    "docs": "http://127.0.0.2:3402",
-    "pid": "http://127.0.0.3:3403",
-    "twin": "http://127.0.0.4:3404",
-    "falkor": "http://127.0.0.5:3405",
-    "ecl": "http://127.0.0.6:3406",
-    "findings": "http://127.0.0.7:3407",
-    "cms": "http://127.0.0.8:3408",
-    "tracking": "http://127.0.0.9:3409",
-    "schedule": "http://127.0.0.10:3410"
+    "shell": "http://localhost:3400",
+    "register": "http://127.0.0.1:3501",
+    "docs": "http://127.0.0.2:3502",
+    "pid": "http://127.0.0.3:3503",
+    "twin": "http://127.0.0.4:3504",
+    "falkor": "http://127.0.0.5:3505",
+    "ecl": "http://127.0.0.6:3506",
+    "findings": "http://127.0.0.7:3507",
+    "cms": "http://127.0.0.8:3508",
+    "tracking": "http://127.0.0.9:3509",
+    "schedule": "http://127.0.0.10:3510"
   },
   "checks": [
     {
@@ -64,8 +64,8 @@
       "name": "clicking 4102-I03 in Primavera sends context.select kind activity; the 3D model selects the 48 objects of its work pack 41-02/spool.3, names it in its chip and acks handled",
       "pass": true,
       "detail": {
-        "sent": "22:51:18.576 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 2003 ms",
-        "twinAck": "22:51:20.579 ✓ context.ack from twin {\"selection\":\"79b0812d-1672-49cc-b03d-9ed31616e04d\",\"panel\":\"twin\",\"handled\":true} 2003 ms",
+        "sent": "23:22:24.931 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 1806 ms",
+        "twinAck": "23:22:26.737 ✓ context.ack from twin {\"selection\":\"ad7feeac-b9e7-4f29-83c2-141524e35bfb\",\"panel\":\"twin\",\"handled\":true} 1806 ms",
         "twinChip": "4102-I03 Install: DN200-PL-4153 Rigid spool, station liquid hub to manifold liquid hub 48 objects of its work pack selected"
       }
     },
@@ -74,7 +74,7 @@
       "name": "TIE-HVJ-5521 selected in the register filters Primavera to its 10 linked activities, opens its installation 5502-I01 and acks handled; SCMS-HV-4181, which no activity is linked to, acks handled false with the reason and a notice",
       "pass": true,
       "detail": {
-        "inAck": "22:51:26.853 ✓ context.ack from schedule {\"selection\":\"18dbf874-ec9b-4fd1-9caf-a91fc4b71f33\",\"panel\":\"schedule\",\"handled\":true} 1332 ms",
+        "inAck": "23:22:32.903 ✓ context.ack from schedule {\"selection\":\"3c2475c7-9458-4b71-8417-9cdda4155987\",\"panel\":\"schedule\",\"handled\":true} 1955 ms",
         "filter": "TIE-HVJ-5521",
         "filtered": [
           "5502-COM",
@@ -88,7 +88,7 @@
           "5502-RFSU",
           "5502-SHP"
         ],
-        "missAck": "22:51:37.446 ◐ context.ack from schedule {\"selection\":\"0d77d654-69f7-449c-9a72-79db23ca5ac4\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 962 ms",
+        "missAck": "23:22:44.662 ◐ context.ack from schedule {\"selection\":\"1e8074c6-337b-4e48-863b-fe0c560b1951\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 1849 ms",
         "notice": "No activity in the schedule is linked to SCMS-HV-4181."
       }
     },
@@ -109,7 +109,7 @@
             },
             "complete": {
               "tags": 313,
-              "objects": 2706
+              "objects": 2239
             },
             "late": {
               "tags": 0,
@@ -117,7 +117,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           },
           "expected": {
@@ -131,7 +131,7 @@
             },
             "complete": {
               "tags": 313,
-              "objects": 2706
+              "objects": 2239
             },
             "late": {
               "tags": 0,
@@ -139,7 +139,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           }
         },
@@ -155,7 +155,7 @@
             },
             "complete": {
               "tags": 2039,
-              "objects": 12497
+              "objects": 12030
             },
             "late": {
               "tags": 19,
@@ -163,7 +163,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           },
           "expected": {
@@ -177,7 +177,7 @@
             },
             "complete": {
               "tags": 2039,
-              "objects": 12497
+              "objects": 12030
             },
             "late": {
               "tags": 19,
@@ -185,7 +185,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           }
         },
@@ -201,7 +201,7 @@
             },
             "complete": {
               "tags": 2051,
-              "objects": 12701
+              "objects": 12234
             },
             "late": {
               "tags": 27,
@@ -209,7 +209,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           },
           "expected": {
@@ -223,7 +223,7 @@
             },
             "complete": {
               "tags": 2051,
-              "objects": 12701
+              "objects": 12234
             },
             "late": {
               "tags": 27,
@@ -231,7 +231,7 @@
             },
             "none": {
               "tags": 0,
-              "objects": 0
+              "objects": 467
             }
           }
         }
@@ -287,7 +287,7 @@
           "start": "2026-12-13",
           "percent": "5"
         },
-        "logEntry": "Package engineer 13-Dec-26 22:51 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
+        "logEntry": "Package engineer 13-Dec-26 23:23 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
       }
     },
     {
@@ -312,20 +312,20 @@
       "detail": {
         "before": {
           "trust": "live",
-          "chip": "TIE-HVJ-5521 1419 ms",
-          "ms": 1419
+          "chip": "TIE-HVJ-5521 904 ms",
+          "ms": 904
         },
         "degraded": {
           "trust": "degraded",
-          "chip": "TIE-HVJ-5522C 3661 ms",
-          "ms": 3661
+          "chip": "TIE-HVJ-5522C 2834 ms",
+          "ms": 2834
         },
         "live": {
           "trust": "live",
-          "chip": "TIE-HVJ-5522B 1428 ms",
-          "ms": 1428
+          "chip": "TIE-HVJ-5522B 2727 ms",
+          "ms": 2727
         },
-        "hold": 2233
+        "hold": 107
       }
     },
     {
@@ -354,14 +354,14 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3300",
-          "/signin": "frame-ancestors http://localhost:3300",
-          "/api/overview": "frame-ancestors http://localhost:3300",
-          "/api/activities/4102-I03": "frame-ancestors http://localhost:3300"
+          "/": "frame-ancestors http://localhost:3400",
+          "/signin": "frame-ancestors http://localhost:3400",
+          "/api/overview": "frame-ancestors http://localhost:3400",
+          "/api/activities/4102-I03": "frame-ancestors http://localhost:3400"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.10:3410/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3300\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.10:3510/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3400\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/overview": 401,
@@ -380,9 +380,9 @@
         "secretsSearchedFor": 10,
         "searched": {
           "messageLog": 24,
-          "urls": 772,
-          "console": 51,
-          "serverLog": 206
+          "urls": 770,
+          "console": 69,
+          "serverLog": 194
         },
         "leaks": []
       }
