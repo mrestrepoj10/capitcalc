@@ -1,12 +1,7 @@
 {
-  "ranAt": "2026-12-13T13:08:30.842Z",
+  "ranAt": "2026-12-13T13:26:38.232Z",
   "shell": "double",
-  "reused": [
-    "shell",
-    "register",
-    "docs",
-    "pid"
-  ],
+  "reused": [],
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
@@ -39,10 +34,10 @@
       "name": "selecting SCS-P-2101B in the register opens class Pump in the ECL with SCS-P-2101B as context; Discharge pressure (DischargePressure_barg, barg) is required and critical; the ECL acks handled true; the register is blank, the datasheet 125, the P&ID 110",
       "pass": true,
       "detail": {
-        "ack": "13:08:18.512 context.ack from ecl {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"ecl\",\"handled\":true}",
+        "ack": "13:26:29.084 context.ack from ecl {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"ecl\",\"handled\":true}",
         "otherAcks": [
-          "13:08:16.311 context.ack from docs {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"docs\",\"handled\":true}",
-          "13:08:16.334 context.ack from pid {\"selection\":\"b436ffe0-e121-44bd-8e50-baba12ab50e3\",\"panel\":\"pid\",\"handled\":true}"
+          "13:26:28.117 context.ack from docs {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"docs\",\"handled\":true}",
+          "13:26:28.130 context.ack from pid {\"selection\":\"e9d1095c-b3a2-434d-b9e4-98353a62bb7f\",\"panel\":\"pid\",\"handled\":true}"
         ],
         "story": {
           "register": "(blank)",
@@ -74,7 +69,7 @@
       "name": "a context.select for XX-9999, a tag no app knows, makes the ECL ack handled false with a reason and say so in the panel",
       "pass": true,
       "detail": {
-        "ack": "13:08:20.407 context.ack from ecl {\"selection\":\"78f08622-239c-4ac1-af99-9f1da539267e\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"}",
+        "ack": "13:26:31.145 context.ack from ecl {\"selection\":\"1938cc9b-8385-4a7f-a453-ea141e95ea32\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"}",
         "notice": "No class applies to XX-9999: the tag is not in the class library's applicability list."
       }
     },
@@ -83,11 +78,11 @@
       "name": "choosing SCS-P-2101A among the Pump class's tags sends context.select; the register opens it and acks handled true",
       "pass": true,
       "detail": {
-        "sent": "13:08:22.421 context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"}",
+        "sent": "13:26:32.275 context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"}",
         "acks": [
-          "13:08:23.563 context.ack from register {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"register\",\"handled\":true}",
-          "13:08:23.577 context.ack from docs {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"docs\",\"handled\":true}",
-          "13:08:23.584 context.ack from pid {\"selection\":\"384d5695-f750-4228-9dbe-7eee6d6af04b\",\"panel\":\"pid\",\"handled\":true}"
+          "13:26:32.874 context.ack from register {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"register\",\"handled\":true}",
+          "13:26:32.883 context.ack from docs {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"docs\",\"handled\":true}",
+          "13:26:32.889 context.ack from pid {\"selection\":\"5a8fdcf3-c2d5-44d9-9695-498433e7de98\",\"panel\":\"pid\",\"handled\":true}"
         ]
       }
     },
@@ -123,9 +118,9 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 32,
-          "urls": 424,
-          "console": 11,
-          "serverLog": 27
+          "urls": 370,
+          "console": 9,
+          "serverLog": 96
         },
         "leaks": []
       }

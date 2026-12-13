@@ -1,9 +1,10 @@
 @layer ui-sdk;
 
 @import "tailwindcss";
+@import "@capitcalc/contract/context.css";
 
 /* The ECL is a light reference library: plain, dense and calm, on the light theme's token
-   names. --ctx is the shared context (EY yellow, DECISIONS design): on this light ground it is
+   names. --ctx is the shared context (packages/contract/src/context.css): on this light ground it is
    only ever a fill, held by an ink hairline (--ctx-edge), with ink text on it. */
 :root {
   --background: #ffffff;
@@ -14,9 +15,6 @@
   --faint-foreground: #8b8b95;
   --border: #e4e4e8;
   --border-strong: #cfcfd6;
-  --ctx: #ffe600;
-  --ctx-foreground: #0b0b0c;
-  --ctx-edge: rgb(11 11 12 / 0.55);
   --warn: #9a6200;
   --warn-tint: #fdf3dc;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
