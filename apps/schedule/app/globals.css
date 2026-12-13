@@ -1,0 +1,124 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "@capitcalc/contract/context.css";
+
+/* Primavera P6 EPPM, medium fidelity: a dark slate band, a light dense grid with WBS bands, a
+   Gantt beside it, detail tabs below. --ctx is the shared context only (a fill held by an ink
+   hairline on this light ground). Gantt colours were validated with the dataviz validator, all
+   pairs, light surface: actual, remaining, critical remaining, baseline. */
+:root {
+  --p6-band: #2d3846;
+  --p6-band-2: #3c4959;
+  --p6-band-text: #f2f4f7;
+  --p6-tab: #dfe3e8;
+  --p6-surface: #ffffff;
+  --p6-panel: #f4f5f7;
+  --p6-header: #eceef1;
+  --p6-border: #d5d9df;
+  --p6-border-strong: #b7bec8;
+  --p6-text: #1d232b;
+  --p6-muted: #5d6673;
+  --p6-faint: #8a929d;
+  --p6-link: #1f5fa8;
+  --p6-select: #d6e6f8;
+  --p6-hover: #eef4fb;
+  --p6-wbs-0: #c9d3df;
+  --p6-wbs-1: #dbe2ea;
+  --p6-wbs-2: #e9edf2;
+  --p6-red-line: #c8102e;
+  --p6-ok: #1a7f4b;
+  --p6-warn-tint: #fdf3dc;
+  --p6-warn-edge: #f0d696;
+  --p6-bad-tint: #fdecea;
+  --p6-bad-edge: #f3c1bc;
+  --p6-bad-text: #a3121f;
+  --p6-info-tint: #e8f0fc;
+  --p6-info-edge: #bdd3f5;
+  /* Gantt marks. */
+  --bar-actual: #1b64be;
+  --bar-remaining: #14a37f;
+  --bar-critical: #c8102e;
+  --bar-baseline: #d28e05;
+  --bar-summary: #3b4450;
+  --bar-ghost: #6b7280;
+  --data-date: #1d232b;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--p6-surface);
+  color: var(--p6-text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pressables answer the press; hover only where a pointer hovers. */
+.press {
+  transition: transform 120ms var(--ease-out);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hoverable:hover:not(:disabled) {
+    background: var(--p6-hover);
+  }
+}
+
+/* The shared context chip: arrives with a short fade and lift; still under reduced motion. */
+.ctx-chip {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+/* A popup menu scales from its trigger. */
+.menu-pop {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 140ms var(--ease-out),
+    scale 140ms var(--ease-out);
+}
+.menu-pop[data-starting-style],
+.menu-pop[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .ctx-chip,
+  .menu-pop {
+    transition: opacity 120ms linear;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .ctx-chip {
+    @starting-style {
+      transform: none;
+    }
+  }
+  .menu-pop[data-starting-style],
+  .menu-pop[data-ending-style] {
+    scale: 1;
+  }
+}
