@@ -117,9 +117,9 @@ Tokens:
 | `--d-press` | 120 ms | `scale(0.97)` on every pressable |
 | `--d-pop` | 150 ms | Menus, command results, context card, in-app context marks |
 | `--d-pill` | 180 ms | A pill entering |
-| `--d-sync` | 300 ms | The whole sync travel, first seam to last chip |
+| `--d-sync` | 300 ms | The sync travel's growth, first seam to last. Each band then holds until its neighbours ack (at most 1.5 s) and fades in 100 ms |
 | `--d-layout` | 280 ms | The use-case layout change |
-| `--d-drawer` | 320 ms | Drawer, the documented exception to 300 ms |
+| `--d-drawer` | 320 ms | Drawer opening, the documented exception to 300 ms. It closes in 200 ms |
 | `--d-camera` | 600 ms | Fly-to, which is the viewer's own move and not shell motion |
 
 Rules, all from Emil:
@@ -139,7 +139,7 @@ Purpose: state indication. Four separate sites acknowledged one message, and the
 
 | Element | Role | Starts | Duration | Motion | Relationship |
 |---|---|---|---|---|---|
-| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms | A yellow band with ink edges grows along the seam from the point nearest the origin, then fades | Together, one wave |
+| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms growth, then held | A yellow band with ink edges grows along the seam from the point nearest the origin (`--ease-out`), stays until the panels on both sides of that seam have acked (at most 1.5 s), then fades in 100 ms (`--ease-out`) | Together, one wave; each band lets go with its own neighbours' acks |
 | Sync chip, origin panel | Support | 0 ms | instant | Text and tint change, reads "origin" | Together with the seams |
 | Sync chips, other panels | Support | 45, 80, 105 ms by distance (30, 70, 100, 122 from the bar) | instant | Tag and ms appear | Overlap, shrinking gaps |
 | In-app mark (row, hotspot, cell) | Support | With its chip | 150 ms | Overlay fades in | Together with its chip |
@@ -147,6 +147,8 @@ Purpose: state indication. Four separate sites acknowledged one message, and the
 | Command bar pill | Static | 0 ms | none | Already yellow | |
 
 What does not move: panel headers, panel bodies, the top bar, the bottom bar. The count in the bottom bar updates without animation. A per-header underline was built in pass 1 and cut in pass 2, because seams plus chips already say it.
+
+The hold is state, not motion: a band is still because its neighbours have not answered yet, so the twin's late ack keeps its seams lit while the register's seam has already gone. A new context taking over a band still on screen grows on from where the band is. A panel the context was not sent to (offline, or not listening) is not waited for.
 
 The travel plays for keyboard commits too. It is not an animation of the keypress. It shows acknowledgements arriving, and nothing waits for it. This is the one place the shell departs from "keyboard actions do not animate", and it is an open choice for the operator.
 
@@ -175,12 +177,18 @@ Purpose: spatial consistency. Panels that survive the switch travel to their new
 
 | Element | Role | Starts | Duration | Motion | Relationship |
 |---|---|---|---|---|---|
-| Surviving panels | Lead | 0 ms | 280 ms | Move and resize as one transform from the old rectangle; body dims to 35% mid-flight and returns | Together |
+| Surviving panels | Lead | 0 ms | 280 ms | Laid out at their final size, they travel by `translate` from where they were and are revealed by `clip-path: inset()` from the old rectangle's size. No scale, no dim | Together |
 | Switcher indicator | Support | 0 ms | 280 ms | White plate slides by `clip-path` | Together, same curve |
 | Leaving panels | Support | 0 ms | 120 ms | Fade out in place | Together |
-| Entering panels | Support | 70 ms | 220 ms | Fade in from scale 0.985 | Overlaps the move |
-| Splitters | Static | | | Redrawn at the end | |
+| Entering panels | Support | 70 ms | 220 ms | Fade in, no scale | Overlaps the move |
+| Splitters | Static | | | Hidden while panels travel, each panel carrying its own 1 px edge; drawn again at the end | |
 
 No stagger between panels. Order carries no meaning here, so a stagger would only be delay (Emil choreograph). Total 290 ms.
 
-Feel check: the body dim is there to hide text being scaled. Watch UC0 to UC3 at quarter speed in DevTools; if the dim reads as a flash, raise it to 55%.
+The stage is white (`--card`) and the seams are drawn by the splitters, so a gap mid-flight is white, never a grey slab. A switch mid-move turns each panel from where it is (its running translate and clip). Keys 1 to 5 switch with no motion, in the shell or inside a panel, which names the key to the shell as a `shell.shortcut`. Under reduced motion panels do not travel; entering and leaving panels still fade.
+
+Feel check: watch UC0 to UC3 at quarter speed with the 3D model loaded. No text should change size in any frame; frame-stepped captures are in `docs/evidence/shell/emil-pass-1/`.
+
+### The drawer
+
+The drawer is not a signature moment and it is the only thing that moves when it opens or closes. Opening, the sheet slides up over the stage (320 ms, `--ease-drawer`) and the stage makes room in one step once it lands; closing, the stage takes the room back at once and the sheet slides away over it (200 ms). The panels never animate. Toggled mid-slide, it turns around from where it is. From the keyboard or under reduced motion it opens and closes in place.

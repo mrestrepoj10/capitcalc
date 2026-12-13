@@ -4,7 +4,7 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 
 | Feature | RFP | Status |
 |---|---|---|
-| Single URL hosting each application in its own panel | 1, 3, 4 | done (shell seams layout: UC0 frames Falkor, 3D, P&ID, register and DMS cross-site, use-case presets switch with keys 1 to 5 or a click and keep the context: verify:shell layout, switch-keeps-context) |
+| Single URL hosting each application in its own panel | 1, 3, 4 | done (shell seams layout: UC0 frames Falkor, 3D, P&ID, register and DMS cross-site, use-case presets switch with keys 1 to 5 (also pressed inside a panel, which names the key to the shell as shell.shortcut) or a click and keep the context: verify:shell layout, switch-keeps-context, frame-keys) |
 | Versioned context contract, panels coupled only through it | 4 | planned |
 | Tag as minimum shared context; system context desirable | 3.1, 4 | building (register, DMS and P&ID sync on tag and document: verify:uc0, verify:pid; the shell's tag command bar broadcasts to every panel and each header shows its ack: verify:shell enter-syncs, chip-acks) |
 | Add, remove or replace a panel without changing others (panel registry) | 2, 4 | done (drawer tab "Panel registry": every manifest on the allowlist with its origin, topics and contract version, from its panel.hello; remove, replace and add for the use case on screen; a joining panel gets the held context and the stopwatch times it from the click to its manifest and to its first handled ack; each change shows how many other panels loaded again before the next change: verify:tray registry) |
