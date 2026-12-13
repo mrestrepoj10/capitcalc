@@ -5,14 +5,16 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import type { TagValues } from "../lib/types.ts"
-import { loadAnswerKey, loadInputs, repoRoot } from "./inputs.ts"
+import { loadAnswerKey, loadInputs, modelAvailable, repoRoot } from "./inputs.ts"
 import { runValidation } from "./run.ts"
 
-const inputs = loadInputs()
-const { run, tags } = runValidation(inputs)
-const { findings } = run
+// Without the JIC model's repository (set JIC_MODEL_REPO) the run cannot be repeated, so nothing here can be checked.
+const available = modelAvailable()
+const inputs = available ? loadInputs() : (null as never)
+const { run, tags } = available ? runValidation(inputs) : (null as never)
+const findings = available ? run.findings : []
 
-describe("the committed data", () => {
+describe.skipIf(!available)("the committed data", () => {
   it("is what the run writes (rerun: pnpm --filter capitcalc-findings data:build)", () => {
     const committed = (file: string) => readFileSync(join(repoRoot, "apps/findings/data", file), "utf8")
     expect(committed("run.json")).toBe(JSON.stringify(run) + "\n")
@@ -20,7 +22,7 @@ describe("the committed data", () => {
   })
 })
 
-describe("UC3 story: SCS-P-2101B discharge pressure", () => {
+describe.skipIf(!available)("UC3 story: SCS-P-2101B discharge pressure", () => {
   const f = findings.find((x) => x.tag === "SCS-P-2101B" && x.attribute?.key === "discharge_pressure_barg")!
 
   it("is a confirmed R-04 discrepancy with all three source values, their revisions and the PO", () => {
@@ -38,7 +40,7 @@ describe("UC3 story: SCS-P-2101B discharge pressure", () => {
   })
 })
 
-describe("scored against the answer key", () => {
+describe.skipIf(!available)("scored against the answer key", () => {
   // Every planted UC0 and UC3 case raised by a data-quality rule (R-01 to R-10).
   const key = loadAnswerKey().filter((d) => d.rule?.startsWith("R-") && (d.use_case === "UC3" || d.use_case === "UC0"))
   const unchecked = new Set(run.run.rules.flatMap((r) => r.unchecked))
@@ -62,7 +64,7 @@ describe("scored against the answer key", () => {
   })
 })
 
-describe("dashboards", () => {
+describe.skipIf(!available)("dashboards", () => {
   it("count every required attribute of every register record once per grouping", () => {
     const required = inputs.objects.reduce((n, o) => n + o.attributes.filter((a) => a.required).length, 0)
     for (const rows of Object.values(run.dashboards.completeness)) {
@@ -81,7 +83,7 @@ describe("dashboards", () => {
   })
 })
 
-describe("provenance", () => {
+describe.skipIf(!available)("provenance", () => {
   it("marks a vendor feed value PROVIDED and an OCR value INFERRED at its own confidence", () => {
     const pump = tags["SCS-P-2101B"] as TagValues
     expect(pump.datasheet?.extraction).toMatchObject({ kind: "provided", method: "Structured vendor data feed", confidence: 1 })

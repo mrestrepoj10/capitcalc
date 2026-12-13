@@ -5,7 +5,7 @@
 // file, so a newer model working tree never leaks in.
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -15,6 +15,9 @@ import type { RuleId, Value } from "../lib/types.ts"
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? resolve(repoRoot, "../chevron-rfp/jic-model")
+
+/** The run reads the JIC model's own repository; a checkout without it can serve the committed data but not rerun it. */
+export const modelAvailable = () => existsSync(join(MODEL_REPO, ".git"))
 
 export interface Datasheet {
   tag: string
