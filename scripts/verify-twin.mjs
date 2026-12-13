@@ -119,6 +119,21 @@ const neutral = (hex) => {
   return (Math.max(...c) - Math.min(...c)) / Math.max(...c) < 0.1
 }
 
+/**
+ * Where a click on `p` reaches `tag` in its 3D Model panel, in page coordinates, or null: the first
+ * of the twin's hit points that the shell in front of the frame leaves uncovered. A splitter's hit
+ * area reaches 2 px into each panel, and the twin cannot see it.
+ */
+async function clickPoint(p, tag) {
+  const frame = p.frames().find((f) => f.url().startsWith(TWIN))
+  const box = await p.locator('iframe[title="3D Model"]').boundingBox()
+  for (const point of await frame.evaluate((t) => window.capitcalcTwin.pointsOf(t), tag)) {
+    const at = { x: box.x + point.x, y: box.y + point.y }
+    if (await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute("title") === "3D Model", at)) return at
+  }
+  return null
+}
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null
@@ -152,7 +167,6 @@ try {
   }
   const origin = { register: REGISTER, docs: DOCS, pid: PID, twin: TWIN }
   const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
-  const twinBox = () => page.locator('iframe[title="3D Model"]').boundingBox()
   const shot = (file) => page.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   // Software WebGL draws the full scene over several seconds after the camera rests;
@@ -189,16 +203,15 @@ try {
   /** The tag's box on screen, in the twin panel's coordinates. */
   const boundsOf = (tag) => frameOf("twin").evaluate((t) => window.capitcalcTwin.boundsOf(t), tag)
   async function clickTag(tag, button = "left") {
-    let point = await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointOf(t), tag)
+    let point = await clickPoint(page, tag)
     if (!point) {
       // Not in view from here: the station view shows every pump without changing the context.
       await frames.twin.getByRole("button", { name: "Home view" }).click()
       await drawnOut()
-      point = await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointOf(t), tag)
+      point = await clickPoint(page, tag)
     }
     if (!point) throw new Error(`${tag} is not visible in the 3D Model panel`)
-    const box = await twinBox()
-    await page.mouse.click(box.x + point.x, box.y + point.y, { button })
+    await page.mouse.click(point.x, point.y, { button })
   }
 
   await signIn("register", "Package engineer")
@@ -558,9 +571,9 @@ try {
     })
 
     // The selection wins: a pump of the coloured sub-system clicked in the model is the viewer's blue.
-    const point = await twinFrame().evaluate((t) => window.capitcalcTwin.pointOf(t), PUMP_A)
+    const point = await clickPoint(uc1, PUMP_A)
     if (!point) throw new Error(`${PUMP_A} is not visible in the UC1 3D Model panel`)
-    await uc1.mouse.click(frameBox.x + point.x, frameBox.y + point.y)
+    await uc1.mouse.click(point.x, point.y)
     await twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
     await uc1.waitForTimeout(5000)
     await twinShot("16-uc1-pump-selected.png")

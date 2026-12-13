@@ -627,10 +627,9 @@ function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters
       if (home) s.viewpoint(home, true)
       // For the scripted checks: where a click lands on a tag, and the tag's box on screen, in page coordinates.
       ;(window as { capitcalcTwin?: unknown }).capitcalcTwin = {
-        pointOf: (tag: string) => {
-          const point = s.pointOf(tag)
+        pointsOf: (tag: string) => {
           const rect = element.getBoundingClientRect()
-          return point && { x: rect.left + point.x, y: rect.top + point.y }
+          return s.pointsOf(tag).map((p) => ({ x: rect.left + p.x, y: rect.top + p.y }))
         },
         boundsOf: (tag: string) => {
           const box = s.boundsOf(tag)

@@ -74,10 +74,11 @@ export interface Scene {
   subsystemOf(tag: string): string | null
   viewpoint(view: Viewpoint, reducedMotion: boolean): void
   /**
-   * A point in the viewer's container where a click lands on the tag, or null when none of
-   * it is visible. For the scripted checks, which click the model like a person.
+   * Points in the viewer's container where a click lands on the tag, the centre first, or none
+   * when none of it is visible. For the scripted checks, which click the model like a person
+   * at the first point the page in front of the panel leaves uncovered.
    */
-  pointOf(tag: string): { x: number; y: number } | null
+  pointsOf(tag: string): Array<{ x: number; y: number }>
   /** The tag's bounding box on screen, clipped to the panel. For the scripted checks of what the selection paints. */
   boundsOf(tag: string): { x0: number; y0: number; x1: number; y1: number } | null
   destroy(): void
@@ -417,11 +418,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
         if (landed && view.projection === "orthographic") nav.toOrthographic()
       })
     },
-    pointOf(tag) {
+    pointsOf(tag) {
       const dbIds = map.get(tag)?.dbIds
-      if (!dbIds) return null
+      if (!dbIds) return []
       const box = boxOf(dbIds)
-      if (box.isEmpty()) return null
+      if (box.isEmpty()) return []
       const corners = [box.min, box.max].map((p) => viewer.worldToClient(p.clone()))
       const center = viewer.worldToClient(box.getCenter(new THREE.Vector3()))
       const [x0, x1] = [Math.min(corners[0]!.x, corners[1]!.x), Math.max(corners[0]!.x, corners[1]!.x)]
@@ -430,13 +431,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) candidates.push({ x: x0 + ((x1 - x0) * i) / 6, y: y0 + ((y1 - y0) * j) / 6 })
       const width = viewer.container.clientWidth
       const height = viewer.container.clientHeight
-      return (
-        candidates.find(({ x, y }) => {
-          if (x < 0 || y < 0 || x > width || y > height) return false
-          const hit = viewer.clientToWorld(x, y, true) as { dbId?: number } | null
-          return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
-        }) ?? null
-      )
+      return candidates.filter(({ x, y }) => {
+        if (x < 0 || y < 0 || x > width || y > height) return false
+        const hit = viewer.clientToWorld(x, y, true) as { dbId?: number } | null
+        return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
+      })
     },
     boundsOf(tag) {
       const dbIds = map.get(tag)?.dbIds
