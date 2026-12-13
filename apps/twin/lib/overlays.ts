@@ -30,15 +30,29 @@ export type OverlayId = keyof typeof OVERLAYS
 export const overlayIds = Object.keys(OVERLAYS) as OverlayId[]
 export const isOverlayId = (id: string): id is OverlayId => Object.hasOwn(OVERLAYS, id)
 
-/** One legend row: a status the source holds, its colour in the model, what it means and where it comes from. */
-export interface OverlayStatus {
+/**
+ * How the model draws an element: a "#rrggbb" tint over its shading, its own material (it is
+ * there, nothing to flag), or a ghost (not there yet: faint, and a click goes through it).
+ */
+export type Paint = `#${string}` | "own" | "ghost"
+
+/** One legend row: a status the source holds, how the model draws it, what it means and where it comes from. */
+export type OverlayStatus = {
   key: string
   label: string
-  /** "#rrggbb", painted on the model and shown as the swatch. */
-  colour: string
   meaning: string
   source: string
-}
+} & (
+  | {
+      /** "#rrggbb", painted on the model and shown as the swatch. */
+      colour: string
+      look?: undefined
+    }
+  | { look: "own" | "ghost"; colour?: undefined }
+)
+
+/** How the model draws a status, and so its swatch. */
+export const paintOf = (status: OverlayStatus): Paint => status.look ?? (status.colour as `#${string}`)
 
 /** What /api/overlays/<id> serves. */
 export interface OverlayData {
@@ -55,8 +69,8 @@ export interface OverlayData {
   unmodelled: Record<string, string[]>
   /** An overlay over time: a date and a schedule version select what paints (lib/schedule.ts). */
   timeline?: Timeline
-  /** The overlay's own name and meaning for elements it gives no status (NO_STATUS otherwise). */
-  noStatus?: { label: string; meaning: string }
+  /** The overlay's own name and meaning for elements it gives no status, and how it draws them (NO_STATUS otherwise). */
+  noStatus?: { label: string; meaning: string; look?: "own" }
 }
 
 /** Elements with no status in scope: greyed, and counted in the legend under this label. */
@@ -64,7 +78,9 @@ export const NO_STATUS = { key: "none", label: "No status", colour: "#5b6066", m
 
 /** The legend row for elements with no status, in the overlay's own words. */
 export function noStatusOf(data: OverlayData): OverlayStatus {
-  return data.noStatus ? { ...NO_STATUS, ...data.noStatus } : NO_STATUS
+  if (!data.noStatus) return NO_STATUS
+  const { look, ...text } = data.noStatus
+  return look ? { key: NO_STATUS.key, source: "", ...text, look } : { ...NO_STATUS, ...text }
 }
 
 /** What the model says about one element (an IFC product): its own tag, its sub-system code and its work pack. */
@@ -182,13 +198,14 @@ export function tally(status: StatusFn, scope: Scope, elements: readonly Element
   return { rows, objects, unmodelled, unmodelledTotal }
 }
 
-/** The colour of each element: its status colour in scope, grey with no status, undefined outside the scope. */
-export function colourer(statuses: readonly OverlayStatus[], status: StatusFn, scope: Scope): (element: ElementRef) => string | undefined {
+/** How each element is drawn: its status's paint in scope, the no-status row's without one, undefined outside the scope. */
+export function colourer(data: OverlayData, status: StatusFn, scope: Scope): (element: ElementRef) => Paint | undefined {
   const within = scopeSubsystems(scope)
-  const colours = new Map(statuses.map((s) => [s.key, s.colour]))
+  const paints = new Map(data.statuses.map((s) => [s.key, paintOf(s)]))
+  const none = paintOf(noStatusOf(data))
   return (el) => {
     if (within && !within.has(el.subsystem)) return undefined
     const key = status(el)
-    return (key && colours.get(key)) || NO_STATUS.colour
+    return (key && paints.get(key)) || none
   }
 }

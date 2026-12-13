@@ -231,13 +231,14 @@ function buildMaterials() {
 }
 
 /**
- * The model's colours for an installation activity's state at a date. Not started is a pale
- * ghost of the object, in progress a violet, complete a calm green, late against the baseline a
- * red. Apart from each other, from the no-status grey and from the selection blue under
- * protanopia and deuteranopia (validator run in docs/evidence/twin/palette-4d.txt). Warm in-
- * progress hues fail against the steel's yellow, so in progress is violet.
+ * How the model draws an installation activity's state at a date, so the 4D view reads as a
+ * construction sequence (RFP 3.3 step 2, objects appearing by their activities): complete is the
+ * object's own material (it has appeared), not started a ghost (not there yet), in progress a
+ * violet, late against the baseline a red over either. Violet and red are apart from each other
+ * and from the selection blue under protanopia and deuteranopia (validator run in
+ * docs/evidence/twin/palette-4d.txt). Warm in-progress hues fail against the steel's yellow.
  */
-const STATE_COLOUR = { "not-started": "#e2e6eb", "in-progress": "#c48cf2", complete: "#3daa8c", late: "#e0261c" }
+const STATE_PAINT = { "not-started": { look: "ghost" }, "in-progress": { colour: "#c48cf2" }, complete: { look: "own" }, late: { colour: "#e0261c" } }
 const STATE_LABEL = { "not-started": "Not started", "in-progress": "In progress", complete: "Complete", late: "Late against baseline" }
 
 /**
@@ -290,7 +291,7 @@ function buildSchedule() {
     statuses: Object.entries(STATE_LABEL).map(([key, label]) => ({
       key,
       label,
-      colour: STATE_COLOUR[key],
+      ...STATE_PAINT[key],
       meaning: {
         "not-started": "The installation activity of the object's work pack has not started by the date",
         "in-progress": "Its installation activity has started by the date and not finished",
@@ -302,7 +303,7 @@ function buildSchedule() {
     bySubsystem: {},
     byTag: {},
     unmodelled: {},
-    noStatus: { label: "No installation activity", meaning: "No installation activity in the schedule installs this object's work pack" },
+    noStatus: { label: "No installation activity", meaning: "No installation activity in the schedule installs this object's work pack", look: "own" },
     timeline: {
       dataDate: current.dataDate,
       range: { from: all.reduce((m, d) => (d < m ? d : m)), to: all.reduce((m, d) => (d > m ? d : m)) },

@@ -5,7 +5,7 @@
   {
    "key": "not-started",
    "label": "Not started",
-   "colour": "#e2e6eb",
+   "look": "ghost",
    "meaning": "The installation activity of the object's work pack has not started by the date",
    "source": "the shown version's start and finish (current: actual, else remaining, else planned)"
   },
@@ -19,7 +19,7 @@
   {
    "key": "complete",
    "label": "Complete",
-   "colour": "#3daa8c",
+   "look": "own",
    "meaning": "Its installation activity has finished by the date",
    "source": "the shown version's start and finish (current: actual, else remaining, else planned)"
   },
@@ -36,7 +36,8 @@
  "unmodelled": {},
  "noStatus": {
   "label": "No installation activity",
-  "meaning": "No installation activity in the schedule installs this object's work pack"
+  "meaning": "No installation activity in the schedule installs this object's work pack",
+  "look": "own"
  },
  "timeline": {
   "dataDate": "2026-12-13",

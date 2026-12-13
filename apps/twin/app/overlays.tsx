@@ -4,7 +4,7 @@ import { Box, CircleUser, Focus as FocusIcon, Home, LayoutGrid, Search, X } from
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
-import { NO_STATUS, noStatusOf, OVERLAYS, overlayIds, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Scope, type Tally } from "@/lib/overlays"
+import { NO_STATUS, noStatusOf, OVERLAYS, overlayIds, paintOf, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Paint, type Scope, type Tally } from "@/lib/overlays"
 import type { When } from "@/lib/schedule"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -83,7 +83,7 @@ export function FocusChip({ focus, status, raised }: { focus: Focus; status: Ove
       )}
       {status && (
         <div className="flex items-center gap-1.5 truncate font-sans text-[11px] text-white/80" data-testid="focus-status">
-          <Swatch colour={status.colour} />
+          <Swatch paint={paintOf(status)} />
           {status.label}
         </div>
       )}
@@ -494,8 +494,16 @@ function LinkRow({ label, number, meta, onClick, testId }: { label: string; numb
   )
 }
 
-export function Swatch({ colour }: { colour: string }) {
-  return <span className="size-2.5 shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgb(255_255_255/0.28)]" style={{ background: colour }} aria-hidden />
+/** What a legend row says of a status drawn without a tint. */
+const LOOK_WORD = { own: "own colours", ghost: "ghosted" } as const
+
+/** A status as the model draws it: its tint, the model's own colours (a split of light and shade), or a ghost (a faint dashed square). */
+export function Swatch({ paint }: { paint: Paint }) {
+  const base = "size-2.5 shrink-0 rounded-[2px]"
+  if (paint === "ghost") return <span className={cn(base, "border border-dashed border-white/50 bg-white/[0.06]")} aria-hidden />
+  if (paint === "own")
+    return <span className={cn(base, "bg-[linear-gradient(135deg,rgb(255_255_255/0.75)_50%,rgb(255_255_255/0.2)_50%)] shadow-[0_0_0_1px_rgb(255_255_255/0.28)]")} aria-hidden />
+  return <span className={cn(base, "shadow-[0_0_0_1px_rgb(255_255_255/0.28)]")} style={{ background: paint }} aria-hidden />
 }
 
 /**
@@ -577,14 +585,16 @@ export function OverlayLegend({
                 data-testid="legend-row"
                 data-status={s.key}
                 data-colour={s.colour}
+                data-look={s.look}
                 data-tags={tags}
                 data-objects={objects}
                 data-empty={!tags && !objects}
               >
                 <td className="px-3 py-[2px]">
                   <span className="flex items-center gap-2">
-                    <Swatch colour={s.colour} />
+                    <Swatch paint={paintOf(s)} />
                     {s.label}
+                    {s.look && s.key !== NO_STATUS.key && <span className="text-[10.5px] text-white/45">{LOOK_WORD[s.look]}</span>}
                   </span>
                 </td>
                 <td className="py-[2px] text-right">{tags}</td>

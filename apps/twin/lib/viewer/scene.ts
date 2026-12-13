@@ -1,4 +1,4 @@
-import type { ElementRef } from "@/lib/overlays"
+import type { ElementRef, Paint } from "@/lib/overlays"
 import type { Viewpoint } from "@/lib/types"
 import { loadModel, loadViewerRuntime } from "@/lib/viewer/loader"
 import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
@@ -39,7 +39,7 @@ export interface PaintTiming {
   full: boolean
 }
 
-export type Colouring = ((element: ElementRef) => string | undefined) | null
+export type Colouring = ((element: ElementRef) => Paint | undefined) | null
 
 export interface Scene {
   readonly tagCount: number
@@ -54,16 +54,17 @@ export interface Scene {
   show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Promise<ShowTiming>
   clear(): void
   /**
-   * Colours elements by `colourOf` ("#rrggbb"); an element it gives no colour is dimmed like
-   * the rest of a selection's scene. Null takes the colours off. A selection keeps the viewer's
-   * blue on top of them.
+   * Draws elements by `colourOf`: tinted ("#rrggbb"), in their own material, or ghosted (faint,
+   * and clicks go through them); an element it gives nothing is dimmed like the rest of a
+   * selection's scene. Null takes the overlay off. A selection keeps the viewer's blue on top,
+   * a ghosted element included.
    */
   paint(colourOf: Colouring): Promise<PaintTiming>
   /**
    * The same, without waiting for the frame: for a timeline that paints once per animation
    * frame. When an overlay is already on and leaves the same elements uncoloured, only the
-   * elements whose colour changed are set again, with their element descendants (theming is
-   * recursive); otherwise every colour is set from scratch.
+   * elements whose paint changed are set again, with their element descendants (theming and
+   * hiding are recursive); otherwise every element is set from scratch.
    */
   paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn">
   /** Elements that carry a work pack. */
@@ -103,6 +104,8 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   )
   const model = await loadModel(viewer, urn)
   viewer.setEnvMapBackground(false)
+  // A hidden object stays as a ghost: what the 4D overlay draws for work not started yet.
+  viewer.setGhosting(true)
   // The default mode widens a selection to the first composite (the module around a pump).
   // LAST_OBJECT keeps the innermost element node; picks are walked up to their tag by the tag map.
   viewer.setSelectionMode(Autodesk.Viewing.SelectionMode.LAST_OBJECT)
@@ -228,21 +231,93 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const dim = new THREE.Vector4(...DIM)
   // The viewer may echo a multi-node selection back as a subset of it (LAST_OBJECT mode).
   const sameAsApplied = (dbIds: number[]) => (dbIds.length ? applied.length > 0 && dbIds.every((d) => appliedSet.has(d)) : !applied.length)
-  /** The overlay's colour per element (by element index, null for none), how many it colours, and whether anything is left uncoloured. */
-  let layer: { colours: Array<THREE.Vector4 | null>; painted: number; partial: boolean } | null = null
+  /** An element as the overlay draws it: a tint, its own material, a ghost, or null for outside its scope (dimmed). */
+  type Draw = THREE.Vector4 | "own" | "ghost" | null
+  /** The overlay per element (by element index), how many it draws and ghosts, and whether anything is left outside it. */
+  let layer: { draws: Draw[]; painted: number; ghosts: number; partial: boolean } | null = null
   const vectors = new Map<string, THREE.Vector4>()
-  const vectorOf = (hex: string) => {
-    let v = vectors.get(hex)
-    if (!v) vectors.set(hex, (v = vector(hex)))
+  const drawOf = (paint: Paint | undefined): Draw => {
+    if (!paint) return null
+    if (paint === "own" || paint === "ghost") return paint
+    let v = vectors.get(paint)
+    if (!v) vectors.set(paint, (v = vector(paint)))
     return v
   }
+  /** The element indices a node covers: itself if it is one, and its element descendants. */
+  const elementsUnder = (dbIds: readonly number[]) => {
+    const out = new Set<number>()
+    const add = (dbId: number) => {
+      const j = indexOf.get(dbId)
+      if (j !== undefined) out.add(j)
+    }
+    for (const dbId of dbIds) {
+      add(dbId)
+      tree.enumNodeChildren(dbId, add, true)
+    }
+    return out
+  }
+  /** Elements the selection covers: never ghosted, so the viewer's blue shows on them. */
+  let selected = new Set<number>()
+  /** Elements under the viewpoint's hidden storeys. */
+  let viewHidden = new Set<number>()
+  /** Whether each element is hidden in the viewer now, as the calls below left it. */
+  const hiddenNow = new Array<boolean>(elementRows.length).fill(false)
+  const wantHidden = (i: number) => viewHidden.has(i) || (layer?.draws[i] === "ghost" && !selected.has(i))
 
-  /** Every theming colour from scratch: the overlay (the rest dimmed), then the selection clear of it. */
+  /**
+   * Hides or shows the elements at these indices (tree order) where the viewer differs from what
+   * they should be. Hiding is recursive, so each call also sets the element descendants, which come
+   * later in the order and are set again if they differ; runs of one kind go in one call.
+   */
+  function reveal(order: Iterable<number>) {
+    let run: number[] = []
+    let hiding = false
+    const flush = () => {
+      if (run.length && hiding) viewer.hide(run, model)
+      else if (run.length) viewer.show(run, model)
+      run = []
+    }
+    for (const i of order) {
+      const want = wantHidden(i)
+      if (want === hiddenNow[i]) continue
+      if (want !== hiding) flush()
+      hiding = want
+      run.push(elementRows[i]!.dbId)
+      hiddenNow[i] = want
+      for (const j of descendants[i]!) hiddenNow[j] = want
+    }
+    flush()
+  }
+  const everyElement = () => elementRows.keys()
+
+  /**
+   * The viewer redraws its ground shadow from scratch whenever what is hidden changes, over
+   * several frames. While the overlay ghosts anything it is off, so a timeline that plays does
+   * not redraw it every frame; it comes back with the overlay off or nothing ghosted.
+   */
+  let shadowOff = false
+  function groundShadow() {
+    const off = (layer?.ghosts ?? 0) > 0
+    if (off === shadowOff) return
+    shadowOff = off
+    viewer.setGroundShadow(!off)
+  }
+
+  /** An element's theming colour as the overlay draws it: a tint, the dim outside its scope, or none. */
+  function themeElement(i: number) {
+    const draw = layer!.draws[i]
+    // The viewer takes undefined as "no theming"; its typings do not say so.
+    viewer.setThemingColor(elementRows[i]!.dbId, draw === null ? dim : draw === "own" || draw === "ghost" ? (undefined as unknown as THREE.Vector4) : draw, model, true)
+  }
+
+  /** Every theming colour from scratch: the overlay (the rest dimmed), then the selection clear of it; then what is ghosted. */
   function theme() {
     viewer.clearThemingColors(model)
     if (layer?.partial || (!layer && applied.length)) viewer.setThemingColor(tree.getRootId(), dim, model, true)
-    if (layer) for (let i = 0; i < elementRows.length; i++) if (layer.colours[i]) viewer.setThemingColor(elementRows[i]!.dbId, layer.colours[i]!, model, true)
+    if (layer) for (let i = 0; i < elementRows.length; i++) if (layer.draws[i] !== null) themeElement(i)
     unthemeSelection()
+    reveal(everyElement())
+    groundShadow()
   }
   function unthemeSelection() {
     // The viewer takes undefined as "no theming"; its typings do not say so.
@@ -256,31 +331,34 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       theme()
       return { set: performance.now() - start, painted: 0, touched: elementRows.length, full: true }
     }
-    const colours: Array<THREE.Vector4 | null> = new Array(elementRows.length)
+    const draws: Draw[] = new Array(elementRows.length)
     let painted = 0
+    let ghosts = 0
     for (let i = 0; i < elementRows.length; i++) {
-      const hex = colourOf(elements[i]!)
-      colours[i] = hex ? vectorOf(hex) : null
-      if (hex) painted++
+      draws[i] = drawOf(colourOf(elements[i]!))
+      if (draws[i] !== null) painted++
+      if (draws[i] === "ghost") ghosts++
     }
     const partial = painted < elementRows.length
     const previous = layer
-    layer = { colours, painted, partial }
+    layer = { draws, painted, ghosts, partial }
     if (!previous || previous.partial !== partial) {
       theme()
       return { set: performance.now() - start, painted, touched: elementRows.length, full: true }
     }
-    // Only what changed, in tree order, each followed by the element descendants its recursive colour overwrote.
+    // Only what changed, in tree order, each followed by the element descendants its recursive colour or hiding overwrote.
     const touched = new Set<number>()
     for (let i = 0; i < elementRows.length; i++) {
-      if (colours[i] === previous.colours[i]) continue
+      if (draws[i] === previous.draws[i]) continue
       touched.add(i)
       for (const j of descendants[i]!) touched.add(j)
     }
     if (touched.size) {
       const order = [...touched].sort((a, b) => a - b)
-      for (const i of order) viewer.setThemingColor(elementRows[i]!.dbId, colours[i] ?? dim, model, true)
+      for (const i of order) themeElement(i)
       unthemeSelection()
+      reveal(order)
+      groundShadow()
     }
     return { set: performance.now() - start, painted, touched: touched.size, full: false }
   }
@@ -290,6 +368,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const previous = applied
     applied = dbIds
     appliedSet = new Set(dbIds)
+    selected = elementsUnder(dbIds)
     if (layer) {
       theme()
       if (dbIds.length) viewer.select(dbIds, model)
@@ -410,8 +489,13 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
       if (hidden.length) viewer.show(hidden, model)
+      for (const i of viewHidden) hiddenNow[i] = false
       hidden = view.hide.flatMap((name) => names.get(name) ?? [])
       if (hidden.length) viewer.hide(hidden, model)
+      viewHidden = elementsUnder(hidden)
+      for (const i of viewHidden) hiddenNow[i] = true
+      // Showing the old storeys showed what the overlay ghosts in them.
+      reveal(everyElement())
       nav.toPerspective()
       nav.setVerticalFov(view.fov, true)
       void moveCamera(toScene(view.position), toScene(view.target), reducedMotion).then(({ landed }) => {

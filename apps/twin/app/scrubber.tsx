@@ -11,7 +11,7 @@ import { Pause, Play } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Swatch } from "@/app/overlays"
-import type { OverlayStatus } from "@/lib/overlays"
+import { NO_STATUS, paintOf, type OverlayStatus } from "@/lib/overlays"
 import {
   activeConflicts,
   dayNumber,
@@ -419,7 +419,7 @@ export function ScheduleReview({
   const diff = compare && compare !== when.version ? differences(timeline, when, compare) : []
   const conflicts = activeConflicts(timeline, when)
   const label = (k: VersionKey) => timeline.versions.find((v) => v.key === k)!.label
-  const colour = (id: string) => statuses.find((s) => s.key === statusAt(timeline.activities[id]!, when))?.colour ?? "#5b6066"
+  const paint = (id: string) => paintOf(statuses.find((s) => s.key === statusAt(timeline.activities[id]!, when)) ?? NO_STATUS)
   return (
     <div className="mt-1.5 flex min-h-0 flex-col border-t border-white/10 pt-1.5" data-testid="schedule-review">
       <label className="flex shrink-0 items-center justify-between gap-2 px-3 pb-1 text-[11px] text-white/60">
@@ -455,7 +455,7 @@ export function ScheduleReview({
                     className="grid w-full grid-cols-[10px_1fr] items-baseline gap-x-2 px-3 py-[3px] text-left hover:bg-white/8"
                     title={timeline.activities[d.id]!.name}
                   >
-                    <Swatch colour={colour(d.id)} />
+                    <Swatch paint={paint(d.id)} />
                     <span className="min-w-0">
                       <span className="font-mono text-[11.5px] text-white">{d.id}</span>
                       <span className="ml-1.5 text-[10.5px] text-white/55">

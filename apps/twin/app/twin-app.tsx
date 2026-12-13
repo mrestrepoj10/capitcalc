@@ -198,7 +198,7 @@ export function TwinApp({
       if (mine !== overlayTurn.current) return null
       const when: When | null = body.timeline ? { version: "current", day: body.timeline.dataDate } : null
       const status = statusFunction(body, when)
-      const timing = await loaded.paint(colourer(body.statuses, status, scope))
+      const timing = await loaded.paint(colourer(body, status, scope))
       measurePaint(timing, id)
       painted.current = body.timeline && when ? paintSignature(body.timeline, when) : null
       if (mine === overlayTurn.current) commitOverlay({ id, data: body, scope, tally: tally(status, scope, loaded.elements, unmodelledRefs(body)), ...(when ? { when } : {}) })
@@ -221,7 +221,7 @@ export function TwinApp({
       if (signature === painted.current) return null
       painted.current = signature
       const status = statusFunction(o.data, when)
-      const timing = loaded.paintNow(colourer(o.data.statuses, status, o.scope))
+      const timing = loaded.paintNow(colourer(o.data, status, o.scope))
       const counted = performance.now()
       writeTally(legend.current, tally(status, o.scope, loaded.elements, unmodelledRefs(o.data)))
       return { paintMs: timing.set, tallyMs: performance.now() - counted, touched: timing.touched }
