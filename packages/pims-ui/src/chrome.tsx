@@ -31,7 +31,7 @@ export function TopBar({
         {context} : {module}
         {crumb ? <span className="opacity-90"> &rsaquo; {crumb}</span> : null}
       </nav>
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex shrink-0 items-center gap-4 whitespace-nowrap">
         <Lightbulb className="size-4" aria-hidden />
         <span className="flex items-center gap-1" title="Context">
           Context <span aria-hidden>&#9662;</span>
