@@ -22,6 +22,7 @@ const LOCAL = {
   falkor: "http://127.0.0.5:3105",
   ecl: "http://127.0.0.6:3106",
   findings: "http://127.0.0.7:3107",
+  cms: "http://127.0.0.8:3108",
 }
 export const deployed = Boolean(process.env.VERIFY_SHELL_ORIGIN)
 export const ORIGINS = Object.fromEntries(
