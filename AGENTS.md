@@ -1,0 +1,47 @@
+# capitcalc
+
+capitcalc is a demo of a multi-panel orchestrated interface for capital-project engineering data. A workspace shell frames several separately deployed source applications side by side and keeps them in sync on one shared context (a tag, a system, a document, a schedule activity). We drive it live to win a proposal. It is not a product anyone signs up for.
+
+The requirements come from one document: `/home/exedev/projects/chevron-rfp/iFrame Proposal Draft suppliers.md` (the RFP). Read it before you build a feature. Every feature cites the RFP section that asks for it in `docs/TRACEABILITY.md`. A feature with no citation is parked, however good it is.
+
+Settled decisions are in `docs/DECISIONS.md`. Do not reopen them. The decision log is `docs/decisions.tsv` (one row per decision; append only).
+
+## What we never compromise on
+
+### 1. The panels are really separate applications
+
+Every source application is its own Next.js app, deployed as its own Vercel project on its own default `*.vercel.app` address. The shell frames them cross-site. A panel talks to the shell and to other panels only through `window.postMessage` messages defined in `packages/contract`. No panel imports another panel's code, reads its storage, or shares its session. A Chevron architect who opens dev tools must see different sites and real messages.
+
+### 2. Each application owns its sign-in and its permissions
+
+Each source app signs the user in itself (a popup, then a session the app keeps). The shell never sees a credential and never decides what a user may do. A read-only refusal or an approval state comes from the app's own server, never from hiding a button. No URL, message payload or log line carries a token.
+
+### 3. One story, and values that agree
+
+All engineering data comes from the synthetic JIC model in `/home/exedev/projects/chevron-rfp/jic-model/out/` (sidecar JSON, IFC, XER). Never type a value into a component. Two panels that disagree about a tag are a bug, unless the disagreement is a planted defect the story is about.
+
+### 4. Bold means precise
+
+Light theme. Dense, quiet surfaces in the manner of Vercel, Stripe, Linear, Cursor and Devin (references in `/home/exedev/projects/chevron-rfp/design/`). Boldness lives in three signature moments only: the selection colour travelling across every panel at the moment of sync, the tag command bar where typed tags become pills, and the motion when a use-case layout changes. Follow Emil Kowalski's rules for every interaction (the `emil:*` skills). Animate `transform` and `opacity` only, keep UI motion under 300 ms, give every animation a `prefers-reduced-motion` path, and use `tabular-nums` for changing numbers.
+
+The framed source apps look like the real products they stand in for (layouts in `/home/exedev/projects/chevron-rfp/ui-references/`), not like the shell. Never copy a vendor logo or exact icon set.
+
+### 5. Nothing on screen names the client
+
+No "Chevron" anywhere in the apps, repo names, deployment names, or page titles. Product names (iPIMS, Primavera, SmartPlant P&ID, Falkor Surface, ECL) are fine as panel titles.
+
+## Terminology
+
+- **Shell** is the host app at `apps/shell`. **Source app** is a framed application that stands in for a real product. **Derived panel** is a panel the POC itself builds on the backbone (findings, dashboards, tracking). **Backbone** is the relationship index (tag to document, tag to model object, tag to activity), each link with provenance.
+- **Context** is the shared selection. **Contract** is the versioned message protocol in `packages/contract`.
+- **Tag** is an equipment tag such as `SCS-P-2101A`. In the 3D model the identity is the IFC GlobalId, never the viewer's dbId.
+- **Persona** is one of four demo users: package engineer (write), project reviewer (read-only), approver, planner.
+
+## How we build
+
+- Next.js 16 App Router, React 19, shadcn on the UI SDK base, Tailwind 4, Geist. One Convex project; each app touches only its own tables and checks its own session.
+- Read `node_modules/next/dist/docs/` and `node_modules/@ui-sdk/react/docs/` before writing Next.js or UI SDK code. UI SDK idioms: `render={<Button />}`, not `asChild`. Toasts come from `@/components/ui/toast`.
+- Never run `next build` on this machine. Type-check and lint here; Vercel builds.
+- This machine runs many dev servers. Never `pkill -f`. Kill only a PID you captured at spawn.
+- Credentials live in `.env.local` files and in Vercel. Never print, log or commit them.
+- Commit small, verified units. A unit is done when you have driven it in a real browser, not when it compiles.

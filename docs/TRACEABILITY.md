@@ -1,0 +1,36 @@
+# Traceability
+
+Every feature cites the RFP section that asks for it. RFP: `/home/exedev/projects/chevron-rfp/iFrame Proposal Draft suppliers.md`. A feature not in this table is parked. Status: planned, building, done (verified in a browser), parked.
+
+| Feature | RFP | Status |
+|---|---|---|
+| Single URL hosting each application in its own panel | 1, 3, 4 | planned |
+| Versioned context contract, panels coupled only through it | 4 | planned |
+| Tag as minimum shared context; system context desirable | 3.1, 4 | planned |
+| Add, remove or replace a panel without changing others (panel registry) | 2, 4 | planned |
+| Native per-panel sign-in, no bypass, no exposed tokens | 2, 4, 5 | planned |
+| Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | planned |
+| Native approval workflow inside the source panel | 3.1, 4 | planned |
+| Falkor Surface as a panel | 1, 3, 4, 8 | planned |
+| Tag search with fly-to and highlight in 3D | 3.1 | planned |
+| P&ID to model and back, keeping tag context | 3.1 | planned |
+| Right-click tag: systems, drawings, critical attributes, vendor data, documents by type | 3.1 | planned |
+| Alias resolution, multiple matches, unmatched tags, tags without 3D | 3.1, 4 | planned |
+| Relationship provenance: Chevron-provided vs inferred, uncertain matches | 3.1, 4 | planned |
+| Provenance review (confirm or flag an inferred link) | 3.1, 3.4 | planned |
+| Visible refresh status and freshness for derived views (trust badges) | 3.4, 3.5, 4 | planned |
+| Source unavailable / throttled handling without replacing the live panel (chaos controls) | 4 | planned |
+| Measured success criteria: panels, sync latency, auth conformance, panel onboarding time (scorecard) | 2, 9.11 | planned |
+| UC1 completion status by system, 3D colour coding with legend | 3.2 | planned |
+| UC1 CMS panel with A/B check sheets, punch items, native updates | 3.2 | planned |
+| UC1 share a direct link to outstanding items (context link) | 3.2 step 5 | planned |
+| UC2 4D schedule overlay, baseline/current/forecast, scenario comparison | 3.3 | planned |
+| UC2 live Primavera panel with activity and tag context | 3.3 | planned |
+| UC3 validation findings panel with source, revision, attribute, PO, rule | 3.4 | planned |
+| UC3 dashboards by PO, discipline, equipment type, system | 3.4 | planned |
+| UC3 ECL required attributes | 3.4 | planned |
+| UC3 re-run comparison after source correction | 3.4 step 7 | planned |
+| UC4 tag and material status through the supply chain, clearance states | 3.5 | planned |
+| UC4 late and at-risk model overlay, visible freshness | 3.5 | planned |
+| Presenter tray and reset | demo tooling, not product | planned |
+| AI assistant that drives panels | none | parked |

@@ -1,0 +1,3 @@
+ts	phase	decision	why	evidence	result
+2026-12-13T05:23:25Z	frame	settled 47 decisions with the operator, wrote them down	the build follows these and the RFP, nothing else	docs/DECISIONS.md, docs/TRACEABILITY.md	open
+2026-12-13T05:23:26Z	frame	asked the model session for the APS URN and an RFP-exact UC3 defect on SCS-P-2101B	the 3D panel and the UC3 story depend on it	message to session Blender VM installation test	agreed; they will message when translated
