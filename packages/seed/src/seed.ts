@@ -293,6 +293,164 @@ export interface CmsCertificate {
   document: string | null
 }
 
+// ---- feeds (data only, no panel: the procurement system, vendor feeds, the schedule) ---------
+// What the source systems report, as reported. No status is stored here: the tracking rules
+// (materials.ts) derive every status from these facts, for the tracking panel and the 3D overlay.
+
+export type FeedId = "procurement" | "schedule" | "completions"
+
+/** A feed and the date its export is as of: the freshness every derived status carries. */
+export interface Feed {
+  feed: FeedId
+  source: string
+  asOf: string
+}
+
+export const MILESTONE_KEYS = [
+  "po_acknowledged",
+  "fabrication_complete",
+  "inspection_released",
+  "shipped",
+  "received",
+  "receiving_inspection",
+  "installed",
+  "verified",
+] as const
+export type MilestoneKey = (typeof MILESTONE_KEYS)[number]
+
+/** One supply-chain milestone and the system that reports it. */
+export interface MilestoneDef {
+  key: MilestoneKey
+  label: string
+  /** The record that reports it, e.g. "Material receiving report". */
+  source: string
+  feed: FeedId
+}
+
+export interface ReportedDates {
+  planned: string | null
+  forecast: string | null
+  actual: string | null
+}
+
+export interface ProcurementOrder {
+  po: string
+  subsystem: string
+  vendor: string
+  vendorCode: string
+  description: string
+  valueMusd: number
+  lines: number
+  milestones: Array<{ name: string; activity: string } & ReportedDates>
+  shipment: string | null
+  inspection: string
+  /** Null when document control expects none yet. */
+  vendorDataBook: string | null
+  vendorDataBookStatus: "Approved for construction" | "Issued for review" | "Not submitted"
+  notes: string
+  tags: string[]
+}
+
+export interface ProcurementMaterial {
+  materialId: string
+  tag: string
+  po: string
+  poLine: number
+  vendor: string
+  vendorTag: string
+  subsystem: string
+  description: string
+  /** Each milestone's dates as reported, and the record that reports the actual. */
+  milestones: Record<MilestoneKey, ReportedDates & { record: string | null }>
+  shipment: string | null
+  installationActivity: string
+  requiredOnSite: string
+  /** False when document control holds no clearance record for the tag. */
+  clearanceRecord: boolean
+  hasModelObject: boolean
+}
+
+export interface ProcurementShipment {
+  shipment: string
+  po: string
+  portOfLoading: string
+  destination: string
+  plannedDeparture: string
+  departure: string
+  plannedArrival: string
+  arrival: string
+  status: "Not shipped" | "In transit" | "Delivered"
+}
+
+export interface ProcurementInspection {
+  inspection: string
+  po: string
+  type: "Factory acceptance test" | "Final vendor inspection"
+  activity: string
+  planned: string
+  forecast: string
+  actual: string | null
+  status: "Released" | "Hold" | "In progress" | "Not started"
+  outstandingVendorAction: string | null
+  /** The one tag the hold is on; the package's other tags wait for its release. */
+  heldTag: string | null
+  report: string | null
+}
+
+export interface ProcurementNcr {
+  ncr: string
+  tag: string
+  po: string
+  raisedAt: string
+  description: string
+  status: "Open" | "Closed"
+  raised: string
+  closed: string | null
+  disposition: string
+}
+
+/** A Primavera installation activity a material is needed for. */
+export interface ScheduleInstallation {
+  activityId: string
+  name: string
+  wbs: string
+  subsystem: string | null
+  vessel: string | null
+  workArea: string | null
+  baselineStart: string | null
+  baselineFinish: string | null
+  actualStart: string | null
+  actualFinish: string | null
+  forecastStart: string | null
+  forecastFinish: string | null
+  totalFloatDays: number | null
+  critical: boolean
+  status: string
+}
+
+export interface Feeds {
+  feeds: Feed[]
+  milestones: MilestoneDef[]
+  orders: ProcurementOrder[]
+  materials: ProcurementMaterial[]
+  shipments: ProcurementShipment[]
+  inspections: ProcurementInspection[]
+  ncrs: ProcurementNcr[]
+  installations: ScheduleInstallation[]
+}
+
+/** data/feeds/<file>.jsonl: read at build time by the panels derived from them, never loaded into Convex. */
+export const FEED_FILES = {
+  feeds: "feeds",
+  milestones: "procurement_milestones",
+  orders: "procurement_orders",
+  materials: "procurement_materials",
+  shipments: "procurement_shipments",
+  inspections: "procurement_inspections",
+  ncrs: "procurement_ncrs",
+  installations: "schedule_installations",
+} as const satisfies Record<keyof Feeds, string>
+
 export interface SeedMeta {
   model: { commit: string; dirty: boolean; dataDate: string }
   files: Record<string, string>
@@ -305,5 +463,7 @@ export const TABLES = {
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
   pid: ["pid_items", "pid_drawings"],
   cms: ["cms_statuses", "cms_subsystems", "cms_checksheets", "cms_punch", "cms_certificates", "cms_changes", "cms_log"],
+  findings: ["findings_reviews"],
+  tracking: ["tracking_escalations"],
 } as const
 export type App = keyof typeof TABLES

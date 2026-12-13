@@ -1,0 +1,3 @@
+{"feed":"procurement","source":"Procurement system (SMART GEP stand-in): purchase orders, materials per tag, shipments, inspections, NCRs, at-risk list","asOf":"2026-12-13"}
+{"feed":"schedule","source":"The Primavera schedule as JSON (same activities as jic.xer), with look-ahead windows, conflicts, scenarios and temporary works","asOf":"2026-12-13"}
+{"feed":"completions","source":"Completions management system (iPIMS CMS stand-in): status mapping, systems, sub-systems, ITRs, punch items, certificates","asOf":"2026-12-13"}

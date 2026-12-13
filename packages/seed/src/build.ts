@@ -5,11 +5,12 @@ import { dirname, join } from "node:path"
 
 import { buildCms } from "./cms.ts"
 import { attributeDefs, buildBackbone, buildDocs, buildPid, buildRegister } from "./derive.ts"
+import { buildFeeds } from "./feeds.ts"
 import { loadModel, repoRoot } from "./load.ts"
 import { gridOf } from "./pid-drawing.ts"
 import { renderPreviews } from "./render.ts"
 import type { App, SeedMeta } from "./seed.ts"
-import { TABLES } from "./seed.ts"
+import { FEED_FILES, TABLES } from "./seed.ts"
 
 const dataDir = join(repoRoot, "packages/seed/data")
 const drawingDir = join(repoRoot, "apps/pid/drawings")
@@ -50,6 +51,15 @@ const backbone = buildBackbone({
   // The tag list's sheet and grid are placeholders; only a generated sheet knows where a tag is.
   grids: new Map(pid.drawings.flatMap((d) => d.row.hotspots.map((h) => [h.tag, gridOf(h.box)] as const))),
 })
+const feeds = buildFeeds({
+  procurement: r["procurement.json"],
+  schedule: r["schedule.json"],
+  sources: {
+    procurement: { source: model.sources["procurement.json"]!, asOf: model.dataDate },
+    schedule: { source: model.sources["schedule.json"]!, asOf: model.dataDate },
+    completions: { source: model.sources["completions.json"]!, asOf: model.dataDate },
+  },
+})
 const previews = await renderPreviews(
   model,
   pid.drawings.flatMap((d) => (d.svg && d.row.sheet ? [{ number: d.row.number, svg: d.svg, width: d.row.sheet.width, height: d.row.sheet.height, hotspots: d.row.hotspots }] : []))
@@ -74,6 +84,8 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   cms_certificates: cms.certificates,
   cms_changes: [],
   cms_log: [],
+  findings_reviews: [],
+  tracking_escalations: [],
 }
 
 rmSync(dataDir, { recursive: true, force: true })
@@ -84,6 +96,13 @@ for (const [app, tables] of Object.entries(TABLES)) {
     counts[table] = list.length
     writeAtomic(join(dataDir, app, `${table}.jsonl`), list.map((row) => JSON.stringify(row) + "\n").join(""))
   }
+}
+
+// The feeds are read at build time by the panels derived from them; Convex never holds them.
+for (const [key, file] of Object.entries(FEED_FILES)) {
+  const list = feeds[key as keyof typeof FEED_FILES]
+  counts[file] = list.length
+  writeAtomic(join(dataDir, "feeds", `${file}.jsonl`), list.map((row) => JSON.stringify(row) + "\n").join(""))
 }
 
 // The generated sheets are served by the P&ID app's session-checked route, never public/.

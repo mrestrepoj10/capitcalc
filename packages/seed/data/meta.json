@@ -37,6 +37,16 @@
     "cms_punch": 3684,
     "cms_certificates": 158,
     "cms_changes": 0,
-    "cms_log": 0
+    "cms_log": 0,
+    "findings_reviews": 0,
+    "tracking_escalations": 0,
+    "feeds": 3,
+    "procurement_milestones": 8,
+    "procurement_orders": 55,
+    "procurement_materials": 2078,
+    "procurement_shipments": 53,
+    "procurement_inspections": 55,
+    "procurement_ncrs": 127,
+    "schedule_installations": 104
   }
 }

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/seed.ts"
+    ".": "./src/seed.ts",
+    "./materials": "./src/materials.ts"
   },
   "scripts": {
     "build": "node src/build.ts",

@@ -1,0 +1,8 @@
+{"key":"po_acknowledged","label":"PO acknowledged by vendor","source":"Procurement system","feed":"procurement"}
+{"key":"fabrication_complete","label":"Fabrication complete","source":"Vendor data feed","feed":"procurement"}
+{"key":"inspection_released","label":"Vendor inspection passed and released","source":"Inspection release note","feed":"procurement"}
+{"key":"shipped","label":"Shipped","source":"Vendor data feed and logistics","feed":"procurement"}
+{"key":"received","label":"Received at site","source":"Material receiving report","feed":"procurement"}
+{"key":"receiving_inspection","label":"Receiving inspection","source":"Receiving inspection report","feed":"procurement"}
+{"key":"installed","label":"Installed","source":"Primavera","feed":"schedule"}
+{"key":"verified","label":"Verified (A checksheets complete)","source":"Completions system","feed":"completions"}

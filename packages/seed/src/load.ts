@@ -15,6 +15,8 @@ export interface LoadedModel {
   records: ModelRecords
   dataDate: string
   hashes: Record<string, string>
+  /** Each file's envelope `source`: the system it stands in for. */
+  sources: Record<string, string>
   commit: string
   dirty: boolean
 }
@@ -22,6 +24,7 @@ export interface LoadedModel {
 export function loadModel(): LoadedModel {
   const records = {} as Record<ModelFile, unknown>
   const hashes: Record<string, string> = {}
+  const sources: Record<string, string> = {}
   const dates = new Set<string>()
   const failures: string[] = []
 
@@ -35,6 +38,7 @@ export function loadModel(): LoadedModel {
       continue
     }
     dates.add(envelope.data.data_date)
+    sources[file] = envelope.data.source
     if (!schema) continue
     const parsed = schema.safeParse(envelope.data.records)
     if (!parsed.success) failures.push(`${file}:\n${z.prettifyError(parsed.error)}`)
@@ -51,6 +55,7 @@ export function loadModel(): LoadedModel {
     records: records as ModelRecords,
     dataDate: [...dates][0]!,
     hashes,
+    sources,
     commit: git("rev-parse", "HEAD"),
     // Only the files read count: the model session may leave other outputs uncommitted.
     dirty: git("status", "--porcelain", "--", ...Object.keys(MODEL_FILES).map((f) => `out/${f}`)).length > 0,

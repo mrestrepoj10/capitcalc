@@ -345,6 +345,155 @@ export const DataDictionary = z.looseObject({
 })
 export type DataDictionary = z.infer<typeof DataDictionary>
 
+const Day = z.iso.date()
+const Milestone = z.strictObject({ planned: Day.nullable(), forecast: Day.nullable(), actual: Day.nullable() })
+const MaterialState = Milestone.extend({
+  status: z.enum(["confirmed", "pending", "missing", "held", "not applicable"]),
+  record: z.string().nullable(),
+})
+const RiskStatus = z.enum(["Delivered", "On track", "Late against plan", "At risk", "Late for required-on-site", "On hold", "Unknown"])
+
+/**
+ * The procurement system (SMART GEP stand-in) and the vendor feeds behind it (UC4): purchase
+ * orders, one material line per tag with its supply-chain milestones, shipments, vendor
+ * inspections and non-conformances. The model also states each material's status; the seed
+ * keeps the reported facts and the tracking rules derive the statuses again (materials.ts).
+ */
+export const Procurement = z.strictObject({
+  purchase_orders: z.array(
+    z.strictObject({
+      po_number: z.string(),
+      subsystem: z.string(),
+      vendor: z.string(),
+      vendor_code: z.string(),
+      description: z.string(),
+      value_musd: z.number(),
+      lines: z.number().int(),
+      stage: z.enum(["PO placed", "In fabrication", "FAT complete", "Shipped", "Received"]),
+      days_late: z.number().int(),
+      required_on_site: Day,
+      forecast_on_site: Day,
+      days_late_to_required_on_site: z.number().int(),
+      milestones: z.array(z.strictObject({ name: z.string(), activity: z.string(), planned: Day, forecast: Day, actual: Day.nullable() })),
+      shipments: z.array(z.unknown()),
+      inspection_release: z.string(),
+      inspection_status: z.string(),
+      vendor_data_book: z.string().nullable(),
+      vendor_data_book_status: z.enum(["Approved for construction", "Issued for review", "Not submitted"]),
+      notes: z.string(),
+      tags: z.array(z.string()),
+    })
+  ),
+  materials: z.array(
+    z.strictObject({
+      material_id: z.string(),
+      tag: z.string(),
+      po_number: z.string(),
+      po_line: z.number().int(),
+      vendor: z.string(),
+      vendor_tag: z.string(),
+      subsystem: z.string(),
+      description: z.string(),
+      stage: z.enum(["PO placed", "In fabrication", "FAT complete", "Shipped", "Received", "Installed", "Verified"]),
+      states: z.strictObject({
+        po_acknowledged: MaterialState,
+        fabrication_complete: MaterialState,
+        inspection_released: MaterialState,
+        shipped: MaterialState,
+        received: MaterialState,
+        receiving_inspection: MaterialState,
+        installed: MaterialState,
+        verified: MaterialState,
+      }),
+      shipment: z.string().nullable(),
+      installation_activity: z.string(),
+      required_on_site: Day,
+      need_date_current: Day,
+      forecast_on_site: Day,
+      days_late_to_required_on_site: z.number().int(),
+      risk_status: RiskStatus,
+      risk_reason: z.string().nullable(),
+      inspection_status: z.string(),
+      outstanding_vendor_action: z.string().nullable(),
+      document_clearance: z.enum(["Confirmed", "Outstanding", "Unknown"]),
+      outstanding_requirements: z.array(z.strictObject({ kind: z.enum(["document", "inspection", "ncr"]), id: z.string(), requirement: z.string() })),
+      ncrs: z.array(z.string()),
+      record_status: z.enum(["Consistent", "Missing records", "Conflicting reports"]),
+      has_model_object: z.boolean(),
+    })
+  ),
+  shipments: z.array(
+    z.strictObject({
+      id: z.string(),
+      po_number: z.string(),
+      port_of_loading: z.string(),
+      destination: z.string(),
+      planned_departure: Day,
+      departure: Day,
+      planned_arrival: Day,
+      arrival: Day,
+      status: z.enum(["Not shipped", "In transit", "Delivered"]),
+    })
+  ),
+  inspections: z.array(
+    z.strictObject({
+      id: z.string(),
+      po_number: z.string(),
+      type: z.enum(["Factory acceptance test", "Final vendor inspection"]),
+      activity: z.string(),
+      planned: Day,
+      forecast: Day,
+      actual: Day.nullable(),
+      status: z.enum(["Released", "Hold", "In progress", "Not started"]),
+      outstanding_vendor_action: z.string().nullable(),
+      held_tag: z.string().nullable(),
+      report: z.string().nullable(),
+    })
+  ),
+  ncrs: z.array(
+    z.strictObject({
+      id: z.string(),
+      tag: z.string(),
+      po_number: z.string(),
+      raised_at: z.string(),
+      description: z.string(),
+      status: z.enum(["Open", "Closed"]),
+      raised: Day,
+      closed: Day.nullable(),
+      disposition: z.string(),
+    })
+  ),
+  at_risk: z.array(z.looseObject({ tag: z.string(), risk_status: RiskStatus })),
+  states: z.array(z.strictObject({ key: z.string(), label: z.string(), source: z.string() })),
+  risk_legend: z.record(RiskStatus, z.strictObject({ colour: z.string(), meaning: z.string() })),
+  clearance_legend: z.record(z.string(), z.string()),
+})
+export type Procurement = z.infer<typeof Procurement>
+
+/** The Primavera schedule: only the activities are read here, for the installation a material is needed for. */
+export const Schedule = z.looseObject({
+  activities: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      wbs: z.string(),
+      subsystem: z.string().nullable(),
+      vessel: z.string().nullable(),
+      work_area: z.string().nullable(),
+      baseline_start: Day.nullable(),
+      baseline_finish: Day.nullable(),
+      actual_start: Day.nullable(),
+      actual_finish: Day.nullable(),
+      forecast_start: Day.nullable(),
+      forecast_finish: Day.nullable(),
+      total_float_days: z.number().nullable(),
+      critical: z.boolean(),
+      status: z.string(),
+    })
+  ),
+})
+export type Schedule = z.infer<typeof Schedule>
+
 export const DemoStory = z.looseObject({
   use_case: z.string(),
   thread: z.string(),
@@ -368,8 +517,8 @@ export const MODEL_FILES = {
   "demo-stories.json": z.array(DemoStory),
   "data-dictionary.json": DataDictionary,
   "planted-defects.json": null,
-  "schedule.json": null,
-  "procurement.json": null,
+  "schedule.json": Schedule,
+  "procurement.json": Procurement,
 } as const
 
 export type ModelFile = keyof typeof MODEL_FILES
