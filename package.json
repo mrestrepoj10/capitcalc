@@ -21,7 +21,8 @@
     "verify:ecl": "node scripts/verify-ecl.mjs",
     "verify:findings": "node scripts/verify-findings.mjs",
     "verify:shell": "node scripts/verify-shell.mjs",
-    "verify:cms": "node scripts/verify-cms.mjs"
+    "verify:cms": "node scripts/verify-cms.mjs",
+    "verify:tray": "node scripts/verify-tray.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0",
