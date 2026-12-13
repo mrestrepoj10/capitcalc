@@ -4,6 +4,7 @@
 // selection. It carries those two things only, never a token or a session; whoever opens it signs
 // in to each panel themselves, and each panel decides what that person may see.
 import { SelectionTarget, type BrokerSnapshot } from "@capitcalc/contract"
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover"
 import { Link2 } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
@@ -80,48 +81,31 @@ export function useRestoreContext({
 
 /** The header button: copies the link to the current context and shows it. */
 export function ShareContext({ uc, target }: { uc: UseCaseId; target: SelectionTarget | null }) {
-  const [href, setHref] = useState<string | null>(null)
+  const [href, setHref] = useState("")
   const [copied, setCopied] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const open = href !== null
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setHref(null)
-    }
-    addEventListener("pointerdown", close, true)
-    addEventListener("keydown", close)
-    return () => {
-      removeEventListener("pointerdown", close, true)
-      removeEventListener("keydown", close)
-    }
-  }, [open])
-
-  function share() {
-    if (open) return setHref(null)
-    const next = contextHref(window.location.href, uc, target)
-    setHref(next)
-    setCopied(false)
-    navigator.clipboard?.writeText(next).then(
-      () => setCopied(true),
-      () => setCopied(false)
-    )
-  }
 
   const useCase = USE_CASES.find((u) => u.id === uc)!
   return (
-    <div className={styles.share} ref={root}>
-      <button type="button" className={`${styles.button} pressable`} onClick={share} aria-expanded={open} data-testid="context-link-button">
+    <Popover
+      onOpenChange={(open) => {
+        if (!open) return
+        const next = contextHref(window.location.href, uc, target)
+        setHref(next)
+        setCopied(false)
+        navigator.clipboard?.writeText(next).then(
+          () => setCopied(true),
+          () => setCopied(false)
+        )
+      }}
+    >
+      <PopoverTrigger className={`${styles.button} pressable`} data-testid="context-link-button">
         <Link2 size={14} aria-hidden />
         Share context
-      </button>
-      <div className={`pop ${styles.pop}`} data-hidden={open ? undefined : ""} role="dialog" aria-label="Context link" data-testid="context-link">
-        <div className="pop-head">
-          <b>{copied ? "Link copied" : "Context link"}</b>
-        </div>
-        <input readOnly value={href ?? ""} onFocus={(e) => e.currentTarget.select()} className={`${styles.url} mono`} aria-label="Context link" data-testid="context-link-url" />
-        <p className={styles.note}>
+      </PopoverTrigger>
+      <PopoverContent className={`kit-pop ${styles.pop}`} side="bottom" align="end" sideOffset={6} data-testid="context-link">
+        <PopoverTitle className={styles.title}>{copied ? "Link copied" : "Context link"}</PopoverTitle>
+        <input readOnly value={href} onFocus={(e) => e.currentTarget.select()} className={`${styles.url} mono`} aria-label="Context link" data-testid="context-link-url" />
+        <PopoverDescription className={styles.note}>
           Opens {useCase.name}
           {target ? (
             <>
@@ -130,8 +114,8 @@ export function ShareContext({ uc, target }: { uc: UseCaseId; target: SelectionT
             </>
           ) : null}
           . No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see.
-        </p>
-      </div>
-    </div>
+        </PopoverDescription>
+      </PopoverContent>
+    </Popover>
   )
 }

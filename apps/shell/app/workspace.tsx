@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type SelectionTarget } from "@capitcalc/contract"
+import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar, type Pill } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
@@ -154,11 +154,8 @@ export function Workspace({
     requestMotion()
     setUc(id)
   }
-  const toggleDrawer = (tab?: DrawerTab) => {
-    const open = !drawer.open || (tab !== undefined && tab !== drawer.tab)
-    if (open !== drawer.open) requestMotion()
-    setDrawer({ open, tab: tab ?? drawer.tab })
-  }
+  /** The drawer moves alone: the panels make room once it has landed, and take it back as it leaves. */
+  const toggleDrawer = (tab?: DrawerTab) => setDrawer({ open: !drawer.open || (tab !== undefined && tab !== drawer.tab), tab: tab ?? drawer.tab })
 
   // ---- registry changes: add, remove, replace; the rest of the workspace is not touched ----
   const [onboardings, setOnboardings] = useState<Onboarding[]>([])
@@ -219,11 +216,12 @@ export function Workspace({
   }
   const select = useCallback(
     (target: SelectionTarget, via?: string) => {
-      setPills((list) => {
-        const rest = list.filter((p) => !sameTarget(p.target, target))
-        const existing = list.find((p) => sameTarget(p.target, target))
-        return keep([...rest, { key: existing?.key ?? nextKey.current++, target, text: target.id, via: via ?? existing?.via }])
-      })
+      // A pill picked again stays where it is: only the yellow moves to it.
+      setPills((list) =>
+        list.some((p) => sameTarget(p.target, target))
+          ? list.map((p) => (sameTarget(p.target, target) && via && via !== p.via ? { ...p, via } : p))
+          : keep([...list, { key: nextKey.current++, target, text: target.id, via }])
+      )
       broker.select({ target, ...(via ? { resolvedFrom: via } : {}) })
     },
     [broker]
@@ -282,11 +280,13 @@ export function Workspace({
       reloaded.current.add(id)
       setPresence((m) => new Map(m).set(id, { since: Date.now(), link: m.get(id)?.link ?? "live" }))
     }
-    // The tray shortcut pressed inside a panel arrives as a shell.shortcut message.
+    // A shell key pressed inside a panel arrives as a shell.shortcut message that names it.
     const shortcut = fresh.log.at(-1)
     if (shortcut?.kind === "relayed" && shortcut.envelope.topic === "shell.shortcut" && shortcut.envelope.id !== lastShortcut.current) {
       lastShortcut.current = shortcut.envelope.id
-      onTray(!trayOpen)
+      // It was a key, even though the shell never saw it: what it changes does not animate.
+      document.documentElement.dataset.input = "key"
+      runShortcut(shortcut.envelope.payload.shortcut)
     }
   })
   useEffect(() => broker.subscribe(() => onLog()), [broker])
@@ -338,13 +338,19 @@ export function Workspace({
     setPersonaRun(null)
   }
 
-  // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray ----
+  // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
+  // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  function runShortcut(shortcut: Shortcut["shortcut"]) {
+    if (shortcut === "presenter-tray") onTray(!trayOpen)
+    else if (shortcut === "command-bar") inputRef.current?.focus()
+    else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
+  }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (isTrayShortcut(e)) {
       e.preventDefault()
-      onTray(!trayOpen)
+      runShortcut("presenter-tray")
       return
     }
     const t = e.target as HTMLElement | null
@@ -352,9 +358,9 @@ export function Workspace({
     if (e.key === "Escape" && trayOpen) onTray(false)
     else if (e.key === "/") {
       e.preventDefault()
-      inputRef.current?.focus()
+      runShortcut("command-bar")
     } else if (/^[1-5]$/.test(e.key) && !t?.closest(".tray")) {
-      switchTo(USE_CASES[Number(e.key) - 1]!.id)
+      runShortcut(`use-case-${e.key}` as Shortcut["shortcut"])
     }
   })
   useEffect(() => {

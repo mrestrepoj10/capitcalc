@@ -1,12 +1,13 @@
 "use client"
 
 import type { PanelState } from "@capitcalc/contract"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { X } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import { authOf } from "@/app/panel-header"
 import type { CommandOutcome, PanelEntry } from "@/app/workspace"
-import { DEGRADED_DELAY_MS, type Link, type Presence } from "@/lib/presence"
+import type { Link, Presence } from "@/lib/presence"
 import type { ShellSettings } from "@/lib/settings"
 
 /**
@@ -82,6 +83,7 @@ export function Tray({
   const sessions = panels.map((p) => ({ panel: p, auth: authOf(states.get(p.id)) }))
   const signedIn = sessions.filter((s) => s.auth.key === "signed-in")
   const shared = signedIn.length > 0 && signedIn.every((s) => s.auth.label === signedIn[0]!.auth.label) ? signedIn[0]!.auth.label : null
+  const sharedKey = PERSONAS.find((p) => p.label === shared)?.key ?? null
   const target = personaRun ? PERSONAS.find((p) => p.key === personaRun.persona)?.label : null
   const nextBlocked = personaRun?.blocked[0] ? panels.find((p) => p.id === personaRun.blocked[0]) : null
   const resetDone = reset ? reset.panels.filter((p) => p.result || p.skipped).length : 0
@@ -109,13 +111,22 @@ export function Tray({
 
       <section className="tray-sec" aria-labelledby="tray-persona">
         <h6 id="tray-persona">Persona</h6>
-        <div className="seg two" role="group" aria-label="Sign every panel in as">
+        <SegmentedControl
+          className="seg two"
+          aria-label="Sign every panel in as"
+          value={sharedKey}
+          onValueChange={(next, details) => {
+            // Arrow keys only move: a persona switch opens a sign-in window per app, so it waits for Space or a click.
+            if (details.reason === "list-navigation") return details.cancel()
+            if (next) onPersona(next)
+          }}
+        >
           {PERSONAS.map((p) => (
-            <button key={p.key} type="button" className="pressable" aria-pressed={shared === p.label} data-testid={`persona-${p.key}`} onClick={() => onPersona(p.key)}>
+            <SegmentedControlItem key={p.key} value={p.key} className="pressable" data-testid={`persona-${p.key}`}>
               {p.label}
-            </button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
         {nextBlocked && (
           <div className="tray-note warn" data-testid="persona-continue">
             The browser opened one sign-in window per click.
@@ -125,52 +136,43 @@ export function Tray({
             </button>
           </div>
         )}
-        <ul className="tray-list" data-testid="persona-sessions">
-          {sessions.map(({ panel, auth }) => {
-            const asked = personaRun?.targets.includes(panel.id)
-            const done = asked && auth.key === "signed-in" && auth.label === target
-            return (
-              <li key={panel.id} data-panel={panel.id} data-auth={auth.key}>
-                <span>{panel.title}</span>
-                <span className="st" data-auth={auth.key}>
-                  <i />
-                  {auth.label}
-                </span>
-                <span className="mark" aria-label={done ? "switched" : undefined}>{done ? "✓" : asked ? "…" : ""}</span>
-              </li>
-            )
-          })}
-        </ul>
         <div className="tray-row">
           <button type="button" className="btn-sm pressable" data-testid="sign-everyone-out" onClick={onSignOut}>
             Sign every panel out
           </button>
         </div>
-        <p className="tray-how">
-          Each app ends its session through its own server, then signs in through its own window. The persona goes as a login hint; no code or session passes through the workspace.
-        </p>
       </section>
 
-      <section className="tray-sec" aria-labelledby="tray-chaos">
-        <h6 id="tray-chaos">Source links</h6>
-        <ul className="tray-list links">
-          {panels.map((panel) => {
+      <section className="tray-sec" aria-labelledby="tray-panels">
+        <h6 id="tray-panels">Sessions and source links</h6>
+        <ul className="tray-list panels" data-testid="persona-sessions">
+          {sessions.map(({ panel, auth }) => {
+            const asked = personaRun?.targets.includes(panel.id)
+            const done = asked && auth.key === "signed-in" && auth.label === target
             const link = presence.get(panel.id)?.link ?? "live"
             return (
-              <li key={panel.id}>
-                <span>{panel.title}</span>
-                <span className="seg mini" role="group" aria-label={`${panel.title} link`}>
-                  {LINKS.map((l) => (
-                    <button key={l.link} type="button" aria-pressed={link === l.link} data-link={l.link} data-testid={`link-${panel.id}-${l.link}`} onClick={() => onLink(panel.id, l.link)}>
-                      {l.label}
-                    </button>
-                  ))}
+              <li key={panel.id} data-panel={panel.id} data-auth={auth.key}>
+                <span className="tray-who">
+                  <span>{panel.title}</span>
+                  <span className="st" data-auth={auth.key}>
+                    <i />
+                    {auth.label}
+                  </span>
                 </span>
+                <span className="mark" aria-label={done ? "switched" : undefined}>
+                  {done ? "✓" : asked ? "…" : ""}
+                </span>
+                <SegmentedControl className="seg mini" aria-label={`${panel.title} link`} value={link} onValueChange={(next) => next && onLink(panel.id, next as Link)}>
+                  {LINKS.map((l) => (
+                    <SegmentedControlItem key={l.link} value={l.link} data-link={l.link} data-testid={`link-${panel.id}-${l.link}`}>
+                      {l.label}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
               </li>
             )
           })}
         </ul>
-        <p className="tray-how">Offline cuts the frame; Degraded holds each reply {DEGRADED_DELAY_MS / 1000} s at the workspace. The badges and the scorecard show only what the workspace then measures.</p>
       </section>
 
       <section className="tray-sec" aria-labelledby="tray-reset">
@@ -195,18 +197,17 @@ export function Tray({
             ))}
           </ul>
         )}
-        <p className="tray-how">Every app returns to its seed through its own server, and the workspace to its opening layout with no context. A second reset changes nothing.</p>
       </section>
 
       <section className="tray-sec" aria-labelledby="tray-travel">
         <h6 id="tray-travel">Sync travel</h6>
-        <div className="seg" role="group" aria-label="Sync travel">
+        <SegmentedControl className="seg" aria-label="Sync travel" value={String(settings.travelMs)} onValueChange={(next) => next && onSettings({ ...settings, travelMs: Number(next) as ShellSettings["travelMs"] })}>
           {([300, 450] as const).map((ms) => (
-            <button key={ms} type="button" aria-pressed={settings.travelMs === ms} data-testid={`travel-${ms}`} onClick={() => onSettings({ ...settings, travelMs: ms })}>
+            <SegmentedControlItem key={ms} value={String(ms)} data-testid={`travel-${ms}`}>
               <span className="num">{ms}</span> ms
-            </button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
       </section>
     </aside>
   )

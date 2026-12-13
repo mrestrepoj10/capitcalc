@@ -1,6 +1,8 @@
 "use client"
 
 import type { LogEntry, PanelState } from "@capitcalc/contract"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
+import { ChevronDown } from "lucide-react"
 
 import type { Onboarding, PanelEntry, RegistryChange } from "@/app/workspace"
 import type { UseCase } from "@/lib/layout"
@@ -128,20 +130,19 @@ export function Registry({
                         <button type="button" className="btn-sm pressable" data-testid={`remove-${panel.id}`} onClick={() => registry.remove(panel.id)}>
                           Remove
                         </button>
-                        <select
-                          className="btn-sm"
-                          aria-label={`Replace ${panel.title} with`}
-                          data-testid={`replace-${panel.id}`}
-                          value=""
-                          onChange={(e) => e.target.value && registry.replace(panel.id, e.target.value)}
-                        >
-                          <option value="">Replace…</option>
-                          {candidates.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.title}
-                            </option>
-                          ))}
-                        </select>
+                        <Menu onAction={(incoming) => registry.replace(panel.id, incoming)}>
+                          <MenuTrigger className="btn-sm pressable menu-btn" aria-label={`Replace ${panel.title} with`} data-testid={`replace-${panel.id}`} disabled={candidates.length === 0}>
+                            Replace
+                            <ChevronDown size={12} aria-hidden />
+                          </MenuTrigger>
+                          <MenuContent className="menu" side="bottom" align="end" sideOffset={4}>
+                            {candidates.map((c) => (
+                              <MenuItem key={c.id} value={c.id} className="menu-item" data-testid={`replace-${panel.id}-with-${c.id}`}>
+                                {c.title}
+                              </MenuItem>
+                            ))}
+                          </MenuContent>
+                        </Menu>
                       </>
                     ) : (
                       <button type="button" className="btn-sm pressable" data-testid={`add-${panel.id}`} onClick={() => registry.add(panel.id)}>

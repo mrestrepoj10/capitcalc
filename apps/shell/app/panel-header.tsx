@@ -3,6 +3,7 @@
 import type { PanelState } from "@capitcalc/contract"
 import { useEffect, useState } from "react"
 
+import { Tip } from "@/app/tip"
 import type { PanelEntry } from "@/app/workspace"
 import type { Chip } from "@/lib/context"
 import type { Health } from "@/lib/presence"
@@ -47,10 +48,12 @@ function Trust({ id, state, health }: { id: string; state: PanelState | undefine
   const now = useNow(30_000)
   if (health.kind !== "ok") {
     return (
-      <span className={`trust ${health.kind === "offline" ? "down" : "degraded"}`} data-testid={`trust-${id}`} data-trust={health.kind} title={health.why}>
-        <i />
-        <b>{health.kind === "offline" ? "Source down" : "Degraded"}</b>
-      </span>
+      <Tip label={health.why}>
+        <button type="button" className={`trust ${health.kind === "offline" ? "down" : "degraded"}`} data-testid={`trust-${id}`} data-trust={health.kind}>
+          <i />
+          <b>{health.kind === "offline" ? "Source down" : "Degraded"}</b>
+        </button>
+      </Tip>
     )
   }
   if (!state || state.phase !== "connected") {
@@ -65,20 +68,24 @@ function Trust({ id, state, health }: { id: string; state: PanelState | undefine
   if (state.manifest.kind === "derived") {
     const f = state.status?.freshness
     return (
-      <span className="trust derived" data-testid={`trust-${id}`} data-trust="derived" title="Built from source data; it never replaces a source panel">
-        <i />
-        <b>Derived</b>
-        {f?.sourceVersion && <span className="long version">{f.sourceVersion}</span>}
-        {f && <span className="long num">· synced {age(now - f.syncedAt)}</span>}
-      </span>
+      <Tip label="Built from source data; it never replaces a source panel">
+        <button type="button" className="trust derived" data-testid={`trust-${id}`} data-trust="derived">
+          <i />
+          <b>Derived</b>
+          {f?.sourceVersion && <span className="long version">{f.sourceVersion}</span>}
+          {f && <span className="long num">· synced {age(now - f.syncedAt)}</span>}
+        </button>
+      </Tip>
     )
   }
   return (
-    <span className="trust live" data-testid={`trust-${id}`} data-trust="live" title="This panel is the source application itself">
-      <i />
-      <b>Live</b>
-      <span className="long">source</span>
-    </span>
+    <Tip label="This panel is the source application itself">
+      <button type="button" className="trust live" data-testid={`trust-${id}`} data-trust="live">
+        <i />
+        <b>Live</b>
+        <span className="long">source</span>
+      </button>
+    </Tip>
   )
 }
 
@@ -107,11 +114,13 @@ function SyncChip({ id, chip }: { id: string; chip: Chip }) {
               ? "The panel is not signed in; the shell holds the context for it"
               : "Waiting for the panel's acknowledgement"
   return (
-    <span className="pctx" data-testid={`sync-chip-${id}`} data-state={chip.state} title={title}>
-      <i />
-      <span className="tagtxt">{tag}</span>
-      <span className="lat num">{lat}</span>
-    </span>
+    <Tip label={title}>
+      <button type="button" className="pctx" data-testid={`sync-chip-${id}`} data-state={chip.state}>
+        <i />
+        <span className="tagtxt">{tag}</span>
+        <span className="lat num">{lat}</span>
+      </button>
+    </Tip>
   )
 }
 
@@ -123,13 +132,15 @@ export function PanelHeader({ panel, state, chip, health }: { panel: PanelEntry;
       <Trust id={panel.id} state={state} health={health} />
       <SyncChip id={panel.id} chip={chip} />
       <span className="grow" />
-      <span className="who" data-testid={`panel-status-${panel.id}`} data-auth={auth.key} title={auth.title}>
-        {auth.initials !== "" && <span className="av">{auth.initials}</span>}
-        <span className="name">
-          {auth.key === "signed-in" && <span className="sr-only">Signed in as </span>}
-          {auth.label}
-        </span>
-      </span>
+      <Tip label={auth.title}>
+        <button type="button" className="who" data-testid={`panel-status-${panel.id}`} data-auth={auth.key}>
+          {auth.initials !== "" && <span className="av">{auth.initials}</span>}
+          <span className="name">
+            {auth.key === "signed-in" && <span className="sr-only">Signed in as </span>}
+            {auth.label}
+          </span>
+        </button>
+      </Tip>
     </header>
   )
 }

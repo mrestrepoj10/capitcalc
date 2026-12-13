@@ -1,7 +1,6 @@
 @layer ui-sdk;
 
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@capitcalc/contract/context.css";
 
@@ -380,7 +379,7 @@ html[data-input="key"] .uc-active {
   overflow: hidden;
   transform-origin: left center;
 }
-.pill > * {
+.pill > :not([popover]) {
   padding: 0 7px;
   display: flex;
   align-items: center;
@@ -432,6 +431,9 @@ html[data-input="key"] .uc-active {
 }
 .pill.on .v:hover {
   background: transparent;
+}
+.pill.on .x {
+  visibility: hidden;
 }
 .pill.miss {
   border-style: dashed;
@@ -533,6 +535,11 @@ html[data-input="key"] .pop {
   box-shadow: 0 0 0 1px var(--ctx-edge);
   border-radius: 2px;
 }
+/* Several matches: grey, as in the bar. Yellow means exactly one. */
+.cmd-pop[data-resolved="many"] .opt em {
+  background: var(--muted);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
 .opt .d {
   color: var(--muted-foreground);
   font-size: var(--t-12);
@@ -590,7 +597,7 @@ html[data-input="key"] .pop {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--border);
+  background: var(--card);
 }
 .stage[data-stacked] {
   overflow-y: auto;
@@ -842,10 +849,11 @@ html[data-input="key"] .pop {
   margin-top: -2px;
   cursor: row-resize;
 }
+/* The seam itself: the stage is white, so the 1 px between two panels is drawn here. */
 .split::after {
   content: "";
   position: absolute;
-  background: transparent;
+  background: var(--border);
 }
 .split.v::after {
   left: 2px;
@@ -871,6 +879,18 @@ html[data-input="key"] .pop {
   cursor: default;
   pointer-events: none;
 }
+/* While panels travel to a new layout the seams wait for them; each panel carries its own edge. */
+.stage[data-moving] .split {
+  visibility: hidden;
+}
+.stage[data-moving] .panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px solid var(--border);
+  pointer-events: none;
+}
 /* The travel band: yellow, three pixels wide between two ink edges, so it reads on white
    from across a room. Only transform and opacity animate. */
 .seam {
@@ -894,12 +914,24 @@ html[data-input="key"] .pop {
 }
 
 /* ---------- drawer ---------- */
+/* The grid row holds the bar, and the body too once the drawer has landed. The sheet sits on
+   the row's bottom edge, so while it slides it lies over the stage instead of resizing it. */
 .drawer {
   position: relative;
   z-index: 20;
+  height: var(--h-bar);
+  min-width: 0;
+}
+.drawer[data-phase="open"] {
+  height: calc(var(--h-bar) + var(--h-drawer));
+}
+.dsheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: var(--card);
   border-top: 1px solid var(--border);
-  min-width: 0;
 }
 .dbar {
   height: var(--h-bar);
@@ -958,6 +990,7 @@ html[data-input="key"] .pop {
   visibility: hidden;
 }
 .dtabs {
+  position: relative;
   display: flex;
   gap: 2px;
 }
@@ -973,10 +1006,23 @@ html[data-input="key"] .pop {
     color: var(--foreground);
   }
 }
-.drawer[data-open] .dtabs button[aria-selected="true"] {
+.drawer[data-open] .dtabs [data-selected] {
   color: var(--foreground);
-  box-shadow: inset 0 -2px 0 var(--foreground);
   border-radius: 0;
+}
+/* The open tab's underline. It moves with no motion: switching tabs is instant. */
+.dtab-mark {
+  position: absolute;
+  left: var(--active-tab-left);
+  width: var(--active-tab-width);
+  top: calc(var(--active-tab-top) + var(--active-tab-height) - 2px);
+  height: 2px;
+  background: var(--foreground);
+  pointer-events: none;
+}
+.drawer:not([data-open]) .dtab-mark,
+.dtab-mark:not([data-visible]) {
+  display: none;
 }
 .icon-btn {
   width: 24px;
@@ -1003,8 +1049,17 @@ html[data-input="key"] .pop {
   border-top: 1px solid var(--border);
   display: flex;
 }
-.dbody[hidden] {
+.dbody[hidden],
+.dpanel[hidden] {
   display: none;
+}
+.dpanel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.dpanel:focus-visible {
+  outline-offset: -2px;
 }
 .dlog {
   flex: 1;
@@ -1295,9 +1350,59 @@ html[data-input="key"] .pop {
   border-color: var(--foreground);
   color: var(--card);
 }
-select.btn-sm {
-  padding: 0 4px;
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.menu-btn svg {
+  color: var(--faint-foreground);
+}
+
+/* Kit menus and popovers: they grow from their trigger like every shell menu (150 ms in, 100 ms out). */
+.menu,
+.kit-pop {
+  margin: 0;
+  background: var(--card);
   color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--d-pop) var(--ease-out),
+    scale var(--d-pop) var(--ease-out);
+}
+.menu[data-starting-style],
+.menu[data-ending-style],
+.kit-pop[data-starting-style],
+.kit-pop[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+.menu[data-ending-style],
+.kit-pop[data-ending-style] {
+  transition-duration: 100ms;
+}
+html[data-input="key"] :is(.menu, .kit-pop) {
+  transition: none;
+}
+.menu {
+  min-width: 180px;
+  padding: 4px;
+  font-size: var(--t-12);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  cursor: default;
+  outline: none;
+}
+.menu-item[data-highlighted] {
+  background: var(--muted);
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-sm:hover {
@@ -1327,7 +1432,7 @@ select.btn-sm {
   font-weight: 500;
   color: var(--muted-foreground);
 }
-.seg button[aria-pressed="true"] {
+.seg [data-checked] {
   background: var(--card);
   color: var(--foreground);
   box-shadow: 0 0 0 1px var(--border-strong);
@@ -1347,11 +1452,11 @@ select.btn-sm {
   padding: 0 6px;
   font-size: var(--t-11);
 }
-.seg.mini button[data-link="degraded"][aria-pressed="true"] {
+.seg.mini [data-link="degraded"][data-checked] {
   color: var(--warn);
   box-shadow: 0 0 0 1px var(--warn-edge);
 }
-.seg.mini button[data-link="offline"][aria-pressed="true"] {
+.seg.mini [data-link="offline"][data-checked] {
   color: var(--bad);
   box-shadow: 0 0 0 1px var(--bad-edge);
 }
@@ -1428,8 +1533,25 @@ select.btn-sm {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tray-list.links li {
-  grid-template-columns: minmax(0, 1fr) auto;
+/* One row per panel: its session as the app reports it, and the link the presenter sets. */
+.tray-list.panels li {
+  grid-template-columns: minmax(0, 1fr) 14px auto;
+  padding: 4px 0;
+}
+.tray-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.tray-who > span:first-child {
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray-who .st {
+  font-size: var(--t-11);
 }
 .tray-list .mark {
   color: var(--ok);
@@ -1472,12 +1594,6 @@ select.btn-sm {
   color: var(--warn);
   background: var(--warn-tint);
   box-shadow: inset 0 0 0 1px var(--warn-edge);
-}
-.tray-how {
-  margin: 0;
-  color: var(--faint-foreground);
-  font-size: var(--t-11);
-  line-height: 1.45;
 }
 
 /* ---------- panel registry (drawer tab) ---------- */
@@ -1526,7 +1642,7 @@ select.btn-sm {
   overflow: visible;
   padding-right: 0;
 }
-.dreg td.acts > * + * {
+.dreg td.acts > :not([popover]) + :not([popover]) {
   margin-left: 4px;
 }
 .dreg .kind {
@@ -1633,7 +1749,11 @@ select.btn-sm {
   color: var(--warn);
 }
 
-/* Tooltips (UI SDK). */
+/* Tooltips (UI SDK). A status that explains itself is a button, so the keyboard reaches its tip too. */
+:is(.trust, .pctx, .who, .tipped)[data-slot="tooltip-trigger"] {
+  cursor: default;
+  text-align: left;
+}
 .tip {
   z-index: 50;
   padding: 5px 8px;
@@ -1641,6 +1761,7 @@ select.btn-sm {
   background: var(--foreground);
   color: var(--card);
   font-size: var(--t-12);
+  max-width: 320px;
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--d-pop) var(--ease-out),
@@ -1650,6 +1771,10 @@ select.btn-sm {
 .tip[data-ending-style] {
   opacity: 0;
   scale: 0.97;
+}
+/* The next tooltip along opens at once, with no motion. */
+.tip[data-instant] {
+  transition-duration: 0ms;
 }
 .tip kbd {
   margin-left: 8px;
@@ -1727,6 +1852,9 @@ select.btn-sm {
 @media (prefers-reduced-motion: reduce) {
   .uc-active,
   .pop,
+  .menu,
+  .kit-pop,
+  .tip,
   .pill.enter,
   .icon-btn svg {
     transition: none;

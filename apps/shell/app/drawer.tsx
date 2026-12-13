@@ -1,9 +1,11 @@
 "use client"
 
 import { CONTRACT_VERSION, type BrokerSnapshot, type LogEntry, type PanelState } from "@capitcalc/contract"
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
 import { ChevronUp, ScrollText } from "lucide-react"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
+import { Tip } from "@/app/tip"
 import { authOf } from "@/app/panel-header"
 import { onboardingTimes, Registry, type RegistryControls } from "@/app/registry"
 import type { PanelEntry } from "@/app/workspace"
@@ -11,6 +13,23 @@ import { percentile, type ContextView } from "@/lib/context"
 import type { Health } from "@/lib/presence"
 
 export type DrawerTab = "log" | "score" | "registry"
+
+const TABS: ReadonlyArray<{ tab: DrawerTab; label: string }> = [
+  { tab: "log", label: "Message log" },
+  { tab: "score", label: "Scorecard" },
+  { tab: "registry", label: "Panel registry" },
+]
+
+/**
+ * Where the drawer is. Opening, the sheet slides up over the stage and the stage makes room
+ * only once it has landed ("open"). Closing, the stage takes the room back at once and the
+ * sheet slides away over it. The panels never animate.
+ */
+type Phase = "closed" | "opening" | "open" | "closing"
+
+const OPEN_MS = 320
+const CLOSE_MS = 200
+const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)"
 
 const FILTERS = ["all", "context.select", "context.ack", "panel.status", "panel.hello", "shell.command", "command.result", "refused"] as const
 type Filter = (typeof FILTERS)[number]
@@ -39,8 +58,8 @@ function timings(log: ReadonlyArray<LogEntry>) {
 }
 
 /**
- * The bottom drawer: a 36 px bar with the live counts, and, open, the message log or the
- * scorecard. Opening it shrinks the stage, so the panels move up rather than being covered.
+ * The bottom drawer: a 36 px bar with the live counts, and, open, the message log, the
+ * scorecard or the panel registry. Once open it has shrunk the stage, so it covers no panel.
  */
 export function Drawer({
   open,
@@ -73,87 +92,120 @@ export function Drawer({
   const sync = view.sync
   const slowestNow = sync ? Math.max(0, ...[...view.acks.values()].map((a) => a.ms)) : 0
 
-  // The drawer slides up from below as the panels make room (320 ms, the drawer curve).
-  const ref = useRef<HTMLElement>(null)
-  const wasOpen = useRef(open)
+  // The drawer is the only thing that moves. A toggle mid-slide turns it around from where it is.
+  const sheet = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<Phase>(open ? "open" : "closed")
+  const [seen, setSeen] = useState(open)
+  if (seen !== open) {
+    setSeen(open)
+    const still = document.documentElement.dataset.input === "key" || matchMedia("(prefers-reduced-motion: reduce)").matches
+    setPhase(open ? (still ? "open" : "opening") : still ? "closed" : "closing")
+  }
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || wasOpen.current === open) return
-    wasOpen.current = open
+    const el = sheet.current
+    if (!el) return
+    if (phase !== "opening" && phase !== "closing") {
+      el.getAnimations().forEach((a) => a.cancel())
+      return
+    }
+    const travel = el.querySelector<HTMLElement>(".dbody")?.offsetHeight ?? 0
+    const moving = el.getAnimations().some((a) => a.playState === "running")
+    const from = moving ? new DOMMatrixReadOnly(getComputedStyle(el).transform).f : phase === "opening" ? travel : 0
+    const to = phase === "opening" ? 0 : travel
     el.getAnimations().forEach((a) => a.cancel())
-    if (!open || document.documentElement.dataset.input === "key" || matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const h = el.querySelector<HTMLElement>(".dbody")?.offsetHeight ?? 320
-    el.animate({ transform: [`translateY(${h}px)`, "none"] }, { duration: 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)" })
-  }, [open])
+    const full = phase === "opening" ? OPEN_MS : CLOSE_MS
+    const slide = el.animate(
+      { transform: [`translateY(${from}px)`, `translateY(${to}px)`] },
+      { duration: travel ? Math.max(80, Math.round((full * Math.abs(to - from)) / travel)) : 0, easing: EASE_DRAWER, fill: "forwards" }
+    )
+    slide.finished.then(
+      () => setPhase((p) => (p === "opening" ? "open" : p === "closing" ? "closed" : p)),
+      () => {} // turned around mid-slide: the next slide settles the phase
+    )
+  }, [phase])
+  const shown = phase === "opening" || phase === "open"
 
   return (
-    <footer className="drawer" ref={ref} data-open={open || undefined} data-testid="drawer">
-      <div
-        className="dbar"
-        onClick={(e) => {
-          if (!(e.target as HTMLElement).closest("button")) onToggle()
+    <footer className="drawer" data-open={shown || undefined} data-phase={phase} data-testid="drawer">
+      <Tabs
+        className="dsheet"
+        ref={sheet}
+        value={tab}
+        onValueChange={(next, details) => {
+          // A press is handled by the tab's own click, which also closes the drawer on the open tab.
+          if (next && details.reason !== "item-press") onToggle(next)
         }}
       >
-        <span className="dtitle">
-          <ScrollText size={14} aria-hidden />
-          Messages
-        </span>
-        <span className="livedot">
-          <i />
-          Live
-        </span>
-        <span className="sep" />
-        <span className="stat">
-          <b>{connected}</b> {connected === 1 ? "panel" : "panels"}
-        </span>
-        <span className="stat">
-          contract <b>v{CONTRACT_VERSION}</b>
-        </span>
-        <span className="stat" data-testid="message-count">
-          <b>{log.length}</b> messages
-        </span>
-        <span className="stat">
-          p50 <b>{p50 ?? "–"}</b> ms
-        </span>
-        <span className="stat">
-          p95 <b>{p95 ?? "–"}</b> ms
-        </span>
-        <span className="sep" />
-        <span className="last">
-          {sync ? (
-            <>
-              <span className="topic">context.select</span> {sync.origin} → {sync.to.length} {sync.to.length === 1 ? "panel" : "panels"} <span className="ctx-token">{sync.target.id}</span>{" "}
-              {view.acks.size >= sync.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${sync.to.length} acked`}
-            </>
-          ) : (
-            "Waiting for the first context message"
-          )}
-        </span>
-        <span className="dtabs" role="tablist" aria-label="Drawer">
-          <button type="button" role="tab" aria-selected={open && tab === "log"} onClick={() => onToggle("log")} data-testid="drawer-log">
-            Message log
+        <div
+          className="dbar"
+          onClick={(e) => {
+            if (!(e.target as HTMLElement).closest("button")) onToggle()
+          }}
+        >
+          <span className="dtitle">
+            <ScrollText size={14} aria-hidden />
+            Messages
+          </span>
+          <span className="livedot">
+            <i />
+            Live
+          </span>
+          <span className="sep" />
+          <span className="stat">
+            <b>{connected}</b> {connected === 1 ? "panel" : "panels"}
+          </span>
+          <span className="stat">
+            contract <b>v{CONTRACT_VERSION}</b>
+          </span>
+          <span className="stat" data-testid="message-count">
+            <b>{log.length}</b> messages
+          </span>
+          <span className="stat">
+            p50 <b>{p50 ?? "–"}</b> ms
+          </span>
+          <span className="stat">
+            p95 <b>{p95 ?? "–"}</b> ms
+          </span>
+          <span className="sep" />
+          <span className="last">
+            {sync ? (
+              <>
+                <span className="topic">context.select</span> {sync.origin} → {sync.to.length} {sync.to.length === 1 ? "panel" : "panels"} <span className="ctx-token">{sync.target.id}</span>{" "}
+                {view.acks.size >= sync.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${sync.to.length} acked`}
+              </>
+            ) : (
+              "Waiting for the first context message"
+            )}
+          </span>
+          <TabsList className="dtabs" aria-label="Drawer">
+            {TABS.map(({ tab: value, label }) => (
+              <TabsTab key={value} value={value} onClick={() => onToggle(value)} data-testid={`drawer-${value}`}>
+                {label}
+              </TabsTab>
+            ))}
+            <TabsIndicator className="dtab-mark" />
+          </TabsList>
+          <button type="button" className="icon-btn" aria-label={shown ? "Close the drawer" : "Open the drawer"} aria-expanded={shown} onClick={() => onToggle()}>
+            <ChevronUp size={14} />
           </button>
-          <button type="button" role="tab" aria-selected={open && tab === "score"} onClick={() => onToggle("score")} data-testid="drawer-score">
-            Scorecard
-          </button>
-          <button type="button" role="tab" aria-selected={open && tab === "registry"} onClick={() => onToggle("registry")} data-testid="drawer-registry">
-            Panel registry
-          </button>
-        </span>
-        <button type="button" className="icon-btn" aria-label={open ? "Close the drawer" : "Open the drawer"} aria-expanded={open} onClick={() => onToggle()}>
-          <ChevronUp size={14} />
-        </button>
-      </div>
-      <div className="dbody" hidden={!open}>
-        <MessageLog log={log} panels={panels} hidden={tab !== "log"} />
-        {tab === "score" && <Scorecard allowlist={allowlist} panels={panels} states={states} health={health} log={log} view={view} registry={registry} />}
-        {tab === "registry" && <Registry allowlist={allowlist} states={states} log={log} registry={registry} present={new Set(panels.map((p) => p.id))} />}
-      </div>
+        </div>
+        <div className="dbody" hidden={phase === "closed"} inert={!shown}>
+          <TabsPanel value="log" keepMounted className="dpanel">
+            <MessageLog log={log} panels={panels} />
+          </TabsPanel>
+          <TabsPanel value="score" className="dpanel">
+            <Scorecard allowlist={allowlist} panels={panels} states={states} health={health} log={log} view={view} registry={registry} />
+          </TabsPanel>
+          <TabsPanel value="registry" className="dpanel">
+            <Registry allowlist={allowlist} states={states} log={log} registry={registry} present={new Set(panels.map((p) => p.id))} />
+          </TabsPanel>
+        </div>
+      </Tabs>
     </footer>
   )
 }
 
-function MessageLog({ log, panels, hidden }: { log: ReadonlyArray<LogEntry>; panels: PanelEntry[]; hidden: boolean }) {
+function MessageLog({ log, panels }: { log: ReadonlyArray<LogEntry>; panels: PanelEntry[] }) {
   const [filter, setFilter] = useState<Filter>("all")
   const [picked, setPicked] = useState<string | null>(null)
   const { slowest, ackMs } = useMemo(() => timings(log), [log])
@@ -164,7 +216,7 @@ function MessageLog({ log, panels, hidden }: { log: ReadonlyArray<LogEntry>; pan
 
   return (
     // The list stays in the page while the drawer is closed: it is the shell's record.
-    <div className="dlog" style={hidden ? { display: "none" } : undefined}>
+    <div className="dlog">
       <div className="dlist">
         <div className="dfilter" role="toolbar" aria-label="Filter by topic">
           {FILTERS.map((f) => (
@@ -234,9 +286,11 @@ function MessageLog({ log, panels, hidden }: { log: ReadonlyArray<LogEntry>; pan
                     <span>
                       → {originOf(id)} <span className="text-[var(--faint-foreground)]">{panels.find((p) => p.id === id)?.title}</span>
                     </span>
-                    <span className={payload ? (payload.handled ? "text-[var(--ok)]" : "text-[var(--warn)]") : "text-[var(--faint-foreground)]"} title={payload && !payload.handled ? payload.reason : undefined}>
-                      {payload ? (payload.handled ? "ack" : "ack, not shown") : "no ack yet"}
-                    </span>
+                    <Tip label={payload && !payload.handled ? payload.reason : undefined}>
+                      <button type="button" className={`tipped ${payload ? (payload.handled ? "text-[var(--ok)]" : "text-[var(--warn)]") : "text-[var(--faint-foreground)]"}`}>
+                        {payload ? (payload.handled ? "ack" : "ack, not shown") : "no ack yet"}
+                      </button>
+                    </Tip>
                     <span className="num">{ack ? `${ack.at - log[shownIndex]!.at} ms` : ""}</span>
                   </div>
                 )
@@ -377,10 +431,12 @@ function Scorecard({
                   <td className="mono">{panel.origin.replace(/^https?:\/\//, "")}</td>
                   <td>
                     {h?.kind === "offline" ? (
-                      <span className="st" data-auth="refused" title={h.why}>
-                        <i />
-                        Source down
-                      </span>
+                      <Tip label={h.why}>
+                        <button type="button" className="st tipped" data-auth="refused">
+                          <i />
+                          Source down
+                        </button>
+                      </Tip>
                     ) : (
                       <span className="st" data-auth={auth.key}>
                         <i />

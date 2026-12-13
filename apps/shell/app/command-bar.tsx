@@ -4,6 +4,7 @@ import type { SelectionTarget } from "@capitcalc/contract"
 import { Tag, X } from "lucide-react"
 import { useId, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react"
 
+import { Tip } from "@/app/tip"
 import { search, type Hit, type Result, type TagIndex } from "@/lib/search"
 
 export interface Pill {
@@ -106,19 +107,22 @@ export function CommandBar({
                   </>
                 )}
                 {p.target ? (
-                  <button className="v" type="button" title={on ? "The shared context" : "Make this the shared context again"} onClick={() => !on && onPick(p)}>
-                    {p.text}
-                  </button>
+                  <Tip label={on ? "The shared context" : "Make this the shared context again"}>
+                    <button className="v" type="button" onClick={() => !on && onPick(p)}>
+                      {p.text}
+                    </button>
+                  </Tip>
                 ) : (
-                  <span className="v" title="Not in the backbone. Nothing was broadcast.">
-                    {p.text}
-                  </span>
+                  <Tip label="Not in the backbone. Nothing was broadcast.">
+                    <button type="button" className="v tipped">
+                      {p.text}
+                    </button>
+                  </Tip>
                 )}
-                {!on && (
-                  <button className="x" type="button" aria-label={`Remove ${p.text}`} onClick={() => onDrop(p)}>
-                    <X size={10} />
-                  </button>
-                )}
+                {/* The active pill keeps its remove slot, empty, so picking a pill moves no pill: only the yellow moves. */}
+                <button className="x" type="button" aria-label={`Remove ${p.text}`} disabled={on} aria-hidden={on || undefined} tabIndex={on ? -1 : undefined} onClick={() => onDrop(p)}>
+                  <X size={10} />
+                </button>
               </span>
             )
           })}
@@ -170,7 +174,7 @@ export function CommandBar({
           <kbd>/</kbd>
         </span>
       </div>
-      <div className="pop cmd-pop" role="listbox" id={listId} aria-label="Matches" data-hidden={open ? undefined : ""} data-testid="command-results">
+      <div className="pop cmd-pop" role="listbox" id={listId} aria-label="Matches" data-hidden={open ? undefined : ""} data-resolved={result.kind} data-testid="command-results">
         {result.kind === "one" && (
           <div className="pop-head">
             {rows[0]?.alias ? (
@@ -230,10 +234,12 @@ export function CommandBar({
             </span>
             <span className="m">
               {h.alias ? (
-                <span className={`prov ${h.alias.provenance}`} title={h.alias.method ?? undefined} data-testid="provenance">
-                  {h.alias.provenance}
-                  {h.alias.provenance === "inferred" ? ` ${h.alias.confidence.toFixed(2)}` : ""}
-                </span>
+                <Tip label={h.alias.method ?? undefined}>
+                  <button type="button" tabIndex={-1} className={`prov tipped ${h.alias.provenance}`} data-testid="provenance">
+                    {h.alias.provenance}
+                    {h.alias.provenance === "inferred" ? ` ${h.alias.confidence.toFixed(2)}` : ""}
+                  </button>
+                </Tip>
               ) : (
                 <span>{h.entry.subsystem?.split(" ")[0]}</span>
               )}
