@@ -1,5 +1,6 @@
 // Pure transforms from parsed model records to seed rows. No IO here.
 import type {
+  DataDictionary,
   DatasheetRecord,
   DocumentRecord,
   EclClass,
@@ -27,8 +28,12 @@ export interface AttributeDef {
   unit: string | null
 }
 
-/** One definition per attribute key across all classes; a key defined two ways fails. */
-export function attributeDefs(ecl: EclClass[]): Map<string, AttributeDef> {
+/**
+ * One definition per attribute key across all classes; a key defined two ways fails. Keys
+ * no class requires (the model's field-layout attributes) come from the data dictionary's
+ * engineering property set.
+ */
+export function attributeDefs(ecl: EclClass[], dictionary: DataDictionary): Map<string, AttributeDef> {
   const defs = new Map<string, AttributeDef>()
   for (const cls of ecl) {
     for (const attr of cls.required_attributes) {
@@ -39,6 +44,14 @@ export function attributeDefs(ecl: EclClass[]): Map<string, AttributeDef> {
         throw new Error(`class library defines ${attr.key} two ways: ${seen.property} ${seen.unit} vs ${def.property} ${def.unit}`)
       } else if (seen.unit === null && def.unit !== null) defs.set(attr.key, def)
     }
+  }
+  const engineering = dictionary.property_sets.find((s) => s.name === "JIC_Engineering")
+  if (!engineering) throw new Error("data dictionary has no JIC_Engineering property set")
+  for (const p of engineering.properties) {
+    const match = /class-library attribute '(\w+)'(?:, in ([^;]+))?;/.exec(p.meaning)
+    if (!match) throw new Error(`data dictionary property ${p.name} does not name its class-library attribute`)
+    const key = match[1]!
+    if (!defs.has(key)) defs.set(key, { property: p.name, label: labelOf(p.name), unit: match[2] ?? null })
   }
   return defs
 }
@@ -62,9 +75,10 @@ export function buildRegister(input: {
   register: RegisterRecord[]
   documents: DocumentRecord[]
   ecl: EclClass[]
+  dictionary: DataDictionary
   itrs: Itr[]
 }): { objects: RegisterObject[]; activities: RegisterActivity[] } {
-  const defs = attributeDefs(input.ecl)
+  const defs = attributeDefs(input.ecl, input.dictionary)
   const classes = new Map(input.ecl.map((c) => [c.equipment_class, c]))
   const dms = new Map(input.documents.map((d) => [d.number, d]))
 

@@ -257,7 +257,7 @@ function pidPages(doc: DocumentRecord, tags: PidTagRecord[], register: Map<strin
 
 export async function renderPreviews(model: LoadedModel): Promise<DocsPreview[]> {
   const r = model.records
-  const defs = attributeDefs(r["ecl.json"])
+  const defs = attributeDefs(r["ecl.json"], r["data-dictionary.json"])
   const docs = new Map(r["document-register.json"].map((d) => [d.number, d]))
   const register = new Map(r["asset-register.json"].map((x) => [x.tag, x]))
   const classes = new Map(r["ecl.json"].map((c) => [c.equipment_class, c.name]))

@@ -234,6 +234,20 @@ export const Completions = z.looseObject({
 })
 export type Itr = z.infer<typeof Completions>["itrs"][number]
 
+/** Only the property sets are consumed: they name attributes no class requires. */
+export const DataDictionary = z.looseObject({
+  property_sets: z.array(
+    z.strictObject({
+      name: z.string(),
+      on: z.string(),
+      use_case: z.string(),
+      stands_in_for: z.string(),
+      properties: z.array(z.strictObject({ name: z.string(), type: z.string(), meaning: z.string() })),
+    })
+  ),
+})
+export type DataDictionary = z.infer<typeof DataDictionary>
+
 export const DemoStory = z.looseObject({
   use_case: z.string(),
   thread: z.string(),
@@ -255,6 +269,7 @@ export const MODEL_FILES = {
   "tag-index.json": TagIndex,
   "completions.json": Completions,
   "demo-stories.json": z.array(DemoStory),
+  "data-dictionary.json": DataDictionary,
   "planted-defects.json": null,
   "schedule.json": null,
   "procurement.json": null,

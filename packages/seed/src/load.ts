@@ -52,6 +52,7 @@ export function loadModel(): LoadedModel {
     dataDate: [...dates][0]!,
     hashes,
     commit: git("rev-parse", "HEAD"),
-    dirty: git("status", "--porcelain", "--", "out").length > 0,
+    // Only the files read count: the model session may leave other outputs uncommitted.
+    dirty: git("status", "--porcelain", "--", ...Object.keys(MODEL_FILES).map((f) => `out/${f}`)).length > 0,
   }
 }

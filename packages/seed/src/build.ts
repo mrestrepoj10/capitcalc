@@ -28,6 +28,7 @@ const register = buildRegister({
   register: r["asset-register.json"],
   documents: r["document-register.json"],
   ecl: r["ecl.json"],
+  dictionary: r["data-dictionary.json"],
   itrs: r["completions.json"].itrs,
 })
 const docs = buildDocs(r["document-register.json"])
