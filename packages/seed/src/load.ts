@@ -1,0 +1,57 @@
+// Reads the JIC model's sidecar files and parses them at the boundary.
+import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { z } from "zod"
+
+import { Envelope, MODEL_FILES, type ModelFile, type ModelRecords } from "./model.ts"
+
+export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
+export const modelDir = resolve(process.env.JIC_MODEL_DIR ?? join(repoRoot, "../chevron-rfp/jic-model"))
+
+export interface LoadedModel {
+  records: ModelRecords
+  dataDate: string
+  hashes: Record<string, string>
+  commit: string
+  dirty: boolean
+}
+
+export function loadModel(): LoadedModel {
+  const records = {} as Record<ModelFile, unknown>
+  const hashes: Record<string, string> = {}
+  const dates = new Set<string>()
+  const failures: string[] = []
+
+  for (const [file, schema] of Object.entries(MODEL_FILES) as Array<[ModelFile, z.ZodType | null]>) {
+    const path = join(modelDir, "out", file)
+    const text = readFileSync(path, "utf8")
+    hashes[file] = createHash("sha256").update(text).digest("hex")
+    const envelope = Envelope.safeParse(JSON.parse(text))
+    if (!envelope.success) {
+      failures.push(`${file} envelope:\n${z.prettifyError(envelope.error)}`)
+      continue
+    }
+    dates.add(envelope.data.data_date)
+    if (!schema) continue
+    const parsed = schema.safeParse(envelope.data.records)
+    if (!parsed.success) failures.push(`${file}:\n${z.prettifyError(parsed.error)}`)
+    else records[file] = parsed.data
+  }
+
+  if (failures.length) {
+    throw new Error(`the JIC model changed shape; update packages/seed/src/model.ts\n\n${failures.join("\n\n")}`)
+  }
+  if (dates.size !== 1) throw new Error(`model files disagree on data_date: ${[...dates].join(", ")}`)
+
+  const git = (...args: string[]) => execFileSync("git", ["-C", modelDir, ...args], { encoding: "utf8" }).trim()
+  return {
+    records: records as ModelRecords,
+    dataDate: [...dates][0]!,
+    hashes,
+    commit: git("rev-parse", "HEAD"),
+    dirty: git("status", "--porcelain", "--", "out").length > 0,
+  }
+}

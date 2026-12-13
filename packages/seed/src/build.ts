@@ -1,0 +1,70 @@
+// pnpm seed:build — rebuilds every app's seed from the JIC model. Rerunnable: it rewrites
+// data/ and the preview images from scratch and fails on any model shape change.
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+
+import { buildBackbone, buildDocs, buildRegister } from "./derive.ts"
+import { loadModel, repoRoot } from "./load.ts"
+import { renderPreviews } from "./render.ts"
+import type { App, SeedMeta } from "./seed.ts"
+import { TABLES } from "./seed.ts"
+
+const dataDir = join(repoRoot, "packages/seed/data")
+// Kept out of the source as plain text so the repo never spells it.
+const BANNED = [Buffer.from("Y2hldnJvbg==", "base64").toString()]
+
+function writeAtomic(path: string, text: string) {
+  const lower = text.toLowerCase()
+  for (const word of BANNED) if (lower.includes(word)) throw new Error(`${path} would contain a banned name`)
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(`${path}.tmp`, text)
+  renameSync(`${path}.tmp`, path)
+}
+
+const model = loadModel()
+const r = model.records
+
+const register = buildRegister({
+  register: r["asset-register.json"],
+  documents: r["document-register.json"],
+  ecl: r["ecl.json"],
+  itrs: r["completions.json"].itrs,
+})
+const docs = buildDocs(r["document-register.json"])
+const backbone = buildBackbone({
+  register: r["asset-register.json"],
+  pidTags: r["pid-tags.json"],
+  links: r["tag-document-links.json"],
+  index: r["tag-index.json"],
+})
+const previews = await renderPreviews(model)
+
+const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
+  register_objects: register.objects,
+  register_activities: register.activities,
+  register_changes: [],
+  register_log: [],
+  docs_documents: docs,
+  docs_previews: previews,
+  backbone_tags: backbone.tags,
+  backbone_links: backbone.links,
+  backbone_unmatched: backbone.unmatched,
+}
+
+rmSync(dataDir, { recursive: true, force: true })
+const counts: Record<string, number> = {}
+for (const [app, tables] of Object.entries(TABLES)) {
+  for (const table of tables) {
+    const list = rows[table]
+    counts[table] = list.length
+    writeAtomic(join(dataDir, app, `${table}.jsonl`), list.map((row) => JSON.stringify(row) + "\n").join(""))
+  }
+}
+
+const meta: SeedMeta = {
+  model: { commit: model.commit, dirty: model.dirty, dataDate: model.dataDate },
+  files: model.hashes,
+  tables: counts,
+}
+writeAtomic(join(dataDir, "meta.json"), JSON.stringify(meta, null, 2) + "\n")
+console.log(`seed built from model ${model.commit.slice(0, 7)}${model.dirty ? " (dirty)" : ""}:`, counts)

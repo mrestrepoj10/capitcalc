@@ -1,0 +1,24 @@
+{
+  "name": "@capitcalc/seed",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/seed.ts"
+  },
+  "scripts": {
+    "build": "node src/build.ts",
+    "render": "node src/render.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "playwright": "1.64.0",
+    "typescript": "^5",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "model": {
+    "commit": "18561bf84359dbcb7a46909911ee60362c9394a0",
+    "dirty": false,
+    "dataDate": "2026-12-13"
+  },
+  "files": {
+    "asset-register.json": "4d2d85f469a2adee9b6a55ef09baf59f24f71623c1461ab2bbbf341c1960713f",
+    "document-register.json": "cba1150c22d6c34903eb6095be49f746446f801460aff40068bcb2df993849d4",
+    "datasheets.json": "b6decda9b86a075516053939447b8853e1e6a7473efd8e04e7116054a0d8a1e8",
+    "pid-tags.json": "1782ca5145c32b4cd409dd3cc2c4caabd8a420fade52a0a64461f9ed195c6c8c",
+    "ecl.json": "a4138afcfc5c7e4d61c63b43d799f124a8044901f22e0c667957ae846f8d54f2",
+    "tag-document-links.json": "0cc10850341361c20067bb0f066af9d532273b33ad0c9d5183987c2c2d93a2dd",
+    "tag-index.json": "f5c5612ef345c9970eb3cb4531dc1988b9f67fedf37af99b9fa5ca5bcc764296",
+    "completions.json": "3f52c6487738a62bcb60ba80182e93b9c7791d8f70d962db543bf8f1a276529d",
+    "demo-stories.json": "3c2bbe9e7213d5d245b8cd5d895ef10ffd9575419cff88eb9eabdb257066796f",
+    "planted-defects.json": "c26b11446109dff579866e1b388c851938877315a29ebbe2186ae4a26c7d0452",
+    "schedule.json": "4164fc0c41423f2183f3e99f6eb78dce421dbe6db4f83cf18237c4dcdd49153c",
+    "procurement.json": "7e1acd9cd1341ab5d07dbdc8965ea51a9f00f2d04e24677dca043b78ae421838"
+  },
+  "tables": {
+    "register_objects": 471,
+    "register_activities": 2481,
+    "register_changes": 0,
+    "register_log": 0,
+    "docs_documents": 810,
+    "docs_previews": 4,
+    "backbone_tags": 476,
+    "backbone_links": 4821,
+    "backbone_unmatched": 3
+  }
+}

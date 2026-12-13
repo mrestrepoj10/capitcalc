@@ -11,7 +11,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "turbo run typecheck lint test",
-    "verify:spike": "node scripts/verify-spike.mjs"
+    "verify:spike": "node scripts/verify-spike.mjs",
+    "seed:build": "pnpm --filter @capitcalc/seed build"
   },
   "devDependencies": {
     "playwright": "1.64.0",
