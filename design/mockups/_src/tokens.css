@@ -1,0 +1,77 @@
+/* capitcalc shell tokens. Light only. Structure follows ey-pilot/app/globals.css. */
+:root {
+  color-scheme: light;
+
+  /* Neutrals: white surfaces on a near-white ground, split by hairlines. */
+  --background: #f7f7f8;
+  --card: #ffffff;
+  --foreground: #0b0b0c;
+  --muted: #f0f0f2;
+  --muted-2: #e6e6ea;
+  --muted-foreground: #5c5c66;
+  --faint-foreground: #8b8b95;
+  --border: #e4e4e8;
+  --border-strong: #cfcfd6;
+  --primary: #0b0b0c;
+  --primary-foreground: #ffffff;
+
+  /* The one accent. It means "the shared context" and nothing else. */
+  --ctx: #d1007e;
+  --ctx-ink: #a8006a;
+  --ctx-tint: #fce8f3;
+  --ctx-edge: #f6bfde;
+  --ctx-bright: #ff4fb8;
+
+  /* Status: tinted fill, same-hue edge, darker ink. Never the accent. */
+  --ok: #1a7f4b;
+  --ok-tint: #e6f4ec;
+  --ok-edge: #b9dfc9;
+  --warn: #9a6200;
+  --warn-tint: #fdf3dc;
+  --warn-edge: #f0d696;
+  --bad: #c0271f;
+  --bad-tint: #fdecea;
+  --bad-edge: #f3c1bc;
+  --info: #1f5fbf;
+  --info-tint: #e8f0fc;
+  --info-edge: #bdd3f5;
+
+  /* Shape. */
+  --r-xs: 3px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+
+  /* Type: 11 / 12 / 13 / 14. Weight carries hierarchy, not size. */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-14: 14px;
+
+  /* Heights. */
+  --h-top: 48px;
+  --h-head: 36px;
+  --h-bar: 36px;
+  --h-row: 28px;
+  --h-log: 24px;
+  --h-control: 28px;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms;
+  --d-pop: 150ms;
+  --d-pill: 180ms;
+  --d-sync: 300ms;
+  --d-layout: 280ms;
+  --d-drawer: 320ms;
+  --d-camera: 600ms;
+  --sync-step: 45ms;
+
+  /* Elevation only on things that float. */
+  --shadow-pop: 0 1px 2px rgb(11 11 12 / 0.06), 0 8px 24px -6px rgb(11 11 12 / 0.16);
+}

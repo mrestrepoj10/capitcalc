@@ -1,0 +1,35 @@
+/* Direction B, "Cards": rounded panels floating on a grey canvas, a rail for the use cases. */
+.shell { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr) auto; background: var(--muted); }
+.shell::before { content: ""; grid-column: 1; grid-row: 1 / -1; background: var(--card); border-right: 1px solid var(--border); }
+.top { display: contents; }
+.side { display: none; }
+.brand { grid-column: 1; grid-row: 1; justify-content: center; }
+.brand-name { display: none; }
+.brand-mark { width: 22px; height: 22px; }
+.uc { grid-column: 1; grid-row: 2; align-self: start; justify-self: center; flex-direction: column; background: none; padding: 0; margin-top: 4px; }
+.uc-list { flex-direction: column; gap: 2px; }
+.uc-item { flex-direction: column; justify-content: center; gap: 5px; width: 72px; height: 52px; padding: 0; border-radius: var(--r-lg); }
+.uc-item .n { display: none; }
+.uc-item .l { font-size: 10.5px; font-weight: 500; }
+.uc-active { inset: 0; }
+.uc-active .uc-list { background: none; box-shadow: none; }
+.uc-active .uc-item { background: var(--foreground); color: #fff; }
+.actions { grid-column: 1; grid-row: 2; align-self: end; justify-self: center; flex-direction: column; padding-bottom: 10px; }
+.actions .btn { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: var(--r-lg); position: relative; }
+.actions .bl { display: none; }
+.actions .count { position: absolute; right: -4px; top: -5px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 2px 3px; font-size: 9px; }
+.cmdwrap { grid-column: 2; grid-row: 1; align-self: center; justify-self: center; width: min(720px, calc(100% - 32px)); z-index: 30; }
+.cmd { min-height: 40px; border-radius: 12px; border-color: var(--border); box-shadow: 0 1px 2px rgb(11 11 12 / 0.05), 0 4px 14px -6px rgb(11 11 12 / 0.12); padding-left: 12px; }
+.pill { border-radius: 8px; }
+.stage { grid-column: 2; grid-row: 2; }
+.drawer { grid-column: 2; grid-row: 3; margin: 0 8px 8px; border: 1px solid var(--border); border-radius: 10px; }
+.panel { border: 1px solid var(--border); border-radius: 10px; }
+.split::after { background: transparent; }
+.split.v::after { left: 2px; width: 3px; top: calc(50% - 16px); bottom: auto; height: 32px; border-radius: 2px; }
+.split.h::after { top: 2px; height: 3px; left: calc(50% - 16px); right: auto; width: 32px; border-radius: 2px; }
+.split:hover::after, .split.drag::after { background: var(--border-strong); }
+.split .seam, .sync-line { display: none; }
+.ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--ctx), 0 0 0 3px var(--ctx-tint); opacity: 0; pointer-events: none; z-index: 8; }
+.panel { overflow: visible; }
+.panel > .frame { border-radius: 0 0 9px 9px; }
+.phead { border-radius: 9px 9px 0 0; }

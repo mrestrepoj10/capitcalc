@@ -1,0 +1,185 @@
+# capitcalc shell: visual system
+
+The shell is quiet so the framed apps can be loud. Every rule below cites the reference it comes from. Token names match `design/mockups/_src/tokens.css`, which follows the structure of `ey-pilot/app/globals.css`.
+
+References: **M-n** is principle n in `chevron-rfp/design/mobbin-references.md` (Vercel, Stripe, Linear, Cursor, Devin). **Emil** is the `emil:*` skills. **UI SDK** is ui-sdk.dev and its sink. **HI** is highlight-input.vercel.app.
+
+## The one idea
+
+The accent colour means one thing: **the shared context**. It appears on the active pill in the command bar, on the sync chip in every panel header, and on the selected object inside every framed app. It appears nowhere else. No button, link, badge or chart in the shell uses it. When a room sees magenta, it sees the tag that every panel agrees on.
+
+## Colour
+
+| Token | Hex | Use | Reference |
+|---|---|---|---|
+| `--background` | `#f7f7f8` | Ground behind menus and log zebra | ey-pilot light theme |
+| `--card` | `#ffffff` | Every shell surface | M-1, M-2 |
+| `--foreground` | `#0b0b0c` | Text, the primary button, focus ring | M-4 (Vercel and Cursor use black for primary) |
+| `--muted` | `#f0f0f2` | Hover fill, switcher track | M-4 |
+| `--muted-foreground` | `#5c5c66` | Metadata, 7.0:1 on white | M-5 |
+| `--faint-foreground` | `#8b8b95` | Units, keyboard hints, 3.4:1, never for body text | M-5 |
+| `--border` | `#e4e4e8` | Every hairline | M-1 |
+| `--border-strong` | `#cfcfd6` | Input edges, neutral pill | M-3 |
+| `--ctx` | `#d1007e` | The context. Lines, the active pill, marks. 5.2:1 on white | see below |
+| `--ctx-ink` | `#a8006a` | Context text on tint | |
+| `--ctx-tint` / `--ctx-edge` | `#fce8f3` / `#f6bfde` | Chip fill, typed-token highlight | HI (tinted token with an edge) |
+| `--ctx-bright` | `#ff4fb8` | Context on dark surfaces: the 3D scene, Falkor Surface | |
+| `--ok` / tint / edge | `#1a7f4b` / `#e6f4ec` / `#b9dfc9` | Live source, signed in, acknowledged | M-4, Stripe badges |
+| `--warn` / tint / edge | `#9a6200` / `#fdf3dc` / `#f0d696` | Read-only, held, inferred, gap | M-4 |
+| `--bad` / tint / edge | `#c0271f` / `#fdecea` / `#f3c1bc` | No access, conflict, source down | M-4 |
+| `--info` / tint / edge | `#1f5fbf` / `#e8f0fc` / `#bdd3f5` | Derived view | M-8 |
+
+### Why magenta
+
+The accent has to be visible on every panel at once, so it was chosen by elimination against what the panels already contain.
+
+- Yellow is the subsea structure in the model, and another firm's brand.
+- Blue and teal are the iPIMS top bars, every link in Omega 365, the P6 data-date line and the SDx hotspots.
+- Green, amber and red are status in every app, and the P6 critical path.
+- Cyan and amber are in the UC1 completion legend (`#4FC3F7`, `#F29900`).
+- Violet reads as Stripe or Linear and sits too close to the blues.
+
+Magenta is the only hue none of the source apps use. It is also the selection colour engineers already know from CAD and model review tools. `#d1007e` passes AA for text on white (5.2:1). On the mid-grey 3D scene its luminance contrast is only 1.1:1, so the viewer uses `--ctx-bright` with a white corner bracket and dims the rest of the scene.
+
+One accent plus three status hues plus one informational blue is the count M-4 found in all five products.
+
+## Type
+
+Geist for the shell, Geist Mono for machine data. Framed apps use their own fonts (Segoe UI or Arial for iPIMS and SDx, Tahoma for P6) so the eye separates shell from app before it reads a word.
+
+| Token | Size | Use | Reference |
+|---|---|---|---|
+| `--t-11` | 11 px | Section labels, units, log detail | M-5 |
+| `--t-12` | 12 px | Metadata, chips, the bottom bar, derived-panel rows | M-5 |
+| `--t-13` | 13 px | Body and menu rows | M-5 |
+| `--t-14` | 14 px | Reserved; nothing larger than 15 px exists in the shell | M-5 (Linear, Cursor and Devin have no large type) |
+
+- Weight carries hierarchy: 400 body, 500 labels and values, 600 panel titles. (M-5)
+- Mono marks machine data: tags, document numbers, origins, timestamps, latencies, payloads. (M-6)
+- Every number that changes uses `tabular-nums` in a slot with a fixed minimum width: latency chips, message counts, p50 and p95. (Emil, fix-layout-shift)
+- The scorecard's 26 px figures are the only large numerals, tracked at -0.02em. (Emil apple-design, tracking is size-specific)
+
+## Space, shape, borders
+
+| Thing | Value | Reference |
+|---|---|---|
+| Top bar | 48 px | M synthesis tokens |
+| Panel header | 36 px, one strip: title, trust, sync chip, sign-in, two icon buttons | Cursor panel tab strip (5a) |
+| Bottom bar, collapsed drawer | 36 px | Stripe Workbench (6a), shrunk |
+| Register and findings rows | 28 px single line, 50 px two-line | M-7, with Stripe's 44 px rejected as too tall |
+| Log rows | 24 px mono, faint zebra | Vercel logs (6b) |
+| Controls | 28 px high, 24 px inside headers | M-3 |
+| Radii | 3 px mark, 4 px badge and menu row, 6 px control and pill, 6 px menu and card | M-3, pulled one step squarer after ui-sdk.dev |
+| Hairlines | 1 px `--border`. Panels sit edge to edge with a 1 px seam, no gutters, no shadows | M-1 |
+| Shadow | `--shadow-pop` on menus, the command results and the context card only | M-2 |
+| Splitter | 1 px line, 7 px hit area, the line darkens on hover | Mobbin Layout A |
+
+Spacing steps are 2, 4, 6, 8, 10, 12, 14. Nothing in a header is further than 8 px from its neighbour.
+
+## Status language
+
+Status is a glyph plus a word, next to the thing it describes, never colour alone. (M-8)
+
+| State | Where | Form |
+|---|---|---|
+| Live source | Panel header | Solid green dot, "Live source", solid 1 px edge |
+| Derived | Panel header | Hollow blue ring, "Derived", what it was built from, age. Dashed edge. Click for run log and refresh |
+| In sync | Sync chip | Magenta dot, the tag in mono, acknowledgement time in ms. "origin" on the panel that sent it |
+| Held | Sync chip | Amber, the tag, "held". The panel is signed out or has no access, so the shell keeps the context for it |
+| Signed in | Header, right | Initials, name, the right the app reports: Write, Read-only (amber), Approver, Viewer |
+| Signed out | Header and body | Hollow "?" and "Signed out"; the app draws its own sign-in card |
+| No access | Header and body | "No access" in red; the app draws its own refusal with who decided |
+| Provenance | Alias rows, results | Small caps badge: PROVIDED solid, INFERRED 0.97 dashed amber |
+| Finding class | Findings rows | Red square confirmed, amber dot gap, hollow ring uncertain, grey square not assessable, green dot cleared |
+
+Dashed always means "not from the source as given": a derived view, an inferred link, an unmatched pill, an unused filter chip. (Stripe dashed filter chips, 2c)
+
+Chrome stays put. Signed-out, no-access and empty states replace only the panel body. (M-10)
+
+## Shell versus framed app
+
+A source panel is another site. Three things make that legible without a "simulated" badge:
+
+1. The shell header is Geist on white with hairlines. Directly under it the app's own top bar starts in the app's colour and font.
+2. Derived panels (findings, material tracking) wear the shell's own look, because the workspace builds them. A reader can tell source from derived by style alone, then confirm it on the trust badge.
+3. The only value the shell lends to an app is the context colour, carried in the contract. Each app paints it its own way: a row bar in the Omega grid, a hotspot outline on the P&ID, a bracket in the model, a cell edge on the datasheet.
+
+## Motion
+
+Tokens:
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Anything entering, leaving or answering the user |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Things already on screen that move: the layout change, the switcher indicator, the camera |
+| `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | The bottom drawer |
+| `--d-press` | 120 ms | `scale(0.97)` on every pressable |
+| `--d-pop` | 150 ms | Menus, command results, context card, in-app context marks |
+| `--d-pill` | 180 ms | A pill entering |
+| `--d-sync` | 300 ms | The whole sync travel, first seam to last chip |
+| `--d-layout` | 280 ms | The use-case layout change |
+| `--d-drawer` | 320 ms | Drawer, the documented exception to 300 ms |
+| `--d-camera` | 600 ms | Fly-to, which is the viewer's own move and not shell motion |
+
+Rules, all from Emil:
+
+- Only `transform`, `opacity` and `clip-path` animate. In-app context marks are overlays that fade, so no background colour ever tweens.
+- Nothing starts from `scale(0)`. Entrances start at 0.94 to 0.985 with opacity 0.
+- Menus and the context card grow from their trigger. The card's origin is the pointer.
+- Exits are faster than entrances (100 ms against 150 ms).
+- Hover styles sit behind `(hover: hover) and (pointer: fine)`.
+- Anything started from the keyboard does not animate: pills committed with Enter, results opening as you type, use cases switched with 1 to 5. The page tracks the last input in `html[data-input]`, as ey-pilot does.
+- `prefers-reduced-motion` removes travel, the layout move and the camera glide. State still changes, with opacity only.
+- Splitter drags are 1:1 with the pointer and never animate.
+
+### Signature moment 1: the selection travels
+
+Purpose: state indication. Four separate sites acknowledged one message, and the trace shows the order they did it in.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+|---|---|---|---|---|---|
+| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms | Magenta line grows along the seam from the point nearest the origin, then fades | Together, one wave |
+| Sync chip, origin panel | Support | 0 ms | instant | Text and tint change, reads "origin" | Together with the seams |
+| Sync chips, other panels | Support | 45, 80, 105 ms by distance (30, 70, 100, 122 from the bar) | instant | Tag and ms appear | Overlap, shrinking gaps |
+| In-app mark (row, hotspot, cell) | Support | With its chip | 150 ms | Overlay fades in | Together with its chip |
+| 3D camera | Viewer's own | With its chip | 600 ms | Fly-to, then the bracket fades in | Sequence inside the viewer |
+| Command bar pill | Static | 0 ms | none | Already magenta | |
+
+What does not move: panel headers, panel bodies, the top bar, the bottom bar. The count in the bottom bar updates without animation. A per-header underline was built in pass 1 and cut in pass 2, because seams plus chips already say it.
+
+The travel plays for keyboard commits too. It is not an animation of the keypress. It shows acknowledgements arriving, and nothing waits for it. This is the one place the shell departs from "keyboard actions do not animate", and it is an open choice for the operator.
+
+Feel check: scrub `pass-2/shots/13-sync-travel-midframe` against the live file. The cross of seams should read as one pulse leaving the origin panel, not four lines.
+
+### Signature moment 2: the tag command bar
+
+Purpose: feedback. The bar tells you what it understood before you commit.
+
+- While you type, a recognised tag or alias gets a tinted box behind the text (HI). Magenta tint means one exact match. Grey means several.
+- Results hang under the bar and do not dim the page (Vercel Find menu, 3b, without its blur). First row is preselected. The footer prints the keys and says how many panels will receive the broadcast.
+- Several matches: the header says "Nothing broadcast yet" in amber until you pick.
+- An alias commits as a pill that keeps its chain: `NKS-P-69838 → SCS-P-2101B`, with PROVIDED or INFERRED and its confidence on the result row.
+- No match: Enter keeps a dashed "no match" pill. Nothing is broadcast.
+- A pill is three joined segments, kind, value, remove (Linear filter tokens, 3c). The active pill is solid magenta. Earlier pills stay neutral and one click makes them the context again, which is how the demo flips between pump A and pump B.
+
+| Element | Role | Starts | Duration | Motion |
+|---|---|---|---|---|
+| Typed-token highlight | Lead | on input | none | Appears with the keystroke |
+| Results | Support | on input | none from keys, 150 ms from pointer | Scale 0.97 and fade, origin top left |
+| Pill | Lead | on commit | none from keys, 180 ms from pointer | Scale 0.94 and fade, origin left |
+
+### Signature moment 3: the layout changes
+
+Purpose: spatial consistency. Panels that survive the switch travel to their new place, so nobody has to find the register again.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+|---|---|---|---|---|---|
+| Surviving panels | Lead | 0 ms | 280 ms | Move and resize as one transform from the old rectangle; body dims to 35% mid-flight and returns | Together |
+| Switcher indicator | Support | 0 ms | 280 ms | White plate slides by `clip-path` | Together, same curve |
+| Leaving panels | Support | 0 ms | 120 ms | Fade out in place | Together |
+| Entering panels | Support | 70 ms | 220 ms | Fade in from scale 0.985 | Overlaps the move |
+| Splitters | Static | | | Redrawn at the end | |
+
+No stagger between panels. Order carries no meaning here, so a stagger would only be delay (Emil choreograph). Total 290 ms.
+
+Feel check: the body dim is there to hide text being scaled. Watch UC0 to UC3 at quarter speed in DevTools; if the dim reads as a flash, raise it to 55%.

@@ -1,0 +1,11 @@
+/* Direction A, "Seams": edge-to-edge tiles split by hairlines. The seams carry the signal. */
+:root { --r-lg: 6px; }
+.shell { grid-template-rows: var(--h-top) minmax(0, 1fr) auto; }
+.top { display: flex; align-items: center; gap: 14px; padding: 0 12px; background: var(--card); border-bottom: 1px solid var(--border); min-width: 0; position: relative; z-index: 30; }
+.side, .ring { display: none; }
+.brand { padding-right: 2px; }
+.cmdwrap { flex: 1 1 0; max-width: 760px; margin: 0 auto; }
+.uc-item .l { font-size: var(--t-12); }
+.stage { background: var(--border); }
+.split::after { background: transparent; }
+@media (max-width: 1500px) { .uc-item .l { display: none; } .bl { display: none; } }

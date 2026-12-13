@@ -1,0 +1,37 @@
+/* Direction C, "Spine": the context lives in a left column; panels tile beside it. */
+.shell { grid-template-columns: 316px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+.shell::before { content: ""; grid-column: 1; grid-row: 1 / -1; background: var(--card); border-right: 1px solid var(--border); }
+.top { display: contents; }
+.ring { display: none; }
+.brand { grid-column: 1; grid-row: 1; padding: 14px 14px 10px; }
+.cmdwrap { grid-column: 1; grid-row: 2; padding: 0 12px; z-index: 30; }
+.cmd { flex-wrap: wrap; padding: 6px 8px; row-gap: 6px; }
+.cmd-glyph { display: none; }
+.pills { flex-direction: column; align-items: flex-start; width: 100%; }
+.pills:empty { display: none; }
+.cmd-field { flex-basis: 100%; }
+.cmd-hint { position: absolute; right: 20px; bottom: 9px; }
+.cmd-pop { left: 12px; right: auto; width: 560px; }
+.side { grid-column: 1; grid-row: 3; overflow: auto; padding: 12px; scrollbar-width: thin; min-height: 0; }
+.uc { grid-column: 1; grid-row: 4; flex-direction: column; margin: 0 12px; }
+.uc-list { flex-direction: column; }
+.uc-item { width: 100%; height: 30px; }
+.uc-item .l { flex: 1; text-align: left; }
+.uc-item .n { order: 3; }
+.actions { grid-column: 1; grid-row: 5 / 7; padding: 10px 12px 10px; }
+.actions .btn { flex: 1; justify-content: center; }
+.stage { grid-column: 2; grid-row: 1 / 6; background: var(--border); }
+.drawer { grid-column: 2; grid-row: 6; }
+.split::after { background: transparent; }
+
+.cc-id { font: 600 15px/1.2 var(--font-mono); letter-spacing: -0.01em; }
+.cc-desc { color: var(--muted-foreground); margin-top: 2px; }
+.cc-sec { margin-top: 14px; }
+.cc-sec h4 { margin: 0 0 4px; font: 500 var(--t-11)/1.2 var(--font-sans); color: var(--faint-foreground); text-transform: uppercase; letter-spacing: 0.05em; }
+.cc-row { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--border); font-size: var(--t-12); }
+.cc-row > span:first-child { color: var(--muted-foreground); }
+.cc-row .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-row .blank { color: var(--warn); }
+.cc-row button { text-align: left; }
+.cc-row button:hover { text-decoration: underline; }
+.cc-empty { color: var(--muted-foreground); padding: 8px 0; }
