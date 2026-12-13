@@ -1,25 +1,25 @@
 {
   "messageLog": [
-    "13:19:06.064 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:19:06.079 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:19:06.094 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:19:06.113 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:19:06.991 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:19:07.972 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
-    "13:19:12.226 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:19:12.241 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:19:12.257 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:19:12.272 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:19:13.495 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:19:13.996 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
-    "13:19:14.928 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
+    "13:38:06.038 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
+    "13:38:06.057 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "13:38:06.079 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
+    "13:38:06.101 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "13:38:06.969 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "13:38:07.926 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
+    "13:38:11.467 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
+    "13:38:11.480 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "13:38:11.490 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
+    "13:38:11.501 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "13:38:12.449 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "13:38:12.916 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
+    "13:38:13.832 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
   ],
   "shellReceived": [
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e2ee7345-2175-40e2-9291-7a77a4664e80",
-      "ts": 1797167946049,
+      "id": "c5af8382-ce46-4c1c-81d8-01d0c8136948",
+      "ts": 1797169086024,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -37,8 +37,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "0c66a149-750b-47ae-85a7-d5bcb989e1b5",
-      "ts": 1797167946051,
+      "id": "4c06fd39-4656-4c13-bed1-ff18ab54570f",
+      "ts": 1797169086026,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -51,8 +51,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "7213e622-fe2f-4c00-bf35-c913c370b09b",
-      "ts": 1797167946053,
+      "id": "2b57a488-73b7-4275-aadc-60e3439c2db0",
+      "ts": 1797169086028,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -70,8 +70,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e167856a-5c97-40d9-a002-985b027b582e",
-      "ts": 1797167946054,
+      "id": "414c6892-c041-49f6-b1f1-eb2c240cf593",
+      "ts": 1797169086029,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -84,8 +84,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "21528e77-6a4b-46f2-ba5c-e2c3877d8335",
-      "ts": 1797167946979,
+      "id": "a2feaed3-77de-4608-a6bd-1882a519f827",
+      "ts": 1797169086957,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -101,8 +101,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "90bc7894-6859-4592-9039-dde797ef24c3",
-      "ts": 1797167947950,
+      "id": "2fcb21f5-b88f-4c21-971c-594d9a261c7f",
+      "ts": 1797169087901,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -116,8 +116,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "cc263e57-11c2-41f1-8d8a-2557d41ec3b5",
-      "ts": 1797167952020,
+      "id": "2ef6cb32-576b-43b1-aae5-ffc6a3ae78ff",
+      "ts": 1797169091318,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -135,8 +135,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "0cf3b329-4b22-491a-b894-83cb7554de2f",
-      "ts": 1797167952020,
+      "id": "1feaaa62-14b2-44a4-99f9-fd0979d3d258",
+      "ts": 1797169091318,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -152,8 +152,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "b599b6bb-48ff-4295-8b69-84287568aa06",
-      "ts": 1797167952054,
+      "id": "031a39b3-8204-4ec3-8da7-7da142b587e2",
+      "ts": 1797169091337,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -171,8 +171,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "c137a48b-558e-4dc2-8e70-7ec2b638cfd2",
-      "ts": 1797167952055,
+      "id": "3b2ed8f2-bee0-4055-a00d-4d2efabb2600",
+      "ts": 1797169091337,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -188,8 +188,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "61c0c8ac-ebb8-40ca-93fe-223432a7d039",
-      "ts": 1797167953493,
+      "id": "a5ce1991-75e3-4e8c-a096-1376b5592a88",
+      "ts": 1797169092439,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -202,8 +202,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "64700ddd-1fcc-47c8-85a9-849e3f0656b9",
-      "ts": 1797167953995,
+      "id": "dd91e921-502b-493c-a75b-711b38fd7c89",
+      "ts": 1797169092912,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -219,8 +219,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "de6d5a1f-0357-40b1-9f03-25d6cbc2b9cd",
-      "ts": 1797167954914,
+      "id": "b75c3f50-fa10-49d8-a06f-841691c85dca",
+      "ts": 1797169093819,
       "from": "register",
       "topic": "context.select",
       "payload": {
