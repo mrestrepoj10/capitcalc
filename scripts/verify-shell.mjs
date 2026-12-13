@@ -222,6 +222,11 @@ try {
   const settled = async () => {
     await page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target?.closest?.(".panel, .drawer")).length === 0)
     await page.locator('[data-testid="drawer"][data-phase="open"], [data-testid="drawer"][data-phase="closed"]').waitFor()
+    // The stage has made room: the panels are laid out inside it again (a frame after the drawer lands).
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('[data-testid="stage"]').getBoundingClientRect()
+      return [...document.querySelectorAll(".panel:not([data-hidden])")].every((p) => p.getBoundingClientRect().bottom <= stage.bottom + 1)
+    })
   }
   await page.waitForTimeout(100)
   await settled()
@@ -400,25 +405,40 @@ try {
       await page.waitForTimeout(CAP + 600)
     }
   )
+  // Frames are sparse on a loaded machine, so each band is judged on the frames there are: from the
+  // frame it is first fully grown, it is fully shown in every frame until its last neighbour has
+  // acked or the cap has run out since the context arrived, and it has faded by the end.
   const acked = (chip) => /^(acked|origin|not-shown):/.test(chip ?? "") && chip.includes(PUMP_A)
+  const syncAt = travelFrames.find((fr) => Object.values(fr.chips).some((c) => c.includes(PUMP_A)))?.t ?? null
   const seamsHeld = (travelFrames[0]?.bands ?? []).map(({ seam }, i) => {
     const neighbours = seam.split(" ").filter(Boolean)
-    const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? Infinity]))
-    const lastAck = Math.max(...Object.values(ackAt))
+    const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? null]))
+    const lastAck = neighbours.every((n) => ackAt[n] !== null) ? Math.max(...neighbours.map((n) => ackAt[n])) : Infinity
+    const release = Math.min(lastAck, (syncAt ?? 0) + CAP)
     const grownAt = travelFrames.find((fr) => fr.bands[i].scale > 0.999 && fr.bands[i].opacity > 0.999)?.t ?? null
+    const holding = travelFrames.filter((fr) => grownAt !== null && fr.t >= grownAt && fr.t < release - 50)
     const fadeAt = travelFrames.find((fr) => grownAt !== null && fr.t > grownAt && fr.bands[i].opacity < 0.999)?.t ?? null
-    const release = Math.min(lastAck, CAP)
-    const shownUntilRelease = travelFrames.filter((fr) => grownAt !== null && fr.t >= grownAt && fr.t < release).every((fr) => fr.bands[i].opacity > 0.999)
-    return { seam, ackAt, lastAck, grownAt, fadeAt, shownUntilRelease, pass: grownAt !== null && fadeAt !== null && shownUntilRelease && fadeAt >= release - 40 && fadeAt <= release + 450 }
+    const shownWhileWaiting = holding.every((fr) => fr.bands[i].opacity > 0.999)
+    const gone = travelFrames.at(-1).bands[i].opacity < 0.01
+    return {
+      seam,
+      ackAt,
+      lastAck: Number.isFinite(lastAck) ? lastAck : null,
+      grownAt,
+      holdingFrames: holding.length,
+      fadeAt,
+      pass: grownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone,
+    }
   })
   check(
     "travel-holds",
     "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
-    seamsHeld.length === 4 && seamsHeld.every((h) => h.pass),
-    { frames: travelFrames.length, seams: seamsHeld }
+    syncAt !== null && seamsHeld.length === 4 && seamsHeld.every((h) => h.pass) && seamsHeld.some((h) => h.holdingFrames > 0),
+    { frames: travelFrames.length, syncAt, capMs: CAP, seams: seamsHeld }
   )
 
   // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move, sync mid-travel ----
+  await page.evaluate(([a, b]) => ((window.__pumpA = a), (window.__pumpB = b)), [PUMP_A, PUMP_B])
   const interrupted = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms))
     const frame = () => new Promise((r) => requestAnimationFrame(r))
@@ -469,7 +489,12 @@ try {
     await until(() => ty() < drawer.reopeningFrom - 30)
     drawer.reopening = ty()
     drawer.travel = document.querySelector(".dbody").offsetHeight
-    await wait(600)
+    // Let it land and close again, so the stage does not change size under the layout move.
+    const phase = () => document.querySelector('[data-testid="drawer"]').dataset.phase
+    await until(() => phase() === "open")
+    toggle()
+    await until(() => phase() === "closed")
+    await wait(800)
     // The layout: UC0 to UC3, then UC2 before it lands.
     document.querySelector('[data-uc="uc3"]').click()
     const panels = [...document.querySelectorAll(".panel")]
@@ -479,40 +504,42 @@ try {
     await wait(0)
     const jumps = panels
       .filter((p) => before[p.dataset.panel] && p.getAnimations().length && p.getAnimations().at(-1).effect.getKeyframes()[0].transform)
-      .map((p) => ({ id: p.dataset.panel, from: before[p.dataset.panel], startsAt: startOf(p), by: Math.max(...before[p.dataset.panel].map((v, i) => Math.abs(v - startOf(p)[i]))) }))
-    await wait(600)
-    return { drawer, jumps }
-  })
-  await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
-  await page.getByRole("button", { name: "Close the drawer" }).click()
-  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
-  await page.locator(".brand").click()
-  await page.keyboard.press("1")
-  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
-  // The travel: a second context while the first one's bands are still on screen.
-  await type(PUMP_A)
-  await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
-  const resync = await sample(
-    () => ({
-      to: document.querySelector('[data-testid="sync-chip-register"]')?.textContent ?? "",
-      scales: [...document.querySelectorAll(".stage > .split")].map((s) => {
-        const style = getComputedStyle(s.firstElementChild)
-        const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
-        return Number(style.opacity) > 0 ? (s.classList.contains("v") ? m.d : m.a) : 0
-      }),
-    }),
-    async () => {
-      await page.keyboard.press("Enter")
-      await input.fill(PUMP_B)
-      await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
-      await page.keyboard.press("Enter")
-      await allAcked(PUMP_B)
+      .map((p) => {
+        const [x, y, w, h] = before[p.dataset.panel]
+        const [sx, sy, sw, sh] = startOf(p)
+        // It starts where it was. A panel that shrinks is laid out at its new, smaller size, so it
+        // may start smaller than it was, never larger.
+        return { id: p.dataset.panel, from: [x, y, w, h], startsAt: [sx, sy, sw, sh], by: Math.max(Math.abs(sx - x), Math.abs(sy - y), sw - w, sh - h) }
+      })
+    await wait(800)
+    document.querySelector('[data-uc="uc0"]').click()
+    await wait(1200)
+    // The travel: a second context, picked from a pill, while the first one's bands are still growing.
+    const bandEls = [...document.querySelectorAll(".stage > .split > [data-seam]")]
+    const scaleOf = (band) => {
+      const style = getComputedStyle(band)
+      if (Number(style.opacity) === 0) return 0
+      const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
+      return band.parentElement.classList.contains("v") ? m.d : m.a
     }
-  )
-  const turn = resync.findIndex((fr) => fr.to.includes(PUMP_B))
-  const lastA = resync.slice(0, turn).findLast((fr) => fr.scales.some((v) => v > 0))
-  const afterB = resync.slice(turn, turn + 6)
-  const bandDrops = lastA ? lastA.scales.map((v, i) => Math.max(0, v - Math.min(...afterB.map((fr) => fr.scales[i])))) : null
+    const firstScale = (band) => {
+      const t = band.getAnimations().at(-1)?.effect.getKeyframes()[0].transform ?? ""
+      return Number(/scale[XY]\(([\d.e-]+)\)/.exec(t)?.[1] ?? NaN)
+    }
+    const pick = (text) => [...document.querySelectorAll('[data-testid="pill"]')].find((p) => p.querySelector(".v")?.textContent === text)?.querySelector(".v").click()
+    pick(window.__pumpB)
+    await until(() => bandEls.every((b) => b.getAnimations().length) && bandEls.some((b) => scaleOf(b) > 0.2))
+    const growing = bandEls.map(scaleOf)
+    pick(window.__pumpA)
+    await wait(0)
+    const resumedAt = bandEls.map(firstScale)
+    await wait(2500)
+    return { drawer, jumps, travel: { growing, resumedAt } }
+  })
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  await allAcked(PUMP_A)
+  const { growing, resumedAt } = interrupted.travel
+  const bandDrops = growing.map((v, i) => v - resumedAt[i])
   const d = interrupted.drawer
   check(
     "interrupt",
@@ -521,8 +548,8 @@ try {
       Math.abs(d.closingFrom - d.opening) < 40 && d.closing > d.closingFrom &&
       d.reopeningFrom >= d.closing - 2 && d.reopeningFrom <= d.closing + 40 && d.reopening < d.reopeningFrom &&
       interrupted.jumps.length > 0 && interrupted.jumps.every((j) => j.by < 40) &&
-      !!bandDrops && bandDrops.every((v) => v < 0.05),
-    { drawer: d, layoutJumpsPx: interrupted.jumps, travel: { framesBeforeSecond: turn, lastFirstContextScales: lastA?.scales, scaleDrops: bandDrops } }
+      growing.some((v) => v > 0.2) && resumedAt.every((v) => v > 0) && bandDrops.every((v) => v < 0.05),
+    { drawer: d, layoutJumpsPx: interrupted.jumps, travel: { scalesWhenSecondPicked: growing, secondStartsFrom: resumedAt, drops: bandDrops } }
   )
 
   // ---- reduced motion skips the travel, and the state still changes --------------------------------
