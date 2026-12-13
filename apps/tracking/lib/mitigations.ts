@@ -9,4 +9,8 @@ export const MITIGATIONS: ReadonlyArray<{ key: Mitigation; label: string }> = [
 ]
 
 /** Who an escalation goes to (RFP 3.5 step 5). */
-export const STAKEHOLDERS = ["Procurement", "Expediting", "Engineering"] as const
+export const STAKEHOLDERS = [
+  "Procurement",
+  "Expediting",
+  "Engineering",
+] as const

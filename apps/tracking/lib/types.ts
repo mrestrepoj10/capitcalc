@@ -1,10 +1,38 @@
 // What the tracking build writes (scripts/build-data.ts) and the tracking server serves. Every
 // status is the tracking rules' (@capitcalc/seed/materials) over the feeds the seed holds; every
 // fact keeps the feed it came from and that feed's as-of date.
-import type { Feed, FeedId, MilestoneDef, MilestoneKey, ProcurementInspection, ProcurementNcr, ProcurementShipment, ReportedDates, ScheduleInstallation } from "@capitcalc/seed"
-import type { Clearance, Exposure, MaterialStatus, OrderStage, RecordStatus, RiskRule, RiskStatus } from "@capitcalc/seed/materials"
+import type {
+  Feed,
+  FeedId,
+  MilestoneDef,
+  MilestoneKey,
+  ProcurementInspection,
+  ProcurementNcr,
+  ProcurementShipment,
+  ReportedDates,
+  ScheduleInstallation,
+} from "@capitcalc/seed"
+import type {
+  Clearance,
+  Exposure,
+  MaterialStatus,
+  OrderStage,
+  RecordStatus,
+  RiskRule,
+  RiskStatus,
+} from "@capitcalc/seed/materials"
 
-export type { Clearance, Exposure, Feed, FeedId, MilestoneDef, MilestoneKey, RecordStatus, RiskRule, RiskStatus }
+export type {
+  Clearance,
+  Exposure,
+  Feed,
+  FeedId,
+  MilestoneDef,
+  MilestoneKey,
+  RecordStatus,
+  RiskRule,
+  RiskStatus,
+}
 
 /** One material in a list: enough to scan a sub-system or the late list. */
 export interface MaterialRow {
@@ -39,7 +67,9 @@ export interface MaterialDetail extends MaterialRow {
   poLine: number
   recordIssue: string | null
   chain: MilestoneView[]
-  inspection: MaterialStatus["inspection"] & { record: ProcurementInspection | null }
+  inspection: MaterialStatus["inspection"] & {
+    record: ProcurementInspection | null
+  }
   requirements: MaterialStatus["clearance"]["requirements"]
   ncrs: ProcurementNcr[]
   shipment: ProcurementShipment | null
@@ -84,7 +114,14 @@ export interface Summary {
   milestones: MilestoneDef[]
   rules: readonly RiskRule[]
   threshold: number
-  counts: { materials: number; risk: Record<RiskStatus, number>; clearance: Record<Clearance, number>; record: Record<RecordStatus, number>; late: number; atRisk: number }
+  counts: {
+    materials: number
+    risk: Record<RiskStatus, number>
+    clearance: Record<Clearance, number>
+    record: Record<RecordStatus, number>
+    late: number
+    atRisk: number
+  }
   /** Late, at risk, and unknown materials, worst first. */
   watch: MaterialRow[]
   subsystems: SubsystemRow[]
@@ -92,7 +129,10 @@ export interface Summary {
 }
 
 /** A material as stored: its records by reference, joined by the server into a MaterialDetail. */
-export type StoredMaterial = Omit<MaterialDetail, "milestones" | "inspection" | "ncrs" | "shipment" | "installation" | "order"> & {
+export type StoredMaterial = Omit<
+  MaterialDetail,
+  "milestones" | "inspection" | "ncrs" | "shipment" | "installation" | "order"
+> & {
   inspection: MaterialStatus["inspection"]
   ncrs: string[]
   shipment: string | null
@@ -108,7 +148,11 @@ export interface TrackingData {
   ncrs: Record<string, ProcurementNcr>
 }
 
-export type Mitigation = "accelerate-vendor-action" | "prioritise-inspection" | "expedite-shipment" | "resequence-installation"
+export type Mitigation =
+  | "accelerate-vendor-action"
+  | "prioritise-inspection"
+  | "expedite-shipment"
+  | "resequence-installation"
 
 /** A constraint escalated to its stakeholders and the mitigation agreed, as the backend returns it. */
 export interface Escalation {

@@ -6,14 +6,21 @@ import { SIGNIN_MESSAGE } from "@/lib/signin"
 
 /** The popup: pick a demo persona, hand a one-time code to this app's frame, close. */
 export function SignIn() {
-  const { choose, error, busy, hydrated } = useSignInChoice(SIGNIN_MESSAGE, "Material tracking")
+  const { choose, error, busy, hydrated } = useSignInChoice(
+    SIGNIN_MESSAGE,
+    "Material tracking"
+  )
 
   return (
     <main className="flex min-h-svh flex-col bg-background text-[13px]">
-      <div className="flex h-10 items-center border-b border-border px-4 font-medium tracking-tight">Material tracking</div>
+      <div className="flex h-10 items-center border-b border-border px-4 font-medium tracking-tight">
+        Material tracking
+      </div>
       <div className="flex flex-col gap-3 p-6">
         <h1 className="text-[15px] font-semibold">Sign in</h1>
-        <p className="text-muted-foreground">Choose the account to continue with.</p>
+        <p className="text-muted-foreground">
+          Choose the account to continue with.
+        </p>
         <div className="flex flex-col gap-2">
           {PERSONA_OPTIONS.map((p) => (
             <button

@@ -3,12 +3,21 @@ import "server-only"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import type { MaterialDetail, MaterialRow, StoredMaterial, Summary, TrackingData } from "@/lib/types"
+import type {
+  MaterialDetail,
+  MaterialRow,
+  StoredMaterial,
+  Summary,
+  TrackingData,
+} from "@/lib/types"
 
 // data/tracking.json is what the tracking rules derived from the feeds (scripts/build-data.ts).
 // Read on the server only, once.
 let data: TrackingData | null = null
-const load = () => (data ??= JSON.parse(readFileSync(join(process.cwd(), "data", "tracking.json"), "utf8")) as TrackingData)
+const load = () =>
+  (data ??= JSON.parse(
+    readFileSync(join(process.cwd(), "data", "tracking.json"), "utf8")
+  ) as TrackingData)
 
 export function getSummary(): Summary {
   return load().summary
@@ -25,7 +34,9 @@ function rowOf(m: StoredMaterial): MaterialRow {
     risk: m.risk,
     record: m.record,
     clearance: m.clearance,
-    milestones: Object.fromEntries(m.chain.map((c) => [c.key, c.status])) as MaterialRow["milestones"],
+    milestones: Object.fromEntries(
+      m.chain.map((c) => [c.key, c.status])
+    ) as MaterialRow["milestones"],
     requiredOnSite: m.requiredOnSite,
     forecastOnSite: m.forecastOnSite,
     daysLate: m.daysLate,
@@ -35,9 +46,16 @@ function rowOf(m: StoredMaterial): MaterialRow {
 }
 
 /** Every material of a sub-system or a purchase order, in PO line order. */
-export function materialsOf(scope: { subsystem?: string; po?: string }): MaterialRow[] {
+export function materialsOf(scope: {
+  subsystem?: string
+  po?: string
+}): MaterialRow[] {
   return load()
-    .materials.filter((m) => (scope.subsystem === undefined || m.subsystem === scope.subsystem) && (scope.po === undefined || m.po === scope.po))
+    .materials.filter(
+      (m) =>
+        (scope.subsystem === undefined || m.subsystem === scope.subsystem) &&
+        (scope.po === undefined || m.po === scope.po)
+    )
     .map(rowOf)
 }
 
@@ -45,13 +63,18 @@ export function materialsOf(scope: { subsystem?: string; po?: string }): Materia
 export function materialDetail(key: string): MaterialDetail | null {
   const d = load()
   const text = key.trim()
-  const m = d.materials.find((x) => x.materialId === text || x.tag === text) ?? d.materials.find((x) => x.tag === text.toUpperCase())
+  const m =
+    d.materials.find((x) => x.materialId === text || x.tag === text) ??
+    d.materials.find((x) => x.tag === text.toUpperCase())
   if (!m) return null
   const { milestones } = rowOf(m)
   return {
     ...m,
     milestones,
-    inspection: { ...m.inspection, record: d.inspections[m.inspection.id] ?? null },
+    inspection: {
+      ...m.inspection,
+      record: d.inspections[m.inspection.id] ?? null,
+    },
     ncrs: m.ncrs.map((id) => d.ncrs[id]!).filter(Boolean),
     shipment: m.shipment ? (d.shipments[m.shipment] ?? null) : null,
     installation: d.installations[m.installation] ?? null,

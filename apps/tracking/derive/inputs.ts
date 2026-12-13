@@ -5,9 +5,19 @@ import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { FEED_FILES, type BackboneTag, type CmsCertificate, type Feeds, type RegisterObject, type SeedMeta } from "@capitcalc/seed"
+import {
+  FEED_FILES,
+  type BackboneTag,
+  type CmsCertificate,
+  type Feeds,
+  type RegisterObject,
+  type SeedMeta,
+} from "@capitcalc/seed"
 
-export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
+export const repoRoot = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../.."
+)
 const seedDir = join(repoRoot, "packages/seed/data")
 
 function rows<T>(dir: string, file: string): T[] {
@@ -27,8 +37,15 @@ export interface Inputs {
 
 export function loadInputs(): Inputs {
   return {
-    meta: JSON.parse(readFileSync(join(seedDir, "meta.json"), "utf8")) as SeedMeta,
-    feeds: Object.fromEntries(Object.entries(FEED_FILES).map(([key, file]) => [key, rows("feeds", file)])) as unknown as Feeds,
+    meta: JSON.parse(
+      readFileSync(join(seedDir, "meta.json"), "utf8")
+    ) as SeedMeta,
+    feeds: Object.fromEntries(
+      Object.entries(FEED_FILES).map(([key, file]) => [
+        key,
+        rows("feeds", file),
+      ])
+    ) as unknown as Feeds,
     register: rows("register", "register_objects"),
     backbone: rows("backbone", "backbone_tags"),
     certificates: rows("cms", "cms_certificates"),

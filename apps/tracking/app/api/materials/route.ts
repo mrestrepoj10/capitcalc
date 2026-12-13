@@ -7,5 +7,12 @@ export async function GET(request: Request) {
   const subsystem = params.get("subsystem")?.slice(0, 128)
   const po = params.get("po")?.slice(0, 64)
   if (!subsystem && !po) return json({ error: "name a subsystem or a po" }, 400)
-  return withSession(() => json(materialsOf({ ...(subsystem ? { subsystem } : {}), ...(po ? { po } : {}) })))
+  return withSession(() =>
+    json(
+      materialsOf({
+        ...(subsystem ? { subsystem } : {}),
+        ...(po ? { po } : {}),
+      })
+    )
+  )
 }

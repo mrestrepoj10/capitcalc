@@ -7,5 +7,7 @@ import { tracking, json, withWrite } from "@/lib/backend"
  * tracking server does it with its own key; running it twice changes nothing more.
  */
 export async function POST() {
-  return withWrite(async () => json(await tracking.backend.system(api.tracking.reset, {})))
+  return withWrite(async () =>
+    json(await tracking.backend.system(api.tracking.reset, {}))
+  )
 }

@@ -21,17 +21,31 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   return withWrite(async () => {
-    const body = (await request.json().catch(() => null)) as { materialId?: unknown; comment?: unknown } | null
-    const m = typeof body?.materialId === "string" ? materialDetail(body.materialId) : null
-    if (!m) return json({ error: "no such material in the procurement feed" }, 404)
-    if (!m.risk.exposure) return json({ error: `${m.tag} is ${m.risk.status.toLowerCase()}; only a late or at-risk material is escalated` }, 400)
+    const body = (await request.json().catch(() => null)) as {
+      materialId?: unknown
+      comment?: unknown
+    } | null
+    const m =
+      typeof body?.materialId === "string"
+        ? materialDetail(body.materialId)
+        : null
+    if (!m)
+      return json({ error: "no such material in the procurement feed" }, 404)
+    if (!m.risk.exposure)
+      return json(
+        {
+          error: `${m.tag} is ${m.risk.status.toLowerCase()}; only a late or at-risk material is escalated`,
+        },
+        400
+      )
     const result = await tracking.backend.mutation(api.tracking.escalate, {
       materialId: m.materialId,
       tag: m.tag,
       po: m.po,
       subsystem: m.subsystem,
       riskStatus: m.risk.status,
-      constraint: m.inspection.outstandingVendorAction ?? m.risk.reason ?? m.risk.status,
+      constraint:
+        m.inspection.outstandingVendorAction ?? m.risk.reason ?? m.risk.status,
       requiredOnSite: m.requiredOnSite,
       forecastOnSite: m.forecastOnSite,
       daysLate: m.daysLate,
