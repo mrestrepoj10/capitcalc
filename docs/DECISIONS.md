@@ -34,6 +34,7 @@ Each app is its own Vercel project in team `mrestrepoj10s-projects`, on its defa
 | Falkor Surface | `capitcalc-falkor` | https://capitcalc-falkor.vercel.app |
 | iPIMS CMS | `capitcalc-completions` | not created yet (in `scripts/vercel-projects.mjs`) |
 | Material tracking | `capitcalc-tracking` | not created yet (in `scripts/vercel-projects.mjs`) |
+| Primavera | `capitcalc-schedule` | not created yet (in `scripts/vercel-projects.mjs`) |
 
 - **Deploy flow.** Every project is connected to GitHub with production branch `main`, so each push to `main` deploys. The root directory is `apps/<app>`, the build command is `next build`, and Node is 24.x. The ignored build step `npx -y turbo-ignore@2 --task=typecheck` skips an app when neither it nor a workspace package it depends on changed. A change outside every package, such as `docs/`, skips all six. `node scripts/vercel-projects.mjs` creates or updates the projects and their non-secret production env. A new app is one line in its table.
 - **Env.** `SHELL_ORIGIN` and each `*_ORIGIN` hold the exact production origins. Each source app has `CONVEX_URL` and its own `<APP>_SERVER_KEY` (sensitive). The twin also has `APS_CLIENT_ID` and `APS_CLIENT_SECRET` (sensitive). The production server keys differ from the dev keys.
@@ -81,7 +82,7 @@ Results of `verify:spike` (8 checks) and `verify:uc0` (11 checks) against the pr
 - **Provenance review.** An "inferred" badge opens the source box on the document, confidence, extraction time, and Confirm or Flag, which write only to the backbone with an audit record. (Q32)
 - **Trust badges.** Every panel header: "Live source", or "Derived, synced N min ago, source version" with run log and refresh. (Q33)
 - **Scorecard.** A tab in the telemetry drawer with measured values only: panels active, contract version, sync latency p50/p95, panel onboarding time, per-panel sign-in state, and every message payload and URL inspectable. (Q34)
-- **4D.** Timeline scrubber over baseline, current and one prepared alternative; no rescheduling logic in the shell. (Q22)
+- **4D.** Timeline scrubber over baseline, current and one prepared alternative; no rescheduling logic in the shell. (Q22) Built for UC2: the scrubber lives in the 3D model's toolbar only, and Primavera is not synced to the scrubbed date (no contract topic). An element takes the state of its installation activity at the date (complete, in progress, not started, or late against the baseline); Primavera records progress natively but never reschedules. Rules in `docs/decisions.tsv`.
 
 ## Design
 
