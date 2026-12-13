@@ -11,7 +11,7 @@ import { runValidation } from "./run.ts"
 // Without the JIC model's repository (set JIC_MODEL_REPO) the run cannot be repeated, so nothing here can be checked.
 const available = modelAvailable()
 const inputs = available ? loadInputs() : (null as never)
-const { run, tags } = available ? runValidation(inputs) : (null as never)
+const { run, tags } = available ? runValidation(inputs) : ({} as ReturnType<typeof runValidation>)
 const findings = available ? run.findings : []
 
 describe.skipIf(!available)("the committed data", () => {
@@ -42,8 +42,8 @@ describe.skipIf(!available)("UC3 story: SCS-P-2101B discharge pressure", () => {
 
 describe.skipIf(!available)("scored against the answer key", () => {
   // Every planted UC0 and UC3 case raised by a data-quality rule (R-01 to R-10).
-  const key = loadAnswerKey().filter((d) => d.rule?.startsWith("R-") && (d.use_case === "UC3" || d.use_case === "UC0"))
-  const unchecked = new Set(run.run.rules.flatMap((r) => r.unchecked))
+  const key = (available ? loadAnswerKey() : []).filter((d) => d.rule?.startsWith("R-") && (d.use_case === "UC3" || d.use_case === "UC0"))
+  const unchecked = new Set(available ? run.run.rules.flatMap((r) => r.unchecked) : [])
   const property = (d: (typeof key)[number]) => d.attribute
   const matchOf = (d: (typeof key)[number]) =>
     findings.find((f) => f.kind === d.type && (f.tag === d.tag || f.summary.includes(`'${d.tag}'`)) && (!property(d) || f.attribute?.property === property(d)))
