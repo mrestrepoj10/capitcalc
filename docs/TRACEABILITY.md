@@ -14,7 +14,7 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 | iPIMS Asset Register panel: object register, attributes, documents, log entries | 3.1 steps 3, 6 | done (verify:uc0) |
 | iPIMS DMS panel: document register, datasheet preview with value boxes | 3.1 steps 4–5 | done (verify:uc0 datasheet-box) |
 | SmartPlant P&ID panel: generated drawings with tag hotspots, Properties and Related Items, read-only | 3.1, 3.4 | done (verify:pid) |
-| Falkor Surface as a panel | 1, 3, 4, 8 | planned |
+| Falkor Surface as a panel | 1, 3, 4, 8 | done (apps/falkor: dark stand-in with its own popup sign-in, global tag and alias search, asset card, isometric site map with pins; UC0 step 1 starts here and the register, DMS, P&ID and 3D model follow; a register select shows the card and pin: verify:falkor uc0-search, inbound, alias, no-position, csp, no-leak) |
 | Tag search with fly-to and highlight in 3D | 3.1 | done (3D Model panel: register select highlights in magenta and flies, model click selects in the register, tag and alias search in the panel: verify:twin select-fly, click-select, timings) |
 | P&ID to model and back, keeping tag context | 3.1 | building (P&ID side done: register to P&ID, hotspot and Show in Model to every panel, verify:pid; 3D side done: a received tag flies to it, a model click sends the tag, a drawing in the card sends its number: verify:twin; P&ID and 3D not yet driven together in one run) |
 | Right-click tag: systems, drawings, critical attributes, vendor data, documents by type | 3.1 | building (3D Model panel done: right-click card, datasheet opens in the DMS: verify:twin context-card; right-click in other panels planned) |
