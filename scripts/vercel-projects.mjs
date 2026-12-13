@@ -15,6 +15,7 @@ const PROJECTS = {
   pid: "capitcalc-pid",
   twin: "capitcalc-twin",
   falkor: "capitcalc-falkor",
+  ecl: "capitcalc-ecl",
 }
 
 function api(path, method = "GET", body) {
@@ -54,7 +55,7 @@ for (const [app, name] of Object.entries(PROJECTS)) {
 for (const [app, name] of Object.entries(PROJECTS)) {
   const env =
     app === "shell"
-      ? Object.fromEntries(Object.keys(PROJECTS).filter((a) => a !== "shell").map((a) => [`${a.toUpperCase()}_ORIGIN`, origin[a]]))
+      ? { CONVEX_URL, ...Object.fromEntries(Object.keys(PROJECTS).filter((a) => a !== "shell").map((a) => [`${a.toUpperCase()}_ORIGIN`, origin[a]])) }
       : { SHELL_ORIGIN: origin.shell, CONVEX_URL }
   for (const [key, value] of Object.entries(env)) {
     api(`/v10/projects/${name}/env?upsert=true`, "POST", { key, value, type: "encrypted", target: ["production"] })
