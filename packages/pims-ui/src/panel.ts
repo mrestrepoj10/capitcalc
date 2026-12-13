@@ -9,6 +9,7 @@ import {
   type PanelClient,
   type PanelStatus,
   type SelectionTarget,
+  type Shortcut,
 } from "@capitcalc/contract"
 import { useCallback, useEffect, useRef } from "react"
 
@@ -20,6 +21,19 @@ type Outcome = { ok: true; changed: boolean; detail: string } | { ok: false; rea
 
 /** The presenter tray's shortcut. Pressed inside this frame, it is named to the shell, nothing more. */
 const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
+
+/**
+ * The shell's own keys pressed inside this frame: "/" for the command bar and 1 to 5 for the
+ * use cases. Never while the user types in a field, and never a key this app used itself.
+ */
+function shellKey(e: KeyboardEvent): Shortcut["shortcut"] | null {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return null
+  const t = e.target
+  if (t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select"))) return null
+  if (e.key === "/") return "command-bar"
+  if (/^[1-5]$/.test(e.key)) return `use-case-${e.key}` as Shortcut["shortcut"]
+  return null
+}
 
 /**
  * A shell command, done by this app through its own server and its own session cookie.
@@ -42,7 +56,7 @@ async function run(command: Command, signedIn: boolean): Promise<Outcome> {
 /**
  * Speaks the context contract from inside a framed source app: hello on load, status on
  * every auth change, an ack for every selection it receives (once `onSelect` settles), a
- * result for every shell command, and the presenter shortcut when it is pressed in here.
+ * result for every shell command, and the shell's shortcuts when they are pressed in here.
  * Outside a frame it is inert.
  */
 export function usePanel({
@@ -86,9 +100,14 @@ export function usePanel({
       }
     })
     const onKey = (e: KeyboardEvent) => {
-      if (!isTrayShortcut(e)) return
-      e.preventDefault()
-      c.send("shell.shortcut", { shortcut: "presenter-tray" })
+      if (isTrayShortcut(e)) {
+        e.preventDefault()
+        c.send("shell.shortcut", { shortcut: "presenter-tray" })
+        return
+      }
+      const shortcut = shellKey(e)
+      // Once every handler in the app has had the key: one that used it (Falkor's own "/") keeps it.
+      if (shortcut) setTimeout(() => e.defaultPrevented || c.send("shell.shortcut", { shortcut }))
     }
     addEventListener("keydown", onKey, true)
     return () => {

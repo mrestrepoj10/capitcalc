@@ -122,9 +122,12 @@ export type CommandResult = z.infer<typeof CommandResult>
 
 /**
  * A shortcut pressed inside a panel that belongs to the shell. Key events in a cross-site frame
- * never reach the shell, so the panel names the shortcut, never the keys typed.
+ * never reach the shell, so the panel names the shortcut, never the keys typed: the presenter
+ * tray, the command bar, or the Nth use case in the switcher (`use-case-1` is the first, UC0).
  */
-export const Shortcut = z.strictObject({ shortcut: z.enum(["presenter-tray"]) })
+export const Shortcut = z.strictObject({
+  shortcut: z.enum(["presenter-tray", "command-bar", "use-case-1", "use-case-2", "use-case-3", "use-case-4", "use-case-5"]),
+})
 export type Shortcut = z.infer<typeof Shortcut>
 
 const header = {
