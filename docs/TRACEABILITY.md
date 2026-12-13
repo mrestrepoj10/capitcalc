@@ -6,17 +6,19 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 |---|---|---|
 | Single URL hosting each application in its own panel | 1, 3, 4 | planned |
 | Versioned context contract, panels coupled only through it | 4 | planned |
-| Tag as minimum shared context; system context desirable | 3.1, 4 | planned |
+| Tag as minimum shared context; system context desirable | 3.1, 4 | building (register and DMS sync on tag and document: verify:uc0) |
 | Add, remove or replace a panel without changing others (panel registry) | 2, 4 | planned |
 | Native per-panel sign-in, no bypass, no exposed tokens | 2, 4, 5 | planned |
-| Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | planned |
-| Native approval workflow inside the source panel | 3.1, 4 | planned |
+| Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | done (verify:uc0 reviewer-403) |
+| Native approval workflow inside the source panel | 3.1, 4 | done (verify:uc0 submit, approve) |
+| iPIMS Asset Register panel: object register, attributes, documents, log entries | 3.1 steps 3, 6 | done (verify:uc0) |
+| iPIMS DMS panel: document register, datasheet preview with value boxes | 3.1 steps 4–5 | done (verify:uc0 datasheet-box) |
 | Falkor Surface as a panel | 1, 3, 4, 8 | planned |
 | Tag search with fly-to and highlight in 3D | 3.1 | planned |
 | P&ID to model and back, keeping tag context | 3.1 | planned |
 | Right-click tag: systems, drawings, critical attributes, vendor data, documents by type | 3.1 | planned |
 | Alias resolution, multiple matches, unmatched tags, tags without 3D | 3.1, 4 | planned |
-| Relationship provenance: Chevron-provided vs inferred, uncertain matches | 3.1, 4 | planned |
+| Relationship provenance: Chevron-provided vs inferred, uncertain matches | 3.1, 4 | building (backbone tables in Convex, no panel yet) |
 | Provenance review (confirm or flag an inferred link) | 3.1, 3.4 | planned |
 | Visible refresh status and freshness for derived views (trust badges) | 3.4, 3.5, 4 | planned |
 | Source unavailable / throttled handling without replacing the live panel (chaos controls) | 4 | planned |

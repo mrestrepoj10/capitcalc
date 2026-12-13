@@ -55,7 +55,7 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
   return (
     <div className="flex min-h-svh flex-col gap-4 p-4 text-sm">
       <h1 className="font-medium">capitcalc</h1>
-      <div className="grid gap-4">
+      <div className="grid gap-4 xl:grid-cols-2">
         {panels.map((panel) => {
           const state = snapshot.panels.find((p) => p.id === panel.id)
             ?.state ?? { phase: "waiting" }
@@ -79,7 +79,7 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
                   else frames.current.delete(panel.id)
                 }}
                 title={panel.title}
-                className="h-72 w-full"
+                className="h-[720px] w-full"
               />
             </section>
           )

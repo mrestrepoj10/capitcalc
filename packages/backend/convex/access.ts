@@ -93,7 +93,12 @@ export async function authorize(
   const session = await findSession(ctx, app, args.session)
   if (!session) return fail("unauthenticated", "sign in first")
   if (!session.can(permission)) {
-    return fail("forbidden", permission === "read" ? "your role cannot open this" : `your role (${session.displayName}) has read-only access`)
+    const refusal = {
+      read: "your role cannot open this",
+      submit: `your role (${session.displayName}) has read-only access`,
+      approve: `your role (${session.displayName}) cannot approve changes`,
+    }
+    return fail("forbidden", refusal[permission])
   }
   return session
 }

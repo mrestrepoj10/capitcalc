@@ -10,5 +10,12 @@ export default function Page() {
       origin: process.env.REGISTER_ORIGIN,
     })
   }
+  if (process.env.DOCS_ORIGIN) {
+    panels.push({
+      id: "docs",
+      title: "Document Register",
+      origin: process.env.DOCS_ORIGIN,
+    })
+  }
   return <Workspace panels={panels} />
 }

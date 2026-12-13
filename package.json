@@ -13,7 +13,8 @@
     "check": "turbo run typecheck lint test",
     "verify:spike": "node scripts/verify-spike.mjs",
     "seed:build": "pnpm --filter @capitcalc/seed build",
-    "seed:load": "node packages/backend/scripts/seed-load.mjs"
+    "seed:load": "node packages/backend/scripts/seed-load.mjs",
+    "verify:uc0": "node scripts/verify-uc0.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0",

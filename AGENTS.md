@@ -42,7 +42,8 @@ No "Chevron" anywhere in the apps, repo names, deployment names, or page titles.
 - Next.js 16 App Router, React 19, shadcn on the UI SDK base, Tailwind 4, Geist. One Convex project; each app touches only its own tables and checks its own session.
 - Read `node_modules/next/dist/docs/` and `node_modules/@ui-sdk/react/docs/` before writing Next.js or UI SDK code. UI SDK idioms: `render={<Button />}`, not `asChild`. Toasts come from `@/components/ui/toast`.
 - Pinned: Node 24, pnpm 11.15.1, Next.js 16.5.1, React 19.3.1, `@ui-sdk/core` and `@ui-sdk/react` at exactly `0.1.0-beta.25` (no caret; bump deliberately).
-- Local dev is cross-site, like production: shell at `http://localhost:3000`, register at `http://127.0.0.1:3101`, each later app on 3102+ at its own loopback address (`127.0.0.2`, `127.0.0.3`, ...), because cookies ignore ports and two apps on one host would share a cookie jar. `pnpm verify:spike` reruns the sign-in proof in Chromium.
+- Local dev is cross-site, like production: shell at `http://localhost:3000`, register at `http://127.0.0.1:3101`, docs at `http://127.0.0.2:3102`, each later app on 3103+ at its own loopback address (`127.0.0.3`, ...), because cookies ignore ports and two apps on one host would share a cookie jar. `pnpm verify:spike` reruns the sign-in proof and `pnpm verify:uc0` the UC0 steps 3 to 7 in Chromium.
+- Data: `pnpm seed:build` rebuilds `packages/seed/data/` and the DMS preview images from the JIC model and fails on any model shape change; `pnpm seed:load [register|docs|backbone]` resets those tables on the Convex dev deployment (code in `packages/backend/convex/`).
 - Never run `next build` on this machine. Type-check and lint here; Vercel builds.
 - This machine runs many dev servers. Never `pkill -f`. Kill only a PID you captured at spawn.
 - Credentials live in `.env.local` files and in Vercel. Never print, log or commit them.
