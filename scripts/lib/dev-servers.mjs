@@ -12,6 +12,7 @@ export const ORIGINS = {
   docs: "http://127.0.0.2:3102",
   pid: "http://127.0.0.3:3103",
   twin: "http://127.0.0.4:3104",
+  falkor: "http://127.0.0.5:3105",
 }
 
 /** The shell frames exactly the apps this run starts; an empty origin unregisters the rest. */
