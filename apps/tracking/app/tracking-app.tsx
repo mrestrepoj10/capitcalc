@@ -26,6 +26,8 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
   const [rows, setRows] = useState<MaterialRow[] | null>(null)
   const [detail, setDetail] = useState<MaterialDetail | null>(null)
   const [context, setContext] = useState<Context>(null)
+  /** An incoming tag narrows the list to it; a material chosen here only marks it. */
+  const [onlyContext, setOnlyContext] = useState(false)
   const [escalations, setEscalations] = useState<Escalation[]>([])
   const [note, setNote] = useState<string | null>(null)
   const signedIn = session.state === "signed-in"
@@ -92,6 +94,7 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
           return { handled: false, reason: res.status === 404 ? `no material record for ${target.id} in the procurement feed` : res.error }
         }
         setContext({ kind: "tag", id: res.body.tag })
+        setOnlyContext(true)
         setDetail(res.body)
         setNote(null)
         return { handled: true }
@@ -159,6 +162,7 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
     async (row: Pick<MaterialRow, "materialId" | "tag">) => {
       const mine = ++turn.current
       setContext({ kind: "tag", id: row.tag })
+      setOnlyContext(false)
       setNote(null)
       broadcast({ kind: "tag", id: TagId.parse(row.tag) })
       const res = await callJson<MaterialDetail>(`/api/materials/${encodeURIComponent(row.materialId)}`)
@@ -203,7 +207,7 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
 
   const c = summary.counts
   const watched = summary.watch.filter(
-    (r) => (watch === "all" || (watch === "unknown" ? r.risk.status === "Unknown" : r.risk.exposure === watch)) && (context?.kind !== "tag" || r.tag === context.id)
+    (r) => (watch === "all" || (watch === "unknown" ? r.risk.status === "Unknown" : r.risk.exposure === watch)) && (!onlyContext || context?.kind !== "tag" || r.tag === context.id)
   )
 
   return (
@@ -254,10 +258,13 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
             ))}
             {context && (
               <span className="ml-auto flex items-center gap-1.5">
+                {onlyContext && <span className="text-muted-foreground">Only</span>}
                 <CtxPill text={context.id} />
-                <button type="button" onClick={() => setContext(null)} aria-label="Clear the context filter" data-testid="clear-context" className="press hover-muted grid size-5 place-items-center rounded-[3px] text-muted-foreground">
-                  <X className="size-3" aria-hidden />
-                </button>
+                {onlyContext && (
+                  <button type="button" onClick={() => setOnlyContext(false)} aria-label="Show every material" data-testid="clear-context" className="press hover-muted grid size-5 place-items-center rounded-[3px] text-muted-foreground">
+                    <X className="size-3" aria-hidden />
+                  </button>
+                )}
               </span>
             )}
           </TabsList>
@@ -276,7 +283,7 @@ export function TrackingApp({ shellOrigin, initialSession, initialSummary }: { s
               <Tile id="unknown" label="Unknown" value={c.risk.Unknown} detail={`${c.record["Missing records"]} missing, ${c.record["Conflicting reports"]} conflicting`} active={watch === "unknown"} onClick={() => setWatch(watch === "unknown" ? "all" : "unknown")} />
               <Tile id="clearance" label="Not cleared" value={c.clearance.Outstanding + c.clearance.Unknown} detail={`${c.clearance.Outstanding} outstanding, ${c.clearance.Unknown} unknown`} onClick={() => setTab("subsystems")} />
             </div>
-            <MaterialList rows={watched} labels={labels} context={context} escalationOf={escalationOf} onOpen={open} empty={context?.kind === "tag" ? `${context.id} is neither late, at risk nor unknown.` : "Nothing matches."} />
+            <MaterialList rows={watched} labels={labels} context={context} escalationOf={escalationOf} onOpen={open} empty={onlyContext && context?.kind === "tag" ? `${context.id} is neither late, at risk nor unknown.` : "Nothing matches."} />
           </TabsPanel>
 
           <TabsPanel value="subsystems" className="flex min-h-0 flex-1 flex-col">
@@ -501,9 +508,10 @@ function StateTable({ rows, summary, context, onOpen }: { rows: MaterialRow[] | 
               onClick={() => onOpen(r)}
               data-material={r.materialId}
               data-tag={r.tag}
-              className={`hover-muted h-7 cursor-default ${context?.kind === "tag" && context.id === r.tag ? "ctx-row" : ""}`}
+              className="hover-muted h-7 cursor-default"
             >
-              <td className="max-w-56 truncate border-b border-border px-3" title={r.description}>
+              {/* The context mark sits on the first cell: a pseudo-element on a row would become a cell of its own. */}
+              <td className={`max-w-56 truncate border-b border-border px-3 ${context?.kind === "tag" && context.id === r.tag ? "ctx-row" : ""}`} title={r.description}>
                 <span className="font-mono text-[11.5px]">{r.tag}</span>
               </td>
               {summary.milestones.map((m) => {

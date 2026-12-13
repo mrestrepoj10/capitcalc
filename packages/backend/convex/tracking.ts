@@ -6,7 +6,7 @@
 import { v } from "convex/values"
 
 import { mutation, query } from "./_generated/server"
-import { authorize, fail, sessionArgs } from "./access"
+import { authorize, fail, requireServer, serverArgs, sessionArgs } from "./access"
 import { mitigation } from "./schema"
 
 const APP = "tracking"
@@ -90,5 +90,23 @@ export const agree = mutation({
       decisionComment: args.comment?.trim().slice(0, 500) || null,
     })
     return { status: "agreed" as const }
+  },
+})
+
+/**
+ * Back to the seed, for the workspace's reset: the seed holds no escalation, so every escalation
+ * and agreed mitigation goes. At the seed it changes nothing. Only the tracking server calls it,
+ * with its key and no session.
+ */
+export const reset = mutation({
+  args: serverArgs,
+  handler: async (ctx, { key }) => {
+    await requireServer(APP, key)
+    const rows = await ctx.db.query("tracking_escalations").collect()
+    for (const row of rows) await ctx.db.delete(row._id)
+    return {
+      changed: rows.length > 0,
+      detail: rows.length ? `${rows.length} ${rows.length === 1 ? "escalation" : "escalations"} removed` : "already at seed",
+    }
   },
 })
