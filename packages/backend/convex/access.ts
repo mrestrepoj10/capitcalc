@@ -39,6 +39,13 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read"],
     planner: ["read"],
   },
+  // Falkor Surface reads the committed seed through its own server; every persona may view it.
+  falkor: {
+    "package-engineer": ["read"],
+    "project-reviewer": ["read"],
+    approver: ["read"],
+    planner: ["read"],
+  },
   // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
   pid: {
     "package-engineer": ["read"],

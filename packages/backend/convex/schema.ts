@@ -1,11 +1,11 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
-// auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, has only these), register_* (iPIMS Asset
+// auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, and Falkor Surface, falkor, have only these), register_* (iPIMS Asset
 // Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
 
