@@ -26,6 +26,7 @@ const LOCAL = {
   findings: "http://127.0.0.7:3107",
   cms: "http://127.0.0.8:3108",
   tracking: "http://127.0.0.9:3109",
+  schedule: "http://127.0.0.10:3110",
 }
 const PORT_OFFSET = Number(process.env.VERIFY_PORT_OFFSET ?? 0)
 /** A local origin with the run's port offset applied, for any server a verifier starts. */

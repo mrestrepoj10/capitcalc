@@ -19,6 +19,7 @@ const PROJECTS = {
   findings: "capitcalc-findings",
   cms: "capitcalc-completions",
   tracking: "capitcalc-tracking",
+  schedule: "capitcalc-schedule",
 }
 
 function api(path, method = "GET", body) {
