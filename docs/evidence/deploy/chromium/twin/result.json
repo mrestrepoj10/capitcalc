@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T14:28:26.966Z",
+  "ranAt": "2026-12-13T16:19:39.436Z",
   "chromium": "156.0.8078.4",
   "renderer": "swiftshader (software WebGL)",
   "origins": {
@@ -10,8 +10,9 @@
     "twin": "https://capitcalc-twin.vercel.app",
     "falkor": "https://capitcalc-falkor.vercel.app",
     "ecl": "https://capitcalc-ecl.vercel.app",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108"
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "http://127.0.0.9:3109"
   },
   "checks": [
     {
@@ -19,7 +20,7 @@
       "name": "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model",
       "pass": true,
       "detail": {
-        "stddev": 0.1671,
+        "stddev": 0.1674,
         "selectionBlue": 0,
         "tagsInModel": 2048
       }
@@ -29,19 +30,20 @@
       "name": "selecting SCS-P-2101A in the register selects it in the model and flies to it; the GlobalId matches the register",
       "pass": true,
       "detail": {
-        "ack": "14:26:18.224 ✓ context.ack from twin {\"selection\":\"a1bd3e85-58f3-475e-9275-ce82746e8e6d\",\"panel\":\"twin\",\"handled\":true} 801 ms",
+        "ack": "16:15:24.845 ✓ context.ack from twin {\"selection\":\"e159ec86-2f53-44d1-9e98-55a2b8b6f675\",\"panel\":\"twin\",\"handled\":true} 681 ms",
         "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "measures": [
           {
             "name": "twin:select-to-highlight",
-            "ms": 115,
+            "ms": 20,
             "tag": "SCS-P-2101A"
           },
           {
             "name": "twin:select-to-settled",
-            "ms": 761,
-            "tag": "SCS-P-2101A"
+            "ms": 667,
+            "tag": "SCS-P-2101A",
+            "steps": 23
           }
         ]
       }
@@ -81,7 +83,7 @@
       "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
       "pass": true,
       "detail": {
-        "message": "14:26:29.877 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 734 ms",
+        "message": "16:15:36.591 ✓ context.select from twin to register, docs, pid, falkor, ecl, findings, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 868 ms",
         "registerDetail": "SCS-P-2101B"
       }
     },
@@ -92,7 +94,7 @@
       "detail": {
         "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
         "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
-        "ack": "14:26:38.506 ◐ context.ack from twin {\"selection\":\"f86199ad-4952-476e-bcde-72e3dbaf1181\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 762 ms"
+        "ack": "16:15:45.244 ◐ context.ack from twin {\"selection\":\"a8c7b1b6-20c7-44e8-a87a-c6a13251073f\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 865 ms"
       }
     },
     {
@@ -115,7 +117,7 @@
       "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
       "pass": true,
       "detail": {
-        "message": "14:26:50.176 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 644 ms",
+        "message": "16:15:56.998 ✓ context.select from twin to register, docs, pid, falkor, ecl, findings, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 1214 ms",
         "dmsSelected": "JIC-SCS-ME-DS-P2101A"
       }
     },
@@ -124,10 +126,10 @@
       "name": "the card's P&ID row sends context.select of document JIC-SCS-PR-PID-2101; SmartPlant P&ID and the DMS both open it",
       "pass": true,
       "detail": {
-        "select": "14:26:51.794 ✓ context.select from twin to register, docs, pid, falkor, ecl {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 216 ms",
+        "select": "16:16:04.413 ✓ context.select from twin to register, docs, pid, falkor, ecl, findings, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 432 ms",
         "acks": {
-          "pid": "14:26:52.000 ✓ context.ack from pid {\"selection\":\"288d86ad-f543-421e-9154-8fbf9766afa3\",\"panel\":\"pid\",\"handled\":true} 206 ms",
-          "docs": "14:26:51.990 ✓ context.ack from docs {\"selection\":\"288d86ad-f543-421e-9154-8fbf9766afa3\",\"panel\":\"docs\",\"handled\":true} 196 ms"
+          "pid": "16:16:04.784 ✓ context.ack from pid {\"selection\":\"79a17061-4ad7-4e83-ab68-9bdcdcfa85fd\",\"panel\":\"pid\",\"handled\":true} 371 ms",
+          "docs": "16:16:04.730 ✓ context.ack from docs {\"selection\":\"79a17061-4ad7-4e83-ab68-9bdcdcfa85fd\",\"panel\":\"docs\",\"handled\":true} 317 ms"
         },
         "pidDrawing": "JIC-SCS-PR-PID-2101",
         "dmsDocument": "JIC-SCS-PR-PID-2101"
@@ -139,31 +141,237 @@
       "pass": true,
       "detail": {
         "highlightMs": {
-          "median": 30.5,
-          "min": 24,
-          "max": 121,
+          "median": 39.5,
+          "min": 21,
+          "max": 598,
           "n": 6
         },
         "settledMs": {
-          "median": 801.5,
-          "min": 679,
-          "max": 1092,
+          "median": 732.5,
+          "min": 668,
+          "max": 1622,
           "n": 6
         }
       }
     },
     {
       "id": "reduced-motion",
-      "name": "with prefers-reduced-motion the camera cuts: settled well under the 600 ms move",
+      "name": "with prefers-reduced-motion the camera cuts: one camera step to the pump, against one per frame of the eased move",
       "pass": true,
       "detail": {
+        "reducedSteps": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "animatedSteps": [
+          37,
+          5,
+          5,
+          22,
+          5,
+          15
+        ],
         "settledMs": {
-          "median": 77.5,
-          "min": 53,
-          "max": 673,
+          "median": 362,
+          "min": 96,
+          "max": 571,
           "n": 4
         },
-        "animatedMedian": 801.5
+        "animatedMedianMs": 732.5
+      }
+    },
+    {
+      "id": "overlay-model",
+      "name": "the 3D Model's completion control paints every element by its CMS stage and taking it off restores the scene pixel for pixel; 6 paints of the whole model, each timed",
+      "pass": true,
+      "detail": {
+        "pixelsPerStatus": {
+          "Not installed": 4234,
+          "Installed": 0,
+          "MC in progress": 39904,
+          "MC complete": 10232,
+          "Pre-commissioning": 29827,
+          "Commissioning": 336,
+          "Ready for start-up": 155766,
+          "Conflicting records": 10,
+          "No completion records": 970
+        },
+        "rmseOverlayVsBefore": 0.220861,
+        "rmseClearedVsBefore": 0.00393305,
+        "objectsPainted": 12752,
+        "paintMs": {
+          "median": 11.5,
+          "min": 7,
+          "max": 39,
+          "n": 6
+        },
+        "paintToDrawnMs": {
+          "median": 30.5,
+          "min": 27,
+          "max": 58,
+          "n": 6
+        },
+        "clearMs": {
+          "median": 7.5,
+          "min": 3,
+          "max": 13,
+          "n": 6
+        },
+        "clearToDrawnMs": {
+          "median": 26,
+          "min": 19,
+          "max": 232,
+          "n": 6
+        }
+      }
+    },
+    {
+      "id": "uc1-subsystem",
+      "name": "a context.select of sub-system 21-01 (UC1 context link) colours its elements by CMS stage, frames it and acks handled; the rest of the model stays dimmed",
+      "pass": true,
+      "detail": {
+        "ack": "16:17:01.127 ✓ context.ack from twin {\"selection\":\"86f1ca83-7c29-4cfa-af32-8e016da804a7\",\"panel\":\"twin\",\"handled\":true} 4474 ms",
+        "chip": "Sub-system 21-01 Liquid Pump Module A",
+        "legend": [
+          {
+            "status": "Pre-commissioning",
+            "colour": "#17b3cc",
+            "tags": 48,
+            "objects": 205
+          }
+        ],
+        "cmsStage": "Pre-commissioning",
+        "selectToSettledMs": [
+          4221
+        ]
+      }
+    },
+    {
+      "id": "uc1-counts",
+      "name": "the legend's tags per stage equal the CMS's, for sub-system 21-01 and for the whole model (57 sub-systems, record issues and tags without a model object included)",
+      "pass": true,
+      "detail": {
+        "21-01": {
+          "legend": {
+            "Pre-commissioning": 48
+          },
+          "cms": {
+            "Pre-commissioning": 48
+          },
+          "objects": 205
+        },
+        "wholeModel": {
+          "legend": {
+            "Not installed": 42,
+            "MC in progress": 266,
+            "MC complete": 117,
+            "Pre-commissioning": 592,
+            "Commissioning": 42,
+            "Ready for start-up": 1011,
+            "Conflicting records": 5,
+            "No completion records": 3
+          },
+          "cms": {
+            "Pre-commissioning": 592,
+            "Conflicting records": 5,
+            "MC in progress": 266,
+            "Ready for start-up": 1011,
+            "MC complete": 117,
+            "No completion records": 3,
+            "Not installed": 42,
+            "Commissioning": 42
+          }
+        },
+        "unmodelled": 0
+      }
+    },
+    {
+      "id": "uc1-pixels",
+      "name": "the model's pixels match the legend: 21-01 is drawn in the Pre-commissioning swatch's colour (shaded), and no other chromatic status colour is on screen",
+      "pass": true,
+      "detail": {
+        "pixelsPerStatus": {
+          "Not installed": 0,
+          "Installed": 0,
+          "MC in progress": 0,
+          "MC complete": 33,
+          "Pre-commissioning": 23508,
+          "Commissioning": 74,
+          "Ready for start-up": 0,
+          "Conflicting records": 0,
+          "No completion records": 6669
+        },
+        "otherChromatic": 107,
+        "notCounted": [
+          "No completion records"
+        ],
+        "swatch": "rgb(23, 179, 204)",
+        "legendColour": "#17b3cc"
+      }
+    },
+    {
+      "id": "uc1-reduced-motion",
+      "name": "with prefers-reduced-motion the Fit to 21-01 cuts (one camera step against one per frame) and the legend has no pop",
+      "pass": true,
+      "detail": {
+        "reducedSteps": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "animatedSteps": [
+          37,
+          37,
+          37,
+          37
+        ],
+        "fitSettledMs": {
+          "median": 54,
+          "min": 47,
+          "max": 65,
+          "n": 4
+        },
+        "animatedFitMs": {
+          "median": 671.5,
+          "min": 666,
+          "max": 678,
+          "n": 4
+        },
+        "legendAnimation": {
+          "reduced": "none",
+          "normally": "pop-in"
+        }
+      }
+    },
+    {
+      "id": "uc1-selection-blue",
+      "name": "SCS-P-2101A, clicked inside the coloured 21-01, is in the viewer's selection blue and nothing else is; the rest of 21-01 keeps its Pre-commissioning colour and the chip names the stage",
+      "pass": true,
+      "detail": {
+        "box": {
+          "x": 510,
+          "y": 398,
+          "w": 71,
+          "h": 92
+        },
+        "blueInBox": 639,
+        "blueInBoxShare": 0.0978,
+        "blueElsewhere": 0,
+        "stagePixels": 22707,
+        "chipStatus": "Pre-commissioning"
+      }
+    },
+    {
+      "id": "uc1-clear",
+      "name": "closing the legend takes the colours off: no Pre-commissioning pixel is left and the control is off",
+      "pass": true,
+      "detail": {
+        "stagePixelsBefore": 22707,
+        "stagePixelsAfter": 0,
+        "pressed": "false"
       }
     },
     {
@@ -204,13 +412,13 @@
       "name": "no message, URL, console line or server log line carries the APS token, a sign-in code or a session value",
       "pass": true,
       "detail": {
-        "apsTokensSearchedFor": 4,
-        "secretsSearchedFor": 15,
+        "apsTokensSearchedFor": 5,
+        "secretsSearchedFor": 18,
         "searched": {
-          "messageLog": 113,
-          "urls": 456,
-          "console": 10,
-          "serverLog": 220
+          "messageLog": 183,
+          "urls": 736,
+          "console": 19,
+          "serverLog": 588
         },
         "leaks": []
       }
