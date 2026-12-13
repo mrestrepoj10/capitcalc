@@ -13,14 +13,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 
-import { assertFree, devServers, launchBrowser, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, devServers, launchBrowser, localOrigin, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, findings: FINDINGS } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const STORY = `R-04/${PUMP_B}/discharge_pressure_barg`
 const OTHER = `R-02/${PUMP_B}/rated_power_kw`
-const STRANGER = "http://127.0.0.9:3999" // an origin that is not the shell
+const STRANGER = localOrigin("http://127.0.0.9:3999") // an origin that is not the shell
 const evidence = join(root, "docs/evidence/findings")
 mkdirSync(evidence, { recursive: true })
 

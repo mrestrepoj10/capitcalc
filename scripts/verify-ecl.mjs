@@ -13,14 +13,14 @@ import { createServer } from "node:http"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, devServers, localOrigin, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, ecl: ECL } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const ATTR = "discharge_pressure_barg"
 const UNKNOWN = "XX-9999"
-const STRANGER = "http://127.0.0.9:3999" // an origin that is not the shell
+const STRANGER = localOrigin("http://127.0.0.9:3999") // an origin that is not the shell
 const evidence = join(root, "docs/evidence/ecl")
 mkdirSync(evidence, { recursive: true })
 

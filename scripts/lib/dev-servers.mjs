@@ -5,6 +5,8 @@
 // per framed app are set: it starts no server, seeds the Convex production deployment, reads
 // app env from VERIFY_ENV_FILE and the server log from Vercel. VERIFY_BROWSER picks chromium
 // (default), firefox or webkit; VERIFY_BLOCK_3PC=1 blocks Chromium's third-party cookies.
+// VERIFY_PORT_OFFSET shifts every local port (shell 3000 + offset, register 3101 + offset, ...) so
+// verifiers in two worktrees run at once; the loopback hosts stay, so each app keeps its own cookies.
 import { execFileSync, spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -25,9 +27,16 @@ const LOCAL = {
   cms: "http://127.0.0.8:3108",
   tracking: "http://127.0.0.9:3109",
 }
+const PORT_OFFSET = Number(process.env.VERIFY_PORT_OFFSET ?? 0)
+/** A local origin with the run's port offset applied, for any server a verifier starts. */
+export function localOrigin(origin) {
+  const url = new URL(origin)
+  url.port = String(Number(url.port) + PORT_OFFSET)
+  return url.origin
+}
 export const deployed = Boolean(process.env.VERIFY_SHELL_ORIGIN)
 export const ORIGINS = Object.fromEntries(
-  Object.entries(LOCAL).map(([app, origin]) => [app, process.env[`VERIFY_${app.toUpperCase()}_ORIGIN`] ?? origin])
+  Object.entries(LOCAL).map(([app, origin]) => [app, process.env[`VERIFY_${app.toUpperCase()}_ORIGIN`] ?? localOrigin(origin)])
 )
 
 export const browserName = process.env.VERIFY_BROWSER ?? "chromium"
@@ -122,7 +131,7 @@ export function devServers(apps, env = {}) {
   const log = []
   const start = () => {
     for (const app of apps) {
-      const child = spawn("pnpm", ["dev"], {
+      const child = spawn("pnpm", ["dev", "--port", new URL(ORIGINS[app]).port], {
         cwd: join(root, "apps", app),
         env: { ...process.env, SHELL_ORIGIN: ORIGINS.shell, ...panelOrigins(apps), ...env },
         detached: true,

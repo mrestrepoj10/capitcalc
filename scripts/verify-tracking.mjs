@@ -15,12 +15,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 
-import { assertFree, devServers, launchBrowser, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, devServers, launchBrowser, localOrigin, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, twin: TWIN, register: REGISTER, docs: DOCS, tracking: TRACKING } = ORIGINS
 const STORY = "TIE-PLET-4162" // UC4 B: fabrication complete, vendor inspection held (RFP 3.5 steps 2 to 5)
 const DRIVE = "FCS-VSD-6111C" // UC4 A: shipped, late for its need date
-const STRANGER = "http://127.0.0.9:3998"
+const STRANGER = localOrigin("http://127.0.0.9:3998")
 const evidence = join(root, "docs/evidence/tracking")
 mkdirSync(evidence, { recursive: true })
 

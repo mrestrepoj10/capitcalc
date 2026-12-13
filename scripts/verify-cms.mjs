@@ -14,13 +14,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 
-import { assertFree, browserName, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, browserName, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, localOrigin, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, cms: CMS, docs: DOCS, twin: TWIN, register: REGISTER, falkor: FALKOR } = ORIGINS
 const PUMP = "SCS-P-2101A" // UC0's pump: its check sheets must agree with Falkor Surface's
 const MOTOR = "SCS-PM-2101A" // UC1 thread B: the pump motor whose B check sheets wait for the vendor
 const VENDOR_DOC = "JIC-NKS-VM-2101"
-const STRANGER = "http://127.0.0.9:3999" // an origin that is not the shell
+const STRANGER = localOrigin("http://127.0.0.9:3999") // an origin that is not the shell
 const evidence = evidenceDir("cms")
 mkdirSync(evidence, { recursive: true })
 
