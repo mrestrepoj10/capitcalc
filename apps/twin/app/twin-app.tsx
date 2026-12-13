@@ -73,7 +73,7 @@ export function TwinApp({
     const show = async (target: Parameters<Scene["show"]>[0], record: string) => {
       const timing = await loaded.show(target, { fly: options.fly, since, reducedMotion: reducedMotion() })
       performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { tag: record } })
-      if (options.fly && timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { tag: record } })
+      if (options.fly && timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { tag: record, steps: timing.steps } })
     }
 
     // An alias with one tag stands for that tag; the register says the rest.
@@ -193,7 +193,7 @@ export function TwinApp({
       }
       const timing = await loaded.frame([...scopeSubsystems(scope)!], { since, reducedMotion: reducedMotion() })
       performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { system: id } })
-      if (timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { system: id } })
+      if (timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { system: id, steps: timing.steps } })
       return { handled: true }
     },
     [model, overlay, showOverlay]
@@ -393,7 +393,7 @@ export function TwinApp({
               if (focus?.kind === "group") {
                 const since = performance.now()
                 void ready?.frame([...scopeSubsystems(focus.scope)!], { since, reducedMotion: reducedMotion() }).then((t) => {
-                  if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled })
+                  if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled, detail: { steps: t.steps } })
                 })
               }
             }}

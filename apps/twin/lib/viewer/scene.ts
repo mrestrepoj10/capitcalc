@@ -23,6 +23,8 @@ export interface ShowTiming {
   settled: number
   /** False when a later call took over before this one settled. */
   completed: boolean
+  /** Camera positions set on the way: 1 for a cut, one per frame of an eased move. */
+  steps: number
 }
 
 export interface PaintTiming {
@@ -135,25 +137,27 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
    */
   const drawn = () => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now()))))
 
-  /** Moves the camera to `position` looking at `target`, eased over CAMERA_MS, or cuts. */
-  function moveCamera(position: THREE.Vector3, target: THREE.Vector3, cut: boolean): Promise<boolean> {
+  /** Moves the camera to `position` looking at `target`, eased over CAMERA_MS, or cuts; says whether it landed and in how many steps. */
+  function moveCamera(position: THREE.Vector3, target: THREE.Vector3, cut: boolean): Promise<{ landed: boolean; steps: number }> {
     const turn = ++move
     nav.setCameraUpVector(new THREE.Vector3(0, 0, 1))
     if (cut) {
       nav.setView(position, target)
-      return Promise.resolve(true)
+      return Promise.resolve({ landed: true, steps: 1 })
     }
     const fromPosition = nav.getPosition().clone()
     const fromTarget = nav.getTarget().clone()
     const start = performance.now()
+    let steps = 0
     return new Promise((resolve) => {
       const frame = (now: number) => {
-        if (turn !== move) return resolve(false)
+        if (turn !== move) return resolve({ landed: false, steps })
         const t = Math.min(1, (now - start) / CAMERA_MS)
         const k = ease(t)
         nav.setView(fromPosition.clone().lerp(position, k), fromTarget.clone().lerp(target, k))
+        steps++
         if (t < 1) requestAnimationFrame(frame)
-        else resolve(true)
+        else resolve({ landed: true, steps })
       }
       requestAnimationFrame(frame)
     })
@@ -295,13 +299,13 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const turn = fly ? move + 1 : move
       select(dbIds)
       const highlighted = await drawn()
-      if (!fly) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      if (!fly) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
       const destination = framing(dbIds)
-      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
       if (!nav.getCamera().isPerspective) nav.toPerspective()
-      const completed = await moveCamera(destination.position, destination.target, reducedMotion)
-      const settled = completed ? await drawn() : performance.now()
-      return { highlighted: highlighted - since, settled: settled - since, completed: completed && turn === move }
+      const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
+      const settled = landed ? await drawn() : performance.now()
+      return { highlighted: highlighted - since, settled: settled - since, completed: landed && turn === move, steps }
     },
     clear() {
       select([])
@@ -333,11 +337,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       select([])
       const highlighted = await drawn()
       const destination = framing(dbIds)
-      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
       if (!nav.getCamera().isPerspective) nav.toPerspective()
-      const completed = await moveCamera(destination.position, destination.target, reducedMotion)
-      const settled = completed ? await drawn() : performance.now()
-      return { highlighted: highlighted - since, settled: settled - since, completed: completed && turn === move }
+      const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
+      const settled = landed ? await drawn() : performance.now()
+      return { highlighted: highlighted - since, settled: settled - since, completed: landed && turn === move, steps }
     },
     subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
@@ -346,7 +350,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       if (hidden.length) viewer.hide(hidden, model)
       nav.toPerspective()
       nav.setVerticalFov(view.fov, true)
-      void moveCamera(toScene(view.position), toScene(view.target), reducedMotion).then((landed) => {
+      void moveCamera(toScene(view.position), toScene(view.target), reducedMotion).then(({ landed }) => {
         if (landed && view.projection === "orthographic") nav.toOrthographic()
       })
     },

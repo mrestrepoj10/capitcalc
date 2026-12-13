@@ -166,7 +166,7 @@ try {
         performance
           .getEntriesByType("measure")
           .filter((m) => m.name.startsWith("twin:") && m.startTime >= from)
-          .map((m) => ({ name: m.name, ms: Math.round(m.duration), tag: m.detail?.tag })),
+          .map((m) => ({ name: m.name, ms: Math.round(m.duration), tag: m.detail?.tag, steps: m.detail?.steps })),
       from
     )
   const now = () => frameOf("twin").evaluate(() => performance.now())
@@ -352,10 +352,16 @@ try {
     timings.reducedMotion.push({ tag, measures: got })
   }
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  const rst = timings.reducedMotion.flatMap((r) => r.measures.filter((m) => m.name === "twin:select-to-settled").map((m) => m.ms))
-  check("reduced-motion", "with prefers-reduced-motion the camera cuts: settled well under the 600 ms move", rst.length === 4 && median(rst) < median(st) - 300, {
-    settledMs: { median: median(rst), min: Math.min(...rst), max: Math.max(...rst), n: rst.length },
-    animatedMedian: median(st),
+  // The cut is behaviour, not time: one camera step instead of one per frame. Wall time under
+  // software WebGL rises with the machine's load, so it is reported, not judged.
+  const settledOf = (rounds) => rounds.flatMap((r) => r.measures.filter((m) => m.name === "twin:select-to-settled"))
+  const rst = settledOf(timings.reducedMotion)
+  const animatedSteps = settledOf(timings.rounds).map((m) => m.steps)
+  check("reduced-motion", "with prefers-reduced-motion the camera cuts: one camera step to the pump, against one per frame of the eased move", rst.length === 4 && rst.every((m) => m.steps === 1) && median(animatedSteps) > 1, {
+    reducedSteps: rst.map((m) => m.steps),
+    animatedSteps,
+    settledMs: { median: median(rst.map((m) => m.ms)), min: Math.min(...rst.map((m) => m.ms)), max: Math.max(...rst.map((m) => m.ms)), n: rst.length },
+    animatedMedianMs: median(st),
   })
 
   // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
@@ -512,7 +518,7 @@ try {
       let got = []
       for (let wait = 0; wait < 40 && !got.length; wait++) {
         await uc1.waitForTimeout(100)
-        got = await twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:fit-to-settled" && m.startTime >= from).map((m) => Math.round(m.duration)), from)
+        got = await twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:fit-to-settled" && m.startTime >= from).map((m) => ({ ms: Math.round(m.duration), steps: m.detail.steps })), from)
       }
       return got
     }
@@ -526,9 +532,12 @@ try {
     const legendAnimation = await legend.evaluate((el) => getComputedStyle(el).animationName)
     await uc1.emulateMedia({ reducedMotion: "no-preference" })
     const legendAnimationNormally = await legend.evaluate((el) => getComputedStyle(el).animationName)
-    check("uc1-reduced-motion", `with prefers-reduced-motion the Fit to ${SUBSYSTEM} cuts (well under the 600 ms move) and the legend has no pop`, fits.length === 4 && animatedFits.length === 4 && median(fits) < median(animatedFits) - 300 && legendAnimation === "none" && legendAnimationNormally === "pop-in", {
-      fitSettledMs: { median: median(fits), min: Math.min(...fits), max: Math.max(...fits), n: fits.length },
-      animatedFitMs: { median: median(animatedFits), min: Math.min(...animatedFits), max: Math.max(...animatedFits), n: animatedFits.length },
+    const msOf = (xs) => ({ median: median(xs.map((x) => x.ms)), min: Math.min(...xs.map((x) => x.ms)), max: Math.max(...xs.map((x) => x.ms)), n: xs.length })
+    check("uc1-reduced-motion", `with prefers-reduced-motion the Fit to ${SUBSYSTEM} cuts (one camera step against one per frame) and the legend has no pop`, fits.length === 4 && animatedFits.length === 4 && fits.every((f) => f.steps === 1) && median(animatedFits.map((f) => f.steps)) > 1 && legendAnimation === "none" && legendAnimationNormally === "pop-in", {
+      reducedSteps: fits.map((f) => f.steps),
+      animatedSteps: animatedFits.map((f) => f.steps),
+      fitSettledMs: msOf(fits),
+      animatedFitMs: msOf(animatedFits),
       legendAnimation: { reduced: legendAnimation, normally: legendAnimationNormally },
     })
 
