@@ -19,7 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { finishOf, startOf } from "../packages/seed/src/xer.ts"
+import { finishOf, installsWorkPack, startOf } from "../packages/seed/src/xer.ts"
 import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, cms: CMS } = ORIGINS
@@ -39,6 +39,8 @@ const PROJECT_ACTIVITY = "M-FID"
 const UNKNOWN_ACTIVITY = "X-0000-NONE"
 /** Installation in progress (2024-08-10), the data date, and the FCS drive C lift window (2027-01-20). */
 const LEGEND_DATES = ["2024-08-10", null, "2027-01-20"]
+/** The scrubber's first day (where Home lands, before any installation) and a day inside the seabed survey 0001-I01: the seabed is context, never ghosted or violet. */
+const CONTEXT_DATES = [JSON.parse(readFileSync(join(root, "apps/twin/data/overlays/schedule.json"), "utf8")).timeline.range.from, "2022-03-20"]
 /** Inside CF-01, the vessel double-booking S1 resolves. */
 const COMPARE_DATE = "2026-12-22"
 const MODEL_ELEMENTS = 12_752 // MODEL.md
@@ -658,7 +660,7 @@ try {
     }
     // An element's installation activity: the work-pack activity of its JIC_Tag.WorkPackage; a register tag
     // with no model object takes the one whose link names it. Objects per activity as the link counts them.
-    const installs = activities.filter((a) => a.link.scope === "work_pack")
+    const installs = activities.filter(installsWorkPack)
     const linked = new Set(installs.flatMap((a) => a.link.tags))
     const registerTags = seedRows("register/register_objects.jsonl").filter((o) => o.modelStatus === "modelled").map((o) => o.tag)
     function expectedLegend(version, day) {
@@ -785,6 +787,27 @@ try {
           return [day, { changedShare: changedShare(before, file, crop), steelShare: Number((steelPixels(file, crop) / steelBefore).toFixed(3)), completeTintPixels: tints[OLD_COMPLETE_TINT], latePixels: tints[lateHex] }]
         })
       )
+      // Before any installation, and during the seabed survey: a survey installs nothing, so the seabed and
+      // the existing trunkline draw as context in their own material. The scene is the one before the
+      // overlay but for the ghosted structure, and nothing is violet.
+      const pixelsOfCrop = (legendAt.x - 4) * (Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)
+      const violetHex = statuses["in-progress"].colour
+      const context = {}
+      for (const day of CONTEXT_DATES) {
+        await goTo(day)
+        const legend = await legendOf()
+        await uc2.waitForTimeout(5000)
+        const file = join(evidence, `20c-uc2-4d-current-${day}.png`)
+        await twinShot(`20c-uc2-4d-current-${day}.png`)
+        context[day] = { legend, seed: expectedLegend("current", day), changedShare: changedShare(before, file, crop), violetPixels: chroma(file, [violetHex], crop)[violetHex] }
+      }
+      check(
+        "uc2-4d-context",
+        `at ${CONTEXT_DATES.join(" and ")} (before any installation, and during the seabed survey) the seabed and the existing trunkline draw in their own material, neither ghosted nor violet: the scene matches the one before the overlay, no pixel is in ${violetHex}, and the legend (survey objects under no installation activity, none in progress) equals the seed recomputed`,
+        Object.values(context).every((c) => same(c.legend, c.seed) && c.legend.none.objects > 0 && c.legend["in-progress"].objects === 0 && c.changedShare < 0.05 && c.violetPixels < 0.0005 * pixelsOfCrop),
+        context
+      )
+
       // A late tag at the data date, where it is on screen now: its box holds the late colour.
       await goTo(DATA_DATE)
       await uc2.waitForTimeout(5000)
@@ -800,7 +823,6 @@ try {
         if (inBox >= 20) break
       }
       const [early, dataDate] = [shots["2024-08-10"], shots[DATA_DATE]]
-      const pixelsOfCrop = (legendAt.x - 4) * (Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)
       check(
         "uc2-4d-look",
         `the 4D overlay reads as a construction sequence: complete draws its own material, not started is ghosted, late is in the late colour. At 2024-08-10 most of the structure's steel is ghosted; at the data date the scene matches the one before the overlay (no complete-green field, the seabed untinted) and a late tag is drawn in ${lateHex}; the legend swatches say own colours and ghosted`,

@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { join } from "node:path"
 
+import { installsWorkPack } from "../packages/seed/src/xer.ts"
 import { assertFree, devServers, evidenceDir, launchBrowser, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, twin: TWIN, register: REGISTER, tracking: TRACKING, schedule: SCHEDULE } = ORIGINS
@@ -76,7 +77,7 @@ const keyAt = (id, version, day) => {
   const s = stateAt(XER[version][id], day)
   return version !== "baseline" && RANK[s] < RANK[stateAt(XER.baseline[id], day)] ? "late" : s
 }
-const installs = activities.filter((a) => a.link.scope === "work_pack")
+const installs = activities.filter(installsWorkPack)
 const linked = new Set(installs.flatMap((a) => a.link.tags))
 const modelledTags = seedRows("register/register_objects.jsonl").filter((o) => o.modelStatus === "modelled").map((o) => o.tag)
 function expectedLegend(version, day) {

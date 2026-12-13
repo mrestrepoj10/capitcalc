@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url"
 
 import { FEED_FILES } from "@capitcalc/seed"
 import { deriveMaterials, RISK_RULES } from "@capitcalc/seed/materials"
-import { finishOf, startOf } from "@capitcalc/seed/xer"
+import { finishOf, installsWorkPack, startOf } from "@capitcalc/seed/xer"
 
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
 const COMMIT = "e27a634"
@@ -274,14 +274,14 @@ function buildSchedule() {
       critical: a.critical,
       dates: Object.fromEntries(KEYS.map((k) => [k, dates[a.activityId][k]])),
     }
-    if (scope === "work_pack") {
+    if (installsWorkPack(a)) {
       if (installation[a.workPack]) throw new Error(`work pack ${a.workPack} has two installation activities`)
       installation[a.workPack] = a.activityId
     }
   }
   // A register tag with no model object takes the installation activity whose link names it.
   const unmodelled = {}
-  const named = new Map(activities.filter((a) => a.link.scope === "work_pack").flatMap((a) => a.link.tags.map((t) => [t, a.activityId])))
+  const named = new Map(activities.filter(installsWorkPack).flatMap((a) => a.link.tags.map((t) => [t, a.activityId])))
   for (const o of registerObjects) if (o.modelStatus === "no_model_object" && named.has(o.tag)) unmodelled[o.tag] = named.get(o.tag)
   const all = Object.values(byId).flatMap((a) => KEYS.flatMap((k) => a.dates[k]))
   const records = schedule.records
@@ -303,7 +303,7 @@ function buildSchedule() {
     bySubsystem: {},
     byTag: {},
     unmodelled: {},
-    noStatus: { label: "No installation activity", meaning: "No installation activity in the schedule installs this object's work pack", look: "own" },
+    noStatus: { label: "No installation activity", meaning: "No installation activity in the schedule installs this object's work pack (a survey installs nothing)", look: "own" },
     timeline: {
       dataDate: current.dataDate,
       range: { from: all.reduce((m, d) => (d < m ? d : m)), to: all.reduce((m, d) => (d > m ? d : m)) },

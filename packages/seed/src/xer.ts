@@ -201,6 +201,15 @@ export function readProject(t: XerTables): XerProject {
   }
 }
 
+/**
+ * Whether an activity installs the objects of the work pack it links to (the 4D view's
+ * installation activity). A survey installs nothing: Primavera codes it STAGE INS, but its VESSEL
+ * code is SRV, the resource the XER names "SV Geo Surveyor (Survey vessel)".
+ */
+export function installsWorkPack(a: { codes: Record<string, { value: string }>; link: { scope: string } }): boolean {
+  return a.link.scope === "work_pack" && a.codes.VESSEL?.value !== "SRV"
+}
+
 /** P6's Start and Finish columns: the actual date where there is one, else the remaining early date. */
 export function startOf(a: { actualStart: string | null; remainingStart: string | null; plannedStart: string }): string {
   return a.actualStart ?? a.remainingStart ?? a.plannedStart
