@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T07:35:09.212Z",
+  "ranAt": "2026-12-13T07:50:45.716Z",
   "chromium": "156.0.8078.4",
   "renderer": "swiftshader (software WebGL)",
   "origins": {
@@ -7,7 +7,8 @@
     "register": "http://127.0.0.1:3101",
     "docs": "http://127.0.0.2:3102",
     "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104"
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105"
   },
   "checks": [
     {
@@ -25,7 +26,7 @@
       "name": "selecting SCS-P-2101A in the register highlights it in magenta and flies to it; the GlobalId matches the register",
       "pass": true,
       "detail": {
-        "ack": "07:33:35.130 context.ack from twin {\"selection\":\"4623237a-c4ed-4511-a4b2-7c8f3a34fce9\",\"panel\":\"twin\",\"handled\":true}",
+        "ack": "07:49:06.643 context.ack from twin {\"selection\":\"6ff67e99-2f39-48f0-8bbd-f5c49b5bd042\",\"panel\":\"twin\",\"handled\":true}",
         "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "stddev": 0.1842,
@@ -33,12 +34,12 @@
         "measures": [
           {
             "name": "twin:select-to-highlight",
-            "ms": 99,
+            "ms": 173,
             "tag": "SCS-P-2101A"
           },
           {
             "name": "twin:select-to-settled",
-            "ms": 745,
+            "ms": 824,
             "tag": "SCS-P-2101A"
           }
         ]
@@ -49,7 +50,7 @@
       "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
       "pass": true,
       "detail": {
-        "message": "07:33:43.073 context.select from twin to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"}",
+        "message": "07:49:14.224 context.select from twin to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"}",
         "registerDetail": "SCS-P-2101B"
       }
     },
@@ -60,7 +61,22 @@
       "detail": {
         "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
         "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
-        "ack": "07:33:52.330 context.ack from twin {\"selection\":\"43efc45e-7ff3-4fbb-8e2a-0d2823c21a1f\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"}"
+        "ack": "07:49:23.427 context.ack from twin {\"selection\":\"61e2676c-d67a-4c0c-8f0e-8a191495049c\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"}"
+      }
+    },
+    {
+      "id": "card-pid-locator",
+      "name": "the card locates SCS-P-2101A on JIC-SCS-PR-PID-2101 by the zone printed around its hotspot on the generated sheet, with no sheet number",
+      "pass": true,
+      "detail": {
+        "cardRow": "P&ID JIC-SCS-PR-PID-2101 D4 · C3",
+        "printedZone": "D4",
+        "hotspot": {
+          "x": 597,
+          "y": 427,
+          "width": 86,
+          "height": 134
+        }
       }
     },
     {
@@ -68,7 +84,7 @@
       "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
       "pass": true,
       "detail": {
-        "message": "07:34:05.438 context.select from twin to register, docs {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"}",
+        "message": "07:49:36.786 context.select from twin to register, docs {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"}",
         "dmsSelected": "JIC-SCS-ME-DS-P2101A"
       }
     },
@@ -78,15 +94,15 @@
       "pass": true,
       "detail": {
         "highlightMs": {
-          "median": 37,
-          "min": 21,
-          "max": 70,
+          "median": 42.5,
+          "min": 19,
+          "max": 107,
           "n": 6
         },
         "settledMs": {
-          "median": 674.5,
-          "min": 668,
-          "max": 713,
+          "median": 685.5,
+          "min": 667,
+          "max": 753,
           "n": 6
         }
       }
@@ -97,12 +113,12 @@
       "pass": true,
       "detail": {
         "settledMs": {
-          "median": 152,
-          "min": 80,
-          "max": 217,
+          "median": 94.5,
+          "min": 90,
+          "max": 268,
           "n": 4
         },
-        "animatedMedian": 674.5
+        "animatedMedian": 685.5
       }
     },
     {
@@ -147,7 +163,7 @@
         "secretsSearchedFor": 13,
         "searched": {
           "messageLog": 61,
-          "urls": 551,
+          "urls": 552,
           "console": 15,
           "serverLog": 141
         },

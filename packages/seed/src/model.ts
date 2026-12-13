@@ -112,6 +112,7 @@ export const PidTagRecord = z.strictObject({
   drawing: z.string(),
   // Diagram tags (mooring, umbilical topology) carry no sheet position.
   drawing_revision: z.string().optional(),
+  // Placeholders (the model session's word): never shown. pid-drawing.ts gridOf locates a tag.
   sheet: z.number().int().positive().optional(),
   grid: z.string().regex(/^[A-Z]\d{1,2}$/).optional(),
   layout_drawing: z.string().optional(),

@@ -87,7 +87,7 @@ function datasheetPage(doc: DocumentRecord, rows: DatasheetRow[], record: Regist
     ["vendor_tag", "Manufacturer tag", vendorTag],
     ["equipment_class", "Equipment class", className],
     ["subsystem", "Sub-system", doc.subsystem],
-    ["pid", "P&ID", pid ? `${pid.drawing} sh. ${pid.sheet ?? "-"}` : ""],
+    ["pid", "P&ID", pid?.drawing ?? ""],
     ["area", "Area", doc.area],
   ]
   const generalHtml = []

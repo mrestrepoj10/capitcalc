@@ -199,6 +199,23 @@ try {
   await page.waitForTimeout(400)
   await shot("05-context-card.png")
   const cardText = await card.innerText()
+
+  // The card's P&ID locator is the zone printed on the generated sheet around the pump's hotspot.
+  {
+    const DRAWING = "JIC-SCS-PR-PID-2101"
+    const svg = readFileSync(join(root, "apps/pid/drawings", `${DRAWING}.svg`), "utf8")
+    const labels = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" class="zone"[^>]*>([A-Z0-9]+)<\/text>/g)].map(([, x, y, t]) => ({ x: Number(x), y: Number(y), t }))
+    const drawing = readFileSync(join(root, "packages/seed/data/pid/pid_drawings.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((d) => d.number === DRAWING)
+    const { box } = drawing.hotspots.find((h) => h.tag === PUMP_A)
+    const nearest = (list, key, v) => list.reduce((a, b) => (Math.abs(b[key] - v) < Math.abs(a[key] - v) ? b : a)).t
+    const printed = nearest(labels.filter((l) => /[A-Z]/.test(l.t)), "y", box.y + box.height / 2) + nearest(labels.filter((l) => /\d/.test(l.t)), "x", box.x + box.width / 2)
+    const row = (await card.getByTestId(`card-drawing-${DRAWING}`).innerText()).replace(/\s+/g, " ").trim()
+    check("card-pid-locator", `the card locates ${PUMP_A} on ${DRAWING} by the zone printed around its hotspot on the generated sheet, with no sheet number`, row.endsWith(`${printed} · ${twinData.tags[PUMP_A].drawings[0].revision}`) && !/\bsh\b/.test(row), {
+      cardRow: row,
+      printedZone: printed,
+      hotspot: box,
+    })
+  }
   await card.getByTestId(`card-document-${DATASHEET}`).click()
   await frames.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 20_000 })
   messages = await log()

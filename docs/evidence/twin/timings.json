@@ -5,12 +5,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 26,
+          "ms": 25,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 668,
+          "ms": 667,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -20,42 +20,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 34,
+          "ms": 26,
           "tag": "SCS-P-2101B"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 670,
-          "tag": "SCS-P-2101B"
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101A",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 21,
-          "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
           "ms": 669,
-          "tag": "SCS-P-2101A"
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101B",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 70,
-          "tag": "SCS-P-2101B"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 713,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -65,12 +35,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 40,
+          "ms": 19,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 679,
+          "ms": 667,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -80,12 +50,42 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 54,
+          "ms": 59,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 695,
+          "ms": 702,
+          "tag": "SCS-P-2101B"
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101A",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 84,
+          "tag": "SCS-P-2101A"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 720,
+          "tag": "SCS-P-2101A"
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101B",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 107,
+          "tag": "SCS-P-2101B"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 753,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -97,12 +97,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 33,
+          "ms": 89,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 87,
+          "ms": 96,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -112,12 +112,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 31,
+          "ms": 186,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 80,
+          "ms": 268,
           "tag": "SCS-P-2101A"
         }
       ]
@@ -127,12 +127,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 106,
+          "ms": 42,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 217,
+          "ms": 93,
           "tag": "SCS-P-2101B"
         }
       ]
@@ -142,12 +142,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 107,
+          "ms": 36,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 217,
+          "ms": 90,
           "tag": "SCS-P-2101A"
         }
       ]

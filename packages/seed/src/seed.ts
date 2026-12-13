@@ -176,7 +176,7 @@ export type BackboneLink =
     })
   | (LinkBase & { relation: "alias"; target: string; aliasType: string; status: "confirmed" | "inferred" | "uncertain" | "ambiguous" })
   | (LinkBase & { relation: "subsystem"; target: string; system: string; status: "confirmed" })
-  | (LinkBase & { relation: "pid"; target: string; sheet: number | null; grid: string | null; status: "confirmed" })
+  | (LinkBase & { relation: "pid"; target: string; grid: string | null; status: "confirmed" })
   | (LinkBase & { relation: "model"; target: string; modelObjects: number; status: "confirmed" })
 
 export interface BackboneUnmatched {

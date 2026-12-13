@@ -5,6 +5,7 @@ import { dirname, join } from "node:path"
 
 import { attributeDefs, buildBackbone, buildDocs, buildPid, buildRegister } from "./derive.ts"
 import { loadModel, repoRoot } from "./load.ts"
+import { gridOf } from "./pid-drawing.ts"
 import { renderPreviews } from "./render.ts"
 import type { App, SeedMeta } from "./seed.ts"
 import { TABLES } from "./seed.ts"
@@ -33,17 +34,19 @@ const register = buildRegister({
   itrs: r["completions.json"].itrs,
 })
 const docs = buildDocs(r["document-register.json"])
-const backbone = buildBackbone({
-  register: r["asset-register.json"],
-  pidTags: r["pid-tags.json"],
-  links: r["tag-document-links.json"],
-  index: r["tag-index.json"],
-})
 const pid = buildPid({
   pidTags: r["pid-tags.json"],
   documents: r["document-register.json"],
   register: r["asset-register.json"],
   defs: attributeDefs(r["ecl.json"], r["data-dictionary.json"]),
+})
+const backbone = buildBackbone({
+  register: r["asset-register.json"],
+  pidTags: r["pid-tags.json"],
+  links: r["tag-document-links.json"],
+  index: r["tag-index.json"],
+  // The tag list's sheet and grid are placeholders; only a generated sheet knows where a tag is.
+  grids: new Map(pid.drawings.flatMap((d) => d.row.hotspots.map((h) => [h.tag, gridOf(h.box)] as const))),
 })
 const previews = await renderPreviews(
   model,

@@ -15,7 +15,8 @@ export interface TagRecord {
   aliases: { alias: string; type: string; provenance: "given" | "derived" }[]
   critical: { library: string; attributes: { key: string; label: string; unit: string | null; value: number | string | null }[] } | null
   vendor: { name: string | null; vendorTag: string | null; purchaseOrder: { number: string; line: number; stage: string } | null }
-  drawings: { number: string; kind: "P&ID" | "Layout"; revision: string | null; sheet: number | null; grid: string | null }[]
+  /** `grid` is the zone where the generated sheet placed the tag; null when no sheet is generated. */
+  drawings: { number: string; kind: "P&ID" | "Layout"; revision: string | null; grid: string | null }[]
   documents: {
     number: string
     type: string

@@ -368,7 +368,7 @@ export function ContextCard({
                     key={d.number}
                     label={d.kind}
                     number={d.number}
-                    meta={[d.sheet ? `sh ${d.sheet}` : null, d.grid, d.revision].filter(Boolean).join(" · ")}
+                    meta={[d.grid, d.revision].filter(Boolean).join(" · ")}
                     onClick={() => onOpenDocument(d.number)}
                     testId={`card-drawing-${d.number}`}
                   />

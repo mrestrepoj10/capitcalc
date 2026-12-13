@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Builds data/twin.json, what the twin's server serves about tags, from the JIC model's
 // out/ files at the commit the APS model was translated from (MODEL.md). Reads through
-// `git show`, so a newer working tree in jic-model never leaks into the twin.
+// `git show`, so a newer working tree in jic-model never leaks into the twin. A P&ID
+// zone locator comes from the committed seed's backbone, where the P&ID generator placed
+// the tag; the tag list's own sheet and grid are placeholders and never shown.
 //
 //   node scripts/build-data.mjs             write data/twin.json
 //   node scripts/build-data.mjs --check     exit 1 if data/twin.json is not what it would write
@@ -32,6 +34,15 @@ const materials = read("procurement.json").records.materials
 const tagIndex = read("tag-index.json").records.tags
 const viewpoints = read("viewpoints.json").records
 const translation = read("aps/translation.json")
+const seedLinks = readFileSync(join(here, "../../../packages/seed/data/backbone/backbone_links.jsonl"), "utf8")
+const gridByTag = new Map(
+  seedLinks
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .filter((l) => l.relation === "pid" && l.grid)
+    .map((l) => [l.tag, l.grid])
+)
 
 /** "DesignPressure_barg" -> "Design pressure". */
 const label = (property) => {
@@ -67,8 +78,8 @@ for (const r of register) {
   const material = materialByTag.get(r.tag)
   const drawings = []
   if (pid) {
-    drawings.push({ number: pid.drawing, kind: "P&ID", revision: pid.drawing_revision, sheet: pid.sheet, grid: pid.grid })
-    if (pid.layout_drawing) drawings.push({ number: pid.layout_drawing, kind: "Layout", revision: docsByNumber.get(pid.layout_drawing)?.revision ?? null, sheet: null, grid: null })
+    drawings.push({ number: pid.drawing, kind: "P&ID", revision: pid.drawing_revision, grid: gridByTag.get(r.tag) ?? null })
+    if (pid.layout_drawing) drawings.push({ number: pid.layout_drawing, kind: "Layout", revision: docsByNumber.get(pid.layout_drawing)?.revision ?? null, grid: null })
   }
   const drawn = new Set(drawings.map((d) => d.number))
   tags[r.tag] = {

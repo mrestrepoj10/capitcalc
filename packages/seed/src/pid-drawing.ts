@@ -45,6 +45,18 @@ export const TEMPLATES: Record<string, (input: DrawingInput) => PidSheet> = {
 
 const W = 1400
 const H = 900
+/** The sheet's zone grid: numbered columns, lettered rows, inside a 20-unit border. */
+const ZONE_COLS = 8
+const ZONE_ROWS = "ABCDEF"
+const zoneW = (W - 40) / ZONE_COLS
+const zoneH = (H - 40) / ZONE_ROWS.length
+
+/** The zone locator (row letter, column number, e.g. "D4") of a box's centre on a generated sheet. */
+export function gridOf(box: Box): string {
+  const col = Math.min(ZONE_COLS, Math.max(1, Math.floor((box.x + box.width / 2 - 20) / zoneW) + 1))
+  const row = Math.min(ZONE_ROWS.length - 1, Math.max(0, Math.floor((box.y + box.height / 2 - 20) / zoneH)))
+  return `${ZONE_ROWS[row]}${col}`
+}
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
 /** Arial caps and digits run about 0.62 em wide. */
 const textWidth = (text: string, size: number) => Math.ceil(text.length * size * 0.62)
@@ -316,14 +328,10 @@ function liquidPumpModule(input: DrawingInput): PidSheet {
 
 function sheet(input: DrawingInput, body: string, equipment: PidTagRecord[]): string {
   const { doc } = input
-  const cols = 8
-  const rows = "ABCDEF"
-  const zoneW = (W - 40) / cols
-  const zoneH = (H - 40) / rows.length
   const zones = [
-    ...Array.from({ length: cols }, (_, i) => text(20 + (i + 0.5) * zoneW, 14, String(i + 1), "zone", "middle") + text(20 + (i + 0.5) * zoneW, H - 7, String(i + 1), "zone", "middle")),
-    ...[...rows].map((r, i) => text(10, 20 + (i + 0.5) * zoneH + 3, r, "zone", "middle") + text(W - 10, 20 + (i + 0.5) * zoneH + 3, r, "zone", "middle")),
-    ...Array.from({ length: cols - 1 }, (_, i) => path(`M${20 + (i + 1) * zoneW} 14 v6 M${20 + (i + 1) * zoneW} ${H - 20} v6`, "thin")),
+    ...Array.from({ length: ZONE_COLS }, (_, i) => text(20 + (i + 0.5) * zoneW, 14, String(i + 1), "zone", "middle") + text(20 + (i + 0.5) * zoneW, H - 7, String(i + 1), "zone", "middle")),
+    ...[...ZONE_ROWS].map((r, i) => text(10, 20 + (i + 0.5) * zoneH + 3, r, "zone", "middle") + text(W - 10, 20 + (i + 0.5) * zoneH + 3, r, "zone", "middle")),
+    ...Array.from({ length: ZONE_COLS - 1 }, (_, i) => path(`M${20 + (i + 1) * zoneW} 14 v6 M${20 + (i + 1) * zoneW} ${H - 20} v6`, "thin")),
   ].join("")
 
   const blocks = equipment

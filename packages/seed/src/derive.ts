@@ -310,6 +310,8 @@ export function buildBackbone(input: {
   pidTags: PidTagRecord[]
   links: TagDocumentLinks
   index: TagIndex
+  /** Zone locator by plant tag, where a generated sheet placed the tag's hotspot. */
+  grids: Map<string, string>
 }): { tags: BackboneTag[]; links: BackboneLink[]; unmatched: BackboneUnmatched[] } {
   const tags = input.index.tags.map(
     (t): BackboneTag => ({
@@ -383,8 +385,7 @@ export function buildBackbone(input: {
       relation: "pid",
       tag: p.tag,
       target: p.drawing,
-      sheet: p.sheet ?? null,
-      grid: p.grid ?? null,
+      grid: input.grids.get(p.tag) ?? null,
       provenance: "provided",
       source: "SmartPlant P&ID tag list",
       method: null,
