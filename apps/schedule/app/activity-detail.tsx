@@ -42,7 +42,7 @@ export function ActivityDetail({
   const [message, setMessage] = useState<{ id: string; ok: boolean; text: string } | null>(null)
 
   return (
-    <section aria-label="Activity details" className="flex h-[38%] min-h-[180px] shrink-0 flex-col border-t-2 border-[var(--p6-border-strong)] bg-white">
+    <section aria-label="Activity details" className="flex h-[36%] min-h-[160px] shrink-0 flex-col border-t-2 border-[var(--p6-border-strong)] bg-white">
       <Tabs value={tab} onValueChange={(v) => v && onTab(v as DetailTab)} className="flex min-h-0 flex-1 flex-col">
         <TabsList aria-label="Activity details" className="flex h-8 shrink-0 items-end gap-0.5 border-b border-[var(--p6-border)] bg-[var(--p6-panel)] px-2">
           {TABS.map(([value, label]) => (

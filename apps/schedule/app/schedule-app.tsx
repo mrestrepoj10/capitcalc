@@ -149,6 +149,8 @@ export function ScheduleApp({
         setCriticalOnly(false)
         setNote(null)
         const first = ids.find((id) => tree.byId.get(id)!.workPack) ?? ids[0]!
+        const above = ancestors(tree.byId.get(first)!.wbs)
+        setCollapsed((c) => new Set([...c].filter((a) => !above.includes(a))))
         setScrollRequest((r) => ({ id: first, n: (r?.n ?? 0) + 1 }))
         return { handled: true }
       }
@@ -213,7 +215,7 @@ export function ScheduleApp({
   const selectRow = useCallback(
     (id: string) => {
       setNote(null)
-      openActivity(id, false)
+      openActivity(id, true)
       share(id)
     },
     [openActivity, share]
@@ -433,7 +435,7 @@ export function ScheduleApp({
             zoom={zoom}
             from={span.from}
             to={span.to}
-            dataDate={dataDate}
+            dataDate={open.dataDate}
             scrollRequest={scrollRequest}
             dataDateRequest={dataDateRequest}
           />

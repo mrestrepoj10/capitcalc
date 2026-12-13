@@ -94,11 +94,15 @@ export function Activities({
     lastPx.current = px
   }, [px, dataX])
 
+  const dataXRef = useRef(dataX)
+  useEffect(() => {
+    dataXRef.current = dataX
+  })
   useEffect(() => {
     if (!dataDateRequest) return
     const gantt = ganttRef.current!
-    gantt.scrollTo({ left: Math.max(0, dataX - gantt.clientWidth * 0.3) })
-  }, [dataDateRequest, dataX])
+    gantt.scrollTo({ left: Math.max(0, dataXRef.current - gantt.clientWidth * 0.3) })
+  }, [dataDateRequest])
 
   // Opening an activity from outside (or from the detail) scrolls it into view in both panes.
   useEffect(() => {
