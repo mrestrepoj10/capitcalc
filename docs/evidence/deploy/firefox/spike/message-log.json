@@ -1,0 +1,562 @@
+{
+  "messageLog": [
+    "13:04:00.196 panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:00.199 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:00.263 panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:00.265 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:00.272 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:00.274 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:00.279 panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:00.280 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:00.286 panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:00.286 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:01.643 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+    "13:04:02.596 context.select from register to docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"}",
+    "13:04:02.620 context.ack from docs {\"selection\":\"19ba96ad-1162-4625-a8cc-3a0fbe0fa972\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"}",
+    "13:04:02.622 context.ack from pid {\"selection\":\"19ba96ad-1162-4625-a8cc-3a0fbe0fa972\",\"panel\":\"pid\",\"handled\":false,\"reason\":\"not signed in to SmartPlant P&ID; selection kept for after sign-in\"}",
+    "13:04:02.622 context.ack from twin {\"selection\":\"19ba96ad-1162-4625-a8cc-3a0fbe0fa972\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"}",
+    "13:04:02.623 context.ack from falkor {\"selection\":\"19ba96ad-1162-4625-a8cc-3a0fbe0fa972\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"}",
+    "13:04:03.659 panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:03.660 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:03.675 panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:03.676 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:03.677 panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:03.678 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:03.680 panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:03.680 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:04.278 panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]}",
+    "13:04:04.281 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+    "13:04:05.435 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+    "13:04:06.109 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}",
+    "13:04:06.611 context.select from register to docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"}",
+    "13:04:06.629 context.ack from docs {\"selection\":\"484c2f76-56e5-4e22-9dad-d6c0495ba28a\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"}",
+    "13:04:06.632 context.ack from pid {\"selection\":\"484c2f76-56e5-4e22-9dad-d6c0495ba28a\",\"panel\":\"pid\",\"handled\":false,\"reason\":\"not signed in to SmartPlant P&ID; selection kept for after sign-in\"}",
+    "13:04:06.632 context.ack from twin {\"selection\":\"484c2f76-56e5-4e22-9dad-d6c0495ba28a\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"}",
+    "13:04:06.633 context.ack from falkor {\"selection\":\"484c2f76-56e5-4e22-9dad-d6c0495ba28a\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"}"
+  ],
+  "shellReceived": [
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e015eeda-768a-42d1-9eb0-a316cdc2eb90",
+      "ts": 1797167040140,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "58dd97da-93fb-434c-a931-8f11968446f5",
+      "ts": 1797167040140,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "441b4126-c9ed-492a-a856-c2eb4746904e",
+      "ts": 1797167040242,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d16805cd-14c0-4d7b-a897-98d7ffe01b55",
+      "ts": 1797167040242,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "585214a4-777b-4421-a3a5-826657e8ef84",
+      "ts": 1797167040255,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "94309f14-b42d-4e97-83c5-208cb3f1f14b",
+      "ts": 1797167040255,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "758b08cf-21ff-461f-9936-cd4238a4b860",
+      "ts": 1797167040269,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "94b5744d-197f-4a33-8a19-6ea0173d36ac",
+      "ts": 1797167040270,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "1a71ea8d-673e-4fbb-887e-b2d0a6e2a8c1",
+      "ts": 1797167040277,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "1a3197a8-e9db-4ecc-9086-0970724685ce",
+      "ts": 1797167040277,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7c7a840e-4005-4190-a4d4-93759a5561f1",
+      "ts": 1797167041633,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Package engineer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "19ba96ad-1162-4625-a8cc-3a0fbe0fa972",
+      "ts": 1797167042587,
+      "from": "register",
+      "topic": "context.select",
+      "payload": {
+        "target": {
+          "kind": "tag",
+          "id": "SCS-P-2101B"
+        },
+        "origin": "register"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "3527a68f-81bb-406b-91a4-bec9cb41351f",
+      "ts": 1797167042606,
+      "from": "docs",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "19ba96ad-1162-4625-a8cc-3a0fbe0fa972",
+        "panel": "docs",
+        "handled": false,
+        "reason": "not signed in to the Document Register; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7c596569-ea5b-4887-8293-9479d5ad76ed",
+      "ts": 1797167042610,
+      "from": "pid",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "19ba96ad-1162-4625-a8cc-3a0fbe0fa972",
+        "panel": "pid",
+        "handled": false,
+        "reason": "not signed in to SmartPlant P&ID; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "19e4edc1-ca95-41f9-9e92-beec8b6ae456",
+      "ts": 1797167042613,
+      "from": "twin",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "19ba96ad-1162-4625-a8cc-3a0fbe0fa972",
+        "panel": "twin",
+        "handled": false,
+        "reason": "not signed in to the 3D viewer; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e0758ad9-09ca-4fe4-b099-ec523d092552",
+      "ts": 1797167042617,
+      "from": "falkor",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "19ba96ad-1162-4625-a8cc-3a0fbe0fa972",
+        "panel": "falkor",
+        "handled": false,
+        "reason": "not signed in to Falkor Surface; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "441b229a-2445-4375-82cd-75ca72751f39",
+      "ts": 1797167043644,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d9a003de-59b6-4fbe-8b82-b12f9ac8a32d",
+      "ts": 1797167043645,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "180a24df-ba86-413d-8017-2d32a49ee599",
+      "ts": 1797167043648,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2fdf8992-e10f-49c6-bc98-8f0fb4c7da3e",
+      "ts": 1797167043648,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d7c49c00-d9da-4815-bff9-a8504c859aad",
+      "ts": 1797167043652,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "f6715b5c-88cd-4aad-8807-63ca0226fa0a",
+      "ts": 1797167043652,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "bfc94993-b5e0-4a5d-b538-69d34f7ddbb5",
+      "ts": 1797167043663,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "50c21667-b9ba-48b0-b652-032ffddd8dd7",
+      "ts": 1797167043663,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "11394054-b3d4-4f1f-a42f-653782fb6a81",
+      "ts": 1797167044222,
+      "from": "register",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "register",
+        "title": "Asset Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ea13a173-1586-4981-8863-7ffcffbb69fc",
+      "ts": 1797167044222,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Package engineer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "c427ffad-5a95-455e-b8bc-c97ed85d3a98",
+      "ts": 1797167045434,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2835288f-5dc9-4da1-9ea7-6a880c9e1566",
+      "ts": 1797167046108,
+      "from": "register",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-in",
+          "persona": {
+            "displayName": "Project reviewer"
+          }
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "484c2f76-56e5-4e22-9dad-d6c0495ba28a",
+      "ts": 1797167046603,
+      "from": "register",
+      "topic": "context.select",
+      "payload": {
+        "target": {
+          "kind": "tag",
+          "id": "SCS-P-2101B"
+        },
+        "origin": "register"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "911e08a3-fc9b-4f75-b79f-28e9f4259ebf",
+      "ts": 1797167046616,
+      "from": "docs",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "484c2f76-56e5-4e22-9dad-d6c0495ba28a",
+        "panel": "docs",
+        "handled": false,
+        "reason": "not signed in to the Document Register; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "5f8000bf-5b8f-4031-a2d0-edc2f797246b",
+      "ts": 1797167046620,
+      "from": "pid",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "484c2f76-56e5-4e22-9dad-d6c0495ba28a",
+        "panel": "pid",
+        "handled": false,
+        "reason": "not signed in to SmartPlant P&ID; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "90c6a2eb-bf59-4d94-b56e-fea1e9782442",
+      "ts": 1797167046623,
+      "from": "twin",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "484c2f76-56e5-4e22-9dad-d6c0495ba28a",
+        "panel": "twin",
+        "handled": false,
+        "reason": "not signed in to the 3D viewer; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ea6a0b6d-8b84-4a69-92cb-60099d42eeeb",
+      "ts": 1797167046626,
+      "from": "falkor",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "484c2f76-56e5-4e22-9dad-d6c0495ba28a",
+        "panel": "falkor",
+        "handled": false,
+        "reason": "not signed in to Falkor Surface; selection kept for after sign-in"
+      }
+    }
+  ]
+}

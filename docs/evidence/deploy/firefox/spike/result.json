@@ -1,0 +1,126 @@
+{
+  "ranAt": "2026-12-13T13:04:41.402Z",
+  "browser": "firefox 157.0",
+  "thirdPartyCookiesBlocked": true,
+  "shell": "https://capitcalc.vercel.app",
+  "register": "https://capitcalc-register.vercel.app",
+  "checks": [
+    {
+      "id": "a",
+      "name": "framed register request is cross-site",
+      "pass": true,
+      "detail": {
+        "browserSent": "cross-site",
+        "secFetchDest": "iframe",
+        "registerServerSaw": "cross-site",
+        "shell": "https://capitcalc.vercel.app",
+        "register": "https://capitcalc-register.vercel.app"
+      }
+    },
+    {
+      "id": "f",
+      "name": "shell JS cannot read the register frame's document",
+      "pass": true,
+      "detail": {
+        "contentDocument": "null",
+        "documentAccess": "SecurityError: Permission denied to access property \"document\" on cross-origin object"
+      }
+    },
+    {
+      "id": "3pc",
+      "name": "third-party cookies are blocked: the framed register cannot see its own first-party cookie",
+      "pass": true,
+      "detail": {
+        "browser": "firefox",
+        "topLevelSees": true,
+        "seesFirstPartyCookie": false,
+        "hasStorageAccess": false
+      }
+    },
+    {
+      "id": "b",
+      "name": "package engineer signed in, update returns 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "shown": "Suction pressure 61 barg submitted for approval. The value changes when an approver approves it."
+      }
+    },
+    {
+      "id": "e",
+      "name": "reload keeps the framed session (partitioned cookie persists)",
+      "pass": true,
+      "detail": {
+        "survivedReload": true,
+        "sameSite": "None",
+        "secure": true,
+        "httpOnly": true,
+        "setCookieAttributes": [
+          "path=/",
+          "expires=sun, 13 dec 2026 21:04:01 gmt",
+          "max-age=28800",
+          "secure",
+          "httponly",
+          "samesite=none",
+          "partitioned"
+        ],
+        "registerOpenedTopLevel": "Signed out"
+      }
+    },
+    {
+      "id": "extra",
+      "name": "a spent sign-in code is refused on replay",
+      "pass": true,
+      "detail": {
+        "replayStatus": 401
+      }
+    },
+    {
+      "id": "c",
+      "name": "project reviewer update returns 403 from the server",
+      "pass": true,
+      "detail": {
+        "viaUi": {
+          "status": 403,
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+        },
+        "directFetch": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "d",
+      "name": "log shows the status change; no envelope, URL or server log line carries the code or session",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 5,
+        "searched": {
+          "messageLog": 33,
+          "shellReceived": 33,
+          "urls": 210,
+          "serverLog": 122
+        },
+        "statusEntries": [
+          "13:04:00.199 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:00.265 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:00.274 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:00.280 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:00.286 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:01.643 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "13:04:03.660 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:03.676 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:03.678 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:03.680 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:04.281 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "13:04:05.435 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "13:04:06.109 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
+        ],
+        "leaks": []
+      }
+    }
+  ]
+}

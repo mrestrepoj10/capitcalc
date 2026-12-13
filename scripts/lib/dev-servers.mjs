@@ -1,18 +1,107 @@
 // Starts the apps' dev servers for a verifier and stops exactly the process groups it
 // started. Never touches a server it did not spawn.
-import { spawn } from "node:child_process"
+//
+// A verifier drives deployed apps instead when VERIFY_SHELL_ORIGIN and one VERIFY_<APP>_ORIGIN
+// per framed app are set: it starts no server, seeds the Convex production deployment, reads
+// app env from VERIFY_ENV_FILE and the server log from Vercel. VERIFY_BROWSER picks chromium
+// (default), firefox or webkit; VERIFY_BLOCK_3PC=1 blocks Chromium's third-party cookies.
+import { execFileSync, spawn } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import * as playwright from "playwright"
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "../..")
 
-export const ORIGINS = {
+const LOCAL = {
   shell: "http://localhost:3000",
   register: "http://127.0.0.1:3101",
   docs: "http://127.0.0.2:3102",
   pid: "http://127.0.0.3:3103",
   twin: "http://127.0.0.4:3104",
   falkor: "http://127.0.0.5:3105",
+}
+export const deployed = Boolean(process.env.VERIFY_SHELL_ORIGIN)
+export const ORIGINS = Object.fromEntries(
+  Object.entries(LOCAL).map(([app, origin]) => [app, process.env[`VERIFY_${app.toUpperCase()}_ORIGIN`] ?? origin])
+)
+
+export const browserName = process.env.VERIFY_BROWSER ?? "chromium"
+const block3pc = browserName === "chromium" && process.env.VERIFY_BLOCK_3PC === "1"
+/** Firefox (Total Cookie Protection) and WebKit keep third-party cookies out of a cross-site frame. */
+export const thirdPartyCookiesBlocked = browserName !== "chromium" || block3pc
+const label = block3pc ? "chromium-3pc-blocked" : browserName
+
+export async function launchBrowser(options) {
+  // Playwright's Firefox ships with cookieBehavior 0; 5 is Firefox's own default, Total Cookie Protection.
+  const firefoxUserPrefs = browserName === "firefox" ? { "network.cookie.cookieBehavior": 5 } : undefined
+  const browser = await playwright[browserName].launch({ ...options, firefoxUserPrefs })
+  if (!block3pc) return browser
+  // Chromium has no launch flag that still blocks them (156 ignores --test-third-party-cookie-phaseout).
+  // DevTools' third-party cookie restriction does, per page and its frames, with the exemption
+  // heuristics (a popup flow among them) off. Every page a context opens gets it before it loads.
+  const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (contextOptions) => {
+    const context = await newContext(contextOptions)
+    const newPage = context.newPage.bind(context)
+    context.newPage = async () => {
+      const page = await newPage()
+      const cdp = await context.newCDPSession(page)
+      await cdp.send("Network.enable") // the controls hold only while the domain is enabled
+      await cdp.send("Network.setCookieControls", {
+        enableThirdPartyCookieRestriction: true,
+        disableThirdPartyCookieMetadata: true,
+        disableThirdPartyCookieHeuristics: true,
+      })
+      return page
+    }
+    return context
+  }
+  return browser
+}
+
+/** Local runs write to docs/evidence/<name>; deployed runs to docs/evidence/deploy/<browser>/<name>. */
+export function evidenceDir(name) {
+  return join(root, "docs/evidence", ...(deployed ? ["deploy", label] : []), name)
+}
+
+/** The cookie partition a frame under the shell gets: the shell's site (scheme and host). */
+export const shellSite = `${new URL(ORIGINS.shell).protocol}//${new URL(ORIGINS.shell).hostname}`
+
+/** Reset an app's tables to the seed on the deployment the apps under test use. */
+export function seed(app) {
+  execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), app, ...(deployed ? ["--prod"] : [])], { stdio: "ignore" })
+}
+
+/** An app's server env: its .env.local, or VERIFY_ENV_FILE for deployed apps. */
+export function appEnv(app) {
+  const file = deployed ? process.env.VERIFY_ENV_FILE : join(root, "apps", app, ".env.local")
+  if (!file) throw new Error("set VERIFY_ENV_FILE to the deployed apps' CONVEX_URL and server keys")
+  return Object.fromEntries(
+    readFileSync(file, "utf8")
+      .split("\n")
+      .filter((l) => l.includes("="))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
+  )
+}
+
+/** Every runtime log line and request path Vercel recorded for the deployed apps since `since`. */
+export function deployedServerLog(since) {
+  const lines = []
+  for (const origin of Object.values(ORIGINS)) {
+    const host = new URL(origin).hostname
+    if (!host.endsWith(".vercel.app")) continue
+    const project = host.slice(0, -".vercel.app".length)
+    for (const source of ["runtime", "requests"]) {
+      const out = execFileSync("vercel", ["logs", source, "-p", project, "--scope", "mrestrepoj10s-projects", "--since", since, "-e", "production", "-n", "10000", "--json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 256 * 1024 * 1024,
+      })
+      lines.push(...out.split("\n").filter(Boolean))
+    }
+  }
+  return lines
 }
 
 /** The shell frames exactly the apps this run starts; an empty origin unregisters the rest. */

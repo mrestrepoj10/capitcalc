@@ -20,6 +20,38 @@ Settled on 2026-12-13 in a grilling session with the operator. Numbers (Q1 to Q4
 - **3D.** Autodesk APS viewer on the synthetic JIC model (`/home/exedev/projects/chevron-rfp/jic-model`, built by another session, which will message the APS URN). Placeholder scene until then. Swap to an open-source viewer is a stretch goal. (Q16)
 - **AI.** Scripted with `createChat()` from `@shadcn/helpers/ai-sdk`. Real AI SDK 7 plus AI Gateway is a later transport swap. AI appears only as extraction provenance. (Q10, Q11, Q43)
 
+## Hosting (deployed 2026-12-13)
+
+Each app is its own Vercel project in team `mrestrepoj10s-projects`, on its default production domain. Production domains are public under Standard Protection; preview deployments stay behind Vercel Authentication.
+
+| App | Project | Production URL |
+|---|---|---|
+| Shell | `capitcalc` | https://capitcalc.vercel.app |
+| Asset Register | `capitcalc-register` | https://capitcalc-register.vercel.app |
+| DMS | `capitcalc-docs` | https://capitcalc-docs.vercel.app |
+| SmartPlant P&ID | `capitcalc-pid` | https://capitcalc-pid.vercel.app |
+| 3D viewer | `capitcalc-twin` | https://capitcalc-twin.vercel.app |
+| Falkor Surface | `capitcalc-falkor` | https://capitcalc-falkor.vercel.app |
+
+- **Deploy flow.** Every project is connected to GitHub with production branch `main`, so each push to `main` deploys. The root directory is `apps/<app>`, the build command is `next build`, and Node is 24.x. The ignored build step `npx -y turbo-ignore@2 --task=typecheck` skips an app when neither it nor a workspace package it depends on changed. A change outside every package, such as `docs/`, skips all six. `node scripts/vercel-projects.mjs` creates or updates the projects and their non-secret production env. A new app is one line in its table.
+- **Env.** `SHELL_ORIGIN` and each `*_ORIGIN` hold the exact production origins. Each source app has `CONVEX_URL` and its own `<APP>_SERVER_KEY` (sensitive). The twin also has `APS_CLIENT_ID` and `APS_CLIENT_SECRET` (sensitive). The production server keys differ from the dev keys.
+- **Convex.** The hosted apps use the production deployment `greedy-dolphin-978`, never the dev deployment. A push to `main` does not deploy Convex functions. Run `npx convex deploy` in `packages/backend` before you push app code that needs new functions or schema. `pnpm seed:load --prod [app]` resets production tables to the seed.
+- **Verifiers on the deployed apps.** Set `VERIFY_SHELL_ORIGIN` and one `VERIFY_<APP>_ORIGIN` per framed app, and `VERIFY_ENV_FILE` to a file with the production `CONVEX_URL` and server keys. `VERIFY_BROWSER` picks `chromium`, `firefox`, or `webkit`. `VERIFY_BLOCK_3PC=1` blocks Chromium's third-party cookies. Evidence goes to `docs/evidence/deploy/<browser>/`.
+
+### Cross-site sign-in on real HTTPS
+
+Results of `verify:spike` (8 checks) and `verify:uc0` (11 checks) against the production URLs, 2026-12-13, Playwright 1.64:
+
+| Browser | Third-party cookies | Spike | UC0 |
+|---|---|---|---|
+| Chromium 156 | blocked | 8 of 8 | 11 of 11 |
+| Firefox (Playwright build) | Total Cookie Protection (Firefox's default) | 8 of 8 | 11 of 11 |
+| WebKit 27.2 (Playwright, Linux) | every third-party write refused | fails | not run |
+
+- **Chromium.** Version 156 ignores `--test-third-party-cookie-phaseout`. The verifiers block third-party cookies with the DevTools control `Network.setCookieControls`, with the exemption heuristics off, so the popup sign-in earns no exemption. The `3pc` check proves the block: the framed register cannot see a cookie it set as a top-level site, and `document.hasStorageAccess()` is false.
+- **WebKit.** The exchange returns 200, but WebKit drops the `Partitioned` session cookie, so the next call is 401. The frame cannot write any third-party cookie, partitioned or not. This Linux build does not tell you what Safari does. Safari supports partitioned cookies from 26.2 onward. Safari 18.5 to 26.1 refused them ([WebKit bug 292975](https://bugs.webkit.org/show_bug.cgi?id=292975)). A Mac in the room needs Safari 26.2 or later, which is unproven until someone runs `verify:spike` on a Mac.
+- **If Safari fails.** The design fallback (a sign-in form inside the frame) does not help, because the cookie is still third-party. Two options would: the Storage Access API (`document.requestStorageAccess()` on a click in the frame, after the popup sign-in), or a per-frame session token held in memory and sent as a header. Both are design changes. Chrome stays the demo browser.
+
 ## Panels (Q42)
 
 | Kind | Panels |

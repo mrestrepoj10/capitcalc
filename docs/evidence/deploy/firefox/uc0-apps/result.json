@@ -1,0 +1,162 @@
+{
+  "ranAt": "2026-12-13T13:05:55.295Z",
+  "browser": "firefox 157.0",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "sync-tag",
+      "name": "selecting SCS-P-2101A in the register selects its datasheet in the DMS",
+      "pass": true,
+      "detail": {
+        "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
+        "tagContext": "Tag SCS-P-2101A×",
+        "messages": [
+          "13:04:59.931 context.ack from twin {\"selection\":\"ab04c8e4-9928-4c0c-988e-18102c8df847\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"}",
+          "13:04:59.931 context.ack from falkor {\"selection\":\"ab04c8e4-9928-4c0c-988e-18102c8df847\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"}"
+        ]
+      }
+    },
+    {
+      "id": "sync-document",
+      "name": "selecting the datasheet of SCS-P-2101B in the DMS selects SCS-P-2101B in the register",
+      "pass": true,
+      "detail": {
+        "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
+        "messages": [
+          "13:05:02.107 context.ack from twin {\"selection\":\"1351018b-96f5-48fc-b935-5be512cb13b2\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"the 3D model does not select by document\"}",
+          "13:05:02.108 context.ack from falkor {\"selection\":\"1351018b-96f5-48fc-b935-5be512cb13b2\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"Falkor Surface selects by tag, not by document\"}"
+        ]
+      }
+    },
+    {
+      "id": "submit",
+      "name": "engineer submits 125 barg: 200, shown pending in grid and detail, value still blank",
+      "pass": true,
+      "detail": {
+        "before": "(blank)",
+        "status": 200,
+        "pendingBadge": "Pending approval: 125 barg by Package engineer",
+        "currentWhilePending": "(blank)"
+      }
+    },
+    {
+      "id": "self-approve",
+      "name": "the engineer's own approve call is refused with 403",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "body": {
+          "error": "your role (Package engineer) cannot approve changes"
+        }
+      }
+    },
+    {
+      "id": "approve",
+      "name": "approver approves in a second window: register shows 125 barg current and the log entries",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
+        "logEntries": [
+          "13.12.2026 13:05ApproverApprovedDischarge pressure(blank)125 barg",
+          "13.12.2026 13:05Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+        ]
+      }
+    },
+    {
+      "id": "reviewer-403",
+      "name": "the reviewer's submit is refused with 403 by the server, through the UI and a direct call",
+      "pass": true,
+      "detail": {
+        "viaUi": {
+          "status": 403,
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+        },
+        "directFetch": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "datasheet-box",
+      "name": "the served datasheet image reads 125 inside the recorded box (OCR), for a signed-in session only",
+      "pass": true,
+      "detail": {
+        "box": {
+          "height": 24,
+          "width": 36,
+          "x": 1005,
+          "y": 516
+        },
+        "page": {
+          "width": 1500,
+          "height": 2121
+        },
+        "ocr": "125",
+        "servedStatus": 200,
+        "anonymousStatus": 401
+      }
+    },
+    {
+      "id": "deep-links",
+      "name": "deep links select by URL in both apps; a document without a generated preview says so",
+      "pass": true,
+      "detail": {
+        "register": [
+          "/tag/SCS-P-2101A",
+          "/document/JIC-SCS-ME-DS-P2101B"
+        ],
+        "docs": [
+          "/document/JIC-SCS-ME-DS-P2101A?highlight=discharge_pressure_barg",
+          "/tag/SCS-P-2101B",
+          "/document/JIC-SCS-ST-GA-LM2100A (preview not generated)"
+        ]
+      }
+    },
+    {
+      "id": "csp",
+      "name": "both apps send frame-ancestors with the shell origin only",
+      "pass": true,
+      "detail": {
+        "register": "frame-ancestors https://capitcalc.vercel.app",
+        "docs": "frame-ancestors https://capitcalc.vercel.app"
+      }
+    },
+    {
+      "id": "single-use-code",
+      "name": "one code redeemed by two server instances at once yields exactly one session",
+      "pass": true,
+      "detail": {
+        "outcomes": [
+          "session",
+          "code invalid, expired or already used"
+        ]
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL or server log line carries a sign-in code or session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 12,
+        "searched": {
+          "messageLog": 54,
+          "urls": 437,
+          "serverLog": 378
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

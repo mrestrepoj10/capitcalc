@@ -3,19 +3,32 @@
 //
 //   node scripts/verify-spike.mjs           resets the register to its seed, starts both dev servers, runs, stops them
 //   node scripts/verify-spike.mjs --reuse   uses servers already on SHELL and REGISTER below
+//   VERIFY_SHELL_ORIGIN=... VERIFY_REGISTER_ORIGIN=... node scripts/verify-spike.mjs
+//                                           drives deployed apps (see scripts/lib/dev-servers.mjs)
 //
 // Writes screenshots and result.json to docs/evidence/spike/. Exits 1 if any check fails.
 
-import { execFileSync } from "node:child_process"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import {
+  assertFree,
+  browserName,
+  deployed,
+  deployedServerLog,
+  devServers,
+  evidenceDir,
+  launchBrowser,
+  ORIGINS,
+  seed,
+  shellSite,
+  thirdPartyCookiesBlocked,
+  waitUp,
+} from "./lib/dev-servers.mjs"
 
 const SHELL = ORIGINS.shell
 const REGISTER = ORIGINS.register
-const evidence = join(root, "docs/evidence/spike")
+const evidence = evidenceDir("spike")
 mkdirSync(evidence, { recursive: true })
 
 const checks = []
@@ -27,22 +40,23 @@ function check(id, name, pass, detail) {
 // ---- servers ---------------------------------------------------------------
 // The spike frames the register alone: the shell gets no docs origin.
 const servers = devServers(["shell", "register"], { DOCS_ORIGIN: "" })
-const serverLog = servers.log
+let serverLog = servers.log
 const stopServers = servers.stop
-const reuse = process.argv.includes("--reuse")
+const reuse = process.argv.includes("--reuse") || deployed
 if (!reuse) {
   await assertFree([SHELL, REGISTER])
   servers.start()
 }
 process.on("exit", stopServers)
 // Start from the seed: no pending change left by an earlier run.
-execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), "register"], { stdio: "ignore" })
+seed("register")
+const startedAt = new Date().toISOString()
 
 // ---- browser ---------------------------------------------------------------
 let browser
 try {
   await Promise.all([waitUp(SHELL), waitUp(REGISTER)])
-  browser = await chromium.launch()
+  browser = await launchBrowser()
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 } })
 
   // Everything the shell window ever receives over postMessage.
@@ -127,6 +141,25 @@ try {
   })
   check("f", "shell JS cannot read the register frame's document", access.contentDocument === "null" && access.documentAccess.startsWith("SecurityError"), access)
 
+  // Third-party cookies are blocked: a cookie the register sets as a top-level site is
+  // invisible to the register framed under the shell.
+  if (thirdPartyCookiesBlocked) {
+    const first = await context.newPage()
+    await first.goto(`${REGISTER}/`)
+    await first.evaluate(() => (document.cookie = "probe_first_party=1; SameSite=None; Secure; Path=/"))
+    const topLevelSees = await first.evaluate(() => document.cookie.includes("probe_first_party=1"))
+    await first.close()
+    const framed = await registerFrame().evaluate(async () => ({
+      seesFirstPartyCookie: document.cookie.includes("probe_first_party=1"),
+      hasStorageAccess: await document.hasStorageAccess?.(),
+    }))
+    check("3pc", "third-party cookies are blocked: the framed register cannot see its own first-party cookie", topLevelSees && !framed.seesFirstPartyCookie, {
+      browser: browserName,
+      topLevelSees,
+      ...framed,
+    })
+  }
+
   // (b) package engineer signs in through the popup and the update returns 200
   await signIn("Package engineer")
   const engineer = await update("suction_pressure_barg", "61")
@@ -152,7 +185,9 @@ try {
   const topLevelAuth = await topLevel.getByTestId("auth-state").textContent()
   await topLevel.screenshot({ path: join(evidence, "04-register-top-level-no-session.png") })
   await topLevel.close()
-  check("e", "reload keeps the framed session (partitioned cookie persists)", session?.partitionKey === "http://localhost" && topLevelAuth === "Signed out" && ["samesite=none", "secure", "partitioned", "httponly"].every((a) => attrs.includes(a)), {
+  // Playwright reports a cookie's partition in Chromium only; elsewhere the behaviour proves it.
+  const partitioned = browserName === "chromium" ? session?.partitionKey === shellSite : session?.partitionKey === undefined
+  check("e", "reload keeps the framed session (partitioned cookie persists)", partitioned && topLevelAuth === "Signed out" && ["samesite=none", "secure", "partitioned", "httponly"].every((a) => attrs.includes(a)), {
     survivedReload: true,
     partitionKey: session?.partitionKey,
     sameSite: session?.sameSite,
@@ -186,6 +221,10 @@ try {
   if (reviewerSession) secrets.cookies.push(reviewerSession.value)
 
   // (d) the log shows the status change and nothing carries a code or a session value
+  if (deployed) {
+    await new Promise((r) => setTimeout(r, 15_000)) // let Vercel ingest the run's log lines
+    serverLog = deployedServerLog(startedAt)
+  }
   const logEntries = [...logBeforeReload, ...(await page.getByTestId("message-log").locator("li").allTextContents())]
   const received = [...receivedBeforeReload, ...(await page.evaluate(() => window.__shellReceived))]
   const statusChanges = logEntries.filter((t) => t.includes("panel.status"))
@@ -212,8 +251,7 @@ try {
   stopServers()
 }
 
-const chromeVersion = browser?.version()
-writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), chromium: chromeVersion, shell: SHELL, register: REGISTER, checks }, null, 2) + "\n")
+writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), browser: `${browserName} ${browser?.version()}`, thirdPartyCookiesBlocked, shell: SHELL, register: REGISTER, checks }, null, 2) + "\n")
 const failed = checks.filter((c) => !c.pass)
 console.log(failed.length ? `\n${failed.length} check(s) failed` : `\nall ${checks.length} checks passed`)
 process.exit(failed.length ? 1 : 0)

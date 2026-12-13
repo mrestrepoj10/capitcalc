@@ -5,22 +5,37 @@
 //   node scripts/verify-uc0.mjs           resets the register to its seed, starts shell, register
 //                                         and docs dev servers, runs, stops them
 //   node scripts/verify-uc0.mjs --reuse   uses servers already running on the origins below
+//   VERIFY_SHELL_ORIGIN=... VERIFY_REGISTER_ORIGIN=... VERIFY_DOCS_ORIGIN=... node scripts/verify-uc0.mjs
+//                                         drives deployed apps (see scripts/lib/dev-servers.mjs)
 //
 // Writes screenshots and result.json to docs/evidence/uc0-apps/. Exits 1 if any check fails.
 import { execFileSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import {
+  appEnv,
+  assertFree,
+  browserName,
+  deployed,
+  deployedServerLog,
+  devServers,
+  evidenceDir,
+  launchBrowser,
+  ORIGINS,
+  root,
+  seed,
+  thirdPartyCookiesBlocked,
+  waitUp,
+} from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS } = ORIGINS
 const TAG = "SCS-P-2101A"
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const ATTR = "discharge_pressure_barg"
-const evidence = join(root, "docs/evidence/uc0-apps")
+const evidence = evidenceDir("uc0-apps")
 mkdirSync(evidence, { recursive: true })
 
 const checks = []
@@ -30,20 +45,13 @@ function check(id, name, pass, detail) {
 }
 
 const servers = devServers(["shell", "register", "docs"])
-if (!process.argv.includes("--reuse")) {
+if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree([SHELL, REGISTER, DOCS])
   servers.start()
 }
 process.on("exit", servers.stop)
-execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), "register"], { stdio: "ignore" })
-
-const envOf = (app) =>
-  Object.fromEntries(
-    readFileSync(join(root, "apps", app, ".env.local"), "utf8")
-      .split("\n")
-      .filter((l) => l.includes("="))
-      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)])
-  )
+seed("register")
+const startedAt = new Date().toISOString()
 
 let browser
 const secrets = { codes: [], cookies: [] }
@@ -51,7 +59,7 @@ const urls = []
 const messageLog = []
 try {
   await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS)])
-  browser = await chromium.launch()
+  browser = await launchBrowser()
 
   async function shellWindow(name) {
     const context = await browser.newContext({ viewport: { width: 2200, height: 1150 } })
@@ -278,7 +286,7 @@ try {
   const require = createRequire(join(root, "packages/backend/package.json"))
   const convexBrowser = await import(pathToFileURL(require.resolve("convex/browser")).href)
   const ConvexHttpClient = convexBrowser.ConvexHttpClient ?? convexBrowser.default.ConvexHttpClient
-  const env = envOf("register")
+  const env = appEnv("register")
   const instances = [new ConvexHttpClient(env.CONVEX_URL, { logger: false }), new ConvexHttpClient(env.CONVEX_URL, { logger: false })]
   const code = await instances[0].mutation("auth:mintCode", { app: "register", key: env.REGISTER_SERVER_KEY, persona: "project-reviewer" })
   const race = await Promise.allSettled(instances.map((c) => c.mutation("auth:redeemCode", { app: "register", key: env.REGISTER_SERVER_KEY, code })))
@@ -291,13 +299,15 @@ try {
   // ---- nothing secret in messages, URLs or server logs ------------------------------
   for (const w of [engineer, approver, reviewer]) messageLog.push(...(await w.log()))
   const needles = [...secrets.codes, ...secrets.cookies].filter(Boolean)
+  if (deployed) await new Promise((r) => setTimeout(r, 15_000)) // let Vercel ingest the run's log lines
+  const serverLog = deployed ? deployedServerLog(startedAt) : servers.log
   const leaks = []
-  for (const [where, items] of Object.entries({ messageLog, urls, serverLog: servers.log })) {
+  for (const [where, items] of Object.entries({ messageLog, urls, serverLog })) {
     for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
   }
   check("no-leak", "no message, URL or server log line carries a sign-in code or session value", needles.length >= 8 && leaks.length === 0, {
     secretsSearchedFor: needles.length,
-    searched: { messageLog: messageLog.length, urls: urls.length, serverLog: servers.log.length },
+    searched: { messageLog: messageLog.length, urls: urls.length, serverLog: serverLog.length },
     leaks,
   })
 } catch (error) {
@@ -308,7 +318,7 @@ try {
 }
 
 writeFileSync(join(evidence, "message-log.json"), JSON.stringify(messageLog, null, 2) + "\n")
-writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), chromium: browser?.version(), origins: ORIGINS, checks }, null, 2) + "\n")
+writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), browser: `${browserName} ${browser?.version()}`, thirdPartyCookiesBlocked, origins: ORIGINS, checks }, null, 2) + "\n")
 const failed = checks.filter((c) => !c.pass)
 console.log(failed.length ? `\n${failed.length} check(s) failed` : `\nall ${checks.length} checks passed`)
 process.exit(failed.length ? 1 : 0)

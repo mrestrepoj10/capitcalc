@@ -1,0 +1,47 @@
+{
+  "ranAt": "2026-12-13T13:06:42.117Z",
+  "browser": "webkit 27.2",
+  "thirdPartyCookiesBlocked": true,
+  "shell": "https://capitcalc.vercel.app",
+  "register": "https://capitcalc-register.vercel.app",
+  "checks": [
+    {
+      "id": "a",
+      "name": "framed register request is cross-site",
+      "pass": true,
+      "detail": {
+        "browserSent": "cross-site",
+        "secFetchDest": "iframe",
+        "registerServerSaw": "cross-site",
+        "shell": "https://capitcalc.vercel.app",
+        "register": "https://capitcalc-register.vercel.app"
+      }
+    },
+    {
+      "id": "f",
+      "name": "shell JS cannot read the register frame's document",
+      "pass": true,
+      "detail": {
+        "contentDocument": "null",
+        "documentAccess": "SecurityError: Blocked a frame with origin \"https://capitcalc.vercel.app\" from accessing a cross-origin frame. Protocols, domains, and ports must match."
+      }
+    },
+    {
+      "id": "3pc",
+      "name": "third-party cookies are blocked: the framed register cannot see its own first-party cookie",
+      "pass": false,
+      "detail": {
+        "browser": "webkit",
+        "topLevelSees": true,
+        "seesFirstPartyCookie": true,
+        "hasStorageAccess": true
+      }
+    },
+    {
+      "id": "run",
+      "name": "script completed",
+      "pass": false,
+      "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('iframe[title=\"Asset Register\"]').contentFrame().locator('[data-row-key]').filter({ hasText: 'SCS-P-2101B' }).first()\n\n    at update (/tmp/claude-1000/-home-exedev-projects/429c5b24-2de5-4ec4-9e00-b56f33896c97/scratchpad/deploy/scripts/verify-spike.mjs:106:86)\n    at async file:///tmp/claude-1000/-home-exedev-projects/429c5b24-2de5-4ec4-9e00-b56f33896c97/scratchpad/deploy/scripts/verify-spike.mjs:165:20"
+    }
+  ]
+}
