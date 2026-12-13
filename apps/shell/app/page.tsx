@@ -16,6 +16,7 @@ const REGISTRY: ReadonlyArray<Omit<PanelEntry, "origin"> & { env: string }> = [
   { id: "ecl", title: "ECL", env: "ECL_ORIGIN", minWidth: 720 },
   { id: "findings", title: "Validation findings", env: "FINDINGS_ORIGIN", minWidth: 560 },
   { id: "cms", title: "Completions", env: "CMS_ORIGIN", minWidth: 720 },
+  { id: "tracking", title: "Material tracking", env: "TRACKING_ORIGIN", minWidth: 640 },
 ]
 
 export default function Page() {

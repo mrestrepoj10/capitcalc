@@ -57,7 +57,10 @@ export const USE_CASES: readonly UseCase[] = [
     n: 4,
     name: "Materials",
     long: "Tag and material status tracking",
-    tree: col([0.54, row([0.5, "twin"], [0.5, "tracking"])], [0.46, row([0.5, "register"], [0.5, "schedule"])]),
+    // RFP 3.5 steps 1 to 5: the model coloured by late and at-risk material beside the tracking
+    // panel; the equipment tag in the register and its outstanding documents in the DMS below.
+    // Primavera's installation activity is in the tracking panel until a schedule panel exists.
+    tree: col([0.56, row([0.48, "twin"], [0.52, "tracking"])], [0.44, row([0.5, "register"], [0.5, "docs"])]),
   },
 ]
 

@@ -18,6 +18,7 @@ const PROJECTS = {
   ecl: "capitcalc-ecl",
   findings: "capitcalc-findings",
   cms: "capitcalc-completions",
+  tracking: "capitcalc-tracking",
 }
 
 function api(path, method = "GET", body) {

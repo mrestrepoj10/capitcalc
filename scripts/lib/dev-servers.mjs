@@ -23,6 +23,7 @@ const LOCAL = {
   ecl: "http://127.0.0.6:3106",
   findings: "http://127.0.0.7:3107",
   cms: "http://127.0.0.8:3108",
+  tracking: "http://127.0.0.9:3109",
 }
 export const deployed = Boolean(process.env.VERIFY_SHELL_ORIGIN)
 export const ORIGINS = Object.fromEntries(
