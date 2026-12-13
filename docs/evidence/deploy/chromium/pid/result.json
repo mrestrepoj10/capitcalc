@@ -1,0 +1,224 @@
+{
+  "ranAt": "2026-12-13T16:51:13.431Z",
+  "chromium": "156.0.8078.4",
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "register-to-pid",
+      "name": "selecting SCS-P-2101A in the register opens JIC-SCS-PR-PID-2101 with that hotspot in context and in view",
+      "pass": true,
+      "detail": {
+        "drawing": "JIC-SCS-PR-PID-2101",
+        "properties": {
+          "itemTag": "P-2101A",
+          "plantTag": "SCS-P-2101A",
+          "dischargePressure": "125 barg"
+        },
+        "hotspotInCanvas": true,
+        "ack": "16:50:18.122 ✓ context.ack from pid {\"selection\":\"fef287e1-8512-4652-97ca-9a2307a09244\",\"panel\":\"pid\",\"handled\":true} 450 ms"
+      }
+    },
+    {
+      "id": "uc0-slot-in-view",
+      "name": "in UC0 at 1920 x 1080 the pump's hotspot is inside the P&ID's visible canvas, after the window shrinks under a synced pump and after a fresh sync",
+      "pass": true,
+      "detail": {
+        "panels": [
+          "register",
+          "docs",
+          "pid",
+          "twin",
+          "falkor"
+        ],
+        "tall": {
+          "slot": {
+            "width": 704,
+            "height": 1172
+          },
+          "inside": true,
+          "offCentre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "resized": {
+          "slot": {
+            "width": 614,
+            "height": 462
+          },
+          "inside": true,
+          "offCentre": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "synced": {
+          "slot": {
+            "width": 614,
+            "height": 462
+          },
+          "inside": true,
+          "offCentre": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "dms-pid-same-sheet",
+      "name": "the DMS preview of JIC-SCS-PR-PID-2101 is the P&ID app's sheet: one page, same pixels, a tag box at every hotspot, the same pump value",
+      "pass": true,
+      "detail": {
+        "pages": [
+          {
+            "file": "JIC-SCS-PR-PID-2101-1.png",
+            "height": 1350,
+            "page": 1,
+            "width": 2100
+          }
+        ],
+        "meanPixelDiff": 0,
+        "hotspots": 48,
+        "boxMismatch": [],
+        "pump": {
+          "dms": "125 barg",
+          "pid": "125 barg"
+        }
+      }
+    },
+    {
+      "id": "pid-to-others",
+      "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
+      "pass": true,
+      "detail": {
+        "select": "16:50:29.295 ✓ context.select from pid to register, docs, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1711 ms",
+        "registerDetail": "SCS-PT-2102A",
+        "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
+        "acks": {
+          "register": "16:50:30.854 ✓ context.ack from register {\"selection\":\"5d042052-cdf9-4807-9338-57752f7e5cec\",\"panel\":\"register\",\"handled\":true} 1559 ms",
+          "docs": "16:50:30.884 ✓ context.ack from docs {\"selection\":\"5d042052-cdf9-4807-9338-57752f7e5cec\",\"panel\":\"docs\",\"handled\":true} 1589 ms"
+        }
+      }
+    },
+    {
+      "id": "alias",
+      "name": "the P&ID shows its native tag PT-2102A and the shell log carries it as resolvedFrom",
+      "pass": true,
+      "detail": {
+        "itemTag": "PT-2102A",
+        "plantTag": "SCS-PT-2102A",
+        "bubbleOpen": true,
+        "select": "16:50:29.295 ✓ context.select from pid to register, docs, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1711 ms"
+      }
+    },
+    {
+      "id": "show-in-model",
+      "name": "Show in Model sends context.select for the item's plant tag with its native tag",
+      "pass": true,
+      "detail": {
+        "select": "16:50:33.218 ✓ context.select from pid to register, docs, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 315 ms"
+      }
+    },
+    {
+      "id": "related",
+      "name": "Related Items lists the pump's connections on the drawing",
+      "pass": true,
+      "detail": {
+        "related": [
+          "LM-2100ALiquid pump module A",
+          "DN250-PL-2111Pump A suction",
+          "DN200-PL-2112Pump A discharge",
+          "PM-2101ALiquid pump A drive motor",
+          "TT-2102ATemperature transmitter, pump A drive-end bearing",
+          "VT-2101AVibration transmitter, pump A drive-end vibration",
+          "TT-2103ATemperature transmitter, pump A non-drive-end bearing",
+          "PDT-2101ADifferential pressure transmitter, pump A differential pressure"
+        ]
+      }
+    },
+    {
+      "id": "uc3-pid-value",
+      "name": "the P&ID shows its own discharge pressure for SCS-P-2101B (110 barg), the register's stays blank",
+      "pass": true,
+      "detail": {
+        "pid": "110 barg",
+        "register": "(blank)"
+      }
+    },
+    {
+      "id": "not-generated",
+      "name": "a tag on a drawing without a generated sheet shows the quiet state and still its P&ID record",
+      "pass": true,
+      "detail": {
+        "drawing": "JIC-SCS-PR-PID-3102",
+        "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
+        "pidDesignPressure": "250 barg",
+        "ack": "16:50:37.124 ✓ context.ack from pid {\"selection\":\"2fde1872-6d7a-4432-83d7-9771d48a96fe\",\"panel\":\"pid\",\"handled\":true} 197 ms"
+      }
+    },
+    {
+      "id": "deep-links",
+      "name": "/tag/<native tag>, /drawing/<no> select by URL; a tag on no P&ID gets a quiet note; the list shows every drawing",
+      "pass": true,
+      "detail": {
+        "links": [
+          "/tag/P-2101B",
+          "/drawing/JIC-SCS-PR-PID-2101",
+          "/tag/NKS-P-23049",
+          "/"
+        ],
+        "notOnPid": "Not on a P&ID: NKS-P-23049 is on no drawing in the P&ID database.",
+        "drawingsListed": 51
+      }
+    },
+    {
+      "id": "sheet-session",
+      "name": "the generated sheet is served to a signed-in session only",
+      "pass": true,
+      "detail": {
+        "signedIn": {
+          "status": 200,
+          "type": "image/svg+xml",
+          "svg": true
+        },
+        "anonymousStatus": 401
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every source app sends frame-ancestors with the shell origin only",
+      "pass": true,
+      "detail": {
+        "register": "frame-ancestors https://capitcalc.vercel.app",
+        "docs": "frame-ancestors https://capitcalc.vercel.app",
+        "pid": "frame-ancestors https://capitcalc.vercel.app"
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL or server log line carries a sign-in code or session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 8,
+        "searched": {
+          "messageLog": 111,
+          "urls": 255,
+          "serverLog": 370
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

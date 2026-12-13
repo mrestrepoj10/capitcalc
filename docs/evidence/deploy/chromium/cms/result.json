@@ -1,0 +1,299 @@
+{
+  "ranAt": "2026-12-13T16:53:42.462Z",
+  "browser": "chromium 156.0.8078.4",
+  "reused": [
+    "shell",
+    "cms",
+    "docs",
+    "twin",
+    "register",
+    "falkor"
+  ],
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "sign-in",
+      "name": "the UC1 preset frames the CMS beside the 3D model and the DMS (at most four panels); the CMS signs in through its own popup inside the cross-site frame, its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the CMS opened top-level is signed out",
+      "pass": true,
+      "detail": {
+        "visible": [
+          "docs",
+          "twin",
+          "cms"
+        ],
+        "cookie": {
+          "name": "cms_session",
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "None",
+          "partitionKey": "https://capitcalc.vercel.app"
+        },
+        "topLevelAuth": "Signed out"
+      }
+    },
+    {
+      "id": "uc1-system-to-model",
+      "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
+      "pass": true,
+      "detail": {
+        "sent": "16:50:47.815 ✓ context.select from cms to register, docs, pid, twin, falkor, ecl, findings, tracking {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 2379 ms",
+        "ack": "16:50:50.194 ✓ context.ack from twin {\"selection\":\"d4cfe056-3548-4dd7-b829-5082c960d362\",\"panel\":\"twin\",\"handled\":true} 2379 ms",
+        "cmsSwatch": {
+          "stage": "Pre-commissioning",
+          "colour": "#17b3cc"
+        },
+        "inScope": [
+          {
+            "status": "Pre-commissioning",
+            "colour": "#17b3cc",
+            "objects": 205,
+            "tags": 48
+          }
+        ],
+        "disagree": [],
+        "legendRows": 9
+      }
+    },
+    {
+      "id": "uc1-story",
+      "name": "sub-system 21-01 is late for RFC (forecast 14.02.2027, 14 days late) under a vendor hold; SCS-PM-2101A has two blocked B check sheets awaiting JIC-NKS-VM-2101",
+      "pass": true,
+      "detail": {
+        "rfcForecast": "14.02.2027 (14 days late)",
+        "hold": "Blocked pending vendor information: revised insulation resistance and polarisation index test procedure for the pump motor. Awaiting JIC-NKS-VM-2101.",
+        "blockedRows": [
+          "ITR-SCS-PM-2101A-B01",
+          "ITR-SCS-PM-2101A-B02"
+        ],
+        "reason": "Blocked pending vendor information: revised insulation resistance and polarisation index test procedure for the pump motor. Awaiting JIC-NKS-VM-2101."
+      }
+    },
+    {
+      "id": "sync-out",
+      "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
+      "pass": true,
+      "detail": {
+        "sent": "16:50:56.518 ✓ context.select from cms to register, docs, pid, twin, falkor, ecl, findings, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 873 ms",
+        "acks": {
+          "register": "16:50:56.648 ✓ context.ack from register {\"selection\":\"356bc4e4-18f0-49dd-93f8-7ec43a5a03fe\",\"panel\":\"register\",\"handled\":true} 130 ms",
+          "falkor": "16:50:57.333 ✓ context.ack from falkor {\"selection\":\"356bc4e4-18f0-49dd-93f8-7ec43a5a03fe\",\"panel\":\"falkor\",\"handled\":true} 815 ms",
+          "twin": "16:50:57.391 ✓ context.ack from twin {\"selection\":\"356bc4e4-18f0-49dd-93f8-7ec43a5a03fe\",\"panel\":\"twin\",\"handled\":true} 873 ms",
+          "docs": "16:50:56.747 ✓ context.ack from docs {\"selection\":\"356bc4e4-18f0-49dd-93f8-7ec43a5a03fe\",\"panel\":\"docs\",\"handled\":true} 229 ms"
+        }
+      }
+    },
+    {
+      "id": "dms",
+      "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
+      "pass": true,
+      "detail": {
+        "docAck": "16:51:05.465 ✓ context.ack from docs {\"selection\":\"dfba6dc3-e1e3-454f-87aa-15296939fbf3\",\"panel\":\"docs\",\"handled\":true} 2235 ms"
+      }
+    },
+    {
+      "id": "sync-in",
+      "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
+      "pass": true,
+      "detail": {
+        "cmsAck": "16:51:14.368 ✓ context.ack from cms {\"selection\":\"af981e62-ee73-45fd-a28e-a0fcd411f268\",\"panel\":\"cms\",\"handled\":true} 827 ms"
+      }
+    },
+    {
+      "id": "counts",
+      "name": "SCS-P-2101A in the CMS: A 7 / 7, B 0 / 4, blocked 0, open punch A/B 0 / 0, as in the completions records; its 4 outstanding check sheets are exactly the ones Falkor Surface lists",
+      "pass": true,
+      "detail": {
+        "cms": {
+          "a": "7 / 7",
+          "b": "0 / 4",
+          "blocked": "0",
+          "pending": "0",
+          "punch": "0 / 0"
+        },
+        "model": {
+          "a": "7 / 7",
+          "b": "0 / 4",
+          "blocked": "0",
+          "punch": "0 / 0"
+        },
+        "cmsOutstanding": [
+          "ITR-SCS-P-2101A-B01",
+          "ITR-SCS-P-2101A-B02",
+          "ITR-SCS-P-2101A-B03",
+          "ITR-SCS-P-2101A-B04"
+        ],
+        "falkorWork": [
+          "ITR-SCS-P-2101A-B01",
+          "ITR-SCS-P-2101A-B02",
+          "ITR-SCS-P-2101A-B03",
+          "ITR-SCS-P-2101A-B04"
+        ]
+      }
+    },
+    {
+      "id": "complete-pending",
+      "name": "the engineer submits ITR-SCS-P-2101A-B01 as Pass: 200, shown pending approval in the grid and the detail, and B stays 0 / 4 until an approver accepts it",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "summary": {
+          "a": "7 / 7",
+          "b": "0 / 4",
+          "blocked": "0",
+          "pending": "1",
+          "punch": "0 / 0"
+        }
+      }
+    },
+    {
+      "id": "punch",
+      "name": "the engineer raises a category B punch item on SCS-P-2101A: open at once as PL-SCS-P-2101A-B1, counted in the tag's open punch items, raised by the engineer",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "punchDetail": "PL-SCS-P-2101A-B1 Open Punch item Description Coupling guard fixing bolt missing Category B, may be carried past MC Blocks RFSU certificate (may be carried as an exception) Tag No SCS-P-2101A Sub-system 21-01 Liquid Pump Module A Discipline Mechanical Raised 13.12.2026 by Package engineer Cleared Jo"
+      }
+    },
+    {
+      "id": "self-approve-403",
+      "name": "no one approves their own completion: the approver's approval of the completion they submitted is refused with 403 by the CMS's server, and so is the engineer's approve call",
+      "pass": true,
+      "detail": {
+        "approverOwn": {
+          "status": 403,
+          "message": "Refused by the CMS: you cannot approve a completion you submitted."
+        },
+        "engineer": {
+          "status": 403,
+          "body": {
+            "error": "your role (Package engineer) cannot approve changes"
+          }
+        }
+      }
+    },
+    {
+      "id": "approve",
+      "name": "the approver approves the engineer's ITR-SCS-P-2101A-B01 in a second window: 200; the engineer's CMS shows it complete, B 1 / 4, the journal has the submission and the approval, and sub-system 21-01 counts one more B check sheet and one more open B punch item",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "journal": [
+          "13.12.2026 16:52\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "13.12.2026 16:51\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+        ],
+        "counts": {
+          "itrAComplete": 137,
+          "itrATotal": 137,
+          "itrBComplete": 5,
+          "itrBTotal": 76,
+          "itrBlocked": 6,
+          "punchAOpen": 0,
+          "punchBOpen": 42
+        },
+        "seeded": {
+          "itrBComplete": 4,
+          "punchBOpen": 41
+        }
+      }
+    },
+    {
+      "id": "reviewer-403",
+      "name": "the reviewer's completion is refused with 403 by the CMS's server through the UI, and a direct punch call is refused too",
+      "pass": true,
+      "detail": {
+        "ui": {
+          "status": 403,
+          "refusal": "Refused by the CMS: your role (Project reviewer) has read-only access. Nothing was submitted."
+        },
+        "direct": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "context-link",
+      "name": "the shell's context link carries only the use case and the tag (uc=uc1, tag=SCS-PM-2101A), no token; a fresh browser opening it lands on UC1 with SCS-PM-2101A as context, the CMS asks for its own sign-in and then shows SCS-PM-2101A's outstanding check sheets",
+      "pass": true,
+      "detail": {
+        "link": "https://capitcalc.vercel.app/?uc=uc1&tag=SCS-PM-2101A",
+        "params": [
+          [
+            "uc",
+            "uc1"
+          ],
+          [
+            "tag",
+            "SCS-PM-2101A"
+          ]
+        ],
+        "restored": {
+          "useCase": "uc1",
+          "pill": "tagSCS-PM-2101AThe shared context",
+          "addressBar": "https://capitcalc.vercel.app/",
+          "cmsBeforeSignIn": "Signed out",
+          "cmsScope": "Tag SCS-PM-2101A",
+          "cmsBlocked": "2"
+        }
+      }
+    },
+    {
+      "id": "cms-link",
+      "name": "the CMS's own link to a check sheet is its address and the ITR number only; opened top-level it signs in natively and opens that check sheet",
+      "pass": true,
+      "detail": {
+        "cmsLink": "https://capitcalc-completions.vercel.app/itr/ITR-SCS-PM-2101A-B01"
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every CMS route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; data routes refuse an anonymous caller and writes refuse a cross-site one",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/tag/SCS-P-2101A": "frame-ancestors https://capitcalc.vercel.app",
+          "/itr/ITR-SCS-PM-2101A-B01": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/overview": "frame-ancestors https://capitcalc.vercel.app"
+        },
+        "anonymous": {
+          "/api/overview": 401,
+          "/api/records?tag=SCS-P-2101A": 401,
+          "/api/checksheets/ITR-SCS-PM-2101A-B01": 401,
+          "/api/approvals": 401
+        },
+        "crossSitePost": 403,
+        "stranger": "skipped on deployed apps"
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, context link, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 19,
+        "searched": {
+          "messageLog": 157,
+          "urls": 870,
+          "console": 14,
+          "serverLog": 863
+        },
+        "leaks": []
+      }
+    }
+  ]
+}
