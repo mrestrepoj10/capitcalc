@@ -3,6 +3,7 @@ import "server-only"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { isOverlayId, type OverlayData, type SystemGroup } from "@/lib/overlays"
 import type { Lookup, ModelInfo, SearchHit, TagRecord } from "@/lib/types"
 
 type Outside = { result: string; system: string | null; subsystem: string | null; pidDrawing: string | null }
@@ -12,6 +13,7 @@ interface TwinData {
   tags: Record<string, TagRecord>
   outside: Record<string, Outside>
   aliases: Record<string, string[]>
+  systems: SystemGroup[]
 }
 
 // data/twin.json is built by scripts/build-data.mjs from the JIC model at the commit the
@@ -26,7 +28,20 @@ export function modelInfo(): ModelInfo {
     commit: data.source.commit,
     translatedAt: Date.parse(data.source.translatedAt),
     viewpoints: data.viewpoints,
+    systems: data.systems,
   }
+}
+
+const overlays = new Map<string, OverlayData>()
+/** An overlay's statuses (data/overlays/<id>.json), or null for an id the table does not list. */
+export function overlayData(id: string): OverlayData | null {
+  if (!isOverlayId(id)) return null
+  let found = overlays.get(id)
+  if (!found) {
+    found = JSON.parse(readFileSync(join(process.cwd(), `data/overlays/${id}.json`), "utf8")) as OverlayData
+    overlays.set(id, found)
+  }
+  return found
 }
 
 /** What the register, the P&ID tag list and the alias index say about a typed tag. */

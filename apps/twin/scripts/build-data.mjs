@@ -9,7 +9,7 @@
 //   node scripts/build-data.mjs --check     exit 1 if data/twin.json is not what it would write
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -158,15 +158,88 @@ const data = {
   aliases,
 }
 
-const text = JSON.stringify(data) + "\n"
+// ---- overlays (lib/overlays.ts): one builder per OVERLAYS entry, each writing data/overlays/<id>.json ----
+const seedRows = (file) =>
+  readFileSync(join(here, "../../../packages/seed/data", file), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+const seedCommit = JSON.parse(readFileSync(join(here, "../../../packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7)
+
+/**
+ * The model's colour for each CMS stage. The CMS's own swatches fail a colour-vision check
+ * (Installed red against Ready for start-up green), Commissioning is the viewer's selection
+ * blue and MC complete the steel's yellow. These keep each stage apart from the next one under
+ * protanopia and deuteranopia (OKLab ΔE >= 9.5, normal vision >= 15) and every stage apart from
+ * the steel and the selection blue (ΔE >= 8); the closest other pairs and the validator's run
+ * are in docs/evidence/twin/palette.txt. Purple to warm until mechanical completion, cool through
+ * commissioning, a calm green when ready for start-up.
+ */
+const STAGE_COLOUR = {
+  "Not installed": "#4e3978",
+  Installed: "#932fac",
+  "MC in progress": "#e96f82",
+  "MC complete": "#feb39a",
+  "Pre-commissioning": "#17b3cc",
+  Commissioning: "#7ee6ca",
+  "Ready for start-up": "#36a173",
+  "Conflicting records": "#ad1a50",
+  "No completion records": "#eceef0",
+}
+
+/** UC1 (RFP 3.2): the iPIMS CMS stage of every sub-system, and the tags whose own records conflict or are missing. */
+function buildCompletion() {
+  const statuses = seedRows("cms/cms_statuses.jsonl").sort((a, b) => a.order - b.order)
+  const subsystems = seedRows("cms/cms_subsystems.jsonl")
+  const byTag = {}
+  for (const s of subsystems) {
+    for (const tag of s.recordIssues.conflicting) byTag[tag] = "Conflicting records"
+    for (const tag of s.recordIssues.noRecords) byTag[tag] = "No completion records"
+  }
+  return {
+    id: "completion",
+    source: `iPIMS CMS, seed at model ${seedCommit}`,
+    statuses: statuses.map((s) => {
+      if (!STAGE_COLOUR[s.stage]) throw new Error(`the CMS has a stage with no model colour: ${s.stage}`)
+      return { key: s.stage, label: s.stage, colour: STAGE_COLOUR[s.stage], meaning: s.meaning, source: s.sourceRule }
+    }),
+    bySubsystem: Object.fromEntries(subsystems.map((s) => [s.subsystem, s.stage])),
+    byTag,
+    unmodelled: Object.fromEntries(subsystems.filter((s) => s.tagsWithoutModel.length).map((s) => [s.subsystem, s.tagsWithoutModel])),
+  }
+}
+
+const overlays = { completion: buildCompletion() }
+
+// The CMS's grouping of sub-systems into systems: how a system selection is scoped.
+const systems = []
+for (const s of seedRows("cms/cms_subsystems.jsonl").sort((a, b) => a.subsystem.localeCompare(b.subsystem))) {
+  const group = systems.find((g) => g.system === s.system) ?? (systems.push({ system: s.system, subsystems: [] }), systems.at(-1))
+  group.subsystems.push({ code: s.subsystem, name: s.name })
+}
+data.systems = systems
+
+const outputs = [
+  [target, JSON.stringify(data) + "\n"],
+  ...Object.entries(overlays).map(([id, overlay]) => [join(here, `../data/overlays/${id}.json`), JSON.stringify(overlay, null, 1) + "\n"]),
+]
 if (process.argv.includes("--check")) {
-  const current = readFileSync(target, "utf8")
-  if (current !== text) {
-    console.error("data/twin.json is stale: run pnpm --filter capitcalc-twin data:build")
+  const stale = outputs.filter(([file, text]) => {
+    try {
+      return readFileSync(file, "utf8") !== text
+    } catch {
+      return true
+    }
+  })
+  if (stale.length) {
+    console.error(`stale: ${stale.map(([file]) => file).join(", ")}: run pnpm --filter capitcalc-twin data:build`)
     process.exit(1)
   }
-  console.log("data/twin.json is current")
+  console.log("data/twin.json and data/overlays are current")
 } else {
-  writeFileSync(target, text)
-  console.log(`wrote data/twin.json: ${Object.keys(tags).length} register tags, ${Object.keys(outside).length} outside the register, ${Object.keys(aliases).length} aliases, ${data.viewpoints.length} viewpoints, ${(text.length / 1e6).toFixed(2)} MB`)
+  mkdirSync(join(here, "../data/overlays"), { recursive: true })
+  for (const [file, text] of outputs) writeFileSync(file, text)
+  const text = outputs[0][1]
+  console.log(`wrote data/twin.json: ${Object.keys(tags).length} register tags, ${Object.keys(outside).length} outside the register, ${Object.keys(aliases).length} aliases, ${data.viewpoints.length} viewpoints, ${systems.length} systems, ${(text.length / 1e6).toFixed(2)} MB`)
+  for (const [id, o] of Object.entries(overlays)) console.log(`wrote data/overlays/${id}.json: ${o.statuses.length} statuses, ${Object.keys(o.bySubsystem).length} sub-systems, ${Object.keys(o.byTag).length} tag overrides`)
 }

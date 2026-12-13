@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // The dev badge sits on the selected-tag chip; the panel is judged by screenshots.
   devIndicators: false,
   // The tag data is read from disk by the API routes, never served as a file.
-  outputFileTracingIncludes: { "/api/**": ["./data/twin.json"] },
+  outputFileTracingIncludes: { "/api/**": ["./data/twin.json", "./data/overlays/*.json"] },
   async headers() {
     return [
       {

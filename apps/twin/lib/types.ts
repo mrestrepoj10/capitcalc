@@ -1,5 +1,7 @@
 // What the twin's server says about tags and the model. Built by scripts/build-data.mjs.
 
+import type { SystemGroup } from "@/lib/overlays"
+
 export interface TagRecord {
   tag: string
   description: string
@@ -53,6 +55,8 @@ export interface Viewpoint {
 }
 
 export interface ModelInfo {
+  /** The CMS's systems and their sub-systems: how a system selection is scoped. */
+  systems: SystemGroup[]
   urn: string
   /** The translated object, e.g. jic-synthetic-20261213a. */
   version: string

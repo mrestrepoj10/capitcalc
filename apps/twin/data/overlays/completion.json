@@ -1,0 +1,194 @@
+{
+ "id": "completion",
+ "source": "iPIMS CMS, seed at model 0ba6787",
+ "statuses": [
+  {
+   "key": "Not installed",
+   "label": "Not installed",
+   "colour": "#4e3978",
+   "meaning": "The item is not in place yet",
+   "source": "Primavera: its installation activity has no actual finish"
+  },
+  {
+   "key": "Installed",
+   "label": "Installed",
+   "colour": "#932fac",
+   "meaning": "In place, mechanical completion not started",
+   "source": "Primavera: installation finished, the sub-system MC activity has no actual start"
+  },
+  {
+   "key": "MC in progress",
+   "label": "MC in progress",
+   "colour": "#e96f82",
+   "meaning": "A checksheets and punch clearance under way",
+   "source": "Primavera: MC activity started, not finished; CMS: MCC not issued"
+  },
+  {
+   "key": "MC complete",
+   "label": "MC complete",
+   "colour": "#feb39a",
+   "meaning": "Mechanical completion certified, pre-commissioning not started",
+   "source": "CMS: MCC issued; Primavera: pre-commissioning has no actual start"
+  },
+  {
+   "key": "Pre-commissioning",
+   "label": "Pre-commissioning",
+   "colour": "#17b3cc",
+   "meaning": "B checksheets under way or complete, commissioning not started",
+   "source": "Primavera: pre-commissioning started; commissioning has no actual start"
+  },
+  {
+   "key": "Commissioning",
+   "label": "Commissioning",
+   "colour": "#7ee6ca",
+   "meaning": "Commissioning under way",
+   "source": "Primavera: commissioning activity started; CMS: RFSU not issued"
+  },
+  {
+   "key": "Ready for start-up",
+   "label": "Ready for start-up",
+   "colour": "#36a173",
+   "meaning": "RFSU certificate issued",
+   "source": "CMS: RFSU certificate issued"
+  },
+  {
+   "key": "Conflicting records",
+   "label": "Conflicting records",
+   "colour": "#ad1a50",
+   "meaning": "Source records contradict each other; no stage is shown until they are reconciled",
+   "source": "CMS: a certificate is issued while a checksheet or category A punch item it depends on is open, or a record is dated before the item was installed"
+  },
+  {
+   "key": "No completion records",
+   "label": "No completion records",
+   "colour": "#eceef0",
+   "meaning": "The completions system holds no checksheet for this tag; completion is not inferred",
+   "source": "CMS: no ITR record for a tag whose class requires them, in a sub-system that has started mechanical completion"
+  }
+ ],
+ "bySubsystem": {
+  "00-01": "Ready for start-up",
+  "00-02": "Ready for start-up",
+  "11-01": "Pre-commissioning",
+  "11-02": "MC in progress",
+  "11-03": "MC in progress",
+  "11-04": "Pre-commissioning",
+  "15-01": "Ready for start-up",
+  "15-02": "Ready for start-up",
+  "21-01": "Pre-commissioning",
+  "21-02": "MC in progress",
+  "31-01": "Pre-commissioning",
+  "31-02": "Pre-commissioning",
+  "41-01": "MC complete",
+  "41-02": "Not installed",
+  "41-03": "Not installed",
+  "51-01": "Pre-commissioning",
+  "51-02": "MC in progress",
+  "51-03": "Commissioning",
+  "55-01": "MC complete",
+  "55-02": "Not installed",
+  "61-01": "Ready for start-up",
+  "61-02": "Ready for start-up",
+  "61-03": "Commissioning",
+  "61-04": "Pre-commissioning",
+  "61-05": "Not installed",
+  "61-06": "Commissioning",
+  "61-07": "Ready for start-up",
+  "65-01": "Ready for start-up",
+  "65-02": "Ready for start-up",
+  "65-03": "Ready for start-up",
+  "65-04": "Ready for start-up",
+  "71-01": "Ready for start-up",
+  "71-02": "Ready for start-up",
+  "75-01": "Ready for start-up",
+  "75-02": "Ready for start-up",
+  "81-01": "Ready for start-up",
+  "81-02": "Ready for start-up",
+  "81-03": "Ready for start-up",
+  "81-04": "Ready for start-up",
+  "85-01": "Ready for start-up",
+  "85-02": "Ready for start-up",
+  "85-03": "Ready for start-up",
+  "85-04": "Ready for start-up",
+  "91-01": "Ready for start-up",
+  "91-02": "Ready for start-up",
+  "91-03": "Ready for start-up",
+  "95-01": "Pre-commissioning",
+  "95-02": "Pre-commissioning",
+  "95-03": "Pre-commissioning",
+  "95-04": "Pre-commissioning",
+  "11-05": "Pre-commissioning",
+  "41-04": "MC complete",
+  "51-04": "Pre-commissioning",
+  "65-06": "Ready for start-up",
+  "75-03": "Ready for start-up",
+  "75-04": "Ready for start-up",
+  "81-06": "Ready for start-up"
+ },
+ "byTag": {
+  "SCS-HV-1107A": "Conflicting records",
+  "DN50-PL-1150": "Conflicting records",
+  "DN750-PG-4114": "Conflicting records",
+  "SCMS-XV-4121": "No completion records",
+  "FCS-FT-6118B": "Conflicting records",
+  "MOR-PR-8501B": "No completion records",
+  "MOR-SP-8528": "Conflicting records",
+  "SCS-HV-5156": "No completion records"
+ },
+ "unmodelled": {
+  "11-01": [
+   "SCS-PDT-1191A",
+   "SCS-PT-1191A",
+   "SCS-PT-1193A",
+   "SCS-TT-1196A",
+   "SCS-ZT-1195A"
+  ],
+  "61-02": [
+   "FCS-LT-6193A"
+  ],
+  "61-06": [
+   "FCS-TT-6192H"
+  ],
+  "65-02": [
+   "FCS-LT-6598"
+  ],
+  "71-02": [
+   "FCS-CTV-7192"
+  ],
+  "75-01": [
+   "FCS-FD-7590",
+   "FCS-FD-7591I",
+   "FCS-FD-7591K",
+   "FCS-FD-7594",
+   "FCS-FD-7595",
+   "FCS-FD-7596",
+   "FCS-FD-7599",
+   "FCS-GD-7593E",
+   "FCS-GD-7594B",
+   "FCS-GD-7597",
+   "FCS-GD-7598"
+  ],
+  "81-03": [
+   "FCS-LT-8191D",
+   "FCS-PT-8191A",
+   "FCS-PT-8191C"
+  ],
+  "85-01": [
+   "MOR-WT-8591",
+   "MOR-ZT-8591"
+  ],
+  "85-02": [
+   "MOR-ZT-8594"
+  ],
+  "85-03": [
+   "MOR-WT-8598",
+   "MOR-ZT-8598"
+  ],
+  "75-03": [
+   "FCS-PT-7592B"
+  ],
+  "81-06": [
+   "FCS-WT-8192J"
+  ]
+ }
+}
