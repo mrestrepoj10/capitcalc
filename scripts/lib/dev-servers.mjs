@@ -11,6 +11,7 @@ export const ORIGINS = {
   register: "http://127.0.0.1:3101",
   docs: "http://127.0.0.2:3102",
   pid: "http://127.0.0.3:3103",
+  twin: "http://127.0.0.4:3104",
 }
 
 /** The shell frames exactly the apps this run starts; an empty origin unregisters the rest. */

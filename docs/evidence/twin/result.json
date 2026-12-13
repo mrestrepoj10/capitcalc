@@ -1,0 +1,158 @@
+{
+  "ranAt": "2026-12-13T07:35:09.212Z",
+  "chromium": "156.0.8078.4",
+  "renderer": "swiftshader (software WebGL)",
+  "origins": {
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104"
+  },
+  "checks": [
+    {
+      "id": "render",
+      "name": "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model",
+      "pass": true,
+      "detail": {
+        "stddev": 0.1527,
+        "magentaShare": 0,
+        "tagsInModel": 2048
+      }
+    },
+    {
+      "id": "select-fly",
+      "name": "selecting SCS-P-2101A in the register highlights it in magenta and flies to it; the GlobalId matches the register",
+      "pass": true,
+      "detail": {
+        "ack": "07:33:35.130 context.ack from twin {\"selection\":\"4623237a-c4ed-4511-a4b2-7c8f3a34fce9\",\"panel\":\"twin\",\"handled\":true}",
+        "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
+        "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
+        "stddev": 0.1842,
+        "magentaShare": 0.01118,
+        "measures": [
+          {
+            "name": "twin:select-to-highlight",
+            "ms": 99,
+            "tag": "SCS-P-2101A"
+          },
+          {
+            "name": "twin:select-to-settled",
+            "ms": 745,
+            "tag": "SCS-P-2101A"
+          }
+        ]
+      }
+    },
+    {
+      "id": "click-select",
+      "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
+      "pass": true,
+      "detail": {
+        "message": "07:33:43.073 context.select from twin to register, docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"}",
+        "registerDetail": "SCS-P-2101B"
+      }
+    },
+    {
+      "id": "no-3d",
+      "name": "SCS-PT-1191A (no model object) shows its sub-system module with a banner and acks handled false with a reason",
+      "pass": true,
+      "detail": {
+        "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
+        "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
+        "ack": "07:33:52.330 context.ack from twin {\"selection\":\"43efc45e-7ff3-4fbb-8e2a-0d2823c21a1f\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"}"
+      }
+    },
+    {
+      "id": "context-card",
+      "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
+      "pass": true,
+      "detail": {
+        "message": "07:34:05.438 context.select from twin to register, docs {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"}",
+        "dmsSelected": "JIC-SCS-ME-DS-P2101A"
+      }
+    },
+    {
+      "id": "timings",
+      "name": "every selection recorded select-to-highlight and select-to-settled",
+      "pass": true,
+      "detail": {
+        "highlightMs": {
+          "median": 37,
+          "min": 21,
+          "max": 70,
+          "n": 6
+        },
+        "settledMs": {
+          "median": 674.5,
+          "min": 668,
+          "max": 713,
+          "n": 6
+        }
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion the camera cuts: settled well under the 600 ms move",
+      "pass": true,
+      "detail": {
+        "settledMs": {
+          "median": 152,
+          "min": 80,
+          "max": 217,
+          "n": 4
+        },
+        "animatedMedian": 674.5
+      }
+    },
+    {
+      "id": "deep-link",
+      "name": "/tag/SCS-P-2101B opens the model on that tag",
+      "pass": true,
+      "detail": {
+        "url": "/tag/SCS-P-2101B"
+      }
+    },
+    {
+      "id": "matches",
+      "name": "alias HV-4162 opens a picker of its tags; XX-9999 is reported as in neither the model nor the register",
+      "pass": true,
+      "detail": {
+        "choices": [
+          "SCMS-HV-4162",
+          "TIE-HV-4162"
+        ],
+        "unknownBanner": "No tag XX-9999 in the model or the register."
+      }
+    },
+    {
+      "id": "csp",
+      "name": "the twin sends frame-ancestors with the shell origin only; the token route refuses an anonymous caller",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors http://localhost:3000",
+          "/api/model": "frame-ancestors http://localhost:3000",
+          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3000"
+        },
+        "anonymousTokenStatus": 401
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries the APS token, a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "apsTokensSearchedFor": 4,
+        "secretsSearchedFor": 13,
+        "searched": {
+          "messageLog": 61,
+          "urls": 551,
+          "console": 15,
+          "serverLog": 141
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

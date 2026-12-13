@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+// Drives the 3D Model panel (apps/twin) inside the shell beside the register and the DMS,
+// in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps.
+//
+//   node scripts/verify-twin.mjs           starts shell, register, docs and twin dev servers, runs, stops them
+//   node scripts/verify-twin.mjs --reuse   uses servers already running on the origins below
+//
+// Writes screenshots, timings and result.json to docs/evidence/twin/. Exits 1 if any check fails.
+import { execFileSync } from "node:child_process"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { chromium } from "playwright"
+
+import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+
+const { shell: SHELL, register: REGISTER, docs: DOCS, twin: TWIN } = ORIGINS
+const PUMP_A = "SCS-P-2101A"
+const PUMP_B = "SCS-P-2101B"
+const REGISTER_ONLY = "SCS-PT-1191A" // model_status no_model_object in the asset register
+const DATASHEET = "JIC-SCS-ME-DS-P2101A"
+const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
+const UNKNOWN = "XX-9999"
+const TIMING_ROUNDS = 6
+const evidence = join(root, "docs/evidence/twin")
+mkdirSync(evidence, { recursive: true })
+
+const twinData = JSON.parse(readFileSync(join(root, "apps/twin/data/twin.json"), "utf8"))
+const checks = []
+function check(id, name, pass, detail) {
+  checks.push({ id, name, pass: Boolean(pass), detail })
+  console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 500)}`)
+}
+
+const servers = devServers(["shell", "register", "docs", "twin"])
+if (!process.argv.includes("--reuse")) {
+  await assertFree([SHELL, REGISTER, DOCS, TWIN])
+  servers.start()
+}
+process.on("exit", servers.stop)
+
+/** Standard deviation of all channels and the share of context-coloured pixels, via ImageMagick. */
+function imageStats(file) {
+  const sd = Number(execFileSync("convert", [file, "-format", "%[fx:standard_deviation]", "info:"], { encoding: "utf8" }))
+  // Pixels close to the context colour #d1007e (red high, green low, blue mid).
+  const magenta = Number(
+    execFileSync("convert", [file, "-fx", "(r>0.55 && g<0.3 && b>0.25 && b<0.75) ? 1 : 0", "-format", "%[fx:mean]", "info:"], { encoding: "utf8" })
+  )
+  return { stddev: Number(sd.toFixed(4)), magentaShare: Number(magenta.toFixed(5)) }
+}
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b)
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null
+}
+
+let browser
+const secrets = { codes: [], cookies: [], apsTokens: [] }
+const urls = []
+const consoleLines = []
+let messageLog = []
+const timings = { rounds: [], reducedMotion: [] }
+try {
+  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(TWIN)])
+  browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
+  const context = await browser.newContext({ viewport: { width: 2200, height: 1600 } })
+  context.on("request", (r) => {
+    urls.push(r.url())
+    if (r.url().endsWith("/api/auth/exchange")) secrets.codes.push(JSON.parse(r.postData() ?? "{}").code)
+  })
+  context.on("response", async (r) => {
+    if (r.url() === `${TWIN}/api/viewer-token` && r.ok()) secrets.apsTokens.push((await r.json()).accessToken)
+  })
+  const page = await context.newPage()
+  page.on("console", (m) => consoleLines.push(m.text()))
+  await page.goto(SHELL)
+  const frames = {
+    register: page.frameLocator('iframe[title="Asset Register"]'),
+    docs: page.frameLocator('iframe[title="Document Register"]'),
+    twin: page.frameLocator('iframe[title="3D Model"]'),
+  }
+  const origin = { register: REGISTER, docs: DOCS, twin: TWIN }
+  const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
+  const twinBox = () => page.locator('iframe[title="3D Model"]').boundingBox()
+  const shot = (file) => page.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+  const log = () => page.getByTestId("message-log").locator("li").allTextContents()
+  // Software WebGL draws the full scene over several seconds after the camera rests;
+  // screenshots wait for it so they show the model, not a half-drawn frame.
+  const drawnOut = () => page.waitForTimeout(5000)
+
+  async function signIn(app, persona) {
+    const frame = frames[app]
+    await frame.getByRole("button", { name: "Sign in" }).and(frame.locator(":enabled")).waitFor({ timeout: 60_000 })
+    const popup = page.waitForEvent("popup")
+    await frame.getByRole("button", { name: "Sign in" }).click()
+    const p = await popup
+    await p.getByRole("button", { name: persona }).and(p.locator(":enabled")).click()
+    await frame.getByTestId("auth-state").filter({ hasText: `Signed in as ${persona}` }).waitFor({ timeout: 30_000 })
+    await page.getByTestId(`panel-status-${app}`).filter({ hasText: `Signed in as ${persona}` }).waitFor()
+    for (const c of await context.cookies(origin[app])) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+  }
+  async function openTag(tag) {
+    await frames.register.getByTestId("filter-tag").fill(tag)
+    await frames.register.locator("[data-row-key]").filter({ hasText: tag }).first().click()
+    await frames.register.getByTestId("detail-tag").filter({ hasText: tag }).waitFor()
+  }
+  /** Twin measures recorded since `from` (performance entries in the twin frame). */
+  const measures = (from = 0) =>
+    frameOf("twin").evaluate(
+      (from) =>
+        performance
+          .getEntriesByType("measure")
+          .filter((m) => m.name.startsWith("twin:") && m.startTime >= from)
+          .map((m) => ({ name: m.name, ms: Math.round(m.duration), tag: m.detail?.tag })),
+      from
+    )
+  const now = () => frameOf("twin").evaluate(() => performance.now())
+  async function clickTag(tag, button = "left") {
+    let point = await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointOf(t), tag)
+    if (!point) {
+      // Not in view from here: the station view shows every pump without changing the context.
+      await frames.twin.getByRole("button", { name: "Home view" }).click()
+      await drawnOut()
+      point = await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointOf(t), tag)
+    }
+    if (!point) throw new Error(`${tag} is not visible in the 3D Model panel`)
+    const box = await twinBox()
+    await page.mouse.click(box.x + point.x, box.y + point.y, { button })
+  }
+
+  await signIn("register", "Package engineer")
+  await signIn("docs", "Package engineer")
+  await signIn("twin", "Project reviewer")
+  await frames.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+  await drawnOut()
+
+  // ---- the model rendered ----------------------------------------------------------------
+  await shot("01-model-loaded.png")
+  const loaded = imageStats(join(evidence, "01-model-loaded.png"))
+  const tagCount = Number(await frames.twin.getByTestId("twin").getAttribute("data-tags"))
+  check("render", "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model", loaded.stddev > 0.08 && tagCount > 2000, { ...loaded, tagsInModel: tagCount })
+
+  // ---- register selects pump A: the twin highlights and flies to it -----------------------
+  let since = await now()
+  await openTag(PUMP_A)
+  await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
+  await page.waitForFunction(() => document.querySelector('[data-testid="message-log"]')?.textContent?.includes("context.ack from twin"), null, { timeout: 20_000 })
+  await drawnOut()
+  const globalId = await frames.twin.getByTestId("focus-globalid").textContent()
+  let messages = await log()
+  const ackA = messages.filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
+  const selectA = await measures(since)
+  await shot("02-select-pump-a.png")
+  const statsA = imageStats(join(evidence, "02-select-pump-a.png"))
+  check("select-fly", `selecting ${PUMP_A} in the register highlights it in magenta and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && statsA.magentaShare > 0.005 && selectA.some((m) => m.name === "twin:select-to-settled"), {
+    ack: ackA,
+    chipGlobalId: globalId,
+    registerGlobalId: twinData.tags[PUMP_A].globalId,
+    ...statsA,
+    measures: selectA,
+  })
+
+  // ---- clicking pump B in the model selects it in the register -----------------------------
+  await clickTag(PUMP_B)
+  await frames.register.getByTestId("detail-tag").filter({ hasText: PUMP_B }).waitFor({ timeout: 20_000 })
+  await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_B }).waitFor()
+  messages = await log()
+  const fromTwin = messages.filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
+  await drawnOut()
+  await shot("03-click-pump-b.png")
+  check("click-select", `clicking the ${PUMP_B} object in the model sends context.select and the register follows`, fromTwin.includes(PUMP_B) && fromTwin.includes("register"), {
+    message: fromTwin,
+    registerDetail: await frames.register.getByTestId("detail-tag").textContent(),
+  })
+
+  // ---- a register-only tag: parent shown with a banner, ack handled false -------------------
+  await openTag(REGISTER_ONLY)
+  await frames.twin.getByTestId("banner").waitFor({ timeout: 20_000 })
+  await page.waitForFunction((tag) => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => li.textContent.includes("context.ack from twin") && li.textContent.includes('"handled":false')), REGISTER_ONLY, { timeout: 20_000 })
+  await drawnOut()
+  const banner = await frames.twin.getByTestId("banner").innerText()
+  const chip = await frames.twin.getByTestId("focus-chip").innerText()
+  messages = await log()
+  const ackOnly = messages.filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
+  await shot("04-register-only-parent.png")
+  check("no-3d", `${REGISTER_ONLY} (no model object) shows its sub-system module with a banner and acks handled false with a reason`, banner.includes("has no model object") && chip.includes(`shown for ${REGISTER_ONLY}`) && ackOnly.includes('"handled":false') && ackOnly.includes("no 3D object"), {
+    banner,
+    chip,
+    ack: ackOnly,
+  })
+
+  // ---- right-click pump A: the card, documents by type, datasheet opens in the DMS -----------
+  await openTag(PUMP_A)
+  await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor()
+  await drawnOut()
+  await clickTag(PUMP_A, "right")
+  const card = frames.twin.getByTestId("context-card")
+  await card.getByText("Documents by type").waitFor()
+  await card.getByTestId(`card-document-${DATASHEET}`).waitFor()
+  await page.waitForTimeout(400)
+  await shot("05-context-card.png")
+  const cardText = await card.innerText()
+  await card.getByTestId(`card-document-${DATASHEET}`).click()
+  await frames.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 20_000 })
+  messages = await log()
+  const docSelect = messages.filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
+  await page.screenshot({ path: join(evidence, "06-datasheet-in-dms.png") })
+  check("context-card", `right-clicking ${PUMP_A} shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS`, ["Systems", "Drawings", "Critical attributes", "Vendor data", "Documents by type", "Datasheet", "blank in register"].every((s) => cardText.toLowerCase().includes(s.toLowerCase())) && docSelect.includes('"kind":"document"') && docSelect.includes(DATASHEET), {
+    message: docSelect,
+    dmsSelected: await frames.docs.getByTestId("document-number").textContent(),
+  })
+
+  // ---- timings: select to highlight and to camera at rest, alternating pumps -----------------
+  for (let i = 0; i < TIMING_ROUNDS; i++) {
+    const tag = i % 2 ? PUMP_B : PUMP_A
+    since = await now()
+    await openTag(tag)
+    let got = []
+    for (let wait = 0; wait < 40 && !got.some((m) => m.name === "twin:select-to-settled"); wait++) {
+      await page.waitForTimeout(250)
+      got = await measures(since)
+    }
+    timings.rounds.push({ tag, measures: got })
+  }
+  const hl = timings.rounds.flatMap((r) => r.measures.filter((m) => m.name === "twin:select-to-highlight").map((m) => m.ms))
+  const st = timings.rounds.flatMap((r) => r.measures.filter((m) => m.name === "twin:select-to-settled").map((m) => m.ms))
+  check("timings", "every selection recorded select-to-highlight and select-to-settled", hl.length === TIMING_ROUNDS && st.length === TIMING_ROUNDS, {
+    highlightMs: { median: median(hl), min: Math.min(...hl), max: Math.max(...hl), n: hl.length },
+    settledMs: { median: median(st), min: Math.min(...st), max: Math.max(...st), n: st.length },
+  })
+
+  // ---- reduced motion: the camera cuts --------------------------------------------------------
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  for (let i = 0; i < 4; i++) {
+    const tag = i % 2 ? PUMP_A : PUMP_B
+    since = await now()
+    await openTag(tag)
+    let got = []
+    for (let wait = 0; wait < 40 && !got.some((m) => m.name === "twin:select-to-settled"); wait++) {
+      await page.waitForTimeout(250)
+      got = await measures(since)
+    }
+    timings.reducedMotion.push({ tag, measures: got })
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const rst = timings.reducedMotion.flatMap((r) => r.measures.filter((m) => m.name === "twin:select-to-settled").map((m) => m.ms))
+  check("reduced-motion", "with prefers-reduced-motion the camera cuts: settled well under the 600 ms move", rst.length === 4 && median(rst) < median(st) - 300, {
+    settledMs: { median: median(rst), min: Math.min(...rst), max: Math.max(...rst), n: rst.length },
+    animatedMedian: median(st),
+  })
+
+  // ---- deep link, top level -------------------------------------------------------------------
+  // Top level is another cookie partition than the frame in the shell: sign in again, as a person would.
+  const solo = await context.newPage()
+  await solo.goto(`${TWIN}/tag/${PUMP_B}`)
+  const soloPopup = solo.waitForEvent("popup")
+  await solo.getByRole("button", { name: "Sign in" }).and(solo.locator(":enabled")).click()
+  const personaPopup = await soloPopup
+  await personaPopup.getByRole("button", { name: "Planner" }).and(personaPopup.locator(":enabled")).click()
+  await solo.getByTestId("auth-state").filter({ hasText: "Signed in as Planner" }).waitFor({ timeout: 30_000 })
+  for (const c of await context.cookies(TWIN)) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+  await solo.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+  await solo.getByTestId("focus-tag").filter({ hasText: PUMP_B }).waitFor({ timeout: 20_000 })
+  await solo.waitForTimeout(5000)
+  await solo.screenshot({ path: join(evidence, "07-deep-link.png") })
+  check("deep-link", `/tag/${PUMP_B} opens the model on that tag`, true, { url: `/tag/${PUMP_B}` })
+
+  // ---- an alias of two tags asks which; an unknown tag says so ----------------------------------
+  await solo.goto(`${TWIN}/tag/${AMBIGUOUS_ALIAS}`)
+  await solo.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+  const picker = solo.getByTestId("picker")
+  await picker.waitFor({ timeout: 20_000 })
+  const choices = await picker.locator("button span.font-mono").allTextContents()
+  await solo.screenshot({ path: join(evidence, "09-alias-picker.png") })
+  await solo.goto(`${TWIN}/tag/${UNKNOWN}`)
+  await solo.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+  const unknownBanner = await solo.getByTestId("banner").innerText({ timeout: 20_000 })
+  check("matches", `alias ${AMBIGUOUS_ALIAS} opens a picker of its tags; ${UNKNOWN} is reported as in neither the model nor the register`, choices.length === 2 && choices.every((c) => twinData.aliases[AMBIGUOUS_ALIAS].includes(c)) && unknownBanner.includes("No tag"), {
+    choices,
+    unknownBanner,
+  })
+  await solo.close()
+
+  // ---- frame-ancestors from env ------------------------------------------------------------
+  const csp = {}
+  for (const path of ["/", "/api/model", `/tag/${PUMP_A}`]) csp[path] = (await fetch(`${TWIN}${path}`)).headers.get("content-security-policy")
+  const anonymousToken = await fetch(`${TWIN}/api/viewer-token`, { headers: { "sec-fetch-site": "same-origin" } })
+  check("csp", "the twin sends frame-ancestors with the shell origin only; the token route refuses an anonymous caller", Object.values(csp).every((v) => v === `frame-ancestors ${SHELL}`) && anonymousToken.status === 401, { csp, anonymousTokenStatus: anonymousToken.status })
+
+  // ---- nothing secret in messages, URLs, console or server logs ----------------------------------
+  await shot("08-final.png")
+  messageLog = await log()
+  const needles = [...secrets.codes, ...secrets.cookies, ...secrets.apsTokens].filter(Boolean)
+  const leaks = []
+  for (const [where, items] of Object.entries({ messageLog, urls, console: consoleLines, serverLog: servers.log })) {
+    for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
+  }
+  check("no-leak", "no message, URL, console line or server log line carries the APS token, a sign-in code or a session value", secrets.apsTokens.length >= 1 && needles.length >= 7 && leaks.length === 0, {
+    apsTokensSearchedFor: secrets.apsTokens.length,
+    secretsSearchedFor: needles.length,
+    searched: { messageLog: messageLog.length, urls: urls.length, console: consoleLines.length, serverLog: servers.log.length },
+    leaks,
+  })
+} catch (error) {
+  check("run", "script completed", false, String(error?.stack ?? error))
+} finally {
+  await browser?.close()
+  servers.stop()
+}
+
+writeFileSync(join(evidence, "message-log.json"), JSON.stringify(messageLog, null, 2) + "\n")
+writeFileSync(join(evidence, "timings.json"), JSON.stringify(timings, null, 2) + "\n")
+writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), chromium: browser?.version(), renderer: "swiftshader (software WebGL)", origins: ORIGINS, checks }, null, 2) + "\n")
+const failed = checks.filter((c) => !c.pass)
+console.log(failed.length ? `\n${failed.length} check(s) failed` : `\nall ${checks.length} checks passed`)
+process.exit(failed.length ? 1 : 0)
