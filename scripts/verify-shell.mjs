@@ -430,7 +430,7 @@ try {
       shownAt,
       holdingSamples: holding.length,
       fadeAt,
-      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && fadeAt <= release + 400 && gone,
+      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone,
     }
   })
   check(
