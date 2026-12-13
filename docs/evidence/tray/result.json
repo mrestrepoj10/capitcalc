@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T16:34:14.674Z",
+  "ranAt": "2026-12-13T17:12:45.641Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
@@ -11,7 +11,8 @@
     "falkor": "http://127.0.0.5:3105",
     "ecl": "http://127.0.0.6:3106",
     "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108"
+    "cms": "http://127.0.0.8:3108",
+    "tracking": "http://127.0.0.9:3109"
   },
   "checks": [
     {
@@ -31,7 +32,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "http://127.0.0.1:3101 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"d455e84a-c463-4f4d-aa6b-a28627fc1320\",\"ts\":1797179420626,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "http://127.0.0.1:3101 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"46dfa8d0-f9c2-4a33-b526-b5ed5718de5e\",\"ts\":1797181773238,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -41,14 +42,15 @@
       "pass": true,
       "detail": {
         "popupUrls": [
-          "http://127.0.0.2:3102/signin?persona=package-engineer",
           "http://127.0.0.1:3101/signin?persona=package-engineer",
-          "http://127.0.0.4:3104/signin?persona=package-engineer",
+          "http://127.0.0.2:3102/signin?persona=package-engineer",
           "http://127.0.0.3:3103/signin?persona=package-engineer",
+          "http://127.0.0.4:3104/signin?persona=package-engineer",
           "http://127.0.0.5:3105/signin?persona=package-engineer",
+          "http://127.0.0.7:3107/signin?persona=package-engineer",
           "http://127.0.0.6:3106/signin?persona=package-engineer",
           "http://127.0.0.8:3108/signin?persona=package-engineer",
-          "http://127.0.0.7:3107/signin?persona=package-engineer"
+          "http://127.0.0.9:3109/signin?persona=package-engineer"
         ],
         "stillOpen": 0
       }
@@ -58,7 +60,7 @@
       "name": "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
       "pass": true,
       "detail": {
-        "signOutResults": 8,
+        "signOutResults": 9,
         "reviewerStatus": 403,
         "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted.",
         "engineerStatus": 200
@@ -106,6 +108,10 @@
           "cms": {
             "result": "changed",
             "detail": "1 completed check sheet reopened, 1 raised punch item and 6 changes and log entries removed"
+          },
+          "tracking": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterFirst": {
@@ -145,6 +151,10 @@
           "cms": {
             "result": "unchanged",
             "detail": "already at seed"
+          },
+          "tracking": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterSecond": {
@@ -161,7 +171,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 193
+        "registerHellos1": 216
       }
     },
     {
@@ -174,14 +184,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 3935,
-        "scorePanels": "7of 8 registered",
+        "docsAckMs": 3102,
+        "scorePanels": "8of 9 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "16:33:06.915 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 3935 ms"
+        "selectTo": "17:11:59.080 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 3150 ms"
       }
     },
     {
@@ -190,7 +200,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "SCS-P-2101B 953 ms"
+        "chip": "SCS-P-2101B 121 ms"
       }
     },
     {
@@ -232,9 +242,9 @@
           "docs": 2
         },
         "othersChipsAfter": {
-          "falkor": "SCS-P-2101B 3697 ms",
-          "register": "SCS-P-2101B 1972 ms",
-          "docs": "SCS-P-2101B 3935 ms"
+          "falkor": "SCS-P-2101B 2983 ms",
+          "register": "SCS-P-2101B 1313 ms",
+          "docs": "SCS-P-2101B 3102 ms"
         },
         "reloadedCounts": [
           "0",
@@ -242,17 +252,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "3.04 s",
-          "sync": "3.53 s"
+          "manifest": "3.19 s",
+          "sync": "3.49 s"
         },
-        "replaceWallMs": 4394,
+        "replaceWallMs": 4417,
         "added": {
-          "manifest": "0.46 s",
-          "sync": "5.40 s",
-          "total": "5.40s to first synced event"
+          "manifest": "0.64 s",
+          "sync": "6.26 s",
+          "total": "6.26s to first synced event"
         },
-        "addWallMs": 5701,
-        "scoreOnboarding": "5.40s to first synced event"
+        "addWallMs": 6988,
+        "scoreOnboarding": "6.26s to first synced event"
       }
     },
     {
@@ -260,14 +270,14 @@
       "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 64,
+        "secretsSearchedFor": 72,
         "searched": {
-          "shellInbox": 263,
-          "commandMessages": 104,
-          "messageLog": 83,
-          "urls": 2220,
+          "shellInbox": 293,
+          "commandMessages": 116,
+          "messageLog": 91,
+          "urls": 2432,
           "shellResponses": 35,
-          "serverLog": 424
+          "serverLog": 453
         },
         "leaks": []
       }

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T16:29:25.632Z",
+  "ranAt": "2026-12-13T17:22:23.236Z",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
@@ -9,7 +9,8 @@
     "falkor": "http://127.0.0.5:3105",
     "ecl": "http://127.0.0.6:3106",
     "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108"
+    "cms": "http://127.0.0.8:3108",
+    "tracking": "http://127.0.0.9:3109"
   },
   "checks": [
     {
@@ -76,13 +77,13 @@
       "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
       "pass": true,
       "detail": {
-        "select": "16:27:50.194 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3105 ms",
+        "select": "17:20:54.397 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 2805 ms",
         "acks": {
-          "falkor": "16:27:53.156 ✓ context.ack from falkor {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"falkor\",\"handled\":true} 2962 ms",
-          "twin": "16:27:53.299 ✓ context.ack from twin {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"twin\",\"handled\":true} 3105 ms",
-          "pid": "16:27:51.517 ✓ context.ack from pid {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"pid\",\"handled\":true} 1323 ms",
-          "register": "16:27:51.273 ✓ context.ack from register {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"register\",\"handled\":true} 1079 ms",
-          "docs": "16:27:51.463 ✓ context.ack from docs {\"selection\":\"b7844627-d59d-4373-9d77-26867c41bae9\",\"panel\":\"docs\",\"handled\":true} 1269 ms"
+          "falkor": "17:20:56.112 ✓ context.ack from falkor {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"falkor\",\"handled\":true} 1715 ms",
+          "twin": "17:20:57.202 ✓ context.ack from twin {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"twin\",\"handled\":true} 2805 ms",
+          "pid": "17:20:55.799 ✓ context.ack from pid {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"pid\",\"handled\":true} 1402 ms",
+          "register": "17:20:55.434 ✓ context.ack from register {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"register\",\"handled\":true} 1037 ms",
+          "docs": "17:20:55.680 ✓ context.ack from docs {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"docs\",\"handled\":true} 1283 ms"
         }
       }
     },
@@ -100,9 +101,9 @@
       "name": "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
       "pass": true,
       "detail": {
-        "frames": 42,
+        "frames": 68,
         "panelFramesInMotion": 0,
-        "framesSlidingOverStage": 7,
+        "framesSlidingOverStage": 25,
         "layoutChangedAt": [
           "open",
           "closing"
@@ -115,18 +116,18 @@
       "pass": true,
       "detail": {
         "chips": {
-          "falkor": "SCS-P-2101A 2962 ms",
-          "twin": "SCS-P-2101A 3105 ms",
-          "pid": "SCS-P-2101A 1323 ms",
-          "register": "SCS-P-2101A 1079 ms",
-          "docs": "SCS-P-2101A 1269 ms"
+          "falkor": "SCS-P-2101A 1715 ms",
+          "twin": "SCS-P-2101A 2805 ms",
+          "pid": "SCS-P-2101A 1402 ms",
+          "register": "SCS-P-2101A 1037 ms",
+          "docs": "SCS-P-2101A 1283 ms"
         },
         "logAckMs": {
-          "falkor": "2962 ms",
-          "twin": "3105 ms",
-          "pid": "1323 ms",
-          "register": "1079 ms",
-          "docs": "1269 ms"
+          "falkor": "1715 ms",
+          "twin": "2805 ms",
+          "pid": "1402 ms",
+          "register": "1037 ms",
+          "docs": "1283 ms"
         }
       }
     },
@@ -141,8 +142,8 @@
         "shown": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "b7844627-d59d-4373-9d77-26867c41bae9",
-          "ts": 1797179270194,
+          "id": "5c3a18b1-7155-4fb0-9aed-274998ed460f",
+          "ts": 1797182454397,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -156,8 +157,8 @@
         "receivedByRegister": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "b7844627-d59d-4373-9d77-26867c41bae9",
-          "ts": 1797179270194,
+          "id": "5c3a18b1-7155-4fb0-9aed-274998ed460f",
+          "ts": 1797182454397,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -176,7 +177,7 @@
       "pass": true,
       "detail": {
         "panelsActive": "5of 5 registered",
-        "p50": "1323ms p50"
+        "p50": "1402ms p50"
       }
     },
     {
@@ -186,7 +187,7 @@
       "detail": {
         "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
         "provenance": "INFERRED 0.98",
-        "select": "16:28:04.442 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2427 ms",
+        "select": "17:21:12.682 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2133 ms",
         "activePill": "tag NKS-P-69838 → SCS-P-2101B",
         "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
       }
@@ -209,11 +210,11 @@
       "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
       "pass": true,
       "detail": {
-        "falkor": "SCS-P-2101A 512 ms",
-        "twin": "SCS-P-2101A 1465 ms",
-        "pid": "SCS-P-2101A 317 ms",
+        "falkor": "SCS-P-2101A 653 ms",
+        "twin": "SCS-P-2101A 1901 ms",
+        "pid": "SCS-P-2101A 246 ms",
         "register": "SCS-P-2101A origin",
-        "docs": "SCS-P-2101A 91 ms"
+        "docs": "SCS-P-2101A 132 ms"
       }
     },
     {
@@ -226,8 +227,8 @@
           "twin"
         ],
         "uc1Chips": {
-          "docs": "SCS-P-2101A 91 ms",
-          "twin": "SCS-P-2101A 1465 ms"
+          "docs": "SCS-P-2101A 132 ms",
+          "twin": "SCS-P-2101A 1901 ms"
         },
         "pillsBefore": [
           "tag\nSCS-P-2101A",
@@ -250,8 +251,8 @@
       "name": "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
       "pass": true,
       "detail": {
-        "frames": 25,
-        "panelFrames": 79,
+        "frames": 30,
+        "panelFrames": 92,
         "scaled": 0,
         "dimmed": 0,
         "translatedPanelFrames": 34,
@@ -310,59 +311,59 @@
       "name": "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
       "pass": true,
       "detail": {
-        "frames": 142,
-        "syncAt": 84,
+        "samples": 98,
+        "syncAt": 168,
         "capMs": 1500,
         "seams": [
           {
             "seam": "falkor twin",
             "ackAt": {
-              "falkor": 2160,
-              "twin": 2273
+              "falkor": 2517,
+              "twin": 2617
             },
-            "lastAck": 2273,
-            "grownAt": 1219,
-            "holdingFrames": 4,
-            "fadeAt": 2273,
+            "lastAck": 2617,
+            "shownAt": 168,
+            "holdingSamples": 3,
+            "fadeAt": 2533,
             "pass": true
           },
           {
             "seam": "twin pid",
             "ackAt": {
-              "twin": 2273,
-              "pid": 1427
+              "twin": 2617,
+              "pid": 1359
             },
-            "lastAck": 2273,
-            "grownAt": 1219,
-            "holdingFrames": 4,
-            "fadeAt": 2273,
+            "lastAck": 2617,
+            "shownAt": 168,
+            "holdingSamples": 3,
+            "fadeAt": 2533,
             "pass": true
           },
           {
             "seam": "falkor twin pid register docs",
             "ackAt": {
-              "falkor": 2160,
-              "twin": 2273,
-              "pid": 1427,
-              "register": 1219,
-              "docs": 1219
+              "falkor": 2517,
+              "twin": 2617,
+              "pid": 1359,
+              "register": 1359,
+              "docs": 1359
             },
-            "lastAck": 2273,
-            "grownAt": 1219,
-            "holdingFrames": 4,
-            "fadeAt": 2273,
+            "lastAck": 2617,
+            "shownAt": 168,
+            "holdingSamples": 3,
+            "fadeAt": 2533,
             "pass": true
           },
           {
             "seam": "register docs",
             "ackAt": {
-              "register": 1219,
-              "docs": 1219
+              "register": 1359,
+              "docs": 1359
             },
-            "lastAck": 1219,
-            "grownAt": 1219,
-            "holdingFrames": 0,
-            "fadeAt": 1487,
+            "lastAck": 1359,
+            "shownAt": 168,
+            "holdingSamples": 1,
+            "fadeAt": 1359,
             "pass": true
           }
         ]
@@ -374,11 +375,11 @@
       "pass": true,
       "detail": {
         "drawer": {
-          "opening": 165.608,
-          "closingFrom": 165.60800170898438,
-          "closing": 251.43,
-          "reopeningFrom": 251.42999267578125,
-          "reopening": 209.475,
+          "opening": 124.38,
+          "closingFrom": 124.37999725341797,
+          "closing": 295.139,
+          "reopeningFrom": 295.1390075683594,
+          "reopening": 177.409,
           "travel": 320
         },
         "layoutJumpsPx": [
@@ -387,7 +388,7 @@
             "from": [
               0,
               499,
-              1100,
+              1237,
               497
             ],
             "startsAt": [
@@ -402,13 +403,13 @@
             "id": "docs",
             "from": [
               961,
-              426,
+              355,
               959,
               497
             ],
             "startsAt": [
               961,
-              426,
+              355,
               959,
               497
             ],
@@ -417,15 +418,15 @@
           {
             "id": "pid",
             "from": [
-              1116,
+              929,
               0,
-              664,
+              714,
               498
             ],
             "startsAt": [
-              1116,
+              929,
               0,
-              664,
+              714,
               498
             ],
             "by": 0
@@ -433,16 +434,16 @@
         ],
         "travel": {
           "scalesWhenSecondPicked": [
-            1,
-            1,
-            1,
-            1
+            0.914584,
+            0.939505,
+            0.917073,
+            0.897197
           ],
           "secondStartsFrom": [
-            1,
-            1,
-            1,
-            1
+            0.914584,
+            0.939505,
+            0.917073,
+            0.897197
           ],
           "drops": [
             0,
@@ -461,11 +462,11 @@
         "seamAnimations": 0,
         "layoutMoves": 0,
         "chips": {
-          "falkor": "SCS-P-2101B 1720 ms",
-          "twin": "SCS-P-2101B 1771 ms",
-          "pid": "SCS-P-2101B 1008 ms",
-          "register": "SCS-P-2101B 783 ms",
-          "docs": "SCS-P-2101B 879 ms"
+          "falkor": "SCS-P-2101B 1988 ms",
+          "twin": "SCS-P-2101B 1374 ms",
+          "pid": "SCS-P-2101B 1243 ms",
+          "register": "SCS-P-2101B 968 ms",
+          "docs": "SCS-P-2101B 1120 ms"
         }
       }
     },
@@ -474,11 +475,11 @@
       "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
       "pass": true,
       "detail": {
-        "falkor": "2962 ms",
-        "twin": "3105 ms",
-        "pid": "1323 ms",
-        "register": "1079 ms",
-        "docs": "1269 ms"
+        "falkor": "1715 ms",
+        "twin": "2805 ms",
+        "pid": "1402 ms",
+        "register": "1037 ms",
+        "docs": "1283 ms"
       }
     },
     {
@@ -533,9 +534,9 @@
         },
         "animatedByFrameKey": 0,
         "named": [
-          "16:28:52.961 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
-          "16:28:53.291 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
-          "16:28:53.573 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
+          "17:22:05.102 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
+          "17:22:05.531 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
+          "17:22:05.781 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
         ]
       }
     },
@@ -567,7 +568,7 @@
       "pass": true,
       "detail": {
         "responsesSearched": 31,
-        "urlsSearched": 432,
+        "urlsSearched": 436,
         "messages": 83,
         "leaks": 0
       }

@@ -1,25 +1,25 @@
 {
   "messageLog": [
-    "16:25:17.235 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "16:25:17.257 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "16:25:17.278 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "16:25:17.298 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "16:25:19.119 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "16:25:19.837 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
-    "16:25:24.734 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "16:25:24.815 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "16:25:24.870 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "16:25:24.890 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "16:25:26.729 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "16:25:27.739 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
-    "16:25:28.689 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
+    "17:06:33.619 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "17:06:33.658 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "17:06:33.696 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "17:06:33.734 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "17:06:35.393 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "17:06:36.516 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
+    "17:06:42.763 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "17:06:42.795 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "17:06:42.822 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "17:06:42.847 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "17:06:44.142 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "17:06:44.737 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
+    "17:06:45.329 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
   ],
   "shellReceived": [
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "18912427-7e62-4b03-abbf-92c92c99a265",
-      "ts": 1797179117221,
+      "id": "310f0d28-2b37-48ad-b400-79d052275124",
+      "ts": 1797181593583,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -38,8 +38,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "31f04ea4-fd3c-490e-b23f-d3e5d30c272c",
-      "ts": 1797179117223,
+      "id": "ef3c88ee-12f7-4c4d-93b0-0c14e856f742",
+      "ts": 1797181593590,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -52,8 +52,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "2d70bd4b-2c9d-465e-bcfb-b2f812d66cec",
-      "ts": 1797179117226,
+      "id": "7cd4b2ca-0065-4f62-bb9a-979b69d10b46",
+      "ts": 1797181593602,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -72,8 +72,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "682493a0-b6ed-4daa-a5ea-79885d62005e",
-      "ts": 1797179117227,
+      "id": "dd172468-72e9-4def-be9d-43f22d8e2492",
+      "ts": 1797181593602,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -86,8 +86,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "ca332e50-5d87-42ae-b40e-1228e8e58f3f",
-      "ts": 1797179119100,
+      "id": "62688d30-4676-4761-b6af-dcfe55ec2f6d",
+      "ts": 1797181595361,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -103,8 +103,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "7a9656e1-be8c-4332-9047-375ab2acb614",
-      "ts": 1797179119814,
+      "id": "8d57316b-635e-4db3-910c-c3e1f02074ab",
+      "ts": 1797181596472,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -118,8 +118,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "a571f5e0-b455-4b91-bc87-2377c6973d1a",
-      "ts": 1797179124399,
+      "id": "d72bdb61-d5ef-4176-ad15-64cd9a0f6986",
+      "ts": 1797181602496,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -138,8 +138,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "7e16c926-f3f4-4453-bd61-c1ee546bebce",
-      "ts": 1797179124399,
+      "id": "73d7b0ae-feb9-42f5-a8da-39b7c55c0224",
+      "ts": 1797181602496,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -155,8 +155,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "96ed4112-dfaf-4149-82cf-745a8ae6159c",
-      "ts": 1797179124442,
+      "id": "52a8c8ea-ec7a-4c9f-bcbc-64cb2c3a8a9d",
+      "ts": 1797181602542,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -175,8 +175,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "8de031d1-8b7b-4742-81d2-b7fa706d7bc7",
-      "ts": 1797179124443,
+      "id": "db3da62c-7704-4158-9a3c-67b31a53b939",
+      "ts": 1797181602543,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -192,8 +192,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "bd6f1509-cd6e-4138-931f-d32ae51606eb",
-      "ts": 1797179126725,
+      "id": "97177134-1e4a-4d94-8ba1-026220ce1fed",
+      "ts": 1797181604139,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -206,8 +206,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "fd253ba6-5d1e-4b4e-87b9-078905f539f5",
-      "ts": 1797179127737,
+      "id": "e030ea75-89bb-4694-b41d-61c2b56a5bf6",
+      "ts": 1797181604736,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -223,8 +223,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "1a2a3e8f-a778-42c8-8cde-653174bde449",
-      "ts": 1797179128670,
+      "id": "9264e34a-f8d8-45ec-829a-db926dbdff9b",
+      "ts": 1797181605296,
       "from": "register",
       "topic": "context.select",
       "payload": {
