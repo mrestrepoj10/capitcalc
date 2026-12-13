@@ -107,3 +107,4 @@ Results of `verify:spike` (8 checks) and `verify:uc0` (11 checks) against the pr
 5. UC1 with context link.
 6. UC4.
 7. UC2.
+- **Emil review pass 1 approved in full (2026-12-13).** All five fixes, nits and removals in `design/reviews/emil-shell-pass-1.md`. Two change settled design: the seam travel still grows in 300 ms (450 ms tray toggle) but each band holds until its neighbouring panels ack (cap about 1.5 s), then fades; and the layout change moves panels at final size with translate plus a clip-path reveal, replacing the scale-and-35%-dim motion in `design/principles.md`. The drawer is the only mover when it opens or closes.
