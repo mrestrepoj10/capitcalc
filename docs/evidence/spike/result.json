@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T05:48:10.073Z",
+  "ranAt": "2026-12-13T06:29:46.656Z",
   "chromium": "156.0.8078.4",
   "shell": "http://localhost:3000",
   "register": "http://127.0.0.1:3101",
@@ -31,7 +31,7 @@
       "pass": true,
       "detail": {
         "status": 200,
-        "shown": "200 Saved"
+        "shown": "Suction pressure 61 barg submitted for approval. The value changes when an approver approves it."
       }
     },
     {
@@ -46,7 +46,7 @@
         "httpOnly": true,
         "setCookieAttributes": [
           "path=/",
-          "expires=sun, 13 dec 2026 13:48:01 gmt",
+          "expires=sun, 13 dec 2026 14:29:32 gmt",
           "max-age=28800",
           "secure",
           "httponly",
@@ -71,12 +71,12 @@
       "detail": {
         "viaUi": {
           "status": 403,
-          "shown": "403 your role has read-only access"
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
         },
         "directFetch": {
           "status": 403,
           "body": {
-            "error": "your role has read-only access"
+            "error": "your role (Project reviewer) has read-only access"
           }
         }
       }
@@ -88,19 +88,19 @@
       "detail": {
         "secretsSearchedFor": 5,
         "searched": {
-          "messageLog": 11,
-          "shellReceived": 11,
-          "urls": 194,
-          "serverLog": 29
+          "messageLog": 13,
+          "shellReceived": 13,
+          "urls": 196,
+          "serverLog": 31
         },
         "statusEntries": [
-          "05:47:58.188 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "05:47:58.206 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "05:48:01.909 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
-          "05:48:04.941 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
-          "05:48:04.981 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
-          "05:48:07.474 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "05:48:08.565 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
+          "06:29:30.274 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "06:29:30.284 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "06:29:32.895 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "06:29:40.824 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "06:29:40.837 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
+          "06:29:43.658 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
+          "06:29:44.614 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
         ],
         "leaks": []
       }

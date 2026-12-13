@@ -1,0 +1,40 @@
+/* The Pims module look shared by the iPIMS stand-ins (Asset Register, DMS, CMS).
+   Import after Tailwind in an app's globals.css, and add
+   @source "../../../packages/pims-ui/src"; so Tailwind sees the classes. */
+:root {
+  --pims-bar: #4fb8b5;
+  --pims-bar-text: #ffffff;
+  --pims-header: #b3c9e4;
+  --pims-header-text: #1d2633;
+  --pims-filter: #ffffff;
+  --pims-link: #1f6fbf;
+  --pims-accent: #2c78c0;
+  --pims-tab: #2a6cb0;
+  --pims-tab-active: #e0701b;
+  --pims-select: #dde8f5;
+  --pims-hover: #f0f5fb;
+  --pims-border: #d7dde5;
+  --pims-rail: #f4f6f8;
+  --pims-band: #dfe9f4;
+  --pims-text: #1f2328;
+  --pims-muted: #5f6b7a;
+  --pims-pending: #b25e00;
+  --pims-pending-bg: #fff2df;
+  --pims-ok: #2e9e48;
+  --pims-danger: #c0392b;
+}
+
+.pims {
+  font-family: "Segoe UI", "Open Sans", "Liberation Sans", Arial, sans-serif;
+  font-size: 13px;
+  color: var(--pims-text);
+  background: #fff;
+}
+
+.pims .tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pims-vertical {
+  writing-mode: vertical-rl;
+}

@@ -12,7 +12,7 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export const metadata: Metadata = { title: "capitcalc register" }
+export const metadata: Metadata = { title: "Object Register · iPIMS" }
 
 export default function RootLayout({
   children,

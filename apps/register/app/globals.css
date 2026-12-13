@@ -3,6 +3,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@capitcalc/pims-ui/theme.css";
+
+@source "../../../packages/pims-ui/src";
 
 @custom-variant dark (&:is(.dark *));
 

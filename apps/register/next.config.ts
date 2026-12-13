@@ -4,7 +4,7 @@ import type { NextConfig } from "next"
 const shellOrigin = process.env.SHELL_ORIGIN
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@capitcalc/contract"],
+  transpilePackages: ["@capitcalc/contract", "@capitcalc/pims-ui", "@capitcalc/backend"],
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [

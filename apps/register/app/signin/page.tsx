@@ -1,13 +1,7 @@
-import { PersonaPicker } from "@/app/signin/persona-picker"
-import { personas } from "@/lib/personas"
+import { PersonaPicker } from "@capitcalc/pims-ui"
 
-export const metadata = { title: "Sign in · capitcalc register" }
+export const metadata = { title: "Sign in · iPIMS Asset Register" }
 
 export default function SignInPage() {
-  return (
-    <main className="flex flex-col gap-4 p-6 text-sm">
-      <h1 className="font-medium">Sign in to Asset Register</h1>
-      <PersonaPicker personas={personas} />
-    </main>
-  )
+  return <PersonaPicker product="iPIMS Asset Register" messageType="capitcalc-register.signin-code" />
 }

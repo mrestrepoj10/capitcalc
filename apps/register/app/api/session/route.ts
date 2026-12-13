@@ -1,8 +1,3 @@
-import { sessionView } from "@/lib/personas"
-import { currentPersona } from "@/lib/session"
+import { register } from "@/lib/backend"
 
-export async function GET() {
-  return Response.json(sessionView(await currentPersona()), {
-    headers: { "cache-control": "no-store" },
-  })
-}
+export const GET = register.auth.session

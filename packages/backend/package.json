@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     "./api": "./convex/_generated/api.js",
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./model": "./convex/_generated/dataModel.d.ts",
+    "./types": "./src/types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p convex && tsc --noEmit"

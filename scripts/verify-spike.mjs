@@ -1,21 +1,20 @@
 #!/usr/bin/env node
 // Drives the sign-in spike in Chromium and checks the pass predicate (a) to (f).
 //
-//   node scripts/verify-spike.mjs           starts both dev servers, runs, stops them
+//   node scripts/verify-spike.mjs           resets the register to its seed, starts both dev servers, runs, stops them
 //   node scripts/verify-spike.mjs --reuse   uses servers already on SHELL and REGISTER below
 //
 // Writes screenshots and result.json to docs/evidence/spike/. Exits 1 if any check fails.
 
-import { spawn } from "node:child_process"
-import { randomBytes } from "node:crypto"
+import { execFileSync } from "node:child_process"
 import { mkdirSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 import { chromium } from "playwright"
 
-const SHELL = "http://localhost:3000"
-const REGISTER = "http://127.0.0.1:3101"
-const root = join(dirname(fileURLToPath(import.meta.url)), "..")
+import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+
+const SHELL = ORIGINS.shell
+const REGISTER = ORIGINS.register
 const evidence = join(root, "docs/evidence/spike")
 mkdirSync(evidence, { recursive: true })
 
@@ -26,46 +25,18 @@ function check(id, name, pass, detail) {
 }
 
 // ---- servers ---------------------------------------------------------------
-const servers = []
-const serverLog = []
-function start(app, env) {
-  const child = spawn("pnpm", ["dev"], {
-    cwd: join(root, "apps", app),
-    env: { ...process.env, ...env },
-    detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  })
-  child.stdout.on("data", (d) => serverLog.push(String(d)))
-  child.stderr.on("data", (d) => serverLog.push(String(d)))
-  servers.push(child)
-}
-function stopServers() {
-  for (const child of servers) {
-    try {
-      process.kill(-child.pid, "SIGTERM") // the process group this script spawned, nothing else
-    } catch {}
-  }
-}
-async function waitUp(url) {
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(url)).ok) return
-    } catch {}
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  throw new Error(`${url} did not come up`)
-}
-
+// The spike frames the register alone: the shell gets no docs origin.
+const servers = devServers(["shell", "register"], { DOCS_ORIGIN: "" })
+const serverLog = servers.log
+const stopServers = servers.stop
 const reuse = process.argv.includes("--reuse")
 if (!reuse) {
-  for (const url of [SHELL, REGISTER]) {
-    const busy = await fetch(url).then(() => true, () => false)
-    if (busy) throw new Error(`${url} is already serving; stop it or pass --reuse`)
-  }
-  start("shell", { REGISTER_ORIGIN: REGISTER })
-  start("register", { SHELL_ORIGIN: SHELL, REGISTER_SESSION_SECRET: randomBytes(48).toString("base64") })
+  await assertFree([SHELL, REGISTER])
+  servers.start()
 }
 process.on("exit", stopServers)
+// Start from the seed: no pending change left by an earlier run.
+execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), "register"], { stdio: "ignore" })
 
 // ---- browser ---------------------------------------------------------------
 let browser
@@ -115,14 +86,17 @@ try {
     await waitFor(frame.getByTestId("auth-state"), `Signed in as ${persona}`)
     await waitFor(shellStatus, `Signed in as ${persona}`)
   }
-  async function update(value) {
-    const frameInput = frame.locator("#remarks")
-    await frameInput.fill(value)
-    const responsePromise = page.waitForResponse((r) => r.url() === `${REGISTER}/api/remarks` && r.request().method() === "POST")
-    await frame.getByRole("button", { name: "Update" }).click()
+  // An attribute change submitted for approval through the register's own UI.
+  async function update(attribute, value) {
+    await frame.getByTestId("filter-tag").fill("SCS-P-2101B")
+    await frame.locator("[data-row-key]").filter({ hasText: "SCS-P-2101B" }).first().click()
+    await frame.getByTestId(`edit-button-${attribute}`).click()
+    await frame.getByTestId(`edit-${attribute}`).fill(value)
+    const responsePromise = page.waitForResponse((r) => r.url() === `${REGISTER}/api/changes` && r.request().method() === "POST")
+    await frame.getByTestId(`submit-${attribute}`).click()
     const response = await responsePromise
-    await frame.getByTestId("update-result").waitFor()
-    return { status: response.status(), shown: await frame.getByTestId("update-result").textContent() }
+    await frame.getByTestId("submit-result").waitFor()
+    return { status: response.status(), shown: await frame.getByTestId("submit-result").textContent() }
   }
   const registerFrame = () => page.frames().find((f) => f.url().startsWith(REGISTER))
 
@@ -155,7 +129,7 @@ try {
 
   // (b) package engineer signs in through the popup and the update returns 200
   await signIn("Package engineer")
-  const engineer = await update("Checked by package engineer")
+  const engineer = await update("suction_pressure_barg", "61")
   check("b", "package engineer signed in, update returns 200", engineer.status === 200, engineer)
   await shot("02-engineer-signed-in-update-200.png")
 
@@ -199,9 +173,11 @@ try {
   await frame.getByRole("button", { name: "Sign out" }).click()
   await waitFor(frame.getByTestId("auth-state"), "Signed out")
   await signIn("Project reviewer")
-  const reviewer = await update("Reviewer tries to edit")
+  const reviewer = await update("rated_power_kw", "1650")
   const direct = await registerFrame().evaluate(async () => {
-    const r = await fetch("/api/remarks", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ remarks: "bypass the UI" }) })
+    const objects = await (await fetch("/api/objects", { credentials: "include" })).json()
+    const objectId = objects.find((o) => o.tag === "SCS-P-2101B").objectId
+    const r = await fetch("/api/changes", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ objectId, attribute: "design_pressure_barg", value: "230" }) })
     return { status: r.status, body: await r.json() }
   })
   check("c", "project reviewer update returns 403 from the server", reviewer.status === 403 && direct.status === 403, { viaUi: reviewer, directFetch: direct })

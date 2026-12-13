@@ -1,8 +1,3 @@
-import { clearSession, isSameOrigin } from "@/lib/session"
+import { register } from "@/lib/backend"
 
-export async function POST() {
-  if (!(await isSameOrigin()))
-    return Response.json({ error: "same-origin only" }, { status: 403 })
-  await clearSession()
-  return Response.json({ state: "signed-out" })
-}
+export const POST = register.auth.signout

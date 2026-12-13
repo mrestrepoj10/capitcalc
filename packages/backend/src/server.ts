@@ -31,8 +31,9 @@ function asBackendError(error: unknown): BackendError {
     const data = error.data as { code?: keyof typeof STATUS; message?: string }
     return new BackendError(STATUS[data.code ?? "invalid"] ?? 400, data.message ?? "refused")
   }
+  if (error instanceof Error && error.message.includes("ArgumentValidationError")) return new BackendError(400, "invalid request")
   console.error(error)
-  return new BackendError(502, "the register service is unavailable")
+  return new BackendError(502, "the service is unavailable")
 }
 
 export function errorResponse(error: unknown): Response {
@@ -116,4 +117,51 @@ export function appBackend(app: AppName) {
 /** State-changing endpoints answer only the app's own pages, never a cross-site caller. */
 export async function isSameOrigin(): Promise<boolean> {
   return (await headers()).get("sec-fetch-site") === "same-origin"
+}
+
+/** What the browser may know about its session. Never the cookie value. */
+export async function sessionView(app: AppName) {
+  const me = await appBackend(app).whoami()
+  return me ? ({ state: "signed-in", ...me } as const) : ({ state: "signed-out" } as const)
+}
+
+const noStore = { "cache-control": "no-store" }
+
+/** The four sign-in endpoints every source app serves, bound to that app. */
+export function authRoutes(app: AppName) {
+  const backend = appBackend(app)
+  const body = async (request: Request) => (await request.json().catch(() => null)) as Record<string, unknown> | null
+  return {
+    /** Called by the sign-in popup. Returns a one-time code valid for 60 seconds. */
+    async code(request: Request) {
+      if (!(await isSameOrigin())) return Response.json({ error: "same-origin only" }, { status: 403 })
+      const persona = (await body(request))?.persona
+      if (typeof persona !== "string") return Response.json({ error: "unknown persona" }, { status: 400 })
+      try {
+        return Response.json({ code: await backend.mintCode(persona) }, { headers: noStore })
+      } catch (error) {
+        return errorResponse(error)
+      }
+    },
+    /** Called by the framed app with the code the popup handed it. Sets the session cookie. */
+    async exchange(request: Request) {
+      if (!(await isSameOrigin())) return Response.json({ error: "same-origin only" }, { status: 403 })
+      const code = (await body(request))?.code
+      if (typeof code !== "string" || code.length > 256) return Response.json({ error: "code invalid, expired or already used" }, { status: 401 })
+      try {
+        await backend.signIn(code)
+        return Response.json(await sessionView(app), { headers: noStore })
+      } catch (error) {
+        return errorResponse(error)
+      }
+    },
+    async signout() {
+      if (!(await isSameOrigin())) return Response.json({ error: "same-origin only" }, { status: 403 })
+      await backend.signOut()
+      return Response.json({ state: "signed-out" }, { headers: noStore })
+    },
+    async session() {
+      return Response.json(await sessionView(app), { headers: noStore })
+    },
+  }
 }
