@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Tokens from the approved mockup (design/mockups/pass-2/workspace.html). */
+:root {
+  --background: #f7f7f8;
+  --foreground: #0b0b0c;
+  --card: #ffffff;
+  --muted: #f0f0f2;
+  --muted-foreground: #5c5c66;
+  --faint-foreground: #8b8b95;
+  --border: #e4e4e8;
+  --border-strong: #cfcfd6;
+  --ctx: #d1007e;
+  --ctx-bright: #ff4fb8;
+  --ctx-ink: #a8006a;
+  --ctx-tint: #fce8f3;
+  --ctx-edge: #f6bfde;
+  --warn: #9a6200;
+  --warn-tint: #fdf3dc;
+  --warn-edge: #f0d696;
+  --info: #1f5fbf;
+  --ok: #1a7f4b;
+  --shadow-pop: 0 1px 2px rgb(11 11 12 / 0.06), 0 8px 24px -6px rgb(11 11 12 / 0.16);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --d-pop: 150ms;
+  --scene-chrome: rgb(24 25 28 / 0.82);
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-border: var(--border);
+  --color-ctx: var(--ctx);
+  --color-ctx-bright: var(--ctx-bright);
+  --color-ctx-ink: var(--ctx-ink);
+  --color-ctx-tint: var(--ctx-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-edge: var(--warn-edge);
+  --color-scene-chrome: var(--scene-chrome);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #2c2f33;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+/* Popovers over the model: scale and fade from their origin, no motion when reduced. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.pop-in {
+  animation: pop-in var(--d-pop) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-in {
+    animation: none;
+  }
+}
+
+/* The viewer's view cube, top right, clear of the panel's own chrome. */
+.adsk-viewing-viewer .viewcube-wrapper,
+#ViewerViewCube {
+  top: 8px !important;
+  right: 8px !important;
+}

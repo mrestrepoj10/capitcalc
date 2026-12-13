@@ -1,0 +1,306 @@
+import type { Viewpoint } from "@/lib/types"
+import { loadModel, loadViewerRuntime } from "@/lib/viewer/loader"
+import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
+
+// The only module that holds the APS viewer. It speaks tags, sub-systems and GlobalIds to
+// the page; dbIds never leave lib/viewer. Nothing here sets React state: the camera moves
+// through the viewer's own navigation, frame by frame, and callbacks fire once per gesture.
+
+/** The selection colour that travels across every panel (--ctx in the approved mockup). */
+const CONTEXT = { r: 0xd1 / 255, g: 0x00 / 255, b: 0x7e / 255 }
+/** --d-camera in the approved mockup. */
+const CAMERA_MS = 600
+/** Pointer travel below which a right press is a click, not a pan. */
+const CLICK_SLOP_PX = 4
+
+export type Target = { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string }
+
+export interface ShowTiming {
+  /** ms from `since` to the first frame drawn with the highlight. */
+  highlighted: number
+  /** ms from `since` to the first frame drawn with the camera at rest. */
+  settled: number
+  /** False when a later call took over before this one settled. */
+  completed: boolean
+}
+
+export interface Scene {
+  readonly tagCount: number
+  has(tag: string): boolean
+  /** GlobalIds of a tag's outermost objects, and how many nodes carry it. */
+  objectsOf(tag: string): { globalIds: string[]; nodes: number } | null
+  subsystemParent(subsystem: string): { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string; nodes: number } | null
+  tags(): string[]
+  /** Highlights the target in the context colour, without isolating, and flies to it unless `fly` is false. */
+  show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Promise<ShowTiming>
+  clear(): void
+  viewpoint(view: Viewpoint, reducedMotion: boolean): void
+  /**
+   * A point in the viewer's container where a click lands on the tag, or null when none of
+   * it is visible. For the scripted checks, which click the model like a person.
+   */
+  pointOf(tag: string): { x: number; y: number } | null
+  destroy(): void
+}
+
+export interface SceneEvents {
+  /** A left click on the model: the tag of the first tagged node up the tree, or null for none. */
+  onPick(tag: string | null): void
+  /** A right click (not a pan) on a tagged object, at client coordinates. */
+  onContext(tag: string, clientX: number, clientY: number): void
+}
+
+export async function createScene(element: HTMLElement, urn: string, events: SceneEvents): Promise<Scene> {
+  await loadViewerRuntime()
+  const viewer = new Autodesk.Viewing.Viewer3D(element as HTMLDivElement)
+  viewer.start()
+  viewer.setBackgroundColor(74, 79, 85, 40, 43, 47)
+  viewer.setSelectionColor(new THREE.Color(CONTEXT.r, CONTEXT.g, CONTEXT.b), Autodesk.Viewing.SelectionType.MIXED)
+  void viewer.loadExtension("Autodesk.ViewCubeUi").catch(() => undefined)
+
+  const geometry = new Promise<void>((resolve) =>
+    viewer.addEventListener(Autodesk.Viewing.GEOMETRY_LOADED_EVENT, () => resolve(), { once: true })
+  )
+  const model = await loadModel(viewer, urn)
+  // MIXED paints an element's child fragments the regular way, which the multi-material
+  // shader draws blue. Overlay every selection so it is the context colour in every path.
+  ;(model as unknown as { selector: { defaultSelectionType: number } }).selector.defaultSelectionType =
+    Autodesk.Viewing.SelectionType.OVERLAYED
+  viewer.setEnvMapBackground(false)
+  // The default mode widens a selection to the first composite (the module around a pump).
+  // LAST_OBJECT keeps the innermost element node; picks are walked up to their tag by the tag map.
+  viewer.setSelectionMode(Autodesk.Viewing.SelectionMode.LAST_OBJECT)
+
+  const tree = await new Promise<Autodesk.Viewing.InstanceTree>((resolve, reject) => model.getObjectTree(resolve, reject))
+  const all: number[] = []
+  tree.enumNodeChildren(tree.getRootId(), (dbId: number) => void all.push(dbId), true)
+  const [props, externalIds] = await Promise.all([
+    new Promise<Autodesk.Viewing.PropertyResult[]>((resolve, reject) =>
+      model.getBulkProperties2(all, { propFilter: ["TagNumber", "SubSystem", "ParentTag"], categoryFilter: ["JIC_Tag"] }, resolve, reject)
+    ),
+    new Promise<Record<string, number>>((resolve, reject) => model.getExternalIdMapping(resolve, reject)),
+  ])
+  const externalIdOf = new Map(Object.entries(externalIds).map(([externalId, dbId]) => [dbId, externalId]))
+  const rows: TagRow[] = []
+  for (const p of props) {
+    const value = (name: string) => {
+      const v = p.properties.find((q) => q.attributeName === name || q.displayName === name)?.displayValue
+      return typeof v === "string" && v.trim() ? v.trim() : null
+    }
+    const tag = value("TagNumber")
+    if (tag) rows.push({ dbId: p.dbId, externalId: externalIdOf.get(p.dbId), tag, subsystem: value("SubSystem"), parentTag: value("ParentTag") })
+  }
+  const map: TagMap = buildTagMap(rows, (dbId) => tree.getNodeParentId(dbId))
+  await geometry
+
+  // ---- camera ---------------------------------------------------------------------------
+  const nav = viewer.navigation
+  const offset = (model.getData() as { globalOffset?: { x: number; y: number; z: number } }).globalOffset ?? { x: 0, y: 0, z: 0 }
+  const unit = 1 / (model.getUnitScale() || 1)
+  const toScene = (p: readonly number[]) => new THREE.Vector3(p[0]! * unit - offset.x, p[1]! * unit - offset.y, p[2]! * unit - offset.z)
+  let move = 0 // bumped by every camera move; a frame of an older move stops it
+
+  /**
+   * When the viewer has drawn what was just changed: the viewer renders inside its own
+   * animation-frame callback, registered a frame ahead of ours, so the end of the next
+   * frame bounds its draw. Its render events do not fire for an overlay-only change.
+   */
+  const drawn = () => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now()))))
+
+  /** Moves the camera to `position` looking at `target`, eased over CAMERA_MS, or cuts. */
+  function moveCamera(position: THREE.Vector3, target: THREE.Vector3, cut: boolean): Promise<boolean> {
+    const turn = ++move
+    nav.setCameraUpVector(new THREE.Vector3(0, 0, 1))
+    if (cut) {
+      nav.setView(position, target)
+      return Promise.resolve(true)
+    }
+    const fromPosition = nav.getPosition().clone()
+    const fromTarget = nav.getTarget().clone()
+    const start = performance.now()
+    return new Promise((resolve) => {
+      const frame = (now: number) => {
+        if (turn !== move) return resolve(false)
+        const t = Math.min(1, (now - start) / CAMERA_MS)
+        const k = ease(t)
+        nav.setView(fromPosition.clone().lerp(position, k), fromTarget.clone().lerp(target, k))
+        if (t < 1) requestAnimationFrame(frame)
+        else resolve(true)
+      }
+      requestAnimationFrame(frame)
+    })
+  }
+
+  function boxOf(dbIds: number[]) {
+    const fragments = model.getFragmentList()
+    const box = new THREE.Box3()
+    const part = new THREE.Box3()
+    for (const dbId of dbIds) {
+      tree.enumNodeFragments(
+        dbId,
+        (fragId: number) => {
+          fragments.getWorldBounds(fragId, part)
+          box.union(part)
+        },
+        true
+      )
+    }
+    return box
+  }
+
+  /** Keeps the direction the camera looks from and frames the box with a margin. */
+  function framing(dbIds: number[]) {
+    const box = boxOf(dbIds)
+    if (box.isEmpty()) return null
+    const center = box.getCenter(new THREE.Vector3())
+    const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
+    const back = nav.getPosition().clone().sub(nav.getTarget()).normalize()
+    const width = viewer.container.clientWidth || 1
+    const height = viewer.container.clientHeight || 1
+    const vertical = (nav.getVerticalFov() * Math.PI) / 180
+    const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
+    // Room around the object, so the engineer sees what it sits in.
+    const distance = (radius / Math.sin(fov / 2)) * 2.5
+    return { position: center.clone().add(back.multiplyScalar(distance)), target: center }
+  }
+
+  // ---- selection ------------------------------------------------------------------------
+  let applied: number[] = []
+  const sameAsApplied = (dbIds: number[]) => dbIds.length === applied.length && dbIds.every((d) => applied.includes(d))
+
+  function select(dbIds: number[]) {
+    applied = dbIds
+    if (dbIds.length) viewer.select(dbIds, model, Autodesk.Viewing.SelectionType.OVERLAYED)
+    else viewer.clearSelection()
+  }
+
+  viewer.addEventListener(Autodesk.Viewing.SELECTION_CHANGED_EVENT, (event: { dbIdArray: number[] }) => {
+    if (sameAsApplied(event.dbIdArray)) return
+    const tag = event.dbIdArray.length ? map.tagAt(event.dbIdArray[0]!) : undefined
+    if (!tag) {
+      select([])
+      events.onPick(null)
+      return
+    }
+    events.onPick(tag)
+  })
+
+  // A right click opens the tag's card; a right drag still pans.
+  let pressed: { x: number; y: number } | null = null
+  const onDown = (e: PointerEvent) => {
+    if (e.button === 2) pressed = { x: e.clientX, y: e.clientY }
+  }
+  const onUp = (e: PointerEvent) => {
+    if (e.button !== 2 || !pressed) return
+    const moved = Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y)
+    pressed = null
+    if (moved > CLICK_SLOP_PX) return
+    const rect = element.getBoundingClientRect()
+    const hit = viewer.clientToWorld(e.clientX - rect.left, e.clientY - rect.top, true) as { dbId?: number } | null
+    const tag = hit?.dbId !== undefined ? map.tagAt(hit.dbId) : undefined
+    if (tag) events.onContext(tag, e.clientX, e.clientY)
+  }
+  const onMenu = (e: MouseEvent) => e.preventDefault()
+  element.addEventListener("pointerdown", onDown, true)
+  element.addEventListener("pointerup", onUp, true)
+  element.addEventListener("contextmenu", onMenu)
+
+  // ---- viewpoints -----------------------------------------------------------------------
+  const names = new Map<string, number[]>()
+  for (const dbId of all) {
+    const name = tree.getNodeName(dbId)
+    if (!name) continue
+    const key = name.includes("::") ? name.slice(name.indexOf("::") + 2) : name
+    names.set(key, [...(names.get(key) ?? []), dbId])
+  }
+  let hidden: number[] = []
+
+  const dbIdsOf = (target: Target) => {
+    if (target.kind === "tag") return map.get(target.tag)?.dbIds ?? []
+    const parent = map.subsystemParent(target.subsystem)
+    return parent?.kind === "subsystem" ? parent.dbIds : parent ? (map.get(parent.tag)?.dbIds ?? []) : []
+  }
+
+  return {
+    tagCount: map.size,
+    has: (tag) => map.get(tag) !== undefined,
+    objectsOf(tag) {
+      const objects = map.get(tag)
+      return objects ? { globalIds: objects.globalIds, nodes: objects.dbIds.length } : null
+    },
+    subsystemParent(subsystem) {
+      const parent = map.subsystemParent(subsystem)
+      if (!parent || parent.kind === "tag") return parent
+      return { kind: "subsystem", subsystem, nodes: parent.dbIds.length }
+    },
+    tags: () => map.tags(),
+    async show(target, { fly, since, reducedMotion }) {
+      const dbIds = dbIdsOf(target)
+      const turn = fly ? move + 1 : move
+      select(dbIds)
+      const highlighted = await drawn()
+      if (!fly) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      const destination = framing(dbIds)
+      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      if (!nav.getCamera().isPerspective) nav.toPerspective()
+      const completed = await moveCamera(destination.position, destination.target, reducedMotion)
+      const settled = completed ? await drawn() : performance.now()
+      return { highlighted: highlighted - since, settled: settled - since, completed: completed && turn === move }
+    },
+    clear() {
+      select([])
+    },
+    viewpoint(view, reducedMotion) {
+      if (hidden.length) viewer.show(hidden, model)
+      hidden = view.hide.flatMap((name) => names.get(name) ?? [])
+      if (hidden.length) viewer.hide(hidden, model)
+      nav.toPerspective()
+      nav.setVerticalFov(view.fov, true)
+      void moveCamera(toScene(view.position), toScene(view.target), reducedMotion).then((landed) => {
+        if (landed && view.projection === "orthographic") nav.toOrthographic()
+      })
+    },
+    pointOf(tag) {
+      const dbIds = map.get(tag)?.dbIds
+      if (!dbIds) return null
+      const box = boxOf(dbIds)
+      if (box.isEmpty()) return null
+      const corners = [box.min, box.max].map((p) => viewer.worldToClient(p.clone()))
+      const center = viewer.worldToClient(box.getCenter(new THREE.Vector3()))
+      const [x0, x1] = [Math.min(corners[0]!.x, corners[1]!.x), Math.max(corners[0]!.x, corners[1]!.x)]
+      const [y0, y1] = [Math.min(corners[0]!.y, corners[1]!.y), Math.max(corners[0]!.y, corners[1]!.y)]
+      const candidates = [{ x: center.x, y: center.y }]
+      for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) candidates.push({ x: x0 + ((x1 - x0) * i) / 6, y: y0 + ((y1 - y0) * j) / 6 })
+      const width = viewer.container.clientWidth
+      const height = viewer.container.clientHeight
+      return (
+        candidates.find(({ x, y }) => {
+          if (x < 0 || y < 0 || x > width || y > height) return false
+          const hit = viewer.clientToWorld(x, y, true) as { dbId?: number } | null
+          return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
+        }) ?? null
+      )
+    },
+    destroy() {
+      move++
+      element.removeEventListener("pointerdown", onDown, true)
+      element.removeEventListener("pointerup", onUp, true)
+      element.removeEventListener("contextmenu", onMenu)
+      viewer.finish()
+    },
+  }
+}
+
+/** cubic-bezier(0.77, 0, 0.175, 1), --ease-in-out in the approved mockup. */
+function ease(t: number): number {
+  const [x1, y1, x2, y2] = [0.77, 0, 0.175, 1]
+  const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2
+    if (at(x1, x2, mid) < t) lo = mid
+    else hi = mid
+  }
+  return at(y1, y2, (lo + hi) / 2)
+}

@@ -14,20 +14,23 @@ export type SelectResult = { handled: true } | { handled: false; reason: string 
 
 /**
  * Speaks the context contract from inside a framed source app: hello on load, status on
- * every auth change, an ack for every selection it receives. Outside a frame it is inert.
+ * every auth change, an ack for every selection it receives (once `onSelect` settles).
+ * Outside a frame it is inert.
  */
 export function usePanel({
   id,
   title,
+  kind = "live",
   shellOrigin,
   status,
   onSelect,
 }: {
   id: string
   title: string
+  kind?: "live" | "derived"
   shellOrigin: string | null
   status: PanelStatus
-  onSelect: (target: SelectionTarget) => SelectResult
+  onSelect: (target: SelectionTarget) => SelectResult | Promise<SelectResult>
 }) {
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
@@ -39,18 +42,19 @@ export function usePanel({
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind: "live", subscribes: ["context.select"], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select"], contractVersions: [1] })
     client.current = c
     const stop = c.onMessage((envelope) => {
       if (envelope.topic !== "context.select") return
-      const result = handler.current(envelope.payload.target)
-      c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
+      void Promise.resolve(handler.current(envelope.payload.target)).then((result) =>
+        c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
+      )
     })
     return () => {
       stop()
       client.current = null
     }
-  }, [shellOrigin, panelId, title])
+  }, [shellOrigin, panelId, title, kind])
 
   const statusJson = JSON.stringify(status)
   useEffect(() => {

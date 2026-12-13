@@ -24,5 +24,12 @@ export default function Page() {
       origin: process.env.PID_ORIGIN,
     })
   }
+  if (process.env.TWIN_ORIGIN) {
+    panels.push({
+      id: "twin",
+      title: "3D Model",
+      origin: process.env.TWIN_ORIGIN,
+    })
+  }
   return <Workspace panels={panels} />
 }

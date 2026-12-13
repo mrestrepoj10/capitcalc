@@ -322,6 +322,70 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  apps/twin:
+    dependencies:
+      '@capitcalc/backend':
+        specifier: workspace:*
+        version: link:../../packages/backend
+      '@capitcalc/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@capitcalc/pims-ui':
+        specifier: workspace:*
+        version: link:../../packages/pims-ui
+      cn:
+        specifier: ^0.5.2
+        version: 0.5.2
+      lucide-react:
+        specifier: ^1.91.0
+        version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
+      next:
+        specifier: 16.5.1
+        version: 16.5.1(@babel/core@7.29.19)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4
+        version: 4.3.5
+      '@types/forge-viewer':
+        specifier: 7.99.3
+        version: 7.99.3
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.3)
+      eslint:
+        specifier: ^10
+        version: 10.17.0(jiti@2.7.0)
+      eslint-config-next:
+        specifier: 16.5.1
+        version: 16.5.1(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
+      prettier:
+        specifier: ^3.10.1
+        version: 3.10.2
+      prettier-plugin-tailwindcss:
+        specifier: ^0.8.1
+        version: 0.8.1(prettier@3.10.2)
+      tailwindcss:
+        specifier: ^4
+        version: 4.3.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/backend:
     dependencies:
       convex:
@@ -1369,6 +1433,9 @@ packages:
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
+
+  '@types/forge-viewer@7.99.3':
+    resolution: {integrity: sha512-yVkkxem7ypvkhDNgBP+vcZ+OIyadS4FgeZ5afL6BGSi0C3uCoRFoIVjxDeRuIugLLYLzu1tcyCWbS8v1v9hDGQ==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -4369,6 +4436,8 @@ snapshots:
   '@types/deep-eql@4.0.2': {}
 
   '@types/estree@1.0.11': {}
+
+  '@types/forge-viewer@7.99.3': {}
 
   '@types/json-schema@7.0.15': {}
 

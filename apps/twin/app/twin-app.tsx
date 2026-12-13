@@ -1,0 +1,376 @@
+"use client"
+
+import { DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import { Banner, ContextCard, FocusChip, ModelBrowser, Picker, SearchBox, SignedOut, Toolbar, type Focus } from "@/app/overlays"
+import { getJson } from "@/lib/fetch"
+import { SIGNIN_MESSAGE } from "@/lib/signin"
+import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
+import { createScene, type Scene } from "@/lib/viewer/scene"
+
+/** The view the model opens on and Home returns to: the station, where the UC0 pumps are. */
+const HOME_VIEW = "station"
+
+type Load = { state: "idle" } | { state: "loading" } | { state: "ready"; tags: number } | { state: "error"; message: string }
+type Card = { tag: string; x: number; y: number; record: TagRecord | null; error: string | null }
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+const tagId = (tag: string) => TagId.parse(tag)
+
+export function TwinApp({
+  shellOrigin,
+  initialSession,
+  initialModel,
+  initialTag,
+}: {
+  shellOrigin: string | null
+  initialSession: SessionView
+  initialModel: ModelInfo | null
+  initialTag: string | null
+}) {
+  const [session, setSession] = useState(initialSession)
+  const [model, setModel] = useState(initialModel)
+  const [load, setLoad] = useState<Load>({ state: "idle" })
+  const [focus, setFocus] = useState<Focus | null>(null)
+  const [banner, setBanner] = useState<string | null>(null)
+  const [picker, setPicker] = useState<{ alias: string; tags: { tag: string; description: string }[] } | null>(null)
+  const [card, setCard] = useState<Card | null>(null)
+  const [open, setOpen] = useState<"browser" | "search" | null>(null)
+  const [view, setView] = useState<string>(HOME_VIEW)
+  const signedIn = session.state === "signed-in"
+
+  const slot = useRef<HTMLDivElement>(null)
+  const scene = useRef<Promise<Scene | null> | null>(null)
+  const turn = useRef(0)
+  const pending = useRef<string | null>(initialTag)
+
+  const status: PanelStatus = {
+    auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
+    health: load.state === "error" ? "degraded" : "ok",
+    ...(model ? { freshness: { syncedAt: model.translatedAt, sourceVersion: model.version } } : {}),
+  }
+
+  /**
+   * Shows a tag (or what stands for it) in the model and says whether it could. Every
+   * entry point comes here: a received selection, a click, the search, the deep link.
+   */
+  const showTag = useCallback(async (text: string, options: { fly: boolean; since?: number }): Promise<SelectResult> => {
+    const since = options.since ?? performance.now()
+    const mine = ++turn.current
+    const current = () => mine === turn.current
+    setPicker(null)
+    const loaded = await scene.current
+    if (!loaded) return { handled: false, reason: "the 3D model is not loaded" }
+
+    const show = async (target: Parameters<Scene["show"]>[0], record: string) => {
+      const timing = await loaded.show(target, { fly: options.fly, since, reducedMotion: reducedMotion() })
+      performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { tag: record } })
+      if (options.fly && timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { tag: record } })
+    }
+
+    // An alias with one tag stands for that tag; the register says the rest.
+    let tag = text
+    let found: Lookup | null = null
+    if (!loaded.has(tag)) {
+      const res = await getJson<Lookup>(`/api/tags/${encodeURIComponent(tag)}`)
+      if (!res.ok) return { handled: false, reason: res.error }
+      found = res.body
+      if (found.kind === "alias" && found.tags.length === 1) {
+        tag = found.tags[0]!.tag
+        const again = loaded.has(tag) ? null : await getJson<Lookup>(`/api/tags/${encodeURIComponent(tag)}`)
+        if (again && !again.ok) return { handled: false, reason: again.error }
+        found = again?.body ?? null
+      }
+    }
+
+    if (!found) {
+      if (!current()) return { handled: true }
+      const objects = loaded.objectsOf(tag)!
+      setBanner(null)
+      setFocus({ kind: "tag", tag, globalIds: objects.globalIds, nodes: objects.nodes })
+      await show({ kind: "tag", tag }, tag)
+      return { handled: true }
+    }
+    if (found.kind === "alias") {
+      if (current()) setPicker({ alias: found.alias, tags: found.tags })
+      return { handled: false, reason: `alias ${found.alias} matches ${found.tags.length} tags (${found.tags.map((t) => t.tag).join(", ")}); pick one` }
+    }
+    if (!current()) return { handled: false, reason: "a later selection replaced this one" }
+    loaded.clear()
+    setFocus(null)
+    if (found.kind === "unknown") {
+      setBanner(`No tag ${found.text} in the model or the register.`)
+      return { handled: false, reason: `no tag ${found.text} in the model or the register` }
+    }
+    if (found.kind === "outside") {
+      const where = found.pidDrawing ? ` on P&ID ${found.pidDrawing}` : ""
+      setBanner(`${found.tag} is tagged only${where}: it has no register record and no model object.`)
+      return { handled: false, reason: `${found.tag} has no model object; it is tagged only${where}` }
+    }
+    const record = found.record
+    const parent =
+      record.parentTag && loaded.has(record.parentTag)
+        ? ({ kind: "tag", tag: record.parentTag, via: "parent" } as const)
+        : (() => {
+            const p = loaded.subsystemParent(record.subsystem)
+            return p?.kind === "tag" ? ({ kind: "tag", tag: p.tag, via: "sub-system module" } as const) : p
+          })()
+    if (!parent) {
+      setBanner(`${record.tag} has no model object, and nothing of sub-system ${record.subsystem} is in the model.`)
+      return { handled: false, reason: `${record.tag} has no 3D object and its sub-system has none either` }
+    }
+    if (parent.kind === "tag") {
+      const objects = loaded.objectsOf(parent.tag)!
+      setBanner(`${record.tag} has no model object. Showing its ${parent.via} ${parent.tag}.`)
+      setFocus({ kind: "tag", tag: parent.tag, globalIds: objects.globalIds, nodes: objects.nodes, shownFor: record.tag })
+      await show({ kind: "tag", tag: parent.tag }, record.tag)
+      return { handled: false, reason: `${record.tag} has no 3D object; showing its ${parent.via} ${parent.tag}` }
+    }
+    setBanner(`${record.tag} has no model object. Showing sub-system ${record.subsystem}.`)
+    setFocus({ kind: "subsystem", subsystem: record.subsystem, nodes: parent.nodes, shownFor: record.tag })
+    await show({ kind: "subsystem", subsystem: record.subsystem }, record.tag)
+    return { handled: false, reason: `${record.tag} has no 3D object; showing sub-system ${record.subsystem}` }
+  }, [])
+
+  const { broadcast } = usePanel({
+    id: "twin",
+    title: "3D Model",
+    kind: "derived",
+    shellOrigin,
+    status,
+    onSelect: (target: SelectionTarget) => {
+      const since = performance.now()
+      if (target.kind !== "tag") return { handled: false, reason: `the 3D model does not select by ${target.kind}` }
+      if (!signedIn) {
+        pending.current = target.id
+        return { handled: false, reason: "not signed in to the 3D viewer; selection kept for after sign-in" }
+      }
+      setCard(null)
+      return showTag(target.id, { fly: true, since })
+    },
+  })
+
+  const select = useCallback(
+    (tag: string, fly: boolean) => {
+      setCard(null)
+      setOpen(null)
+      void showTag(tag, { fly })
+      broadcast({ kind: "tag", id: tagId(tag) })
+    },
+    [showTag, broadcast]
+  )
+
+  const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
+    setSession(next)
+    if (next.state === "signed-out") {
+      setModel(null)
+      setFocus(null)
+      setBanner(null)
+      setCard(null)
+      return
+    }
+    const res = await getJson<ModelInfo>("/api/model")
+    if (res.ok) setModel(res.body)
+  })
+
+  // One viewer for as long as the session and the model last. Its events reach React once
+  // per gesture; the camera never goes through state.
+  const pick = useRef<(tag: string | null) => void>(() => {})
+  const context = useRef<(tag: string, x: number, y: number) => void>(() => {})
+  useEffect(() => {
+    pick.current = (tag) => {
+      setCard(null)
+      if (!tag) {
+        turn.current++
+        setFocus(null)
+        setBanner(null)
+        return
+      }
+      select(tag, false)
+    }
+    context.current = (tag, x, y) => {
+      setOpen(null)
+      setCard({ tag, x, y, record: null, error: null })
+      void getJson<Lookup>(`/api/tags/${encodeURIComponent(tag)}`).then((res) =>
+        setCard((c) =>
+          c?.tag !== tag
+            ? c
+            : res.ok && res.body.kind === "register"
+              ? { ...c, record: res.body.record }
+              : { ...c, error: res.ok ? `${tag} has no register record.` : res.error }
+        )
+      )
+    }
+  })
+
+  useEffect(() => {
+    const element = slot.current
+    if (!element || !model) return
+    let live = true
+    setLoad({ state: "loading" })
+    const entry = acquireScene(element, model, {
+      onPick: (tag) => pick.current(tag),
+      onContext: (tag, x, y) => context.current(tag, x, y),
+    })
+    scene.current = entry.loading
+    void entry.loading.then((s) => {
+      if (live) setLoad(s ? { state: "ready", tags: s.tagCount } : { state: "error", message: "The 3D model could not be loaded." })
+    })
+    return () => {
+      live = false
+      scene.current = null
+      releaseScene(entry)
+    }
+  }, [model])
+
+  // A deep-linked tag, or one received before sign-in, once the model is in.
+  useEffect(() => {
+    if (load.state !== "ready" || !pending.current) return
+    const tag = pending.current
+    pending.current = null
+    void showTag(tag, { fly: true })
+  }, [load.state, showTag])
+
+  function goTo(v: Viewpoint) {
+    setView(v.id)
+    void scene.current?.then((s) => s?.viewpoint(v, reducedMotion()))
+  }
+
+  // Escape closes the top-most overlay; the context-menu key opens the focused tag's card.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (card) setCard(null)
+        else if (picker) setPicker(null)
+        else setOpen(null)
+      }
+      if ((e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && focus?.kind === "tag" && !card) {
+        e.preventDefault()
+        context.current(focus.shownFor ?? focus.tag, 16, window.innerHeight - 96)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [card, picker, focus])
+
+  return (
+    <div className="relative h-full overflow-hidden bg-[#2c2f33]" data-testid="twin" data-model-state={load.state} data-tags={load.state === "ready" ? load.tags : undefined}>
+      <div
+        ref={slot}
+        className="absolute inset-0 z-0"
+        tabIndex={0}
+        aria-label="3D model. Click an object to select its tag; right-click or press Shift+F10 for its details."
+        data-testid="viewer"
+      />
+      <span className="sr-only" data-testid="auth-state">
+        {signedIn ? `Signed in as ${session.displayName}` : "Signed out"}
+      </span>
+      {!signedIn ? (
+        <SignedOut onSignIn={signIn} error={signInError} />
+      ) : (
+        <>
+          <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-col items-start gap-2">
+            {banner && <Banner text={banner} onDismiss={() => setBanner(null)} />}
+            <button
+              type="button"
+              onClick={() => setOpen(open === "browser" ? null : "browser")}
+              aria-expanded={open === "browser"}
+              className="pointer-events-auto flex h-7 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
+              data-testid="model-browser-button"
+            >
+              <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+                <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" fill="none" />
+              </svg>
+              Model browser
+            </button>
+          </div>
+          {open === "browser" && model && <ModelBrowser model={model} active={view} onPick={goTo} onClose={() => setOpen(null)} />}
+          {load.state === "loading" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/70">Loading the model…</p>}
+          {load.state === "error" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/80">{load.message}</p>}
+          {focus && <FocusChip focus={focus} />}
+          {picker && <Picker alias={picker.alias} tags={picker.tags} onPick={(tag) => select(tag, true)} onClose={() => setPicker(null)} />}
+          {open === "search" && <SearchBox onPick={(tag) => select(tag, true)} onClose={() => setOpen(null)} />}
+          <Toolbar
+            persona={session.displayName}
+            searching={open === "search"}
+            browsing={open === "browser"}
+            onHome={() => {
+              const home = model?.viewpoints.find((v) => v.id === HOME_VIEW)
+              if (home) goTo(home)
+            }}
+            onSearch={() => setOpen(open === "search" ? null : "search")}
+            onBrowse={() => setOpen(open === "browser" ? null : "browser")}
+            onFit={() => {
+              if (focus?.kind === "tag") void showTag(focus.tag, { fly: true })
+            }}
+            onSignOut={signOut}
+          />
+          {card && (
+            <ContextCard
+              card={card}
+              onClose={() => setCard(null)}
+              onMakeContext={() => select(card.tag, false)}
+              onFly={() => {
+                setCard(null)
+                void showTag(card.tag, { fly: true })
+              }}
+              onOpenDocument={(number) => {
+                setCard(null)
+                broadcast({ kind: "document", id: DocumentId.parse(number) })
+              }}
+            />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+// One viewer per frame. A remount that follows an unmount at once (React's development
+// double mount, a hidden and shown subtree) takes the same viewer back instead of loading
+// the model again; a release that nobody takes back disposes it on the next task.
+type Held = { urn: string; element: HTMLElement; loading: Promise<Scene | null>; release?: ReturnType<typeof setTimeout> }
+let held: Held | null = null
+
+function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters<typeof createScene>[2]): Held {
+  if (held && held.urn === model.urn && held.element === element) {
+    clearTimeout(held.release)
+    held.release = undefined
+    return held
+  }
+  if (held) dispose(held)
+  const home = model.viewpoints.find((v) => v.id === HOME_VIEW)
+  const loading = createScene(element, model.urn, events)
+    .then((s) => {
+      // Before any selection that waited for the model moves the camera.
+      if (home) s.viewpoint(home, true)
+      // For the scripted checks: where a click lands on a tag, in page coordinates.
+      ;(window as { capitcalcTwin?: unknown }).capitcalcTwin = {
+        pointOf: (tag: string) => {
+          const point = s.pointOf(tag)
+          const rect = element.getBoundingClientRect()
+          return point && { x: rect.left + point.x, y: rect.top + point.y }
+        },
+      }
+      return s
+    })
+    .catch((error: Error) => {
+      console.error(`The 3D model failed to load: ${error.message}`)
+      return null
+    })
+  held = { urn: model.urn, element, loading }
+  return held
+}
+
+function releaseScene(entry: Held) {
+  entry.release = setTimeout(() => {
+    if (held === entry) held = null
+    dispose(entry)
+  }, 0)
+}
+
+function dispose(entry: Held) {
+  void entry.loading.then((s) => s?.destroy())
+}

@@ -1,0 +1,37 @@
+{
+  "name": "capitcalc-twin",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3104",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "data:build": "node scripts/build-data.mjs",
+    "format": "prettier --write \"**/*.{ts,tsx}\""
+  },
+  "dependencies": {
+    "@capitcalc/backend": "workspace:*",
+    "@capitcalc/contract": "workspace:*",
+    "@capitcalc/pims-ui": "workspace:*",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.91.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/forge-viewer": "7.99.3",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
