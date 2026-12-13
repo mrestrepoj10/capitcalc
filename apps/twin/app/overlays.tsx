@@ -4,7 +4,8 @@ import { Box, CircleUser, Focus as FocusIcon, Home, LayoutGrid, Search, X } from
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
-import { NO_STATUS, OVERLAYS, overlayIds, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Scope, type Tally } from "@/lib/overlays"
+import { NO_STATUS, noStatusOf, OVERLAYS, overlayIds, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Scope, type Tally } from "@/lib/overlays"
+import type { When } from "@/lib/schedule"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -13,6 +14,8 @@ export type Focus =
   | { kind: "tag"; tag: string; globalIds: string[]; nodes: number; shownFor?: string }
   | { kind: "subsystem"; subsystem: string; nodes: number; shownFor: string }
   | { kind: "group"; scope: Scope }
+  /** A schedule activity: the elements of the work pack it installs (selected), or its sub-system (framed). */
+  | { kind: "activity"; activity: string; name: string; scope: "work_pack" | "subsystem"; nodes: number }
 
 /** The overlay on the model and what it painted in its scope. */
 export interface ShownOverlay {
@@ -20,6 +23,8 @@ export interface ShownOverlay {
   data: OverlayData
   scope: Scope
   tally: Tally
+  /** For an overlay over time: the date and version painted, as last committed. */
+  when?: When
 }
 
 const chrome = "bg-[var(--scene-chrome)] text-white/90 backdrop-blur"
@@ -61,12 +66,21 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
   )
 }
 
-export function FocusChip({ focus, status }: { focus: Focus; status: OverlayStatus | null }) {
+export function FocusChip({ focus, status, raised }: { focus: Focus; status: OverlayStatus | null; raised: boolean }) {
   return (
-    <div className={cn("pop-in absolute bottom-3 left-3 max-w-[45%] rounded-md px-3 py-2 font-mono", chrome)} data-testid="focus-chip">
+    <div
+      className={cn("pop-in absolute left-3 max-w-[45%] rounded-md px-3 py-2 font-mono", raised ? "bottom-[150px]" : "bottom-3", chrome)}
+      data-testid="focus-chip"
+      data-activity={focus.kind === "activity" ? focus.activity : undefined}
+    >
       <div className="truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
-        {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : scopeLabel(focus.scope)}
+        {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : focus.kind === "activity" ? focus.activity : scopeLabel(focus.scope)}
       </div>
+      {focus.kind === "activity" && (
+        <div className="truncate font-sans text-[11.5px] text-white/85" data-testid="focus-activity-name">
+          {focus.name}
+        </div>
+      )}
       {status && (
         <div className="flex items-center gap-1.5 truncate font-sans text-[11px] text-white/80" data-testid="focus-status">
           <Swatch colour={status.colour} />
@@ -74,7 +88,11 @@ export function FocusChip({ focus, status }: { focus: Focus; status: OverlayStat
         </div>
       )}
       <div className="truncate text-[11px] text-white/60 tabular-nums">
-        {focus.kind === "group" ? null : focus.shownFor ? (
+        {focus.kind === "group" ? null : focus.kind === "activity" ? (
+          <>
+            {focus.scope === "work_pack" ? `${focus.nodes} objects of its work pack selected` : `sub-system framed, ${focus.nodes} objects`}
+          </>
+        ) : focus.shownFor ? (
           <>shown for {focus.shownFor}</>
         ) : focus.kind === "tag" ? (
           <>
@@ -476,21 +494,53 @@ function LinkRow({ label, number, meta, onClick, testId }: { label: string; numb
   )
 }
 
-function Swatch({ colour }: { colour: string }) {
+export function Swatch({ colour }: { colour: string }) {
   return <span className="size-2.5 shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgb(255_255_255/0.28)]" style={{ background: colour }} aria-hidden />
 }
 
 /**
- * The overlay's legend: every status the source holds, in its order, with the tags and model
- * objects painted in scope. A status's meaning and source rule are its row's title.
+ * Writes a tally into a shown legend without React: a timeline repaints once per animation frame
+ * and its counts follow the paint, so they go straight to the rows the legend rendered.
  */
-export function OverlayLegend({ overlay, onClose }: { overlay: ShownOverlay; onClose: () => void }) {
+export function writeTally(legend: HTMLElement | null, tally: Tally) {
+  if (!legend) return
+  for (const row of legend.querySelectorAll<HTMLTableRowElement>('[data-testid="legend-row"]')) {
+    const key = row.dataset.status!
+    const tags = (tally.rows[key]?.tags ?? 0) + (tally.unmodelled[key] ?? 0)
+    const objects = tally.rows[key]?.objects ?? 0
+    row.dataset.tags = String(tags)
+    row.dataset.objects = String(objects)
+    row.dataset.empty = String(!tags && !objects)
+    row.cells[1]!.textContent = String(tags)
+    row.cells[2]!.textContent = String(objects)
+  }
+}
+
+/**
+ * The overlay's legend: every status the source holds, in its order, with the tags and model
+ * objects painted in scope. A status's meaning and source rule are its row's title. An overlay
+ * over time names the version and date it shows under its title, and adds its review below.
+ */
+export function OverlayLegend({
+  overlay,
+  onClose,
+  legendRef,
+  subtitle,
+  children,
+}: {
+  overlay: ShownOverlay
+  onClose: () => void
+  legendRef?: React.Ref<HTMLElement>
+  subtitle?: React.ReactNode
+  children?: React.ReactNode
+}) {
   const { data, tally, scope } = overlay
-  const none = tally.rows[NO_STATUS.key]
-  const rows = [...data.statuses, ...(none || tally.unmodelled[NO_STATUS.key] ? [NO_STATUS] : [])]
+  const none = noStatusOf(data)
+  const rows = [...data.statuses, ...(data.timeline || tally.rows[NO_STATUS.key] || tally.unmodelled[NO_STATUS.key] ? [none] : [])]
   return (
     <section
-      className={cn("pop-in absolute right-3 bottom-3 w-[272px] origin-bottom-right rounded-lg py-2 text-[12px]", chrome)}
+      ref={legendRef}
+      className={cn("pop-in absolute right-3 bottom-3 flex max-h-[calc(100%-24px)] w-[272px] origin-bottom-right flex-col rounded-lg py-2 text-[12px]", chrome)}
       aria-label={`${OVERLAYS[overlay.id].title} legend`}
       data-testid="overlay-legend"
       data-overlay={overlay.id}
@@ -500,14 +550,14 @@ export function OverlayLegend({ overlay, onClose }: { overlay: ShownOverlay; onC
         <div className="min-w-0">
           <div className="font-medium text-white">{OVERLAYS[overlay.id].title}</div>
           <div className="truncate text-[11px] text-white/60" data-testid="overlay-scope">
-            {scopeLabel(scope)}
+            {subtitle ?? scopeLabel(scope)}
           </div>
         </div>
         <button type="button" onClick={onClose} aria-label={`Hide ${OVERLAYS[overlay.id].title.toLowerCase()}`} className="text-white/60 hover:text-white" data-testid="overlay-close">
           <X className="size-3.5" />
         </button>
       </header>
-      <table className="w-full tabular-nums">
+      <table className="w-full shrink-0 tabular-nums">
         <thead>
           <tr className="text-[10.5px] text-white/50">
             <th className="px-3 py-0.5 text-left font-normal">Status</th>
@@ -523,12 +573,13 @@ export function OverlayLegend({ overlay, onClose }: { overlay: ShownOverlay; onC
               <tr
                 key={s.key}
                 title={s.source ? `${s.meaning}. Source: ${s.source}.` : s.meaning}
-                className={cn(!tags && !objects && "text-white/35")}
+                className="data-[empty=true]:text-white/35"
                 data-testid="legend-row"
                 data-status={s.key}
                 data-colour={s.colour}
                 data-tags={tags}
                 data-objects={objects}
+                data-empty={!tags && !objects}
               >
                 <td className="px-3 py-[2px]">
                   <span className="flex items-center gap-2">
@@ -543,7 +594,8 @@ export function OverlayLegend({ overlay, onClose }: { overlay: ShownOverlay; onC
           })}
         </tbody>
       </table>
-      <footer className="mt-1.5 space-y-0.5 border-t border-white/10 px-3 pt-1.5 text-[11px] text-white/55">
+      {children}
+      <footer className="mt-1.5 shrink-0 space-y-0.5 border-t border-white/10 px-3 pt-1.5 text-[11px] text-white/55">
         {tally.unmodelledTotal > 0 && (
           <p data-testid="overlay-unmodelled">
             {tally.unmodelledTotal} {tally.unmodelledTotal === 1 ? "tag has" : "tags have"} no model object: counted, not drawn.

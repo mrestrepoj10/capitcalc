@@ -14,7 +14,7 @@ const DIM = [0.16, 0.17, 0.18, 0.35] as const
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
-export type Target = { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string }
+export type Target = { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string } | { kind: "workPack"; workPack: string }
 
 export interface ShowTiming {
   /** ms from `since` to the first frame drawn with the highlight. */
@@ -34,7 +34,12 @@ export interface PaintTiming {
   drawn: number
   /** Elements given a colour of their own. */
   painted: number
+  /** Elements whose colour was set again: all of them on a full paint, the changed ones and their element descendants otherwise. */
+  touched: number
+  full: boolean
 }
+
+export type Colouring = ((element: ElementRef) => string | undefined) | null
 
 export interface Scene {
   readonly tagCount: number
@@ -53,7 +58,16 @@ export interface Scene {
    * the rest of a selection's scene. Null takes the colours off. A selection keeps the viewer's
    * blue on top of them.
    */
-  paint(colourOf: ((element: ElementRef) => string | undefined) | null): Promise<PaintTiming>
+  paint(colourOf: Colouring): Promise<PaintTiming>
+  /**
+   * The same, without waiting for the frame: for a timeline that paints once per animation
+   * frame. When an overlay is already on and leaves the same elements uncoloured, only the
+   * elements whose colour changed are set again, with their element descendants (theming is
+   * recursive); otherwise every colour is set from scratch.
+   */
+  paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn">
+  /** Elements that carry a work pack. */
+  workPackNodes(workPack: string): number
   /** Flies to the elements of these sub-systems without selecting them. */
   frame(subsystems: string[], options: { since: number; reducedMotion: boolean }): Promise<ShowTiming>
   /** The sub-system code of a tag's objects. */
@@ -97,7 +111,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   tree.enumNodeChildren(tree.getRootId(), (dbId: number) => void all.push(dbId), true)
   const [props, externalIds] = await Promise.all([
     new Promise<Autodesk.Viewing.PropertyResult[]>((resolve, reject) =>
-      model.getBulkProperties2(all, { propFilter: ["TagNumber", "SubSystem", "ParentTag"], categoryFilter: ["JIC_Tag"] }, resolve, reject)
+      model.getBulkProperties2(all, { propFilter: ["TagNumber", "SubSystem", "ParentTag", "WorkPackage"], categoryFilter: ["JIC_Tag"] }, resolve, reject)
     ),
     new Promise<Record<string, number>>((resolve, reject) => model.getExternalIdMapping(resolve, reject)),
   ])
@@ -113,14 +127,25 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const tag = value("TagNumber")
     // "21-01 Liquid Pump Module A": the sub-system code is the first word.
     const subsystem = value("SubSystem")?.split(" ")[0]
-    if (subsystem) elementRows.push({ dbId: p.dbId, tag, subsystem })
+    if (subsystem) elementRows.push({ dbId: p.dbId, tag, subsystem, workPack: value("WorkPackage") })
     if (tag) rows.push({ dbId: p.dbId, externalId: externalIdOf.get(p.dbId), tag, subsystem: value("SubSystem"), parentTag: value("ParentTag") })
   }
   const map: TagMap = buildTagMap(rows, (dbId) => tree.getNodeParentId(dbId))
   // Tree order: an element painted after its ancestors keeps its own colour.
   elementRows.sort((a, b) => order.get(a.dbId)! - order.get(b.dbId)!)
-  const elements: ElementRef[] = elementRows.map(({ tag, subsystem }) => ({ tag, subsystem }))
+  const elements: ElementRef[] = elementRows.map(({ tag, subsystem, workPack }) => ({ tag, subsystem, workPack }))
   const subsystemByTag = new Map(elementRows.filter((e) => e.tag).map((e) => [e.tag!, e.subsystem]))
+  const byWorkPack = new Map<string, number[]>()
+  for (const e of elementRows) if (e.workPack) byWorkPack.set(e.workPack, [...(byWorkPack.get(e.workPack) ?? []), e.dbId])
+  // The element descendants of each element (by index, tree order): what a recursive theming colour on it overwrites.
+  const indexOf = new Map(elementRows.map((e, i) => [e.dbId, i]))
+  const descendants: number[][] = elementRows.map(() => [])
+  for (let i = 0; i < elementRows.length; i++) {
+    for (let up = tree.getNodeParentId(elementRows[i]!.dbId); up > 0; up = tree.getNodeParentId(up)) {
+      const j = indexOf.get(up)
+      if (j !== undefined) descendants[j]!.push(i)
+    }
+  }
   await geometry
 
   // ---- camera ---------------------------------------------------------------------------
@@ -198,24 +223,72 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   // ---- selection and overlay -------------------------------------------------------------
   let applied: number[] = []
+  let appliedSet = new Set<number>()
   const dim = new THREE.Vector4(...DIM)
-  const sameAsApplied = (dbIds: number[]) => dbIds.length === applied.length && dbIds.every((d) => applied.includes(d))
-  /** The overlay's colour per element (tree order), and whether anything is left uncoloured. */
-  let layer: { colours: Array<[number, THREE.Vector4]>; partial: boolean } | null = null
+  // The viewer may echo a multi-node selection back as a subset of it (LAST_OBJECT mode).
+  const sameAsApplied = (dbIds: number[]) => dbIds.length > 0 && applied.length > 0 && dbIds.every((d) => appliedSet.has(d))
+  /** The overlay's colour per element (by element index, null for none), how many it colours, and whether anything is left uncoloured. */
+  let layer: { colours: Array<THREE.Vector4 | null>; painted: number; partial: boolean } | null = null
+  const vectors = new Map<string, THREE.Vector4>()
+  const vectorOf = (hex: string) => {
+    let v = vectors.get(hex)
+    if (!v) vectors.set(hex, (v = vector(hex)))
+    return v
+  }
 
   /** Every theming colour from scratch: the overlay (the rest dimmed), then the selection clear of it. */
   function theme() {
     viewer.clearThemingColors(model)
     if (layer?.partial || (!layer && applied.length)) viewer.setThemingColor(tree.getRootId(), dim, model, true)
-    for (const [dbId, colour] of layer?.colours ?? []) viewer.setThemingColor(dbId, colour, model, true)
+    if (layer) for (let i = 0; i < elementRows.length; i++) if (layer.colours[i]) viewer.setThemingColor(elementRows[i]!.dbId, layer.colours[i]!, model, true)
+    unthemeSelection()
+  }
+  function unthemeSelection() {
     // The viewer takes undefined as "no theming"; its typings do not say so.
     for (const dbId of applied) viewer.setThemingColor(dbId, undefined as unknown as THREE.Vector4, model, true)
+  }
+
+  function paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn"> {
+    const start = performance.now()
+    if (!colourOf) {
+      layer = null
+      theme()
+      return { set: performance.now() - start, painted: 0, touched: elementRows.length, full: true }
+    }
+    const colours: Array<THREE.Vector4 | null> = new Array(elementRows.length)
+    let painted = 0
+    for (let i = 0; i < elementRows.length; i++) {
+      const hex = colourOf(elements[i]!)
+      colours[i] = hex ? vectorOf(hex) : null
+      if (hex) painted++
+    }
+    const partial = painted < elementRows.length
+    const previous = layer
+    layer = { colours, painted, partial }
+    if (!previous || previous.partial !== partial) {
+      theme()
+      return { set: performance.now() - start, painted, touched: elementRows.length, full: true }
+    }
+    // Only what changed, in tree order, each followed by the element descendants its recursive colour overwrote.
+    const touched = new Set<number>()
+    for (let i = 0; i < elementRows.length; i++) {
+      if (colours[i] === previous.colours[i]) continue
+      touched.add(i)
+      for (const j of descendants[i]!) touched.add(j)
+    }
+    if (touched.size) {
+      const order = [...touched].sort((a, b) => a - b)
+      for (const i of order) viewer.setThemingColor(elementRows[i]!.dbId, colours[i] ?? dim, model, true)
+      unthemeSelection()
+    }
+    return { set: performance.now() - start, painted, touched: touched.size, full: false }
   }
 
   /** The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the selection leads. */
   function select(dbIds: number[]) {
     const previous = applied
     applied = dbIds
+    appliedSet = new Set(dbIds)
     if (layer) {
       theme()
       if (dbIds.length) viewer.select(dbIds, model)
@@ -277,6 +350,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   const dbIdsOf = (target: Target) => {
     if (target.kind === "tag") return map.get(target.tag)?.dbIds ?? []
+    if (target.kind === "workPack") return byWorkPack.get(target.workPack) ?? []
     const parent = map.subsystemParent(target.subsystem)
     return parent?.kind === "subsystem" ? parent.dbIds : parent ? (map.get(parent.tag)?.dbIds ?? []) : []
   }
@@ -313,23 +387,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     elements,
     async paint(colourOf) {
       const start = performance.now()
-      if (colourOf) {
-        const vectors = new Map<string, THREE.Vector4>()
-        const colours: Array<[number, THREE.Vector4]> = []
-        for (let i = 0; i < elementRows.length; i++) {
-          const hex = colourOf(elements[i]!)
-          if (!hex) continue
-          let v = vectors.get(hex)
-          if (!v) vectors.set(hex, (v = vector(hex)))
-          colours.push([elementRows[i]!.dbId, v])
-        }
-        layer = { colours, partial: colours.length < elementRows.length }
-      } else layer = null
-      theme()
-      const set = performance.now()
+      const timing = paintNow(colourOf)
       const drawnAt = await drawn()
-      return { set: set - start, drawn: drawnAt - start, painted: layer?.colours.length ?? 0 }
+      return { ...timing, drawn: drawnAt - start }
     },
+    paintNow,
+    workPackNodes: (workPack) => byWorkPack.get(workPack)?.length ?? 0,
     async frame(subsystems, { since, reducedMotion }) {
       const within = new Set(subsystems)
       const dbIds = elementRows.filter((e) => within.has(e.subsystem)).map((e) => e.dbId)

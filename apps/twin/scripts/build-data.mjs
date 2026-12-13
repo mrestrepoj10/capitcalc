@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url"
 
 import { FEED_FILES } from "@capitcalc/seed"
 import { deriveMaterials, RISK_RULES } from "@capitcalc/seed/materials"
+import { finishOf, startOf } from "@capitcalc/seed/xer"
 
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
 const COMMIT = "e27a634"
@@ -36,6 +37,7 @@ const ecl = read("ecl.json").records
 const materials = read("procurement.json").records.materials
 const tagIndex = read("tag-index.json").records.tags
 const viewpoints = read("viewpoints.json").records
+const schedule = read("schedule.json")
 const translation = read("aps/translation.json")
 const seedLinks = readFileSync(join(here, "../../../packages/seed/data/backbone/backbone_links.jsonl"), "utf8")
 const gridByTag = new Map(
@@ -228,7 +230,116 @@ function buildMaterials() {
   }
 }
 
-const overlays = { completion: buildCompletion(), materials: buildMaterials() }
+/**
+ * The model's colours for an installation activity's state at a date. Not started is a pale
+ * ghost of the object, in progress a violet, complete a calm green, late against the baseline a
+ * red. Apart from each other, from the no-status grey and from the selection blue under
+ * protanopia and deuteranopia (validator run in docs/evidence/twin/palette-4d.txt). Warm in-
+ * progress hues fail against the steel's yellow, so in progress is violet.
+ */
+const STATE_COLOUR = { "not-started": "#e2e6eb", "in-progress": "#c48cf2", complete: "#3daa8c", late: "#e0261c" }
+const STATE_LABEL = { "not-started": "Not started", "in-progress": "In progress", complete: "Complete", late: "Late against baseline" }
+
+/**
+ * UC2 (RFP 3.3): the state at a date of the activity that installs each element's work pack, in
+ * the baseline, the current schedule or scenario S1, all read from the seed's Primavera exports.
+ * The 4D view does no scheduling; it only reads dates. Conflicts and temporary works come from
+ * the model's schedule.json, marked derived and demonstration assumptions as the model marks them.
+ */
+function buildSchedule() {
+  const activities = seedRows("schedule/schedule_activities.jsonl")
+  const versions = seedRows("schedule/schedule_versions.jsonl")
+  const projects = seedRows("schedule/schedule_projects.jsonl")
+  const registerObjects = seedRows("register/register_objects.jsonl")
+  const current = projects.find((p) => p.version === "current")
+  const dates = {}
+  for (const a of activities) dates[a.activityId] = { current: [startOf(a), finishOf(a)] }
+  for (const v of versions) {
+    if (!dates[v.activityId]) throw new Error(`schedule version ${v.version} has an activity the current schedule does not: ${v.activityId}`)
+    dates[v.activityId][v.version] = [v.start, v.finish]
+  }
+  const KEYS = ["baseline", "current", "S1"]
+  const byId = {}
+  const installation = {}
+  for (const a of activities) {
+    for (const k of KEYS) if (!dates[a.activityId][k]) throw new Error(`${a.activityId} has no ${k} dates`)
+    const scope = a.link.scope
+    if (!["work_pack", "subsystem", "project"].includes(scope)) throw new Error(`${a.activityId} has a link scope the 4D view does not know: ${scope}`)
+    byId[a.activityId] = {
+      name: a.name,
+      scope,
+      workPack: scope === "work_pack" ? a.workPack : null,
+      subsystem: a.link.subsystem ? a.link.subsystem.split(" ")[0] : null,
+      critical: a.critical,
+      dates: Object.fromEntries(KEYS.map((k) => [k, dates[a.activityId][k]])),
+    }
+    if (scope === "work_pack") {
+      if (installation[a.workPack]) throw new Error(`work pack ${a.workPack} has two installation activities`)
+      installation[a.workPack] = a.activityId
+    }
+  }
+  // A register tag with no model object takes the installation activity whose link names it.
+  const unmodelled = {}
+  const named = new Map(activities.filter((a) => a.link.scope === "work_pack").flatMap((a) => a.link.tags.map((t) => [t, a.activityId])))
+  for (const o of registerObjects) if (o.modelStatus === "no_model_object" && named.has(o.tag)) unmodelled[o.tag] = named.get(o.tag)
+  const all = Object.values(byId).flatMap((a) => KEYS.flatMap((k) => a.dates[k]))
+  const records = schedule.records
+  return {
+    id: "schedule",
+    source: `Primavera ${current.shortName}, data date ${current.dataDate}; seed at model ${seedCommit}`,
+    statuses: Object.entries(STATE_LABEL).map(([key, label]) => ({
+      key,
+      label,
+      colour: STATE_COLOUR[key],
+      meaning: {
+        "not-started": "The installation activity of the object's work pack has not started by the date",
+        "in-progress": "Its installation activity has started by the date and not finished",
+        complete: "Its installation activity has finished by the date",
+        late: "In the shown version its installation activity is less advanced at the date than in the baseline",
+      }[key],
+      source: key === "late" ? "the version's start and finish against the baseline's at the date" : "the shown version's start and finish (current: actual, else remaining, else planned)",
+    })),
+    bySubsystem: {},
+    byTag: {},
+    unmodelled: {},
+    noStatus: { label: "No installation activity", meaning: "No installation activity in the schedule installs this object's work pack" },
+    timeline: {
+      dataDate: current.dataDate,
+      range: { from: all.reduce((m, d) => (d < m ? d : m)), to: all.reduce((m, d) => (d > m ? d : m)) },
+      versions: KEYS.map((key) => {
+        const p = projects.find((x) => x.version === key)
+        return { key, label: key === "S1" ? "S1" : key === "baseline" ? "Baseline" : "Current", source: p.shortName, title: p.title, basis: p.basis }
+      }),
+      activities: byId,
+      installation,
+      unmodelled,
+      lookAhead: records.look_ahead.map((l) => ({ name: l.name, days: l.days, from: l.from, to: l.to })),
+      conflicts: records.conflicts.map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        description: c.description,
+        from: c.from,
+        to: c.to,
+        activities: c.activities,
+        subsystems: c.subsystems.map((x) => x.split(" ")[0]),
+        vessel: c.vessel ?? null,
+        workAreas: c.work_areas ?? [],
+        source: c.source,
+        resolvedBy: c.resolved_by_scenario ?? null,
+        temporaryWorks: c.temporary_works ?? [],
+      })),
+      temporaryWorks: Object.fromEntries(
+        records.temporary_works.map((w) => {
+          if (w.modelled) throw new Error(`${w.id} is modelled: the 4D view names temporary works only as demonstration assumptions`)
+          return [w.id, { id: w.id, name: w.name, kind: w.kind, activities: w.activities, from: w.from, to: w.to, basis: w.basis, note: w.note ?? "" }]
+        })
+      ),
+      derivedFrom: schedule.source,
+    },
+  }
+}
+
+const overlays = { completion: buildCompletion(), materials: buildMaterials(), schedule: buildSchedule() }
 
 // The CMS's grouping of sub-systems into systems: how a system selection is scoped.
 const systems = []
@@ -260,5 +371,10 @@ if (process.argv.includes("--check")) {
   for (const [file, text] of outputs) writeFileSync(file, text)
   const text = outputs[0][1]
   console.log(`wrote data/twin.json: ${Object.keys(tags).length} register tags, ${Object.keys(outside).length} outside the register, ${Object.keys(aliases).length} aliases, ${data.viewpoints.length} viewpoints, ${systems.length} systems, ${(text.length / 1e6).toFixed(2)} MB`)
-  for (const [id, o] of Object.entries(overlays)) console.log(`wrote data/overlays/${id}.json: ${o.statuses.length} statuses, ${Object.keys(o.bySubsystem).length} sub-systems, ${Object.keys(o.byTag).length} tag overrides`)
+  for (const [id, o] of Object.entries(overlays))
+    console.log(
+      o.timeline
+        ? `wrote data/overlays/${id}.json: ${o.statuses.length} statuses, ${Object.keys(o.timeline.activities).length} activities, ${Object.keys(o.timeline.installation).length} installation, ${Object.keys(o.timeline.unmodelled).length} tags without a model object, ${o.timeline.conflicts.length} conflicts`
+        : `wrote data/overlays/${id}.json: ${o.statuses.length} statuses, ${Object.keys(o.bySubsystem).length} sub-systems, ${Object.keys(o.byTag).length} tag overrides`
+    )
 }

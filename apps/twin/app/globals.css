@@ -65,6 +65,22 @@ body {
   }
 }
 
+/* The 4D scrubber's thumb grows a little while held; the track itself follows the pointer 1:1. */
+.scrub-knob {
+  transition: transform 120ms var(--ease-out);
+}
+.scrub-knob[data-dragging] {
+  transform: scale(1.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrub-knob {
+    transition: none;
+  }
+  .scrub-knob[data-dragging] {
+    transform: none;
+  }
+}
+
 /* The viewer's view cube, top right, clear of the panel's own chrome. */
 .adsk-viewing-viewer .viewcube-wrapper,
 #ViewerViewCube {

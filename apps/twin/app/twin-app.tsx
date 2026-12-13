@@ -1,12 +1,26 @@
 "use client"
 
-import { DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { ActivityId, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Banner, ContextCard, FocusChip, ModelBrowser, OverlayLegend, Picker, SearchBox, SignedOut, Toolbar, type Focus, type ShownOverlay } from "@/app/overlays"
+import { Banner, ContextCard, FocusChip, ModelBrowser, OverlayLegend, Picker, SearchBox, SignedOut, Toolbar, writeTally, type Focus, type ShownOverlay } from "@/app/overlays"
+import { ScheduleReview, Scrubber } from "@/app/scrubber"
 import { getJson } from "@/lib/fetch"
-import { colourer, OVERLAYS, overlayIds, resolveScope, scopeSubsystems, statusOf, tally, type OverlayData, type OverlayId, type Scope } from "@/lib/overlays"
+import {
+  colourer,
+  OVERLAYS,
+  overlayIds,
+  resolveScope,
+  scopeSubsystems,
+  statusFunction,
+  tally,
+  unmodelledRefs,
+  type OverlayData,
+  type OverlayId,
+  type Scope,
+} from "@/lib/overlays"
+import { paintSignature, statusAt, type VersionKey, type When } from "@/lib/schedule"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
 import { createScene, type PaintTiming, type Scene } from "@/lib/viewer/scene"
@@ -45,12 +59,35 @@ export function TwinApp({
   const slot = useRef<HTMLDivElement>(null)
   const scene = useRef<Promise<Scene | null> | null>(null)
   const turn = useRef(0)
-  const pending = useRef<{ kind: "tag" | "system"; id: string } | null>(initialTag ? { kind: "tag", id: initialTag } : null)
+  const pending = useRef<{ kind: "tag" | "system" | "activity"; id: string } | null>(initialTag ? { kind: "tag", id: initialTag } : null)
   const [overlay, setOverlay] = useState<ShownOverlay | null>(null)
   const overlayTurn = useRef(0)
   const overlayData = useRef(new Map<OverlayId, Promise<OverlayData | null>>())
   /** The loaded scene, for reads during render (the chip's status). */
   const [ready, setReady] = useState<Scene | null>(null)
+  /** The overlay as last painted, for the timeline's frames, which run outside React. */
+  const shown = useRef<ShownOverlay | null>(null)
+  /** The fingerprint of the timeline's last paint: a frame with the same one paints nothing. */
+  const painted = useRef<string | null>(null)
+  const legend = useRef<HTMLElement>(null)
+  const [compare, setCompare] = useState<VersionKey | null>(null)
+
+  const loadOverlay = useCallback((id: OverlayId): Promise<OverlayData | null> => {
+    let data = overlayData.current.get(id)
+    if (!data) {
+      data = getJson<OverlayData>(`/api/overlays/${id}`).then((res) => (res.ok ? res.body : null))
+      overlayData.current.set(id, data)
+      void data.then((body) => {
+        if (!body) overlayData.current.delete(id)
+      })
+    }
+    return data
+  }, [])
+
+  const commitOverlay = useCallback((next: ShownOverlay | null) => {
+    shown.current = next
+    setOverlay(next)
+  }, [])
 
   const status: PanelStatus = {
     auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
@@ -140,33 +177,64 @@ export function TwinApp({
     return { handled: false, reason: `${record.tag} has no 3D object; showing sub-system ${record.subsystem}` }
   }, [])
 
-  /** Paints an overlay over the scope, or takes the overlay off (null). Says why it could not. */
-  const showOverlay = useCallback(async (id: OverlayId | null, scope: Scope): Promise<string | null> => {
-    const mine = ++overlayTurn.current
-    const loaded = await scene.current
-    if (!loaded) return "the 3D model is not loaded"
-    if (!id) {
-      const timing = await loaded.paint(null)
-      measurePaint(timing, null)
-      if (mine === overlayTurn.current) setOverlay(null)
+  /**
+   * Paints an overlay over the scope, or takes the overlay off (null). An overlay over time opens
+   * on the current schedule at its data date. Says why it could not.
+   */
+  const showOverlay = useCallback(
+    async (id: OverlayId | null, scope: Scope): Promise<string | null> => {
+      const mine = ++overlayTurn.current
+      const loaded = await scene.current
+      if (!loaded) return "the 3D model is not loaded"
+      if (!id) {
+        const timing = await loaded.paint(null)
+        measurePaint(timing, null)
+        painted.current = null
+        if (mine === overlayTurn.current) commitOverlay(null)
+        return null
+      }
+      const body = await loadOverlay(id)
+      if (!body) return `the ${OVERLAYS[id].title.toLowerCase()} could not be loaded`
+      if (mine !== overlayTurn.current) return null
+      const when: When | null = body.timeline ? { version: "current", day: body.timeline.dataDate } : null
+      const status = statusFunction(body, when)
+      const timing = await loaded.paint(colourer(body.statuses, status, scope))
+      measurePaint(timing, id)
+      painted.current = body.timeline && when ? paintSignature(body.timeline, when) : null
+      if (mine === overlayTurn.current) commitOverlay({ id, data: body, scope, tally: tally(status, scope, loaded.elements, unmodelledRefs(body)), ...(when ? { when } : {}) })
       return null
-    }
-    let data = overlayData.current.get(id)
-    if (!data) {
-      data = getJson<OverlayData>(`/api/overlays/${id}`).then((res) => (res.ok ? res.body : null))
-      overlayData.current.set(id, data)
-    }
-    const body = await data
-    if (!body) {
-      overlayData.current.delete(id)
-      return `the ${OVERLAYS[id].title.toLowerCase()} could not be loaded`
-    }
-    if (mine !== overlayTurn.current) return null
-    const timing = await loaded.paint(colourer(body, scope))
-    measurePaint(timing, id)
-    if (mine === overlayTurn.current) setOverlay({ id, data: body, scope, tally: tally(body, scope, loaded.elements) })
-    return null
-  }, [])
+    },
+    [commitOverlay, loadOverlay]
+  )
+
+  /**
+   * The timeline at a date, painted now: from an animation frame while the scrubber is dragged or
+   * playing. Paints and counts only when an installation activity changed state; the legend's
+   * counts are written straight into its rows. True when it repainted.
+   */
+  const paintWhen = useCallback((when: When): boolean => {
+    const o = shown.current
+    const loaded = ready
+    if (!o?.data.timeline || !loaded) return false
+    const signature = paintSignature(o.data.timeline, when)
+    if (signature === painted.current) return false
+    painted.current = signature
+    const status = statusFunction(o.data, when)
+    loaded.paintNow(colourer(o.data.statuses, status, o.scope))
+    writeTally(legend.current, tally(status, o.scope, loaded.elements, unmodelledRefs(o.data)))
+    return true
+  }, [ready])
+
+  /** A date or version the timeline settles on: painted if it is not yet, then held in React state once. */
+  const commitWhen = useCallback(
+    (when: When) => {
+      const o = shown.current
+      if (!o?.data.timeline || !ready) return
+      paintWhen(when)
+      commitOverlay({ ...o, when, tally: tally(statusFunction(o.data, when), o.scope, ready.elements, unmodelledRefs(o.data)) })
+    },
+    [paintWhen, commitOverlay, ready]
+  )
 
   /**
    * A system or sub-system from another panel: the overlay that answers a system selection
@@ -199,6 +267,65 @@ export function TwinApp({
     [model, overlay, showOverlay]
   )
 
+  /**
+   * A schedule activity from another panel or from the 4D review: the elements of the work pack it
+   * installs are selected and flown to; a sub-system activity frames its sub-system; a project-level
+   * activity has no model object.
+   */
+  const showActivity = useCallback(
+    async (id: string, since: number): Promise<SelectResult> => {
+      const mine = ++turn.current
+      setPicker(null)
+      const loaded = await scene.current
+      if (!loaded) return { handled: false, reason: "the 3D model is not loaded" }
+      const data = await loadOverlay("schedule")
+      if (!data?.timeline) return { handled: false, reason: "the schedule could not be loaded" }
+      if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
+      const activity = data.timeline.activities[id]
+      if (!activity) {
+        loaded.clear()
+        setFocus(null)
+        setBanner(`No activity ${id} in the schedule.`)
+        return { handled: false, reason: `no activity ${id} in the schedule` }
+      }
+      if (activity.scope === "project") {
+        loaded.clear()
+        setFocus(null)
+        setBanner(`${id} ${activity.name} is a project-level activity: no model object is linked to it.`)
+        return { handled: false, reason: `${id} is a project-level activity; no model object is linked to it` }
+      }
+      const measure = (timing: { highlighted: number; settled: number; completed: boolean; steps: number }) => {
+        performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { activity: id } })
+        if (timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { activity: id, steps: timing.steps } })
+      }
+      if (activity.scope === "work_pack") {
+        const nodes = loaded.workPackNodes(activity.workPack!)
+        if (!nodes) {
+          loaded.clear()
+          setFocus(null)
+          setBanner(`${id} installs work pack ${activity.workPack}, which has no model object.`)
+          return { handled: false, reason: `${id} installs work pack ${activity.workPack}, which has no model object` }
+        }
+        setBanner(null)
+        setFocus({ kind: "activity", activity: id, name: activity.name, scope: "work_pack", nodes })
+        measure(await loaded.show({ kind: "workPack", workPack: activity.workPack! }, { fly: true, since, reducedMotion: reducedMotion() }))
+        return { handled: true }
+      }
+      const nodes = loaded.elements.filter((e) => e.subsystem === activity.subsystem).length
+      if (!nodes) {
+        loaded.clear()
+        setFocus(null)
+        setBanner(`${id} is an activity of sub-system ${activity.subsystem}, which has no model object.`)
+        return { handled: false, reason: `${id} is an activity of sub-system ${activity.subsystem}, which has no model object` }
+      }
+      setBanner(null)
+      setFocus({ kind: "activity", activity: id, name: activity.name, scope: "subsystem", nodes })
+      measure(await loaded.frame([activity.subsystem!], { since, reducedMotion: reducedMotion() }))
+      return { handled: true }
+    },
+    [loadOverlay]
+  )
+
   const { broadcast } = usePanel({
     id: "twin",
     title: "3D Model",
@@ -207,12 +334,13 @@ export function TwinApp({
     status,
     onSelect: (target: SelectionTarget) => {
       const since = performance.now()
-      if (target.kind !== "tag" && target.kind !== "system") return { handled: false, reason: `the 3D model does not select by ${target.kind}` }
+      if (target.kind !== "tag" && target.kind !== "system" && target.kind !== "activity") return { handled: false, reason: `the 3D model does not select by ${target.kind}` }
       if (!signedIn) {
         pending.current = { kind: target.kind, id: target.id }
         return { handled: false, reason: "not signed in to the 3D viewer; selection kept for after sign-in" }
       }
       setCard(null)
+      if (target.kind === "activity") return showActivity(target.id, since)
       return target.kind === "system" ? showSystem(target.id, since) : showTag(target.id, { fly: true, since })
     },
   })
@@ -232,7 +360,7 @@ export function TwinApp({
     if (next.state === "signed-out") {
       setModel(null)
       setFocus(null)
-      setOverlay(null)
+      commitOverlay(null)
       setBanner(null)
       setCard(null)
       return
@@ -300,8 +428,9 @@ export function TwinApp({
     const target = pending.current
     pending.current = null
     if (target.kind === "system") void showSystem(target.id, performance.now())
+    else if (target.kind === "activity") void showActivity(target.id, performance.now())
     else void showTag(target.id, { fly: true })
-  }, [load.state, showTag, showSystem])
+  }, [load.state, showTag, showSystem, showActivity])
 
   function toggleOverlay(id: OverlayId) {
     if (overlay?.id === id) {
@@ -310,13 +439,28 @@ export function TwinApp({
     } else void showOverlay(id, { kind: "model" })
   }
 
-  // The chip names the focused tag's status while an overlay is shown: the colour is never alone.
+  // The chip names the focused tag's or activity's status while an overlay is shown: the colour is never alone.
   const focusStatus = (() => {
-    if (!overlay || !ready || focus?.kind !== "tag") return null
-    const subsystem = ready.subsystemOf(focus.tag)
-    const key = subsystem ? statusOf(overlay.data, { tag: focus.tag, subsystem }) : null
+    if (!overlay || !ready) return null
+    let key: string | null = null
+    if (focus?.kind === "tag") {
+      const element = ready.elements.find((e) => e.tag === focus.tag)
+      key = element ? statusFunction(overlay.data, overlay.when ?? null)(element) : null
+    } else if (focus?.kind === "activity" && overlay.data.timeline && overlay.when) {
+      key = statusAt(overlay.data.timeline.activities[focus.activity]!, overlay.when)
+    }
     return overlay.data.statuses.find((s) => s.key === key) ?? null
   })()
+
+  const selectActivity = useCallback(
+    (id: string) => {
+      setCard(null)
+      void showActivity(id, performance.now())
+      broadcast({ kind: "activity", id: ActivityId.parse(id) })
+    },
+    [showActivity, broadcast]
+  )
+  const timeline = overlay?.data.timeline && overlay.when ? { data: overlay.data.timeline, when: overlay.when } : null
 
   function goTo(v: Viewpoint) {
     setView(v.id)
@@ -374,8 +518,37 @@ export function TwinApp({
           {open === "browser" && model && <ModelBrowser model={model} active={view} onPick={goTo} onClose={() => setOpen(null)} />}
           {load.state === "loading" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/70">Loading the model…</p>}
           {load.state === "error" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/80">{load.message}</p>}
-          {focus && <FocusChip focus={focus} status={focusStatus} />}
-          {overlay && <OverlayLegend overlay={overlay} onClose={() => toggleOverlay(overlay.id)} />}
+          {focus && <FocusChip focus={focus} status={focusStatus} raised={Boolean(timeline)} />}
+          {timeline && (
+            <Scrubber
+              timeline={timeline.data}
+              when={timeline.when}
+              onVersion={(version) => {
+                if (compare === version) setCompare(null)
+                commitWhen({ ...timeline.when, version })
+              }}
+              live={paintWhen}
+              onCommit={(day) => commitWhen({ version: shown.current?.when?.version ?? timeline.when.version, day })}
+            />
+          )}
+          {overlay && (
+            <OverlayLegend
+              overlay={overlay}
+              onClose={() => toggleOverlay(overlay.id)}
+              legendRef={legend}
+              subtitle={
+                timeline ? (
+                  <span data-testid="legend-version">
+                    {timeline.data.versions.find((v) => v.key === timeline.when.version)!.title}, {timeline.data.versions.find((v) => v.key === timeline.when.version)!.source}
+                  </span>
+                ) : undefined
+              }
+            >
+              {timeline && (
+                <ScheduleReview timeline={timeline.data} statuses={overlay.data.statuses} when={timeline.when} compare={compare} onCompare={setCompare} onActivity={selectActivity} />
+              )}
+            </OverlayLegend>
+          )}
           {picker && <Picker alias={picker.alias} tags={picker.tags} onPick={(tag) => select(tag, true)} onClose={() => setPicker(null)} />}
           {open === "search" && <SearchBox onPick={(tag) => select(tag, true)} onClose={() => setOpen(null)} />}
           <Toolbar
@@ -390,6 +563,7 @@ export function TwinApp({
             onBrowse={() => setOpen(open === "browser" ? null : "browser")}
             onFit={() => {
               if (focus?.kind === "tag") void showTag(focus.tag, { fly: true })
+              if (focus?.kind === "activity") void showActivity(focus.activity, performance.now())
               if (focus?.kind === "group") {
                 const since = performance.now()
                 void ready?.frame([...scopeSubsystems(focus.scope)!], { since, reducedMotion: reducedMotion() }).then((t) => {

@@ -1,11 +1,15 @@
 // Overlays colour the model by a status that a source holds. One table lists them; each
 // entry's data is built by scripts/build-data.mjs into data/overlays/<id>.json and served by
 // /api/overlays/<id>. The data says the status of every element by the most specific thing it
-// knows (a tag, else its sub-system); the viewer paints it and the legend counts it. Pure: no
-// viewer, no React. Adding an overlay is one entry here and one builder in build-data.mjs.
+// knows (a tag, else its sub-system), or, for an overlay over time, by the activity that
+// installs its work pack at a date in a schedule version; the viewer paints it and the legend
+// counts it, both through one status function. Pure: no viewer, no React. Adding an overlay is
+// one entry here and one builder in build-data.mjs.
 
 import type { LucideIcon } from "lucide-react"
-import { ListChecks, Truck } from "lucide-react"
+import { GanttChart, ListChecks, Truck } from "lucide-react"
+
+import { timelineStatus, type Timeline, type When } from "@/lib/schedule"
 
 export interface OverlaySpec {
   title: string
@@ -19,6 +23,7 @@ export interface OverlaySpec {
 export const OVERLAYS = {
   completion: { title: "Completion status", rfp: "3.2", icon: ListChecks, scopedBySystem: true },
   materials: { title: "Late or at-risk material", rfp: "3.5", icon: Truck, scopedBySystem: false },
+  schedule: { title: "4D schedule", rfp: "3.3", icon: GanttChart, scopedBySystem: false },
 } as const satisfies Record<string, OverlaySpec>
 
 export type OverlayId = keyof typeof OVERLAYS
@@ -48,16 +53,30 @@ export interface OverlayData {
   byTag: Record<string, string>
   /** Tags the source holds that have no model object, by sub-system code: counted, never painted. */
   unmodelled: Record<string, string[]>
+  /** An overlay over time: a date and a schedule version select what paints (lib/schedule.ts). */
+  timeline?: Timeline
+  /** The overlay's own name and meaning for elements it gives no status (NO_STATUS otherwise). */
+  noStatus?: { label: string; meaning: string }
 }
 
 /** Elements with no status in scope: greyed, and counted in the legend under this label. */
 export const NO_STATUS = { key: "none", label: "No status", colour: "#5b6066", meaning: "The source holds no status for these objects", source: "" } as const
 
-/** What the model says about one element (an IFC product): its own tag and its sub-system code. */
+/** The legend row for elements with no status, in the overlay's own words. */
+export function noStatusOf(data: OverlayData): OverlayStatus {
+  return data.noStatus ? { ...NO_STATUS, ...data.noStatus } : NO_STATUS
+}
+
+/** What the model says about one element (an IFC product): its own tag, its sub-system code and its work pack. */
 export interface ElementRef {
   tag: string | null
   subsystem: string
+  /** JIC_Tag.WorkPackage: what an installation activity installs. */
+  workPack: string | null
 }
+
+/** The status of an element, or null for none. */
+export type StatusFn = (element: ElementRef) => string | null
 
 /** A system or sub-system as the CMS groups them. */
 export interface SystemGroup {
@@ -94,9 +113,34 @@ export function resolveScope(id: string, systems: SystemGroup[]): Scope | null {
   return system ? { kind: "system", system: system.system, subsystems: system.subsystems.map((x) => x.code) } : null
 }
 
-/** The status key of an element in scope, or null for none. */
+/** The status key of an element by a static overlay's data, or null for none. */
 export function statusOf(data: OverlayData, element: ElementRef): string | null {
   return (element.tag ? data.byTag[element.tag] : undefined) ?? data.bySubsystem[element.subsystem] ?? null
+}
+
+/** How an overlay says the status of an element: its data alone, or its timeline at a date in a version. */
+export function statusFunction(data: OverlayData, when: When | null): StatusFn {
+  if (data.timeline) {
+    if (!when) throw new Error(`the ${data.id} overlay needs a date and a version`)
+    return timelineStatus(data.timeline, when)
+  }
+  return (el) => statusOf(data, el)
+}
+
+const unmodelledCache = new WeakMap<OverlayData, ElementRef[]>()
+/** The tags the overlay's source holds with no model object, as the elements they would be. */
+export function unmodelledRefs(data: OverlayData): readonly ElementRef[] {
+  let refs = unmodelledCache.get(data)
+  if (!refs) {
+    refs = data.timeline
+      ? Object.entries(data.timeline.unmodelled).map(([tag, id]) => {
+          const a = data.timeline!.activities[id]!
+          return { tag, subsystem: a.subsystem ?? "", workPack: a.workPack }
+        })
+      : Object.entries(data.unmodelled).flatMap(([subsystem, tags]) => tags.map((tag) => ({ tag, subsystem, workPack: null })))
+    unmodelledCache.set(data, refs)
+  }
+  return refs
 }
 
 export interface Tally {
@@ -109,44 +153,42 @@ export interface Tally {
 }
 
 /** Counts what the overlay paints in scope: objects and tags per status, plus the tags with no model object. */
-export function tally(data: OverlayData, scope: Scope, elements: readonly ElementRef[]): Tally {
+export function tally(status: StatusFn, scope: Scope, elements: readonly ElementRef[], unmodelledTags: readonly ElementRef[]): Tally {
   const within = scopeSubsystems(scope)
   const rows: Tally["rows"] = {}
   const tags = new Map<string, Set<string>>()
   let objects = 0
   for (const el of elements) {
     if (within && !within.has(el.subsystem)) continue
-    const key = statusOf(data, el) ?? NO_STATUS.key
+    const key = status(el) ?? NO_STATUS.key
     const row = (rows[key] ??= { objects: 0, tags: 0 })
     row.objects++
     objects++
     if (el.tag) {
-      const seen = tags.get(key) ?? new Set()
+      let seen = tags.get(key)
+      if (!seen) tags.set(key, (seen = new Set()))
       seen.add(el.tag)
-      tags.set(key, seen)
     }
   }
   for (const [key, seen] of tags) rows[key]!.tags = seen.size
   const unmodelled: Record<string, number> = {}
   let unmodelledTotal = 0
-  for (const [subsystem, list] of Object.entries(data.unmodelled)) {
-    if (within && !within.has(subsystem)) continue
-    for (const tag of list) {
-      const key = statusOf(data, { tag, subsystem }) ?? NO_STATUS.key
-      unmodelled[key] = (unmodelled[key] ?? 0) + 1
-      unmodelledTotal++
-    }
+  for (const ref of unmodelledTags) {
+    if (within && !within.has(ref.subsystem)) continue
+    const key = status(ref) ?? NO_STATUS.key
+    unmodelled[key] = (unmodelled[key] ?? 0) + 1
+    unmodelledTotal++
   }
   return { rows, objects, unmodelled, unmodelledTotal }
 }
 
 /** The colour of each element: its status colour in scope, grey with no status, undefined outside the scope. */
-export function colourer(data: OverlayData, scope: Scope): (element: ElementRef) => string | undefined {
+export function colourer(statuses: readonly OverlayStatus[], status: StatusFn, scope: Scope): (element: ElementRef) => string | undefined {
   const within = scopeSubsystems(scope)
-  const colours = new Map(data.statuses.map((s) => [s.key, s.colour]))
+  const colours = new Map(statuses.map((s) => [s.key, s.colour]))
   return (el) => {
     if (within && !within.has(el.subsystem)) return undefined
-    const key = statusOf(data, el)
+    const key = status(el)
     return (key && colours.get(key)) || NO_STATUS.colour
   }
 }
