@@ -386,24 +386,31 @@ try {
   const CAP = 1500
   await type(PUMP_A)
   await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
+  // The growth is finished at once (as a machine fast enough to draw it would have it), so what is
+  // judged is the hold: when each band starts to fade, from the shell's own state, against when
+  // its neighbours acked. Frames on a loaded machine cannot then decide the outcome.
   const travelFrames = await sample(
     () => ({
       bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
-        const style = getComputedStyle(s.firstElementChild)
-        const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
-        return { seam: s.dataset.neighbours, opacity: Number(style.opacity), scale: s.classList.contains("v") ? m.d : m.a }
+        const band = s.firstElementChild
+        const anims = band.getAnimations()
+        const fading = anims.some((a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0))
+        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && Number(getComputedStyle(band).opacity) > 0.999, fading, idle: anims.length === 0 }
       }),
       chips: Object.fromEntries([...document.querySelectorAll('[data-testid^="sync-chip-"]')].map((c) => [c.dataset.testid.slice(10), `${c.dataset.state}:${c.textContent}`])),
     }),
     async () => {
       await page.keyboard.press("Enter")
+      await page.waitForFunction(() => {
+        const bands = [...document.querySelectorAll(".stage > .split > [data-seam]")]
+        if (!bands.every((b) => b.getAnimations().length)) return false
+        bands.forEach((b) => b.getAnimations().forEach((a) => a.finish()))
+        return true
+      }, null, { polling: 10 })
       await allAcked(PUMP_A)
-      await page.waitForTimeout(CAP + 600)
+      await page.waitForTimeout(CAP + 800)
     }
   )
-  // Frames are sparse on a loaded machine, so each band is judged on the frames there are: from the
-  // frame it is first fully grown, it is fully shown in every frame until its last neighbour has
-  // acked or the cap has run out since the context arrived, and it has faded by the end.
   const acked = (chip) => /^(acked|origin|not-shown):/.test(chip ?? "") && chip.includes(PUMP_A)
   const syncAt = travelFrames.find((fr) => Object.values(fr.chips).some((c) => c.includes(PUMP_A)))?.t ?? null
   const seamsHeld = (travelFrames[0]?.bands ?? []).map(({ seam }, i) => {
@@ -411,26 +418,26 @@ try {
     const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? null]))
     const lastAck = neighbours.every((n) => ackAt[n] !== null) ? Math.max(...neighbours.map((n) => ackAt[n])) : Infinity
     const release = Math.min(lastAck, (syncAt ?? 0) + CAP)
-    const grownAt = travelFrames.find((fr) => fr.bands[i].scale > 0.999 && fr.bands[i].opacity > 0.999)?.t ?? null
-    const holding = travelFrames.filter((fr) => grownAt !== null && fr.t >= grownAt && fr.t < release - 50)
-    const fadeAt = travelFrames.find((fr) => grownAt !== null && fr.t > grownAt && fr.bands[i].opacity < 0.999)?.t ?? null
-    const shownWhileWaiting = holding.every((fr) => fr.bands[i].opacity > 0.999)
-    const gone = travelFrames.at(-1).bands[i].opacity < 0.01
+    const shownAt = travelFrames.find((fr) => fr.bands[i].shown)?.t ?? null
+    const fadeAt = travelFrames.find((fr) => fr.bands[i].fading)?.t ?? null
+    const holding = travelFrames.filter((fr) => shownAt !== null && fr.t >= shownAt && fr.t < release - 50)
+    const shownWhileWaiting = holding.every((fr) => fr.bands[i].shown)
+    const gone = travelFrames.at(-1).bands[i].idle
     return {
       seam,
       ackAt,
       lastAck: Number.isFinite(lastAck) ? lastAck : null,
-      grownAt,
-      holdingFrames: holding.length,
+      shownAt,
+      holdingSamples: holding.length,
       fadeAt,
-      pass: grownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone,
+      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && fadeAt <= release + 400 && gone,
     }
   })
   check(
     "travel-holds",
     "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
-    syncAt !== null && seamsHeld.length === 4 && seamsHeld.every((h) => h.pass) && seamsHeld.some((h) => h.holdingFrames > 0),
-    { frames: travelFrames.length, syncAt, capMs: CAP, seams: seamsHeld }
+    syncAt !== null && seamsHeld.length === 4 && seamsHeld.every((h) => h.pass) && seamsHeld.every((h) => h.holdingSamples > 0),
+    { samples: travelFrames.length, syncAt, capMs: CAP, seams: seamsHeld }
   )
 
   // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move, sync mid-travel ----
