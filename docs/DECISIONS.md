@@ -33,6 +33,7 @@ Each app is its own Vercel project in team `mrestrepoj10s-projects`, on its defa
 | 3D viewer | `capitcalc-twin` | https://capitcalc-twin.vercel.app |
 | Falkor Surface | `capitcalc-falkor` | https://capitcalc-falkor.vercel.app |
 | iPIMS CMS | `capitcalc-completions` | not created yet (in `scripts/vercel-projects.mjs`) |
+| Material tracking | `capitcalc-tracking` | not created yet (in `scripts/vercel-projects.mjs`) |
 
 - **Deploy flow.** Every project is connected to GitHub with production branch `main`, so each push to `main` deploys. The root directory is `apps/<app>`, the build command is `next build`, and Node is 24.x. The ignored build step `npx -y turbo-ignore@2 --task=typecheck` skips an app when neither it nor a workspace package it depends on changed. A change outside every package, such as `docs/`, skips all six. `node scripts/vercel-projects.mjs` creates or updates the projects and their non-secret production env. A new app is one line in its table.
 - **Env.** `SHELL_ORIGIN` and each `*_ORIGIN` hold the exact production origins. Each source app has `CONVEX_URL` and its own `<APP>_SERVER_KEY` (sensitive). The twin also has `APS_CLIENT_ID` and `APS_CLIENT_SECRET` (sensitive). The production server keys differ from the dev keys.
