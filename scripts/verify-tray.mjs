@@ -52,6 +52,7 @@ const urls = []
 const shellBodies = []
 let inbox = []
 const shellErrors = []
+const frameErrors = []
 let messageLog = []
 try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
@@ -75,7 +76,9 @@ try {
   })
   page = await context.newPage()
   page.on("console", (m) => m.type() === "error" && m.location().url.startsWith(SHELL) && shellErrors.push(m.text().slice(0, 300)))
-  page.on("pageerror", (e) => shellErrors.push(`pageerror ${String(e).slice(0, 300)}`))
+  // An uncaught error from a framed app (the 3D viewer's CDN script on teardown) surfaces here too;
+  // only one whose stack runs through the shell's own code counts against the shell.
+  page.on("pageerror", (e) => (String(e.stack).includes(SHELL) ? shellErrors : frameErrors).push(`pageerror ${String(e.stack ?? e).slice(0, 400)}`))
   const popups = []
   context.on("page", (p) => popups.push(p))
   await page.goto(SHELL)
@@ -287,7 +290,7 @@ try {
   check(
     "chaos",
     "offline P&ID: its badge says Source down, its chip holds the tag, the broadcast skips it, the scorecard counts it out and says why; degraded DMS: its badge says Degraded and its measured ack carries the 1.2 s delay",
-    trust.pid === "offline" && trust.docs === "degraded" && pidChip === "held" && !selectTo.includes("pid") && docsMs >= 1200 && /^5\s*of 6/.test(scorePanels) && /1 source down/.test(scoreChaos) && /1 degraded/.test(scoreChaos) && rowHealth.pid === "offline" && rowHealth.docs === "degraded",
+    trust.pid === "offline" && trust.docs === "degraded" && pidChip === "held" && !selectTo.includes("pid") && docsMs >= 1200 && new RegExp(`^${PANELS.length - 1}\\s*of ${PANELS.length}`).test(scorePanels) && /1 source down/.test(scoreChaos) && /1 degraded/.test(scoreChaos) && rowHealth.pid === "offline" && rowHealth.docs === "degraded",
     { trust, pidChip, docsAckMs: docsMs, scorePanels, scoreChaos, rowHealth, selectTo }
   )
   await page.getByTestId("drawer-score").click()
@@ -389,7 +392,7 @@ try {
     needles.length >= 24 && leaks.length === 0,
     { secretsSearchedFor: needles.length, searched: { shellInbox: inbox.length, commandMessages: commands, messageLog: messageLog.length, urls: urls.length, shellResponses: shellBodies.length, serverLog: serverLog.length }, leaks }
   )
-  check("console", "the shell logged no error through the whole run", shellErrors.length === 0, { shellErrors })
+  check("console", "the shell logged no error through the whole run (uncaught errors from framed apps are listed, not counted)", shellErrors.length === 0, { shellErrors, frameErrors })
 } catch (error) {
   await page?.screenshot({ path: join(evidence, "failure.png") }).catch(() => {})
   check("run", "script completed", false, String(error?.stack ?? error))
