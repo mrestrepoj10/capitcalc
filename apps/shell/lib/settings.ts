@@ -1,4 +1,4 @@
-// Presentation settings the presenter tray will change. Held in the workspace's state.
+// Presentation settings the presenter tray changes. Held above the workspace, so a reset keeps them.
 
 export interface ShellSettings {
   /** The seam travel on sync, first seam to last: 300 ms, or 450 ms to read across a large room. */

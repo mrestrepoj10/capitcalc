@@ -1,16 +1,18 @@
 "use client"
 
-import { CONTRACT_VERSION, type BrokerSnapshot, type LogEntry } from "@capitcalc/contract"
+import { CONTRACT_VERSION, type BrokerSnapshot, type LogEntry, type PanelState } from "@capitcalc/contract"
 import { ChevronUp, ScrollText } from "lucide-react"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { authOf } from "@/app/panel-header"
+import { onboardingTimes, Registry, type RegistryControls } from "@/app/registry"
 import type { PanelEntry } from "@/app/workspace"
 import { percentile, type ContextView } from "@/lib/context"
+import type { Health } from "@/lib/presence"
 
-export type DrawerTab = "log" | "score"
+export type DrawerTab = "log" | "score" | "registry"
 
-const FILTERS = ["all", "context.select", "context.ack", "panel.status", "panel.hello", "refused"] as const
+const FILTERS = ["all", "context.select", "context.ack", "panel.status", "panel.hello", "shell.command", "command.result", "refused"] as const
 type Filter = (typeof FILTERS)[number]
 
 const time = (at: number) => new Date(at).toISOString().slice(11, 23)
@@ -44,19 +46,28 @@ export function Drawer({
   open,
   tab,
   onToggle,
+  allowlist,
   panels,
+  states,
+  health,
   snapshot,
   view,
+  registry,
 }: {
   open: boolean
   tab: DrawerTab
   onToggle: (tab?: DrawerTab) => void
+  allowlist: PanelEntry[]
+  /** The panels in the workspace. */
   panels: PanelEntry[]
+  states: ReadonlyMap<string, PanelState | undefined>
+  health: ReadonlyMap<string, Health>
   snapshot: BrokerSnapshot
   view: ContextView
+  registry: RegistryControls
 }) {
   const log = snapshot.log
-  const connected = snapshot.panels.filter((p) => p.state.phase === "connected").length
+  const connected = activePanels(panels, states, health).length
   const p50 = percentile(view.latencies, 0.5)
   const p95 = percentile(view.latencies, 0.95)
   const sync = view.sync
@@ -125,6 +136,9 @@ export function Drawer({
           <button type="button" role="tab" aria-selected={open && tab === "score"} onClick={() => onToggle("score")} data-testid="drawer-score">
             Scorecard
           </button>
+          <button type="button" role="tab" aria-selected={open && tab === "registry"} onClick={() => onToggle("registry")} data-testid="drawer-registry">
+            Panel registry
+          </button>
         </span>
         <button type="button" className="icon-btn" aria-label={open ? "Close the drawer" : "Open the drawer"} aria-expanded={open} onClick={() => onToggle()}>
           <ChevronUp size={14} />
@@ -132,7 +146,8 @@ export function Drawer({
       </div>
       <div className="dbody" hidden={!open}>
         <MessageLog log={log} panels={panels} hidden={tab !== "log"} />
-        {tab === "score" && <Scorecard panels={panels} snapshot={snapshot} view={view} />}
+        {tab === "score" && <Scorecard allowlist={allowlist} panels={panels} states={states} health={health} log={log} view={view} registry={registry} />}
+        {tab === "registry" && <Registry allowlist={allowlist} states={states} log={log} registry={registry} present={new Set(panels.map((p) => p.id))} />}
       </div>
     </footer>
   )
@@ -234,16 +249,40 @@ function MessageLog({ log, panels, hidden }: { log: ReadonlyArray<LogEntry>; pan
   )
 }
 
-function Scorecard({ panels, snapshot, view }: { panels: PanelEntry[]; snapshot: BrokerSnapshot; view: ContextView }) {
-  const states = snapshot.panels
-  const connected = states.filter((p) => p.state.phase === "connected")
-  const live = connected.filter((p) => p.state.phase === "connected" && p.state.manifest.kind === "live").length
-  const onVersion = connected.filter((p) => p.state.phase === "connected" && p.state.manifest.contractVersions.includes(CONTRACT_VERSION)).length
+/** Panels in the workspace that said hello since their frame loaded and whose link is up. */
+function activePanels(panels: PanelEntry[], states: ReadonlyMap<string, PanelState | undefined>, health: ReadonlyMap<string, Health>) {
+  return panels.filter((p) => states.get(p.id)?.phase === "connected" && health.get(p.id)?.kind !== "offline")
+}
+
+function Scorecard({
+  allowlist,
+  panels,
+  states,
+  health,
+  log,
+  view,
+  registry,
+}: {
+  allowlist: PanelEntry[]
+  panels: PanelEntry[]
+  states: ReadonlyMap<string, PanelState | undefined>
+  health: ReadonlyMap<string, Health>
+  log: ReadonlyArray<LogEntry>
+  view: ContextView
+  registry: RegistryControls
+}) {
+  const connected = activePanels(panels, states, health).map((p) => states.get(p.id)!)
+  const live = connected.filter((s) => s.phase === "connected" && s.manifest.kind === "live").length
+  const onVersion = connected.filter((s) => s.phase === "connected" && s.manifest.contractVersions.includes(CONTRACT_VERSION)).length
+  const down = panels.filter((p) => health.get(p.id)?.kind === "offline").length
+  const slow = panels.filter((p) => health.get(p.id)?.kind === "degraded").length
   const all = view.latencies
   const p50 = percentile(all, 0.5)
   const p95 = percentile(all, 0.95)
   const recent = all.slice(-24)
   const max = Math.max(1, ...recent)
+  const onboarded = onboardingTimes(registry.onboardings, log, allowlist).filter((o) => o.syncMs !== null)
+  const lastOnboarded = onboarded.at(-1)
   return (
     <div className="dscore" data-testid="scorecard">
       <div className="tile">
@@ -255,7 +294,14 @@ function Scorecard({ panels, snapshot, view }: { panels: PanelEntry[]; snapshot:
         <p>
           {live} live source, {connected.length - live} derived
         </p>
-        <p className="how">Counted from accepted panel.hello messages</p>
+        {(down > 0 || slow > 0) && (
+          <p className="chaos" data-testid="score-chaos">
+            {down > 0 && <span className="bad">{down} source down</span>}
+            {down > 0 && slow > 0 && " · "}
+            {slow > 0 && <span className="warn">{slow} degraded</span>}
+          </p>
+        )}
+        <p className="how">Counted from accepted panel.hello messages since each frame loaded</p>
       </div>
       <div className="tile">
         <h6>Context contract</h6>
@@ -283,9 +329,28 @@ function Scorecard({ panels, snapshot, view }: { panels: PanelEntry[]; snapshot:
       </div>
       <div className="tile">
         <h6>Panel onboarding</h6>
-        <div className="big">–</div>
-        <p>Not measured yet. The panel registry times a new panel from its manifest to its first synced event.</p>
-        <p className="how">Panel registry stopwatch</p>
+        {lastOnboarded ? (
+          <>
+            <div className="big num" data-testid="score-onboarding">
+              {(lastOnboarded.syncMs! / 1000).toFixed(2)}
+              <small>s to first synced event</small>
+            </div>
+            <p>
+              {lastOnboarded.title}, manifest accepted in <span className="num">{(lastOnboarded.manifestMs! / 1000).toFixed(2)}</span> s
+            </p>
+            {onboarded.length > 1 && (
+              <p>
+                <span className="num">{onboarded.length}</span> panels onboarded this session
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="big">–</div>
+            <p>Not measured yet. Add or replace a panel in the panel registry to time it.</p>
+          </>
+        )}
+        <p className="how">Panel registry stopwatch: added to first handled context.ack</p>
       </div>
       <div className="tile">
         <h6>Sign-in, per application</h6>
@@ -304,16 +369,25 @@ function Scorecard({ panels, snapshot, view }: { panels: PanelEntry[]; snapshot:
           </thead>
           <tbody>
             {panels.map((panel) => {
-              const auth = authOf(states.find((s) => s.id === panel.id)?.state)
+              const auth = authOf(states.get(panel.id))
+              const h = health.get(panel.id)
               return (
-                <tr key={panel.id}>
+                <tr key={panel.id} data-testid={`score-row-${panel.id}`} data-health={h?.kind ?? "ok"}>
                   <td>{panel.title}</td>
                   <td className="mono">{panel.origin.replace(/^https?:\/\//, "")}</td>
                   <td>
-                    <span className="st" data-auth={auth.key}>
-                      <i />
-                      {auth.label}
-                    </span>
+                    {h?.kind === "offline" ? (
+                      <span className="st" data-auth="refused" title={h.why}>
+                        <i />
+                        Source down
+                      </span>
+                    ) : (
+                      <span className="st" data-auth={auth.key}>
+                        <i />
+                        {auth.label}
+                        {h?.kind === "degraded" && <span className="warn"> · degraded</span>}
+                      </span>
+                    )}
                   </td>
                 </tr>
               )

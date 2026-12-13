@@ -171,5 +171,7 @@ export function resize(tree: LayoutNode, seam: Seam, start: LayoutNode, delta: n
 export const FRAME_MIN_HEIGHT = 400
 
 export function frameScale(w: number, h: number, minWidth: number): number {
+  // A slot not measured yet (zero wide or tall) lays the frame out unscaled, never at 0/0.
+  if (w <= 0 || h <= 0) return 1
   return Math.min(1, w / minWidth, h / FRAME_MIN_HEIGHT)
 }

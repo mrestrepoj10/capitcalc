@@ -1253,6 +1253,381 @@ html[data-input="key"] .pop {
   box-shadow: inset 0 0 0 1.5px var(--border-strong);
 }
 
+/* ---------- offline panel body: the chrome stays, the body says what the shell holds ---------- */
+.frame-down {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 32px;
+  background: repeating-linear-gradient(135deg, var(--card) 0 10px, var(--background) 10px 11px);
+  color: var(--muted-foreground);
+  font-size: var(--t-13);
+}
+.frame-down b {
+  color: var(--bad);
+  font-weight: 500;
+}
+.frame-down p {
+  margin: 0;
+  max-width: 56ch;
+}
+.frame-down .mono {
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+}
+
+/* ---------- small controls shared by the tray and the registry ---------- */
+.btn-sm {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn-sm.strong {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--card);
+}
+select.btn-sm {
+  padding: 0 4px;
+  color: var(--foreground);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-sm:hover {
+    background: var(--muted);
+  }
+  .btn-sm.strong:hover {
+    background: #2a2a2e;
+  }
+}
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--muted);
+}
+.seg.two {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+.seg button {
+  height: 26px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-12);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover {
+    color: var(--foreground);
+  }
+}
+.seg.mini {
+  grid-auto-columns: auto;
+  gap: 1px;
+  padding: 1px;
+}
+.seg.mini button {
+  height: 20px;
+  padding: 0 6px;
+  font-size: var(--t-11);
+}
+.seg.mini button[data-link="degraded"][aria-pressed="true"] {
+  color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn-edge);
+}
+.seg.mini button[data-link="offline"][aria-pressed="true"] {
+  color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad-edge);
+}
+
+/* ---------- presenter tray: hidden until its shortcut; no motion (it opens from the keyboard) ---------- */
+.tray {
+  position: fixed;
+  z-index: 40;
+  top: calc(var(--h-top) + 8px);
+  right: 8px;
+  width: 360px;
+  max-height: calc(100% - var(--h-top) - var(--h-bar) - 16px);
+  overflow: auto;
+  scrollbar-width: thin;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--t-12);
+}
+.tray:focus {
+  outline: none;
+}
+.tray-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.tray-head b {
+  font-size: var(--t-13);
+  font-weight: 600;
+}
+.tray-sec {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tray-sec:last-child {
+  border-bottom: 0;
+}
+.tray-sec h6 {
+  margin: 0;
+  font: 500 var(--t-11) / 1.3 var(--font-sans);
+  color: var(--faint-foreground);
+}
+.tray-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tray-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  border-top: 1px solid var(--border);
+}
+.tray-list li:first-child {
+  border-top: 0;
+}
+.tray-list li > span:first-child {
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray-list.links li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.tray-list .mark {
+  color: var(--ok);
+  text-align: center;
+}
+.tray-list .detail {
+  grid-column: 2 / 4;
+  color: var(--muted-foreground);
+  text-align: right;
+  font-size: var(--t-11);
+}
+.tray-list li[data-result="changed"] .detail {
+  color: var(--ok);
+}
+.tray-list li[data-result="failed"] .detail {
+  color: var(--bad);
+}
+.tray-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tray-meta {
+  color: var(--muted-foreground);
+}
+.tray-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+}
+.tray-note.warn {
+  color: var(--warn);
+  background: var(--warn-tint);
+  box-shadow: inset 0 0 0 1px var(--warn-edge);
+}
+.tray-how {
+  margin: 0;
+  color: var(--faint-foreground);
+  font-size: var(--t-11);
+  line-height: 1.45;
+}
+
+/* ---------- panel registry (drawer tab) ---------- */
+.dreg {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr);
+}
+.dreg-list {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 8px 14px 10px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.dreg table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--t-12);
+}
+.dreg th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--faint-foreground);
+  font-size: var(--t-11);
+  height: 22px;
+}
+.dreg td {
+  height: 32px;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 8px;
+}
+.dreg td.mono {
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.dreg td.acts {
+  text-align: right;
+  overflow: visible;
+  padding-right: 0;
+}
+.dreg td.acts > * + * {
+  margin-left: 4px;
+}
+.dreg .kind {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--border-strong);
+}
+.dreg .kind[data-kind="live"] {
+  background: var(--ok);
+}
+.dreg .kind[data-kind="derived"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--info);
+}
+.dreg .where {
+  color: var(--muted-foreground);
+}
+.dreg .where[data-where="on"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.dreg .where[data-where="out"] {
+  color: var(--faint-foreground);
+}
+.dreg .how,
+.dreg-watch .how {
+  margin: auto 0 0;
+  padding-top: 8px;
+  color: var(--faint-foreground);
+  font-size: var(--t-11);
+}
+.dreg-watch {
+  min-width: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dreg-watch h6 {
+  margin: 0;
+  font: 500 var(--t-12) / 1.3 var(--font-sans);
+  color: var(--muted-foreground);
+}
+.dreg-watch .big {
+  font: 500 26px/1.1 var(--font-sans);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.dreg-watch .big small {
+  font-size: var(--t-13);
+  color: var(--muted-foreground);
+  letter-spacing: 0;
+  margin-left: 4px;
+  font-weight: 400;
+}
+.dreg-watch p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--t-12);
+}
+.laps,
+.changes {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-12);
+}
+.laps li,
+.changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  height: 22px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+.laps li span:last-child {
+  font-weight: 500;
+}
+.changes li {
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.changes li span:nth-child(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+.changes li[data-reloaded="0"] span:last-child {
+  color: var(--ok);
+}
+.tile .chaos .bad {
+  color: var(--bad);
+}
+.tile .chaos .warn,
+.tile .warn {
+  color: var(--warn);
+}
+
 /* Tooltips (UI SDK). */
 .tip {
   z-index: 50;
@@ -1326,6 +1701,14 @@ html[data-input="key"] .pop {
   .dscore {
     grid-template-columns: 1fr 1fr;
     overflow: auto;
+  }
+  .dreg {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+  .tray {
+    left: 8px;
+    width: auto;
   }
   .drow {
     grid-template-columns: 82px 14px 100px minmax(0, 1fr);

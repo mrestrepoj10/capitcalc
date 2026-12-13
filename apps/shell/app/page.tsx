@@ -1,9 +1,11 @@
-import { Workspace, type PanelEntry } from "@/app/workspace"
+import { Shell } from "@/app/shell"
+import type { PanelEntry } from "@/app/workspace"
 
 /**
- * The registry: every framed app, the environment variable that holds the exact origin it is
- * served from, and the narrowest width its own layout holds at. An app whose origin is unset
- * is not registered.
+ * The allowlist: every app the workspace may frame, the environment variable that holds the
+ * exact origin it is served from, and the narrowest width its own layout holds at. An app whose
+ * origin is unset is not on it. The panel registry (the drawer) adds, removes and replaces
+ * panels from this list.
  */
 const REGISTRY: ReadonlyArray<Omit<PanelEntry, "origin"> & { env: string }> = [
   { id: "register", title: "Asset Register", env: "REGISTER_ORIGIN", minWidth: 720 },
@@ -17,9 +19,9 @@ const REGISTRY: ReadonlyArray<Omit<PanelEntry, "origin"> & { env: string }> = [
 ]
 
 export default function Page() {
-  const panels: PanelEntry[] = REGISTRY.flatMap(({ env, ...panel }) => {
+  const allowlist: PanelEntry[] = REGISTRY.flatMap(({ env, ...panel }) => {
     const origin = process.env[env]
     return origin ? [{ ...panel, origin }] : []
   })
-  return <Workspace panels={panels} />
+  return <Shell allowlist={allowlist} />
 }

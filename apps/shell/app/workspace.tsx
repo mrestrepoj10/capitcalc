@@ -1,17 +1,20 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { createBroker, PanelId, TagId, type BrokerSnapshot, type SelectionTarget } from "@capitcalc/contract"
+import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type SelectionTarget } from "@capitcalc/contract"
 
 import { CommandBar, type Pill } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { Stage, type LayoutMotion } from "@/app/stage"
 import { Switcher } from "@/app/switcher"
+import { Tray, type PersonaRun, type ResetRun } from "@/app/tray"
 import { contextView } from "@/lib/context"
-import { prune, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
+import { leaves, USE_CASES, type UseCaseId } from "@/lib/layout"
+import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
+import { addPanel, presetTrees, removePanel, replacePanel, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
-import { DEFAULT_SETTINGS, type ShellSettings } from "@/lib/settings"
+import type { ShellSettings } from "@/lib/settings"
 
 export interface PanelEntry {
   id: string
@@ -21,35 +24,111 @@ export interface PanelEntry {
   minWidth: number
 }
 
+/** One panel joining the workspace, timed from the moment it was added to its first synced event. */
+export interface Onboarding {
+  id: string
+  /** The panel it replaced, if it took another's place. */
+  replaced?: string
+  startedAt: number
+}
+
+/** A registry change, kept to show that it touched no other panel. */
+export interface RegistryChange {
+  kind: "add" | "remove" | "replace"
+  id: string
+  replaced?: string
+  at: number
+  /** The other panels in the workspace at that moment. */
+  others: string[]
+}
+
 const EMPTY: BrokerSnapshot = { panels: [], log: [] }
 const PILLS_KEPT = 3
 
 const sameTarget = (a: SelectionTarget | null, b: SelectionTarget | null) => !!a && !!b && a.kind === b.kind && a.id === b.id
+/** The presenter tray's shortcut, the same one every panel names to the shell. */
+export const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
 
-export function Workspace({ panels }: { panels: PanelEntry[] }) {
+export function Workspace({
+  allowlist,
+  settings,
+  onSettings,
+  trayOpen,
+  onTray,
+  resetId,
+  onReset,
+}: {
+  /** Every panel the workspace may frame: its exact origin is on the broker's allowlist. */
+  allowlist: PanelEntry[]
+  settings: ShellSettings
+  onSettings: (next: ShellSettings) => void
+  trayOpen: boolean
+  onTray: (open: boolean) => void
+  /** Non-zero when this workspace was started by the tray's reset: every app is then asked to return to its seed. */
+  resetId: number
+  onReset: () => void
+}) {
   const frames = useRef(new Map<string, HTMLIFrameElement>())
   const broker = useMemo(
     () =>
       createBroker(
-        panels.map((panel) => ({
+        allowlist.map((panel) => ({
           id: PanelId.parse(panel.id),
           origin: panel.origin,
           frame: () => frames.current.get(panel.id)?.contentWindow ?? null,
         }))
       ),
-    [panels]
+    [allowlist]
   )
-  // Frames load only after the broker listens, so no panel.hello is lost.
+
+  // ---- the registry: which allowlisted panels are in the workspace, and each one's link ----
+  const [inWorkspace, setInWorkspace] = useState<string[]>(() => allowlist.map((p) => p.id))
+  const panels = useMemo(() => allowlist.filter((p) => inWorkspace.includes(p.id)), [allowlist, inWorkspace])
+  // A frame loads after its first render, so its hello always comes after `since`.
+  const [presence, setPresence] = useState<Map<string, Presence>>(() => {
+    const since = Date.now()
+    return new Map(allowlist.map((p) => [p.id, { since, link: "live" }]))
+  })
+  const presenceRef = useRef(presence)
   useEffect(() => {
-    const stop = broker.listen(window)
-    for (const panel of panels) {
-      const frame = frames.current.get(panel.id)
-      if (frame && !frame.getAttribute("src")) frame.src = panel.origin + "/"
+    presenceRef.current = presence
+  })
+
+  // Frames load only after the broker listens, so no panel.hello is lost. A degraded panel's
+  // replies wait at the shell before the broker sees them: its ack times carry the delay.
+  const listening = useRef(false)
+  const load = useCallback((id: string, frame: HTMLIFrameElement) => {
+    const panel = allowlist.find((p) => p.id === id)
+    if (listening.current && panel && !frame.getAttribute("src")) frame.src = `${panel.origin}/`
+  }, [allowlist])
+  useEffect(() => {
+    const idByOrigin = new Map(allowlist.map((p) => [p.origin, p.id]))
+    const onMessage = (event: MessageEvent) => {
+      const message = { origin: event.origin, source: event.source, data: event.data }
+      const id = idByOrigin.get(event.origin)
+      if (id && presenceRef.current.get(id)?.link === "degraded") setTimeout(() => broker.receive(message), DEGRADED_DELAY_MS)
+      else broker.receive(message)
     }
-    return stop
-  }, [broker, panels])
+    addEventListener("message", onMessage)
+    listening.current = true
+    for (const [id, frame] of frames.current) load(id, frame)
+    return () => {
+      listening.current = false
+      removeEventListener("message", onMessage)
+    }
+  }, [broker, allowlist, load])
   const snapshot = useSyncExternalStore(broker.subscribe, broker.getSnapshot, () => EMPTY)
-  const view = useMemo(() => contextView(snapshot.log), [snapshot.log])
+  const [redelivered, setRedelivered] = useState<ReadonlySet<string>>(new Set())
+  const view = useMemo(() => contextView(snapshot.log, redelivered), [snapshot.log, redelivered])
+  const hellos = useMemo(() => lastHello(snapshot.log), [snapshot.log])
+
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5_000)
+    return () => clearInterval(t)
+  }, [])
+  const states = useMemo(() => new Map(panels.map((p) => [p.id, effectiveState(snapshot, hellos, p.id, presence.get(p.id))])), [panels, snapshot, hellos, presence])
+  const health = useMemo(() => new Map(panels.map((p) => [p.id, healthOf(states.get(p.id), presence.get(p.id), now)])), [panels, states, presence, now])
 
   // The last input decides whether a change animates: keyboard changes never do.
   useEffect(() => {
@@ -64,11 +143,9 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
     }
   }, [])
 
-  const present = useMemo(() => new Set(panels.map((p) => p.id)), [panels])
-  const [trees, setTrees] = useState(() => Object.fromEntries(USE_CASES.map((uc) => [uc.id, prune(uc.tree, present)])) as Record<UseCaseId, LayoutNode | null>)
+  const [trees, setTrees] = useState<Trees>(() => presetTrees(new Set(allowlist.map((p) => p.id))))
   const [uc, setUc] = useState<UseCaseId>("uc0")
   const [drawer, setDrawer] = useState<{ open: boolean; tab: DrawerTab }>({ open: false, tab: "log" })
-  const [settings] = useState<ShellSettings>(DEFAULT_SETTINGS)
   const [motion, setMotion] = useState<LayoutMotion>({ seq: 0, animate: false })
   /** Asks the stage to animate the next layout change, unless the keyboard made it. */
   const requestMotion = () => setMotion((m) => ({ seq: m.seq + 1, animate: document.documentElement.dataset.input !== "key" }))
@@ -82,6 +159,55 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
     if (open !== drawer.open) requestMotion()
     setDrawer({ open, tab: tab ?? drawer.tab })
   }
+
+  // ---- registry changes: add, remove, replace; the rest of the workspace is not touched ----
+  const [onboardings, setOnboardings] = useState<Onboarding[]>([])
+  const [changes, setChanges] = useState<RegistryChange[]>([])
+  const present = useMemo(() => new Set(inWorkspace), [inWorkspace])
+  const record = (kind: RegistryChange["kind"], id: string, replaced?: string) => {
+    const at = Date.now()
+    setChanges((list) => [...list, { kind, id, replaced, at, others: inWorkspace.filter((p) => p !== id && p !== replaced) }])
+    return at
+  }
+  const join = (id: string, at: number, replaced?: string) => {
+    setPresence((m) => new Map(m).set(id, { since: at, link: "live" }))
+    setOnboardings((list) => [...list, { id, replaced, startedAt: at }])
+  }
+  const registry = {
+    /** Onto the stage of the use case on screen; a panel not yet in the workspace joins it and is timed. */
+    add(id: string) {
+      const at = record("add", id)
+      requestMotion()
+      setTrees((t) => addPanel(t, present, id, uc))
+      if (present.has(id)) return
+      setInWorkspace((list) => [...list, id])
+      join(id, at)
+    },
+    remove(id: string) {
+      if (!present.has(id)) return
+      record("remove", id)
+      requestMotion()
+      setTrees((t) => removePanel(t, id))
+      setInWorkspace((list) => list.filter((p) => p !== id))
+    },
+    replace(outgoing: string, incoming: string) {
+      if (!present.has(outgoing) || outgoing === incoming) return
+      const at = record("replace", incoming, outgoing)
+      requestMotion()
+      setTrees((t) => replacePanel(t, present, outgoing, incoming, uc))
+      setInWorkspace((list) => [...list.filter((p) => p !== outgoing && p !== incoming), incoming])
+      if (!present.has(incoming)) join(incoming, at, outgoing)
+    },
+  }
+
+  // ---- chaos: the presenter cuts or slows one panel's link ----
+  const setLink = (id: string, link: Link) =>
+    setPresence((m) => {
+      const was = m.get(id)
+      if (!was || was.link === link) return m
+      // A cut link that comes back loads the frame again, as a real outage would.
+      return new Map(m).set(id, { since: was.link === "offline" ? Date.now() : was.since, link })
+    })
 
   // ---- context: pills in the command bar, broadcasts through the broker ----
   const [pills, setPills] = useState<Pill[]>([])
@@ -118,16 +244,116 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
 
   useRestoreContext({ snapshot, onUseCase: setUc, onSelect: select })
 
+  // ---- a panel that (re)joins: the held context is delivered to it, and a reset asks it back to its seed ----
+  const greeted = useRef(new Set<string>())
+  const [resetSent, setResetSent] = useState<Map<string, { request: MessageId }>>(new Map())
+  const [resetSkipped, setResetSkipped] = useState<Set<string>>(new Set())
+  const reloaded = useRef(new Set<string>())
+  const lastShortcut = useRef<string | null>(null)
+  /** Runs on every message the broker logs; reads the log fresh, not the last render's. */
+  const onLog = useEffectEvent(() => {
+    const fresh = broker.getSnapshot()
+    const freshHellos = lastHello(fresh.log)
+    const current = contextView(fresh.log, redelivered).sync
+    for (const panel of panels) {
+      const p = presence.get(panel.id)
+      const state = effectiveState(fresh, freshHellos, panel.id, p)
+      if (!p || state?.phase !== "connected") continue
+      const key = `${panel.id}@${p.since}`
+      if (greeted.current.has(key)) continue
+      greeted.current.add(key)
+      const id = PanelId.parse(panel.id)
+      if (resetId && !resetSent.has(panel.id) && !resetSkipped.has(panel.id)) {
+        if (state.manifest.subscribes.includes("shell.command")) {
+          const envelope = broker.send("shell.command", { command: "reset" }, [id])
+          setResetSent((m) => new Map(m).set(panel.id, { request: envelope.id }))
+        } else setResetSkipped((s) => new Set(s).add(panel.id))
+      }
+      if (current && current.origin !== panel.id && state.manifest.subscribes.includes("context.select")) {
+        const envelope = broker.send("context.select", { target: current.target, origin: current.origin, ...(current.resolvedFrom ? { resolvedFrom: current.resolvedFrom } : {}) }, [id])
+        setRedelivered((s) => new Set(s).add(envelope.id))
+      }
+    }
+    // A reset that changed an app's server state reloads that app's frame, so it shows its seed.
+    const outcomes = commandResults(fresh.log)
+    for (const [id, sent] of resetSent) {
+      const result = outcomes.get(sent.request)
+      if (!result?.ok || !result.changed || reloaded.current.has(id)) continue
+      reloaded.current.add(id)
+      setPresence((m) => new Map(m).set(id, { since: Date.now(), link: m.get(id)?.link ?? "live" }))
+    }
+    // The tray shortcut pressed inside a panel arrives as a shell.shortcut message.
+    const shortcut = fresh.log.at(-1)
+    if (shortcut?.kind === "relayed" && shortcut.envelope.topic === "shell.shortcut" && shortcut.envelope.id !== lastShortcut.current) {
+      lastShortcut.current = shortcut.envelope.id
+      onTray(!trayOpen)
+    }
+  })
+  useEffect(() => broker.subscribe(() => onLog()), [broker])
+
+  /** The result each panel sent for a command, by request id. */
+  const results = useMemo(() => commandResults(snapshot.log), [snapshot.log])
+  const reset: ResetRun | null = resetId
+    ? {
+        panels: panels.map((panel) => {
+          const sent = resetSent.get(panel.id)
+          const result = sent && results.get(sent.request)
+          return { id: panel.id, title: panel.title, skipped: resetSkipped.has(panel.id), result: result ?? null }
+        }),
+      }
+    : null
+
+  // ---- personas: each app signs out through its own server, then signs in through its own popup ----
+  const [personaRun, setPersonaRun] = useState<PersonaRun | null>(null)
+  /** Opens each app's own sign-in window with the persona as a login hint. Returns the ones the browser blocked. */
+  const openSignIns = (ids: string[], persona: string) => {
+    for (let i = 0; i < ids.length; i++) {
+      const panel = allowlist.find((p) => p.id === ids[i])!
+      const at = `left=${Math.round(screenX + 96 + i * 40)},top=${Math.round(screenY + 96 + i * 40)}`
+      const popup = window.open(`${panel.origin}/signin?persona=${encodeURIComponent(persona)}`, `capitcalc-signin-${panel.id}`, `popup,width=440,height=560,${at}`)
+      if (!popup) return ids.slice(i)
+    }
+    return []
+  }
+  const switchPersona = (persona: string) => {
+    const targets = panels.filter((p) => presence.get(p.id)?.link !== "offline" && states.get(p.id)?.phase === "connected").map((p) => p.id)
+    const commandable = targets.filter((id) => {
+      const s = states.get(id)
+      return s?.phase === "connected" && s.manifest.subscribes.includes("shell.command")
+    })
+    const signOut = commandable.length ? broker.send("shell.command", { command: "sign-out" }, commandable.map((id) => PanelId.parse(id))) : null
+    const blocked = openSignIns(targets, persona)
+    setPersonaRun({ persona, startedAt: Date.now(), targets, blocked, signOut: signOut?.id ?? null })
+  }
+  const continueSignIns = () => {
+    if (!personaRun?.blocked.length) return
+    setPersonaRun({ ...personaRun, blocked: openSignIns(personaRun.blocked, personaRun.persona) })
+  }
+  const signEveryoneOut = () => {
+    const ids = panels.filter((p) => {
+      const s = states.get(p.id)
+      return s?.phase === "connected" && s.manifest.subscribes.includes("shell.command")
+    })
+    if (ids.length) broker.send("shell.command", { command: "sign-out" }, ids.map((p) => PanelId.parse(p.id)))
+    setPersonaRun(null)
+  }
+
+  // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray ----
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  // "/" focuses the command bar; 1 to 5 switch use case, with no motion.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (isTrayShortcut(e)) {
+      e.preventDefault()
+      onTray(!trayOpen)
+      return
+    }
     const t = e.target as HTMLElement | null
     if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, [contenteditable]")) return
-    if (e.key === "/") {
+    if (e.key === "Escape" && trayOpen) onTray(false)
+    else if (e.key === "/") {
       e.preventDefault()
       inputRef.current?.focus()
-    } else if (/^[1-5]$/.test(e.key)) {
+    } else if (/^[1-5]$/.test(e.key) && !t?.closest(".tray")) {
       switchTo(USE_CASES[Number(e.key) - 1]!.id)
     }
   })
@@ -151,15 +377,17 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
     }
   }, [])
 
-  if (panels.length === 0) {
+  if (allowlist.length === 0) {
     return <p className="p-4 text-sm">No panels registered. Set REGISTER_ORIGIN.</p>
   }
 
   const tree = trees[uc]
+  const visible = new Set(tree ? leaves(tree) : [])
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand">
+        {/* Three clicks on the mark open the presenter tray: the pointer's hidden way in. */}
+        <div className="brand" onClick={(e) => e.detail === 3 && onTray(!trayOpen)}>
           <span className="brand-mark" aria-hidden>
             <i />
             <i />
@@ -185,7 +413,10 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
       </header>
       <Stage
         panels={panels}
-        snapshot={snapshot}
+        states={states}
+        health={health}
+        presence={presence}
+        load={load}
         view={view}
         tree={tree}
         useCase={USE_CASES.find((u) => u.id === uc)!}
@@ -195,7 +426,43 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
         barRef={barRef}
         onResize={(next) => setTrees((all) => ({ ...all, [uc]: next }))}
       />
-      <Drawer open={drawer.open} tab={drawer.tab} onToggle={toggleDrawer} panels={panels} snapshot={snapshot} view={view} />
+      <Drawer
+        open={drawer.open}
+        tab={drawer.tab}
+        onToggle={toggleDrawer}
+        allowlist={allowlist}
+        panels={panels}
+        states={states}
+        health={health}
+        snapshot={snapshot}
+        view={view}
+        registry={{ ...registry, visible, useCase: USE_CASES.find((u) => u.id === uc)!, onboardings, changes }}
+      />
+      {trayOpen && (
+        <Tray
+          onClose={() => onTray(false)}
+          panels={panels}
+          states={states}
+          presence={presence}
+          settings={settings}
+          onSettings={onSettings}
+          personaRun={personaRun}
+          onPersona={switchPersona}
+          onContinue={continueSignIns}
+          onSignOut={signEveryoneOut}
+          reset={reset}
+          onReset={onReset}
+          onLink={setLink}
+        />
+      )}
     </div>
   )
+}
+
+export type CommandOutcome = Extract<Extract<LogEntry, { kind: "relayed" }>["envelope"], { topic: "command.result" }>["payload"]
+
+function commandResults(log: ReadonlyArray<LogEntry>): Map<string, CommandOutcome> {
+  const out = new Map<string, CommandOutcome>()
+  for (const e of log) if (e.kind === "relayed" && e.envelope.topic === "command.result") out.set(e.envelope.payload.request, e.envelope.payload)
+  return out
 }

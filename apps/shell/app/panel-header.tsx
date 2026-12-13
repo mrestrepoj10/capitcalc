@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 
 import type { PanelEntry } from "@/app/workspace"
 import type { Chip } from "@/lib/context"
+import type { Health } from "@/lib/presence"
 
 /** What the app reports about its session. The shell decides nothing here. */
 export function authOf(state: PanelState | undefined): { key: string; label: string; initials: string; title: string } {
@@ -42,23 +43,22 @@ function useNow(every: number) {
 }
 
 /** Live source or Derived, from the panel's manifest and the status it reports. */
-function Trust({ id, state }: { id: string; state: PanelState | undefined }) {
+function Trust({ id, state, health }: { id: string; state: PanelState | undefined; health: Health }) {
   const now = useNow(30_000)
+  if (health.kind !== "ok") {
+    return (
+      <span className={`trust ${health.kind === "offline" ? "down" : "degraded"}`} data-testid={`trust-${id}`} data-trust={health.kind} title={health.why}>
+        <i />
+        <b>{health.kind === "offline" ? "Source down" : "Degraded"}</b>
+      </span>
+    )
+  }
   if (!state || state.phase !== "connected") {
     const refused = state?.phase === "refused"
     return (
       <span className={`trust${refused ? " down" : ""}`} data-testid={`trust-${id}`} data-trust={refused ? "refused" : "waiting"}>
         <i />
         <b>{refused ? "Refused" : "Connecting"}</b>
-      </span>
-    )
-  }
-  const health = state.status?.health ?? "ok"
-  if (health !== "ok") {
-    return (
-      <span className={`trust ${health === "offline" ? "down" : "degraded"}`} data-testid={`trust-${id}`} data-trust={health}>
-        <i />
-        <b>{health === "offline" ? "Source down" : "Degraded"}</b>
       </span>
     )
   }
@@ -115,12 +115,12 @@ function SyncChip({ id, chip }: { id: string; chip: Chip }) {
   )
 }
 
-export function PanelHeader({ panel, state, chip }: { panel: PanelEntry; state: PanelState | undefined; chip: Chip }) {
-  const auth = authOf(state)
+export function PanelHeader({ panel, state, chip, health }: { panel: PanelEntry; state: PanelState | undefined; chip: Chip; health: Health }) {
+  const auth = health.kind === "offline" ? { key: "refused", label: "Unreachable", initials: "!", title: health.why } : authOf(state)
   return (
     <header className="phead">
       <span className="ptitle">{panel.title}</span>
-      <Trust id={panel.id} state={state} />
+      <Trust id={panel.id} state={state} health={health} />
       <SyncChip id={panel.id} chip={chip} />
       <span className="grow" />
       <span className="who" data-testid={`panel-status-${panel.id}`} data-auth={auth.key} title={auth.title}>

@@ -13,6 +13,8 @@ export interface Sync {
 }
 
 export interface Ack {
+  /** When the ack reached the shell. */
+  at: number
   ms: number
   handled: boolean
   reason?: string
@@ -29,23 +31,36 @@ export interface ContextView {
 
 type Relayed<T extends Envelope["topic"]> = Extract<LogEntry, { kind: "relayed" }> & { envelope: Extract<Envelope, { topic: T }> }
 
-export function contextView(log: ReadonlyArray<LogEntry>): ContextView {
-  const selects = new Map<string, { at: number; acks: Map<string, Ack> }>()
+const sameTarget = (a: SelectionTarget, b: SelectionTarget) => a.kind === b.kind && a.id === b.id
+
+/**
+ * `redelivered` holds the ids of selections the shell sent again to one panel that (re)joined:
+ * they are the current context, not a new one, and their ack is that panel's ack of it.
+ */
+export function contextView(log: ReadonlyArray<LogEntry>, redelivered: ReadonlySet<string> = new Set()): ContextView {
+  const selects = new Map<string, { at: number; target: SelectionTarget; acks: Map<string, Ack> }>()
   let latest: Relayed<"context.select"> | null = null
+  const ackLatencies: number[] = []
   for (const entry of log) {
     if (entry.kind !== "relayed") continue
     const { envelope } = entry
     if (envelope.topic === "context.select") {
-      latest = entry as Relayed<"context.select">
-      selects.set(envelope.id, { at: entry.at, acks: new Map() })
+      const again = redelivered.has(envelope.id)
+      if (!again) latest = entry as Relayed<"context.select">
+      selects.set(envelope.id, { at: entry.at, target: envelope.payload.target, acks: new Map() })
     } else if (envelope.topic === "context.ack") {
       const select = selects.get(envelope.payload.selection)
-      if (!select || select.acks.has(envelope.payload.panel)) continue
+      const again = redelivered.has(envelope.payload.selection)
+      if (!select || (!again && select.acks.has(envelope.payload.panel))) continue
+      if (again && (!latest || !sameTarget(latest.envelope.payload.target, select.target))) continue
       const ack = envelope.payload
-      select.acks.set(ack.panel, { ms: entry.at - select.at, handled: ack.handled, ...(ack.handled ? {} : { reason: ack.reason }) })
+      const ms = entry.at - select.at
+      ackLatencies.push(ms)
+      const into = again ? selects.get(latest!.envelope.id)!.acks : select.acks
+      into.set(ack.panel, { at: entry.at, ms, handled: ack.handled, ...(ack.handled ? {} : { reason: ack.reason }) })
     }
   }
-  const latencies = [...selects.values()].flatMap((s) => [...s.acks.values()].map((a) => a.ms))
+  const latencies = ackLatencies
   if (!latest) return { sync: null, acks: new Map(), latencies }
   const p = latest.envelope.payload
   return {
@@ -64,14 +79,16 @@ export type Chip =
   /** The panel is signed out or has no access: the shell holds the context for it. */
   | { state: "held"; id: string }
 
-export function chipFor(panel: string, view: ContextView, state: PanelState | undefined): Chip {
+/** `since` is when this panel's frame last loaded: an ack from an earlier load no longer counts. */
+export function chipFor(panel: string, view: ContextView, state: PanelState | undefined, since = 0, offline = false): Chip {
   const { sync } = view
   if (!sync) return { state: "idle" }
   const id = sync.target.id
   if (sync.origin === panel) return { state: "origin", id }
-  const ack = view.acks.get(panel)
+  const found = view.acks.get(panel)
+  const ack = found && found.at >= since ? found : undefined
   const auth = state?.phase === "connected" ? state.status?.auth.state : undefined
-  if (auth && auth !== "signed-in") return { state: "held", id }
+  if (offline || (auth && auth !== "signed-in")) return { state: "held", id }
   if (!ack) return { state: "waiting", id }
   return ack.handled ? { state: "acked", id, ms: ack.ms } : { state: "not-shown", id, ms: ack.ms, reason: ack.reason ?? "" }
 }

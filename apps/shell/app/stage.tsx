@@ -1,12 +1,13 @@
 "use client"
 
-import type { BrokerSnapshot } from "@capitcalc/contract"
+import type { PanelState } from "@capitcalc/contract"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 
 import { PanelHeader } from "@/app/panel-header"
 import type { PanelEntry } from "@/app/workspace"
 import { chipFor, type ContextView } from "@/lib/context"
 import { frameScale, leaves, place, resize, STACK_BELOW, stack, type LayoutNode, type Rect, type Seam, type UseCase } from "@/lib/layout"
+import type { Health, Presence } from "@/lib/presence"
 import type { ShellSettings } from "@/lib/settings"
 
 /** A layout change the workspace asked for; `seq` changes once per request. */
@@ -30,13 +31,17 @@ function visualRect(el: HTMLElement, laidOut: Rect): Rect {
 }
 
 /**
- * The seams layout. Every registered panel stays mounted for the life of the page (a frame
- * that left the DOM would reload and lose its app's state); a use case only decides which
- * ones are visible and where. Panels sit edge to edge, split by 1 px seams.
+ * The seams layout. Every panel in the workspace stays mounted while it is in the workspace (a
+ * frame that left the DOM would reload and lose its app's state); a use case only decides which
+ * ones are visible and where. A panel the registry removes leaves the DOM; one it adds loads
+ * fresh. Panels sit edge to edge, split by 1 px seams.
  */
 export function Stage({
   panels,
-  snapshot,
+  states,
+  health,
+  presence,
+  load,
   view,
   tree,
   useCase,
@@ -47,7 +52,11 @@ export function Stage({
   onResize,
 }: {
   panels: PanelEntry[]
-  snapshot: BrokerSnapshot
+  states: ReadonlyMap<string, PanelState | undefined>
+  health: ReadonlyMap<string, Health>
+  presence: ReadonlyMap<string, Presence>
+  /** Starts a frame loading once the broker listens, so its hello is never lost. */
+  load: (id: string, frame: HTMLIFrameElement) => void
   view: ContextView
   tree: LayoutNode | null
   useCase: UseCase
@@ -206,7 +215,6 @@ export function Stage({
     el.addEventListener("pointercancel", up, { once: true })
   }
 
-  const stateOf = (id: string) => snapshot.panels.find((p) => p.id === id)?.state
   return (
     <main
       className="stage"
@@ -228,7 +236,9 @@ export function Stage({
         const hidden = !layout.rects[panel.id]
         const bodyH = Math.max(0, rect.h - HEAD)
         const scale = frameScale(rect.w, bodyH, panel.minWidth)
-        const state = stateOf(panel.id)
+        const state = states.get(panel.id)
+        const here = presence.get(panel.id)
+        const offline = here?.link === "offline"
         return (
           <section
             key={panel.id}
@@ -244,17 +254,37 @@ export function Stage({
             }}
             style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
           >
-            <PanelHeader panel={panel} state={state} chip={chipFor(panel.id, view, state)} />
+            <PanelHeader panel={panel} state={state} chip={chipFor(panel.id, view, state, here?.since, offline)} health={health.get(panel.id) ?? { kind: "ok" }} />
             <div className="frame">
-              <iframe
-                ref={(node) => {
-                  if (node) frames.current.set(panel.id, node)
-                  else frames.current.delete(panel.id)
-                }}
-                title={panel.title}
-                data-scale={scale < 1 ? scale.toFixed(3) : undefined}
-                style={{ width: rect.w / scale, height: bodyH / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
-              />
+              {offline ? (
+                <div className="frame-down" data-testid={`offline-${panel.id}`}>
+                  <b>{panel.title} is not answering</b>
+                  <p>
+                    {view.sync ? (
+                      <>
+                        The workspace holds <span className="ctx-token mono">{view.sync.target.id}</span> for it and delivers it when the source is back.
+                      </>
+                    ) : (
+                      "The workspace delivers the shared context when the source is back."
+                    )}{" "}
+                    Nothing stands in for the live application.
+                  </p>
+                  <p className="mono">{panel.origin.replace(/^https?:\/\//, "")}</p>
+                </div>
+              ) : (
+                <iframe
+                  key={here?.since}
+                  ref={(node) => {
+                    if (node) {
+                      frames.current.set(panel.id, node)
+                      load(panel.id, node)
+                    } else frames.current.delete(panel.id)
+                  }}
+                  title={panel.title}
+                  data-scale={scale < 1 ? scale.toFixed(3) : undefined}
+                  style={{ width: rect.w / scale, height: bodyH / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}
+                />
+              )}
             </div>
           </section>
         )
