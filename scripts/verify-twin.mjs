@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Drives the 3D Model panel (apps/twin) inside the shell beside the register and the DMS,
+// Drives the 3D Model panel (apps/twin) inside the shell beside the register, the DMS and SmartPlant P&ID,
 // in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps.
 //
-//   node scripts/verify-twin.mjs           starts shell, register, docs and twin dev servers, runs, stops them
+//   node scripts/verify-twin.mjs           starts shell, register, docs, pid and twin dev servers, runs, stops them
 //   node scripts/verify-twin.mjs --reuse   uses servers already running on the origins below
 //
 // Writes screenshots, timings and result.json to docs/evidence/twin/. Exits 1 if any check fails.
@@ -13,7 +13,7 @@ import { chromium } from "playwright"
 
 import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
-const { shell: SHELL, register: REGISTER, docs: DOCS, twin: TWIN } = ORIGINS
+const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const REGISTER_ONLY = "SCS-PT-1191A" // model_status no_model_object in the asset register
@@ -31,9 +31,9 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 500)}`)
 }
 
-const servers = devServers(["shell", "register", "docs", "twin"])
+const servers = devServers(["shell", "register", "docs", "pid", "twin"])
 if (!process.argv.includes("--reuse")) {
-  await assertFree([SHELL, REGISTER, DOCS, TWIN])
+  await assertFree([SHELL, REGISTER, DOCS, PID, TWIN])
   servers.start()
 }
 process.on("exit", servers.stop)
@@ -60,7 +60,7 @@ const consoleLines = []
 let messageLog = []
 const timings = { rounds: [], reducedMotion: [] }
 try {
-  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(TWIN)])
+  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID), waitUp(TWIN)])
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 2200, height: 1600 } })
   context.on("request", (r) => {
@@ -76,9 +76,10 @@ try {
   const frames = {
     register: page.frameLocator('iframe[title="Asset Register"]'),
     docs: page.frameLocator('iframe[title="Document Register"]'),
+    pid: page.frameLocator('iframe[title="SmartPlant P&ID"]'),
     twin: page.frameLocator('iframe[title="3D Model"]'),
   }
-  const origin = { register: REGISTER, docs: DOCS, twin: TWIN }
+  const origin = { register: REGISTER, docs: DOCS, pid: PID, twin: TWIN }
   const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
   const twinBox = () => page.locator('iframe[title="3D Model"]').boundingBox()
   const shot = (file) => page.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
@@ -129,6 +130,7 @@ try {
 
   await signIn("register", "Package engineer")
   await signIn("docs", "Package engineer")
+  await signIn("pid", "Package engineer")
   await signIn("twin", "Project reviewer")
   await frames.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
   await drawnOut()
@@ -225,6 +227,32 @@ try {
     message: docSelect,
     dmsSelected: await frames.docs.getByTestId("document-number").textContent(),
   })
+
+  // ---- the card's P&ID row opens that drawing in SmartPlant P&ID and in the DMS ---------------
+  {
+    const DRAWING = "JIC-SCS-PR-PID-2101"
+    // Start SmartPlant P&ID on its drawing list, so only the document selection can open the drawing.
+    await frames.pid.getByTestId("drawings-link").click()
+    await frames.pid.getByTestId("drawing-list").waitFor()
+    await clickTag(PUMP_A, "right")
+    await card.getByTestId(`card-drawing-${DRAWING}`).click()
+    await frames.pid.getByTestId("drawing-number").filter({ hasText: DRAWING }).waitFor({ timeout: 20_000 })
+    await frames.pid.locator('svg[data-loaded="true"]').waitFor()
+    await frames.docs.getByTestId("document-number").filter({ hasText: DRAWING }).waitFor({ timeout: 20_000 })
+    await page.waitForTimeout(300) // the acks follow the panels' own updates
+    messages = await log()
+    const select = messages.filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
+    const acks = Object.fromEntries(["pid", "docs"].map((p) => [p, messages.filter((l) => l.includes(`context.ack from ${p}`)).at(-1) ?? ""]))
+    await page.screenshot({ path: join(evidence, "10-drawing-in-pid-and-dms.png") })
+    check("card-drawing", `the card's P&ID row sends context.select of document ${DRAWING}; SmartPlant P&ID and the DMS both open it`, select.includes('"kind":"document"') && select.includes(DRAWING) && Object.values(acks).every((a) => a.includes('"handled":true')), {
+      select,
+      acks,
+      pidDrawing: await frames.pid.getByTestId("drawing-number").textContent(),
+      dmsDocument: await frames.docs.getByTestId("document-number").textContent(),
+    })
+    // The register narrowed its grid to the drawing's tags; the timings below need every pump.
+    await frames.register.getByRole("button", { name: "Clear document context" }).click()
+  }
 
   // ---- timings: select to highlight and to camera at rest, alternating pumps -----------------
   for (let i = 0; i < TIMING_ROUNDS; i++) {
