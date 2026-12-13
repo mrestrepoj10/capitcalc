@@ -75,8 +75,8 @@ export function randomToken(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
-/** The caller is this app's server: its key matches the one set on the deployment. */
-export async function requireServer(app: AppName, key: string): Promise<void> {
+/** The caller is this app's server (or the shell's): its key matches the one set on the deployment. */
+export async function requireServer(app: AppName | "shell", key: string): Promise<void> {
   const expected = process.env[`${app.toUpperCase()}_SERVER_KEY`]
   if (!expected || expected.length < 32) fail("unauthenticated", `${app} server key is not configured`)
   const [a, b] = await Promise.all([sha256(key), sha256(expected!)])
