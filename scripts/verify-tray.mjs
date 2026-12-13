@@ -22,9 +22,9 @@ import { assertFree, browserName, deployed, deployedServerLog, devServers, evide
 const { shell: SHELL } = ORIGINS
 const TAG = "SCS-P-2101A"
 const ATTR = "discharge_pressure_barg"
-const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl"]
+const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms"]
 const UC0 = ["falkor", "twin", "pid", "register", "docs"]
-const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL" }
+const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL", findings: "Validation findings", cms: "Completions" }
 const SHORTCUT = "Control+Shift+Period"
 const evidence = evidenceDir("tray")
 mkdirSync(evidence, { recursive: true })
