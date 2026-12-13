@@ -1,6 +1,6 @@
 {
   "model": {
-    "commit": "e27a6340832af1ad3d14bd8789f86082b1ef3f69",
+    "commit": "0ba6787c491f7aa8b9ae140005df7bf0d170e8de",
     "dirty": false,
     "dataDate": "2026-12-13"
   },
@@ -30,6 +30,13 @@
     "backbone_links": 20287,
     "backbone_unmatched": 3,
     "pid_items": 2081,
-    "pid_drawings": 51
+    "pid_drawings": 51,
+    "cms_statuses": 9,
+    "cms_subsystems": 57,
+    "cms_checksheets": 8989,
+    "cms_punch": 3684,
+    "cms_certificates": 158,
+    "cms_changes": 0,
+    "cms_log": 0
   }
 }

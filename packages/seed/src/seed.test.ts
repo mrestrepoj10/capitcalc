@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { modelDir, repoRoot } from "./load.ts"
-import type { BackboneLink, BackboneUnmatched, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject } from "./seed.ts"
+import type { BackboneLink, BackboneUnmatched, CmsChecksheet, CmsPunch, CmsSubsystem, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject } from "./seed.ts"
 
 const data = join(repoRoot, "packages/seed/data")
 const rows = <T>(app: string, table: string): T[] =>
@@ -144,5 +144,51 @@ describe("P&ID database", () => {
   it("every other drawing in the tag list is listed without a sheet", () => {
     expect(drawings.length).toBe(new Set(items.map((i) => i.drawing)).size)
     expect(drawings.filter((d) => d.sheet).map((d) => d.number)).toEqual(["JIC-SCS-PR-PID-2101", "JIC-SCS-PR-PID-2102"])
+  })
+})
+
+describe("iPIMS CMS", () => {
+  const checksheets = rows<CmsChecksheet>("cms", "cms_checksheets")
+  const punch = rows<CmsPunch>("cms", "cms_punch")
+  const subsystems = rows<CmsSubsystem>("cms", "cms_subsystems")
+  const ofTag = (tag: string) => checksheets.filter((i) => i.tag === tag)
+
+  it("SCS-P-2101A has seven complete A check sheets, four open B check sheets and no punch items", () => {
+    const sheets = ofTag("SCS-P-2101A")
+    expect(sheets.filter((i) => i.type === "A").map((i) => i.status)).toEqual(Array(7).fill("Complete"))
+    expect(sheets.filter((i) => i.type === "B").map((i) => i.status)).toEqual(Array(4).fill("Open"))
+    expect(punch.filter((p) => p.tag === "SCS-P-2101A")).toEqual([])
+  })
+
+  it("UC1: two B check sheets on pump motor SCS-PM-2101A wait for the vendor's revised procedure", () => {
+    const blocked = ofTag("SCS-PM-2101A").filter((i) => i.status === "Blocked")
+    expect(blocked.map((i) => i.itrId)).toEqual(["ITR-SCS-PM-2101A-B01", "ITR-SCS-PM-2101A-B02"])
+    for (const i of blocked) expect(i).toMatchObject({ type: "B", awaitingDocument: "JIC-NKS-VM-2101" })
+    expect(documents.some((d) => d.number === "JIC-NKS-VM-2101")).toBe(true)
+    const module = subsystems.find((s) => s.subsystem === "21-01")!
+    expect(module).toMatchObject({ stage: "Pre-commissioning", rfcSlipDays: 14, rfc: { planned: "2027-01-31", forecast: "2027-02-14", actual: null } })
+  })
+
+  it("every sub-system's counts agree with its records", () => {
+    for (const s of subsystems) {
+      const own = checksheets.filter((i) => i.subsystem === s.subsystem)
+      const open = punch.filter((p) => p.subsystem === s.subsystem && p.status === "Open")
+      expect(own.filter((i) => i.type === "A").length, s.subsystem).toBe(s.counts.itrATotal)
+      expect(own.filter((i) => i.type === "B" && i.status === "Complete").length, s.subsystem).toBe(s.counts.itrBComplete)
+      expect(open.filter((p) => p.category === "A").length, s.subsystem).toBe(s.counts.punchAOpen)
+    }
+  })
+
+  it("Falkor Surface lists exactly the CMS's open and blocked check sheets for every tag it knows", () => {
+    const falkor = JSON.parse(readFileSync(join(repoRoot, "apps/falkor/data/falkor.json"), "utf8")) as {
+      assets: Record<string, { work: Array<{ id: string; status: string }> }>
+    }
+    let compared = 0
+    for (const [tag, asset] of Object.entries(falkor.assets)) {
+      const outstanding = ofTag(tag).filter((i) => i.status !== "Complete")
+      expect(asset.work.map((w) => `${w.id}:${w.status}`).sort(), tag).toEqual(outstanding.map((i) => `${i.itrId}:${i.status}`).sort())
+      compared++
+    }
+    expect(compared).toBeGreaterThan(2000)
   })
 })

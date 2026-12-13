@@ -3,6 +3,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
+import { buildCms } from "./cms.ts"
 import { attributeDefs, buildBackbone, buildDocs, buildPid, buildRegister } from "./derive.ts"
 import { loadModel, repoRoot } from "./load.ts"
 import { gridOf } from "./pid-drawing.ts"
@@ -33,6 +34,7 @@ const register = buildRegister({
   dictionary: r["data-dictionary.json"],
   itrs: r["completions.json"].itrs,
 })
+const cms = buildCms(r["completions.json"])
 const docs = buildDocs(r["document-register.json"])
 const pid = buildPid({
   pidTags: r["pid-tags.json"],
@@ -65,6 +67,13 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   backbone_unmatched: backbone.unmatched,
   pid_items: pid.items,
   pid_drawings: pid.drawings.map((d) => d.row),
+  cms_statuses: cms.statuses,
+  cms_subsystems: cms.subsystems,
+  cms_checksheets: cms.checksheets,
+  cms_punch: cms.punch,
+  cms_certificates: cms.certificates,
+  cms_changes: [],
+  cms_log: [],
 }
 
 rmSync(dataDir, { recursive: true, force: true })

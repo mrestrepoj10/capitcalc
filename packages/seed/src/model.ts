@@ -212,8 +212,72 @@ export const TagIndex = z.strictObject({
 })
 export type TagIndex = z.infer<typeof TagIndex>
 
-/** Only the check-sheet records are consumed; the CMS panel will parse the rest. */
-export const Completions = z.looseObject({
+const Dates = z.strictObject({ planned: z.iso.date().nullable(), forecast: z.iso.date().nullable(), actual: z.iso.date().nullable() })
+const Stage = z.enum([
+  "Not installed",
+  "Installed",
+  "MC in progress",
+  "MC complete",
+  "Pre-commissioning",
+  "Commissioning",
+  "Ready for start-up",
+  "Conflicting records",
+  "No completion records",
+])
+
+/** The completions system (iPIMS CMS): status mapping, sub-systems, ITRs, punch items, certificates. */
+export const Completions = z.strictObject({
+  legend: z.record(z.string(), z.string()),
+  status_mapping: z.array(
+    z.strictObject({
+      stage: Stage,
+      colour: z.string(),
+      order: z.number().int(),
+      meaning: z.string(),
+      source_rule: z.string(),
+      kind: z.enum(["stage", "record status"]),
+    })
+  ),
+  aggregation_rules: z.array(z.strictObject({ id: z.string(), rule: z.string() })),
+  systems: z.unknown(),
+  subsystems: z.array(
+    z.strictObject({
+      subsystem: z.string(),
+      name: z.string(),
+      system: z.string(),
+      stage: Stage,
+      colour: z.string(),
+      stages: z.record(z.string(), z.number()),
+      mc_status: z.enum(["Not started", "In progress", "Complete"]).nullable(),
+      commissioning_status: z.enum(["Not started", "Pre-commissioning", "Commissioning", "Ready for start-up"]),
+      mc_certificate: z.string().nullable(),
+      rfc_certificate: z.string().nullable(),
+      rfsu_certificate: z.string().nullable(),
+      mc: Dates,
+      rfc: Dates,
+      rfsu: Dates,
+      mc_date: z.iso.date().nullable(),
+      rfc_date: z.iso.date().nullable(),
+      rfsu_date: z.iso.date().nullable(),
+      rfsu_achieved: z.boolean(),
+      rfc_slip_days: z.number().int().nullable(),
+      elements: z.number().int(),
+      tags: z.number().int(),
+      tags_without_model: z.array(z.string()),
+      itr_total: z.number().int(),
+      itr_complete: z.number().int(),
+      itr_a_total: z.number().int(),
+      itr_a_complete: z.number().int(),
+      itr_b_total: z.number().int(),
+      itr_b_complete: z.number().int(),
+      itr_blocked: z.number().int(),
+      punch_a_open: z.number().int(),
+      punch_b_open: z.number().int(),
+      record_issues: z.strictObject({ conflicting: z.array(z.string()), incomplete: z.array(z.string()), no_records: z.array(z.string()) }),
+      activities: z.record(z.string(), z.string()),
+      vendor_hold: z.strictObject({ reason: z.string(), awaiting_document: z.string() }).nullable(),
+    })
+  ),
   itrs: z.array(
     z.strictObject({
       id: z.string(),
@@ -232,7 +296,39 @@ export const Completions = z.looseObject({
       url: z.string(),
     })
   ),
+  punch_items: z.array(
+    z.strictObject({
+      id: z.string(),
+      tag: z.string(),
+      subsystem: z.string(),
+      category: z.enum(["A", "B"]),
+      description: z.string(),
+      discipline: z.string(),
+      status: z.enum(["Open", "Closed"]),
+      raised: z.iso.date(),
+      cleared: z.iso.date().nullable(),
+      blocks: z.string(),
+      source: z.string(),
+      url: z.string(),
+    })
+  ),
+  certificates: z.array(
+    z.strictObject({
+      number: z.string(),
+      type: z.enum(["Mechanical completion certificate", "Ready for commissioning certificate", "Ready for start-up certificate"]),
+      subsystem: z.string(),
+      status: z.enum(["Issued", "Pending"]),
+      date: z.iso.date().nullable(),
+      planned: z.iso.date().nullable(),
+      forecast: z.iso.date().nullable(),
+      signed_by: z.array(z.string()),
+      exceptions: z.array(z.string()),
+      document: z.string().nullable(),
+      source: z.string(),
+    })
+  ),
 })
+export type Completions = z.infer<typeof Completions>
 export type Itr = z.infer<typeof Completions>["itrs"][number]
 
 /** Only the property sets are consumed: they name attributes no class requires. */

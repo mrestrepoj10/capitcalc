@@ -187,6 +187,112 @@ export interface BackboneUnmatched {
   similarity: number
 }
 
+// ---- cms (iPIMS CMS, completions) ------------------------------------------
+
+export type CmsStage =
+  | "Not installed"
+  | "Installed"
+  | "MC in progress"
+  | "MC complete"
+  | "Pre-commissioning"
+  | "Commissioning"
+  | "Ready for start-up"
+  | "Conflicting records"
+  | "No completion records"
+
+/** One status of the completions status mapping, with its source and meaning. */
+export interface CmsStatus {
+  stage: CmsStage
+  colour: string
+  order: number
+  meaning: string
+  sourceRule: string
+  kind: "stage" | "record status"
+}
+
+export interface CmsDates {
+  planned: string | null
+  forecast: string | null
+  actual: string | null
+}
+
+export interface CmsCounts {
+  itrATotal: number
+  itrAComplete: number
+  itrBTotal: number
+  itrBComplete: number
+  itrBlocked: number
+  punchAOpen: number
+  punchBOpen: number
+}
+
+export interface CmsSubsystem {
+  subsystem: string
+  name: string
+  system: string
+  stage: CmsStage
+  colour: string
+  mcStatus: "Not started" | "In progress" | "Complete" | null
+  commissioningStatus: "Not started" | "Pre-commissioning" | "Commissioning" | "Ready for start-up"
+  mc: CmsDates
+  rfc: CmsDates
+  rfsu: CmsDates
+  rfcSlipDays: number | null
+  tags: number
+  tagsWithoutModel: string[]
+  /** Kept in step with the check sheet and punch rows by every CMS write. */
+  counts: CmsCounts
+  recordIssues: { conflicting: string[]; incomplete: string[]; noRecords: string[] }
+  vendorHold: { reason: string; awaitingDocument: string } | null
+}
+
+/** An ITR: an A (construction) or B (pre-commissioning) check sheet on one tag. */
+export interface CmsChecksheet {
+  itrId: string
+  tag: string
+  subsystem: string
+  type: "A" | "B"
+  form: string
+  title: string
+  discipline: string
+  status: "Complete" | "Blocked" | "Open"
+  planned: string
+  completed: string | null
+  /** Set only when the check sheet is completed through the CMS. */
+  result: "Pass" | "N/A" | null
+  completedBy: string | null
+  blockedReason: string | null
+  awaitingDocument: string | null
+}
+
+export interface CmsPunch {
+  punchId: string
+  tag: string
+  subsystem: string
+  category: "A" | "B"
+  description: string
+  discipline: string
+  status: "Open" | "Closed"
+  raised: string
+  cleared: string | null
+  blocks: string
+  /** Null for punch items that came with the completions records. */
+  raisedBy: string | null
+}
+
+export interface CmsCertificate {
+  number: string
+  type: "Mechanical completion certificate" | "Ready for commissioning certificate" | "Ready for start-up certificate"
+  subsystem: string
+  status: "Issued" | "Pending"
+  date: string | null
+  planned: string | null
+  forecast: string | null
+  signedBy: string[]
+  exceptions: string[]
+  document: string | null
+}
+
 export interface SeedMeta {
   model: { commit: string; dirty: boolean; dataDate: string }
   files: Record<string, string>
@@ -198,5 +304,6 @@ export const TABLES = {
   docs: ["docs_documents", "docs_previews"],
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
   pid: ["pid_items", "pid_drawings"],
+  cms: ["cms_statuses", "cms_subsystems", "cms_checksheets", "cms_punch", "cms_certificates", "cms_changes", "cms_log"],
 } as const
 export type App = keyof typeof TABLES
