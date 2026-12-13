@@ -1,0 +1,19 @@
+# Late or at-risk material overlay on the 3D scene (background #3c4045)
+# Late #ff4d5e, at risk #ffb02e; references: no-status grey #5b6066 (what every other element turns while an overlay is on), viewer selection blue #5a7cbd
+# The steel's yellow is not a reference: with an overlay on it is greyed as no status.
+
+## dataviz validate_palette.js, all pairs, dark mode
+
+Palette (dark, surface #3c4045, categorical): 4 slots
+  [FAIL] Lightness band         outside band: [["#ffb02e",0.814]]
+  [FAIL] Chroma floor           below floor (reads gray): [["#5b6066",0.011]]
+  [PASS] CVD separation         worst all-pairs #5b6066↔#ff4d5e ΔE 9.2 (protan) · tritan 12.4
+  [FAIL] Normal-vision floor    worst all-pairs #5a7cbd↔#5b6066 ΔE 14.1 (normal) — below 15, hard to tell apart even with full color vision
+  [WARN] Contrast vs surface    below 3:1 — relief required (visible labels or table view): [["#5b6066",1.65],["#5a7cbd",2.51]]
+
+  → FAILED — fix the marked checks  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+
+The one FAIL is the reference pair (selection blue against no-status grey), which the completion overlay already has; both overlay colours pass CVD separation against every reference.
+Lightness band: the amber sits above the band to stay apart from the red under deuteranopia; relief is the legend, which names both statuses with their tag and object counts.
