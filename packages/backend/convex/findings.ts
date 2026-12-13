@@ -6,7 +6,7 @@
 import { v } from "convex/values"
 
 import { mutation, query } from "./_generated/server"
-import { authorize, fail, sessionArgs } from "./access"
+import { authorize, fail, requireServer, serverArgs, sessionArgs } from "./access"
 import { value } from "./schema"
 
 const APP = "findings"
@@ -95,5 +95,23 @@ export const decide = mutation({
       decisionComment: args.comment?.trim().slice(0, 500) || null,
     })
     return { status }
+  },
+})
+
+/**
+ * Back to the seed, for the workspace's reset: the seed holds no review, so every proposal and
+ * decision goes. At the seed it finds nothing and changes nothing. Only the findings server
+ * calls it, with its key and no session.
+ */
+export const reset = mutation({
+  args: serverArgs,
+  handler: async (ctx, { key }) => {
+    await requireServer(APP, key)
+    const reviews = await ctx.db.query("findings_reviews").collect()
+    for (const review of reviews) await ctx.db.delete(review._id)
+    return {
+      changed: reviews.length > 0,
+      detail: reviews.length ? `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"} removed` : "already at seed",
+    }
   },
 })

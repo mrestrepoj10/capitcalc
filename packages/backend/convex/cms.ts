@@ -6,7 +6,7 @@ import { v } from "convex/values"
 
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
-import { authorize, fail, sessionArgs } from "./access"
+import { authorize, fail, requireServer, serverArgs, sessionArgs } from "./access"
 import { checkResult } from "./schema"
 
 const APP = "cms"
@@ -265,6 +265,47 @@ export const raisePunch = mutation({
     await ctx.db.patch(subsystem._id, { counts: { ...subsystem.counts, [key]: subsystem.counts[key] + 1 } })
     await log(ctx, { record: punchId, tag: args.tag, at: Date.now(), actor: session.displayName, action: "Punch raised", detail: `Category ${args.category}: ${description}` })
     return { punchId }
+  },
+})
+
+/**
+ * Back to the seed, for the workspace's reset. Check sheets complete and punch items open only
+ * through this app, so the seed is what is left after every approved completion is reopened and
+ * every punch item raised here (the seed's carry no raisedBy) is removed, each with its sub-system
+ * count; then every change and log entry goes (the seed has none). At the seed it changes nothing.
+ * Only the CMS server calls it, with its key and no session.
+ */
+export const reset = mutation({
+  args: serverArgs,
+  handler: async (ctx, { key }) => {
+    await requireServer(APP, key)
+    const changes = await ctx.db.query("cms_changes").collect()
+    const log = await ctx.db.query("cms_log").collect()
+    const raised = (await ctx.db.query("cms_punch").collect()).filter((p) => p.raisedBy !== null)
+    const approved = changes.filter((c) => c.status === "approved")
+    for (const change of approved) {
+      const sheet = await checksheetById(ctx, change.itrId)
+      await ctx.db.patch(sheet._id, { status: "Open", completed: null, result: null, completedBy: null })
+      const subsystem = await subsystemOf(ctx, sheet.subsystem)
+      const count = sheet.type === "A" ? "itrAComplete" : "itrBComplete"
+      await ctx.db.patch(subsystem._id, { counts: { ...subsystem.counts, [count]: subsystem.counts[count] - 1 } })
+    }
+    for (const punch of raised) {
+      if (punch.status === "Open") {
+        const subsystem = await subsystemOf(ctx, punch.subsystem)
+        const count = punch.category === "A" ? "punchAOpen" : "punchBOpen"
+        await ctx.db.patch(subsystem._id, { counts: { ...subsystem.counts, [count]: subsystem.counts[count] - 1 } })
+      }
+      await ctx.db.delete(punch._id)
+    }
+    for (const row of [...changes, ...log]) await ctx.db.delete(row._id)
+    const changed = changes.length + log.length + raised.length > 0
+    return {
+      changed,
+      detail: changed
+        ? `${approved.length} completed check ${approved.length === 1 ? "sheet" : "sheets"} reopened, ${raised.length} raised punch ${raised.length === 1 ? "item" : "items"} and ${changes.length + log.length} changes and log entries removed`
+        : "already at seed",
+    }
   },
 })
 

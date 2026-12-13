@@ -1,28 +1,12 @@
 "use client"
 
-import { PERSONA_OPTIONS, useHydrated } from "@capitcalc/pims-ui"
-import { useState } from "react"
+import { PERSONA_OPTIONS, useSignInChoice } from "@capitcalc/pims-ui"
 
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 
-/** The popup: pick a demo persona, hand a one-time code to the opener on this origin, close. */
+/** The popup: pick a demo persona, hand a one-time code to this app's frame, close. */
 export function SignIn() {
-  const [error, setError] = useState<string | null>(null)
-  const hydrated = useHydrated()
-
-  async function choose(persona: string) {
-    if (!window.opener) return setError("Open this window from the Validation findings panel.")
-    const res = await fetch("/api/auth/code", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ persona }),
-    })
-    if (!res.ok) return setError("Sign-in failed. Try again.")
-    const { code } = (await res.json()) as { code: string }
-    // Only this app's own frame (same origin) can receive the code.
-    ;(window.opener as Window).postMessage({ type: SIGNIN_MESSAGE, code }, window.location.origin)
-    window.close()
-  }
+  const { choose, error, busy, hydrated } = useSignInChoice(SIGNIN_MESSAGE, "Validation findings")
 
   return (
     <main className="flex min-h-svh flex-col bg-background text-[13px]">
@@ -36,7 +20,7 @@ export function SignIn() {
               key={p.key}
               type="button"
               onClick={() => choose(p.key)}
-              disabled={!hydrated}
+              disabled={!hydrated || busy !== null}
               className="press hover-muted h-9 rounded-md border border-border-strong bg-background px-3 text-left"
             >
               {p.label}
