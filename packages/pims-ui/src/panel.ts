@@ -3,6 +3,8 @@
 import {
   createPanelClient,
   PanelId,
+  type Command,
+  type CommandResult,
   type MessageId,
   type PanelClient,
   type PanelStatus,
@@ -10,11 +12,37 @@ import {
 } from "@capitcalc/contract"
 import { useCallback, useEffect, useRef } from "react"
 
+import { sessionControl } from "./signin"
+
 export type SelectResult = { handled: true } | { handled: false; reason: string }
+
+type Outcome = { ok: true; changed: boolean; detail: string } | { ok: false; reason: string }
+
+/** The presenter tray's shortcut. Pressed inside this frame, it is named to the shell, nothing more. */
+const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
+
+/**
+ * A shell command, done by this app through its own server and its own session cookie.
+ * `signedIn` is what the app last reported, so a sign-out of a signed-out app changes nothing.
+ */
+async function run(command: Command, signedIn: boolean): Promise<Outcome> {
+  if (command.command === "sign-out") {
+    if (!sessionControl.signOut) return { ok: false, reason: "this app has no sign-in to end" }
+    if (!signedIn) return { ok: true, changed: false, detail: "already signed out" }
+    await sessionControl.signOut()
+    return { ok: true, changed: true, detail: "session ended by the app's own server" }
+  }
+  const res = await fetch("/api/reset", { method: "POST", credentials: "include" })
+  if (res.status === 404) return { ok: true, changed: false, detail: "nothing kept on this app's server" }
+  const body = (await res.json().catch(() => null)) as { changed?: unknown; detail?: unknown; error?: unknown } | null
+  if (!res.ok) return { ok: false, reason: String(body?.error ?? `reset refused (${res.status})`).slice(0, 200) }
+  return { ok: true, changed: body?.changed === true, detail: String(body?.detail || "at seed").slice(0, 200) }
+}
 
 /**
  * Speaks the context contract from inside a framed source app: hello on load, status on
- * every auth change, an ack for every selection it receives (once `onSelect` settles).
+ * every auth change, an ack for every selection it receives (once `onSelect` settles), a
+ * result for every shell command, and the presenter shortcut when it is pressed in here.
  * Outside a frame it is inert.
  */
 export function usePanel({
@@ -35,23 +63,37 @@ export function usePanel({
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
   const handler = useRef(onSelect)
+  const signedIn = useRef(status.auth.state === "signed-in")
   useEffect(() => {
     handler.current = onSelect
+    signedIn.current = status.auth.state === "signed-in"
   })
 
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select"], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command"], contractVersions: [1] })
     client.current = c
     const stop = c.onMessage((envelope) => {
-      if (envelope.topic !== "context.select") return
-      void Promise.resolve(handler.current(envelope.payload.target)).then((result) =>
-        c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
-      )
+      if (envelope.topic === "context.select") {
+        void Promise.resolve(handler.current(envelope.payload.target)).then((result) =>
+          c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
+        )
+      } else if (envelope.topic === "shell.command") {
+        void run(envelope.payload, signedIn.current)
+          .catch((error: unknown): Outcome => ({ ok: false, reason: String(error).slice(0, 200) }))
+          .then((outcome) => c.send("command.result", { request: envelope.id as MessageId, panel: panelId, ...outcome } as CommandResult))
+      }
     })
+    const onKey = (e: KeyboardEvent) => {
+      if (!isTrayShortcut(e)) return
+      e.preventDefault()
+      c.send("shell.shortcut", { shortcut: "presenter-tray" })
+    }
+    addEventListener("keydown", onKey, true)
     return () => {
       stop()
+      removeEventListener("keydown", onKey, true)
       client.current = null
     }
   }, [shellOrigin, panelId, title, kind])

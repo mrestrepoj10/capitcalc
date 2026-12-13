@@ -96,6 +96,15 @@ export function appBackend(app: AppName) {
       return client().query(api.auth.whoami, { app, key: key(), session: token })
     },
 
+    /** A function this app's server calls on its own authority, with its key and no session. */
+    async system<F extends FunctionReference<"mutation">>(ref: F, args: Omit<FunctionArgs<F>, "key">): Promise<FunctionReturnType<F>> {
+      try {
+        return await client().mutation(ref, { ...args, key: key() } as FunctionArgs<F>)
+      } catch (error) {
+        throw asBackendError(error)
+      }
+    },
+
     async query<F extends FunctionReference<"query">>(ref: F, args: Scoped<F>): Promise<FunctionReturnType<F>> {
       try {
         return await client().query(ref, { ...args, ...(await scoped()) } as FunctionArgs<F>)

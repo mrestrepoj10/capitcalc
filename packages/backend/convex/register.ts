@@ -5,7 +5,7 @@ import { v } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
-import { authorize, fail, sessionArgs } from "./access"
+import { authorize, fail, requireServer, serverArgs, sessionArgs } from "./access"
 
 const APP = "register"
 
@@ -205,6 +205,36 @@ export const decide = mutation({
       comment,
     })
     return { status }
+  },
+})
+
+/**
+ * Back to the seed, for the workspace's reset. Values change only through approvals, so the
+ * seed is what is left after every approved change is undone, newest first; then every change
+ * and log entry goes (the seed has none). At the seed it finds nothing and changes nothing.
+ * Only the register's own server calls it; no session, so a signed-out register still resets.
+ */
+export const reset = mutation({
+  args: serverArgs,
+  handler: async (ctx, { key }) => {
+    await requireServer(APP, key)
+    const changes = await ctx.db.query("register_changes").collect()
+    const log = await ctx.db.query("register_log").collect()
+    const approved = changes.filter((c) => c.status === "approved").sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0))
+    for (const change of approved) {
+      const object = await objectById(ctx, change.objectId)
+      await ctx.db.patch(object._id, {
+        attributes: object.attributes.map((a) => (a.key === change.attribute ? { ...a, value: change.oldValue } : a)),
+      })
+    }
+    for (const row of [...changes, ...log]) await ctx.db.delete(row._id)
+    const changed = changes.length + log.length > 0
+    return {
+      changed,
+      detail: changed
+        ? `${approved.length} approved ${approved.length === 1 ? "value" : "values"} restored, ${changes.length} ${changes.length === 1 ? "change" : "changes"} and ${log.length} log ${log.length === 1 ? "entry" : "entries"} removed`
+        : "already at seed",
+    }
   },
 })
 
