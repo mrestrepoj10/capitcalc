@@ -6,7 +6,9 @@ import {
   type Envelope,
   type PanelManifest,
   type PanelStatus,
+  type PayloadOf,
   type Selection,
+  type Topic,
 } from "./envelope"
 
 /** The slice of a Window the broker needs. A frame's contentWindow satisfies it. */
@@ -45,11 +47,22 @@ export interface InboundMessage {
 /** The id the shell sends under when it selects for every panel (the tag command bar). */
 export const SHELL_ID = PanelId.parse("shell")
 
+/** Topics only the shell sends. A panel that sends one is refused. */
+export const SHELL_TOPICS = ["shell.command"] as const satisfies readonly Topic[]
+export type ShellTopic = (typeof SHELL_TOPICS)[number] | "context.select"
+/** Topics a panel addresses to the shell alone: logged, never relayed to another panel. */
+const TO_SHELL: readonly Topic[] = ["command.result", "shell.shortcut"]
+
 export interface Broker {
   /** Handle one inbound message. `listen` calls this for every window message event. */
   receive(message: InboundMessage): void
   /** The shell's own selection: relayed to every subscribed panel and logged like any other. */
   select(selection: Omit<Selection, "origin">): Envelope
+  /**
+   * Send from the shell under its own id, to every subscribed panel or only to `to`. Logged
+   * like any other message. A panel that has not subscribed to the topic is never sent it.
+   */
+  send<T extends ShellTopic>(topic: T, payload: PayloadOf<T>, to?: readonly PanelId[]): Extract<Envelope, { topic: T }>
   listen(host: Pick<Window, "addEventListener" | "removeEventListener">): () => void
   subscribe(onChange: () => void): () => void
   getSnapshot(): BrokerSnapshot
@@ -113,6 +126,9 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
     if (envelope.from !== id) {
       return refuse(origin, id, `sender claims "${envelope.from}" but ${origin} belongs to "${id}"`)
     }
+    if ((SHELL_TOPICS as readonly Topic[]).includes(envelope.topic)) {
+      return refuse(origin, id, `"${envelope.topic}" is sent only by the shell`)
+    }
 
     if (envelope.topic === "panel.hello") {
       const versions = envelope.payload.contractVersions
@@ -132,13 +148,14 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
       }
     }
 
-    commit({ kind: "relayed", at: Date.now(), envelope, to: relay(envelope) })
+    commit({ kind: "relayed", at: Date.now(), envelope, to: TO_SHELL.includes(envelope.topic) ? [] : relay(envelope) })
   }
 
-  function relay(envelope: Envelope): PanelId[] {
+  function relay(envelope: Envelope, only?: readonly PanelId[]): PanelId[] {
     const delivered: PanelId[] = []
     for (const registration of registrations) {
       if (registration.id === envelope.from) continue
+      if (only && !only.includes(registration.id)) continue
       const state = states.get(registration.id)!
       if (state.phase !== "connected" || !state.manifest.subscribes.includes(envelope.topic)) continue
       const frame = registration.frame()
@@ -154,6 +171,11 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
     select(selection) {
       const envelope = createEnvelope(SHELL_ID, "context.select", { ...selection, origin: SHELL_ID })
       commit({ kind: "relayed", at: Date.now(), envelope, to: relay(envelope) })
+      return envelope
+    },
+    send(topic, payload, to) {
+      const envelope = createEnvelope(SHELL_ID, topic, payload)
+      commit({ kind: "relayed", at: Date.now(), envelope, to: relay(envelope, to) })
       return envelope
     },
     listen(host) {

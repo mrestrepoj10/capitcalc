@@ -26,6 +26,9 @@ export const Topic = z.enum([
   "panel.status",
   "context.select",
   "context.ack",
+  "shell.command",
+  "command.result",
+  "shell.shortcut",
 ])
 export type Topic = z.infer<typeof Topic>
 
@@ -88,6 +91,38 @@ export const Ack = z.discriminatedUnion("handled", [
 ])
 export type Ack = z.infer<typeof Ack>
 
+/**
+ * Something only the shell asks of a panel. The panel does it through its own server, with its
+ * own session, and answers with a command.result. Nothing in a command is a credential.
+ */
+export const Command = z.discriminatedUnion("command", [
+  /** End this panel's session with its own server; the app then shows its own sign-in. */
+  z.strictObject({ command: z.literal("sign-out") }),
+  /** Return the app to its seeded state through its own server. Running it twice changes nothing more. */
+  z.strictObject({ command: z.literal("reset") }),
+])
+export type Command = z.infer<typeof Command>
+
+export const CommandResult = z.discriminatedUnion("ok", [
+  z.strictObject({
+    request: MessageId,
+    panel: PanelId,
+    ok: z.literal(true),
+    /** False when the app was already in the asked-for state. */
+    changed: z.boolean(),
+    detail: z.string().min(1).max(200),
+  }),
+  z.strictObject({ request: MessageId, panel: PanelId, ok: z.literal(false), reason: z.string().min(1).max(200) }),
+])
+export type CommandResult = z.infer<typeof CommandResult>
+
+/**
+ * A shortcut pressed inside a panel that belongs to the shell. Key events in a cross-site frame
+ * never reach the shell, so the panel names the shortcut, never the keys typed.
+ */
+export const Shortcut = z.strictObject({ shortcut: z.enum(["presenter-tray"]) })
+export type Shortcut = z.infer<typeof Shortcut>
+
 const header = {
   protocol: z.literal(PROTOCOL),
   v: z.literal(CONTRACT_VERSION),
@@ -101,6 +136,9 @@ export const Envelope = z.discriminatedUnion("topic", [
   z.strictObject({ ...header, topic: z.literal("panel.status"), payload: PanelStatus }),
   z.strictObject({ ...header, topic: z.literal("context.select"), payload: Selection }),
   z.strictObject({ ...header, topic: z.literal("context.ack"), payload: Ack }),
+  z.strictObject({ ...header, topic: z.literal("shell.command"), payload: Command }),
+  z.strictObject({ ...header, topic: z.literal("command.result"), payload: CommandResult }),
+  z.strictObject({ ...header, topic: z.literal("shell.shortcut"), payload: Shortcut }),
 ])
 export type Envelope = z.infer<typeof Envelope>
 export type PayloadOf<T extends Topic> = Extract<Envelope, { topic: T }>["payload"]
@@ -141,6 +179,9 @@ export function parseEnvelope(data: unknown): ParseResult {
   const envelope = parsed.data
   if (envelope.topic === "panel.hello" && envelope.payload.id !== envelope.from) {
     return { ok: false, refusal: { code: "invalid", reason: "hello manifest id differs from sender" } }
+  }
+  if (envelope.topic === "command.result" && envelope.payload.panel !== envelope.from) {
+    return { ok: false, refusal: { code: "invalid", reason: "command result names another panel than its sender" } }
   }
   return { ok: true, envelope }
 }

@@ -226,6 +226,72 @@ describe("broker", () => {
   })
 })
 
+describe("shell commands", () => {
+  const withCommands = (id: PanelId) => manifest(id, { subscribes: ["context.select", "shell.command"] })
+
+  it("parses a command, its result and a shortcut, and refuses a credential smuggled into them", () => {
+    const command = createEnvelope(SHELL_ID, "shell.command", { command: "sign-out" })
+    const result = createEnvelope(REGISTER, "command.result", { request: command.id, panel: REGISTER, ok: true, changed: true, detail: "signed out" })
+    const shortcut = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "presenter-tray" })
+    for (const envelope of [command, result, shortcut]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    const bad = [
+      { ...command, payload: { command: "sign-in", persona: "approver" } },
+      { ...command, payload: { command: "sign-out", token: "abc" } },
+      { ...result, payload: { ...result.payload, panel: DOCS } },
+      { ...shortcut, payload: { shortcut: "presenter-tray", keys: "ctrl+shift+." } },
+    ]
+    for (const data of bad) expect(parseEnvelope(data)).toMatchObject({ ok: false, refusal: { code: "invalid" } })
+  })
+
+  it("sends a command only to panels that subscribed, or only to the ones named", () => {
+    const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", withCommands(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+
+    const all = broker.send("shell.command", { command: "reset" })
+    expect(all).toMatchObject({ from: SHELL_ID, topic: "shell.command", payload: { command: "reset" } })
+    expect(register.received).toEqual([{ message: all, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([])
+    expect(lastLog()).toEqual({ kind: "relayed", at: expect.any(Number), envelope: all, to: [REGISTER] })
+
+    fromDocs(createEnvelope(DOCS, "panel.hello", withCommands(DOCS)))
+    const one = broker.send("shell.command", { command: "sign-out" }, [DOCS])
+    expect(docs.received).toEqual([{ message: one, targetOrigin: DOCS_ORIGIN }])
+    expect(register.received).toHaveLength(1)
+  })
+
+  it("redelivers a selection to one panel without sending it to the rest", () => {
+    const { broker, fromRegister, fromDocs, register, docs } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    const again = broker.send("context.select", { target: { kind: "tag", id: TagId.parse("SCS-P-2101A") }, origin: SHELL_ID }, [DOCS])
+    expect(docs.received).toEqual([{ message: again, targetOrigin: DOCS_ORIGIN }])
+    expect(register.received).toEqual([])
+  })
+
+  it("refuses a command sent by a panel, so no panel can sign another out", () => {
+    const { fromRegister, fromDocs, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", withCommands(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", withCommands(DOCS)))
+    fromRegister(createEnvelope(REGISTER, "shell.command", { command: "sign-out" }))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER, reason: expect.stringContaining("only by the shell") })
+    expect(docs.received).toEqual([])
+  })
+
+  it("logs results and shortcuts for the shell and relays them to no panel", () => {
+    const { broker, fromRegister, fromDocs, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", withCommands(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS, { subscribes: ["command.result", "shell.shortcut"] })))
+    const command = broker.send("shell.command", { command: "reset" })
+    const result = createEnvelope(REGISTER, "command.result", { request: command.id, panel: REGISTER, ok: true, changed: false, detail: "already at seed" })
+    fromRegister(result)
+    expect(lastLog()).toEqual({ kind: "relayed", at: expect.any(Number), envelope: result, to: [] })
+    fromRegister(createEnvelope(REGISTER, "shell.shortcut", { shortcut: "presenter-tray" }))
+    expect(lastLog()).toMatchObject({ kind: "relayed", to: [] })
+    expect(docs.received).toEqual([])
+  })
+})
+
 describe("panel client", () => {
   function fakeHost() {
     const handlers = new Set<(event: MessageEvent) => void>()
