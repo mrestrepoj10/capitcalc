@@ -24,7 +24,8 @@
     "verify:cms": "node scripts/verify-cms.mjs",
     "verify:tray": "node scripts/verify-tray.mjs",
     "verify:tracking": "node scripts/verify-tracking.mjs",
-    "verify:schedule": "node scripts/verify-schedule.mjs"
+    "verify:schedule": "node scripts/verify-schedule.mjs",
+    "tour": "node scripts/tour.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0",
