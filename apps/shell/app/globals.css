@@ -825,20 +825,21 @@ html[data-input="key"] .pop {
   background: var(--card);
 }
 
-/* Splitters: 1 px seam, 7 px hit area. The travel band rides inside. */
+/* Splitters: 1 px seam, 5 px hit area (2 px into each panel, so a click near a panel's
+   edge still reaches the app). The travel band rides inside. */
 .split {
   position: absolute;
   z-index: 6;
   touch-action: none;
 }
 .split.v {
-  width: 7px;
-  margin-left: -3px;
+  width: 5px;
+  margin-left: -2px;
   cursor: col-resize;
 }
 .split.h {
-  height: 7px;
-  margin-top: -3px;
+  height: 5px;
+  margin-top: -2px;
   cursor: row-resize;
 }
 .split::after {
@@ -847,13 +848,13 @@ html[data-input="key"] .pop {
   background: transparent;
 }
 .split.v::after {
-  left: 3px;
+  left: 2px;
   top: 0;
   bottom: 0;
   width: 1px;
 }
 .split.h::after {
-  top: 3px;
+  top: 2px;
   left: 0;
   right: 0;
   height: 1px;
@@ -880,13 +881,13 @@ html[data-input="key"] .pop {
   pointer-events: none;
 }
 .split.v .seam {
-  left: 2px;
+  left: 1px;
   width: 3px;
   top: 0;
   bottom: 0;
 }
 .split.h .seam {
-  top: 2px;
+  top: 1px;
   height: 3px;
   left: 0;
   right: 0;

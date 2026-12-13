@@ -6,13 +6,10 @@
 //   node scripts/verify-ecl.mjs           starts shell, register, docs, pid and ecl, runs, stops them
 //   node scripts/verify-ecl.mjs --reuse   uses servers already running on the origins below, starts the rest
 //
-// The frames run in the real shell when it frames the ECL. Until the shell lists it, a shell
-// double stands in at the shell's own origin: the same registry entries, the real broker from
-// packages/contract, and the shell's test ids, so the panels see exactly what the shell sends.
+// The frames run in the real shell, on its UC3 preset, where the ECL sits beside the register.
 // Writes screenshots and result.json to docs/evidence/ecl/. Exits 1 if any check fails.
 import { mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
-import { createRequire } from "node:module"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
@@ -48,58 +45,8 @@ await assertFree(APPS.filter((a) => !reused.includes(a)).map((a) => ORIGINS[a]))
 servers.start()
 process.on("exit", servers.stop)
 
-/** The contract package bundled for the browser, through the esbuild its test runner already installs. */
-async function contractBundle() {
-  const from = (req, pkg) => createRequire(req.resolve(`${pkg}/package.json`))
-  const contract = createRequire(join(root, "packages/contract/package.json"))
-  const esbuild = from(from(contract, "vitest"), "vite")("esbuild")
-  const out = await esbuild.build({ entryPoints: [join(root, "packages/contract/src/index.ts")], bundle: true, format: "esm", platform: "browser", write: false })
-  return out.outputFiles[0].text
-}
-
-/** The shell double: one frame per registry entry, the real broker, the shell's test ids. */
-const doublePage = `<!doctype html><html><head><meta charset="utf-8"><title>shell double</title><style>
-body{margin:0;font:12px system-ui;background:#f7f7f8}main{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e4e4e8}
-section{background:#fff;display:flex;flex-direction:column}header{display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #e4e4e8}
-iframe{border:0;width:100%;height:760px}ol{margin:0;padding:0;list-style:none;font:11px ui-monospace,monospace;max-height:220px;overflow:auto}li{padding:3px 10px;border-top:1px solid #eee}
-</style></head><body><main id="panels"></main><ol data-testid="message-log"></ol><script type="module">
-import { createBroker, PanelId } from "/__verify/contract.js"
-const panels = ${JSON.stringify(PANELS)}
-const frames = new Map()
-const broker = createBroker(panels.map((p) => ({ id: PanelId.parse(p.id), origin: p.origin, frame: () => frames.get(p.id)?.contentWindow ?? null })))
-broker.listen(window)
-for (const p of panels) {
-  const section = document.createElement("section")
-  section.innerHTML = '<header><b></b><span data-testid="panel-status-' + p.id + '">Connecting</span></header>'
-  section.querySelector("b").textContent = p.title
-  const frame = document.createElement("iframe")
-  frame.title = p.title
-  frames.set(p.id, frame)
-  section.append(frame)
-  document.getElementById("panels").append(section)
-  frame.src = p.origin + "/"
-}
-const time = (at) => new Date(at).toISOString().slice(11, 23)
-broker.subscribe(() => {
-  const snap = broker.getSnapshot()
-  for (const p of snap.panels) {
-    const s = p.state
-    const auth = s.phase === "connected" && s.status ? (s.status.auth.state === "signed-in" ? "Signed in as " + s.status.auth.persona.displayName : "Signed out") + " · " + s.status.health : s.phase === "refused" ? "Refused: " + s.reason : s.phase === "connected" ? "Connected" : "Connecting"
-    document.querySelector('[data-testid="panel-status-' + p.id + '"]').textContent = auth
-  }
-  // Append only, like the shell's list, so a row keeps what the verifier marked on it.
-  const ol = document.querySelector('[data-testid="message-log"]')
-  for (const e of snap.log.slice(ol.children.length)) {
-    const li = document.createElement("li")
-    li.textContent = e.kind === "relayed" ? time(e.at) + " " + e.envelope.topic + " from " + e.envelope.from + (e.to.length ? " to " + e.to.join(", ") : "") + " " + JSON.stringify(e.envelope.payload) : time(e.at) + " refused from " + e.origin + ": " + e.reason
-    ol.append(li)
-  }
-})
-</script></body></html>`
-
 let browser
 let page
-let shellKind = "real"
 const secrets = { codes: [], cookies: [] }
 const urls = []
 const consoleLines = []
@@ -115,23 +62,11 @@ try {
   page = await context.newPage()
   page.on("console", (m) => consoleLines.push(m.text()))
 
-  // ---- the real shell if it frames the ECL, else the double at the shell's origin ----------
+  // ---- the real shell, switched to UC3, where the ECL sits beside the register -------------
   await page.goto(SHELL)
-  const shellFramesEcl = await page.locator(`iframe[src^="${ECL}"]`).first().waitFor({ timeout: 20_000 }).then(() => true, () => false)
-  if (!shellFramesEcl) {
-    shellKind = "double"
-    // A routed response has no address, so Chrome counts the double as a public site framing
-    // loopback apps; the real shell is served from loopback and needs no grant.
-    await context.grantPermissions(["local-network-access"], { origin: SHELL })
-    const bundle = await contractBundle()
-    await context.route(`${SHELL}/**`, (route) => {
-      const path = new URL(route.request().url()).pathname
-      if (path === "/") return route.fulfill({ contentType: "text/html", body: doublePage })
-      if (path === "/__verify/contract.js") return route.fulfill({ contentType: "text/javascript", body: bundle })
-      return route.fulfill({ status: 404, body: "" })
-    })
-    await page.goto(SHELL)
-  }
+  await page.locator(`iframe[src^="${ECL}"]`).waitFor({ state: "attached", timeout: 20_000 })
+  await page.locator('[data-uc="uc3"]').click()
+  await page.locator('[data-testid="stage"][data-use-case="uc3"]').waitFor()
   const f = Object.fromEntries(PANELS.map((p) => [p.id, page.frameLocator(`iframe[src^="${p.origin}"]`)]))
   const frameOf = (origin) => page.frames().find((fr) => fr.url().startsWith(origin))
   const eclShot = (file) => page.locator(`iframe[src^="${ECL}"]`).screenshot({ path: join(evidence, file) })
@@ -175,7 +110,7 @@ try {
     "sign-in",
     "the ECL signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the ECL opened top-level is signed out",
     cookie && cookie.httpOnly && cookie.secure && cookie.sameSite === "None" && cookie.partitionKey === `${new URL(SHELL).protocol}//${new URL(SHELL).hostname}` && topLevelAuth === "Signed out",
-    { shell: shellKind, cookie: cookie && { name: cookie.name, httpOnly: cookie.httpOnly, secure: cookie.secure, sameSite: cookie.sameSite, partitionKey: cookie.partitionKey }, topLevelAuth, panelStatus: await page.getByTestId("panel-status-ecl").textContent() }
+    { cookie: cookie && { name: cookie.name, httpOnly: cookie.httpOnly, secure: cookie.secure, sameSite: cookie.sameSite, partitionKey: cookie.partitionKey }, topLevelAuth, panelStatus: await page.getByTestId("panel-status-ecl").textContent() }
   )
 
   // ---- UC3 step 2: the register selects SCS-P-2101B, the ECL opens Pump with the attribute required ----
@@ -289,7 +224,7 @@ try {
 }
 
 writeFileSync(join(evidence, "message-log.json"), JSON.stringify(messageLog, null, 2) + "\n")
-writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), shell: shellKind, reused, origins: ORIGINS, checks }, null, 2) + "\n")
+writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), reused, origins: ORIGINS, checks }, null, 2) + "\n")
 const failed = checks.filter((c) => !c.pass)
 console.log(failed.length ? `\n${failed.length} check(s) failed` : `\nall ${checks.length} checks passed`)
 process.exit(failed.length ? 1 : 0)

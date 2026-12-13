@@ -4,9 +4,9 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 
 | Feature | RFP | Status |
 |---|---|---|
-| Single URL hosting each application in its own panel | 1, 3, 4 | planned |
+| Single URL hosting each application in its own panel | 1, 3, 4 | done (shell seams layout: UC0 frames Falkor, 3D, P&ID, register and DMS cross-site, use-case presets switch with keys 1 to 5 or a click and keep the context: verify:shell layout, switch-keeps-context) |
 | Versioned context contract, panels coupled only through it | 4 | planned |
-| Tag as minimum shared context; system context desirable | 3.1, 4 | building (register, DMS and P&ID sync on tag and document: verify:uc0, verify:pid) |
+| Tag as minimum shared context; system context desirable | 3.1, 4 | building (register, DMS and P&ID sync on tag and document: verify:uc0, verify:pid; the shell's tag command bar broadcasts to every panel and each header shows its ack: verify:shell enter-syncs, chip-acks) |
 | Add, remove or replace a panel without changing others (panel registry) | 2, 4 | planned |
 | Native per-panel sign-in, no bypass, no exposed tokens | 2, 4, 5 | planned |
 | Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | done (verify:uc0 reviewer-403) |
@@ -18,12 +18,12 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 | Tag search with fly-to and highlight in 3D | 3.1 | done (3D Model panel: register select highlights in the context colour and flies, model click selects in the register, tag and alias search in the panel: verify:twin select-fly, click-select, timings) |
 | P&ID to model and back, keeping tag context | 3.1 | building (P&ID side done: register to P&ID, hotspot and Show in Model to every panel, verify:pid; 3D side done: a received tag flies to it, a model click sends the tag, a drawing in the card sends its number: verify:twin; P&ID and 3D not yet driven together in one run) |
 | Right-click tag: systems, drawings, critical attributes, vendor data, documents by type | 3.1 | building (3D Model panel done: right-click card, datasheet opens in the DMS: verify:twin context-card; right-click in other panels planned) |
-| Alias resolution, multiple matches, unmatched tags, tags without 3D | 3.1, 4 | building (P&ID resolves its native tags and sends them as resolvedFrom; a tag on no P&ID gets a quiet note: verify:pid alias, deep-links; 3D: a tag without a model object shows its sub-system module with a banner and acks handled false, an alias of two tags opens a picker, an unknown tag is reported: verify:twin no-3d, matches; shell multi-match picker planned) |
+| Alias resolution, multiple matches, unmatched tags, tags without 3D | 3.1, 4 | building (P&ID resolves its native tags and sends them as resolvedFrom; a tag on no P&ID gets a quiet note: verify:pid alias, deep-links; 3D: a tag without a model object shows its sub-system module with a banner and acks handled false, an alias of two tags opens a picker, an unknown tag is reported: verify:twin no-3d, matches; shell command bar: an alias resolves with its chain and PROVIDED or INFERRED, several matches wait for a pick, no match broadcasts nothing: verify:shell alias, no-match) |
 | Relationship provenance: Chevron-provided vs inferred, uncertain matches | 3.1, 4 | building (backbone tables in Convex, no panel yet) |
 | Provenance review (confirm or flag an inferred link) | 3.1, 3.4 | planned |
-| Visible refresh status and freshness for derived views (trust badges) | 3.4, 3.5, 4 | planned |
+| Visible refresh status and freshness for derived views (trust badges) | 3.4, 3.5, 4 | building (every panel header shows Live source or Derived with source version and age, from the panel's manifest and panel.status: verify:shell trust; run log and refresh planned) |
 | Source unavailable / throttled handling without replacing the live panel (chaos controls) | 4 | planned |
-| Measured success criteria: panels, sync latency, auth conformance, panel onboarding time (scorecard) | 2, 9.11 | planned |
+| Measured success criteria: panels, sync latency, auth conformance, panel onboarding time (scorecard) | 2, 9.11 | building (drawer scorecard: panels active, contract version, sync latency p50 and p95 measured at the shell, per-panel session as the app reports it; message log with every envelope in full: verify:shell scorecard, drawer-log; onboarding time waits for the panel registry) |
 | UC1 completion status by system, 3D colour coding with legend | 3.2 | planned |
 | UC1 CMS panel with A/B check sheets, punch items, native updates | 3.2 | planned |
 | UC1 share a direct link to outstanding items (context link) | 3.2 step 5 | planned |

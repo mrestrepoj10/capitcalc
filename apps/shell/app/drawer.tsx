@@ -93,7 +93,7 @@ export function Drawer({
         </span>
         <span className="sep" />
         <span className="stat">
-          <b>{connected}</b> panels
+          <b>{connected}</b> {connected === 1 ? "panel" : "panels"}
         </span>
         <span className="stat">
           contract <b>v{CONTRACT_VERSION}</b>
@@ -111,7 +111,7 @@ export function Drawer({
         <span className="last">
           {sync ? (
             <>
-              <span className="topic">context.select</span> {sync.origin} → {sync.to.length} panels <span className="ctx-token">{sync.target.id}</span>{" "}
+              <span className="topic">context.select</span> {sync.origin} → {sync.to.length} {sync.to.length === 1 ? "panel" : "panels"} <span className="ctx-token">{sync.target.id}</span>{" "}
               {view.acks.size >= sync.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${sync.to.length} acked`}
             </>
           ) : (

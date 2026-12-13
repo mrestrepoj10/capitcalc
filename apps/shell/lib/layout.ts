@@ -48,7 +48,8 @@ export const USE_CASES: readonly UseCase[] = [
     n: 3,
     name: "Validation",
     long: "Engineering data validation",
-    tree: row([0.34, "findings"], [0.66, col([0.5, row([0.5, "pid"], [0.5, "docs"])], [0.5, "register"])]),
+    // The ECL sits beside the register: its required attributes are what the register is checked against.
+    tree: row([0.34, "findings"], [0.66, col([0.5, row([0.5, "pid"], [0.5, "docs"])], [0.5, row([0.58, "register"], [0.42, "ecl"])])]),
   },
   {
     id: "uc4",
