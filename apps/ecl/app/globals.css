@@ -1,0 +1,73 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+
+/* The ECL is a light reference library: plain, dense and calm, on the light theme's token
+   names. --ctx is the shared context (EY yellow, DECISIONS design): on this light ground it is
+   only ever a fill, held by an ink hairline (--ctx-edge), with ink text on it. */
+:root {
+  --background: #ffffff;
+  --foreground: #0b0b0c;
+  --rail: #f7f7f8;
+  --muted: #f0f0f2;
+  --muted-foreground: #5c5c66;
+  --faint-foreground: #8b8b95;
+  --border: #e4e4e8;
+  --border-strong: #cfcfd6;
+  --ctx: #ffe600;
+  --ctx-foreground: #0b0b0c;
+  --ctx-edge: rgb(11 11 12 / 0.55);
+  --warn: #9a6200;
+  --warn-tint: #fdf3dc;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --font-sans: "Segoe UI", "Liberation Sans", Arial, sans-serif;
+  --font-mono: Consolas, "Liberation Mono", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-rail: var(--rail);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ctx: var(--ctx);
+  --color-ctx-foreground: var(--ctx-foreground);
+  --color-ctx-edge: var(--ctx-edge);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+/* A shared selection arriving: the context chip settles in. State indication, a few times a
+   minute in a demo, so short and on the compositor only. */
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes ctx-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ctx-in {
+  animation: ctx-in 180ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctx-in {
+    animation-name: ctx-fade;
+  }
+}
