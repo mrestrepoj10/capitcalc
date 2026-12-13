@@ -1,17 +1,18 @@
 {
-  "ranAt": "2026-12-13T16:37:11.404Z",
+  "ranAt": "2026-12-13T16:31:24.790Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3000",
-    "register": "http://127.0.0.1:3101",
-    "docs": "http://127.0.0.2:3102",
-    "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108"
+    "shell": "http://localhost:3200",
+    "register": "http://127.0.0.1:3301",
+    "docs": "http://127.0.0.2:3302",
+    "pid": "http://127.0.0.3:3303",
+    "twin": "http://127.0.0.4:3304",
+    "falkor": "http://127.0.0.5:3305",
+    "ecl": "http://127.0.0.6:3306",
+    "findings": "http://127.0.0.7:3307",
+    "cms": "http://127.0.0.8:3308",
+    "tracking": "http://127.0.0.9:3309"
   },
   "checks": [
     {
@@ -35,6 +36,29 @@
       }
     },
     {
+      "id": "uc1-system-to-model",
+      "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
+      "pass": true,
+      "detail": {
+        "sent": "16:29:39.813 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 2369 ms",
+        "ack": "16:29:42.182 ✓ context.ack from twin {\"selection\":\"51ecbb21-b0cc-45e0-b6f7-fbf7637b485c\",\"panel\":\"twin\",\"handled\":true} 2369 ms",
+        "cmsSwatch": {
+          "stage": "Pre-commissioning",
+          "colour": "#17b3cc"
+        },
+        "inScope": [
+          {
+            "status": "Pre-commissioning",
+            "colour": "#17b3cc",
+            "objects": 205,
+            "tags": 48
+          }
+        ],
+        "disagree": [],
+        "legendRows": 9
+      }
+    },
+    {
       "id": "uc1-story",
       "name": "sub-system 21-01 is late for RFC (forecast 14.02.2027, 14 days late) under a vendor hold; SCS-PM-2101A has two blocked B check sheets awaiting JIC-NKS-VM-2101",
       "pass": true,
@@ -53,12 +77,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "16:35:39.311 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 4324 ms",
+        "sent": "16:29:46.768 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 5907 ms",
         "acks": {
-          "register": "16:35:40.921 ✓ context.ack from register {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"register\",\"handled\":true} 1610 ms",
-          "falkor": "16:35:43.635 ✓ context.ack from falkor {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"falkor\",\"handled\":true} 4324 ms",
-          "twin": "16:35:43.258 ✓ context.ack from twin {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"twin\",\"handled\":true} 3947 ms",
-          "docs": "16:35:41.233 ✓ context.ack from docs {\"selection\":\"a62e32f8-4fb8-4424-aafd-9ecbc7b0524b\",\"panel\":\"docs\",\"handled\":true} 1922 ms"
+          "register": "16:29:48.104 ✓ context.ack from register {\"selection\":\"2f00221c-6f3f-44da-8d6b-d81d2017362c\",\"panel\":\"register\",\"handled\":true} 1336 ms",
+          "falkor": "16:29:52.513 ✓ context.ack from falkor {\"selection\":\"2f00221c-6f3f-44da-8d6b-d81d2017362c\",\"panel\":\"falkor\",\"handled\":true} 5745 ms",
+          "twin": "16:29:52.675 ✓ context.ack from twin {\"selection\":\"2f00221c-6f3f-44da-8d6b-d81d2017362c\",\"panel\":\"twin\",\"handled\":true} 5907 ms",
+          "docs": "16:29:48.403 ✓ context.ack from docs {\"selection\":\"2f00221c-6f3f-44da-8d6b-d81d2017362c\",\"panel\":\"docs\",\"handled\":true} 1635 ms"
         }
       }
     },
@@ -67,7 +91,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "16:35:48.985 ✓ context.ack from docs {\"selection\":\"8695edcc-929e-446b-b16d-c993bc9f3b47\",\"panel\":\"docs\",\"handled\":true} 1649 ms"
+        "docAck": "16:29:59.528 ✓ context.ack from docs {\"selection\":\"01ccb9da-7a89-44dd-b6c2-f8e6ce1fe14b\",\"panel\":\"docs\",\"handled\":true} 1744 ms"
       }
     },
     {
@@ -75,7 +99,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "16:35:53.278 ✓ context.ack from cms {\"selection\":\"76eca4a2-e8f9-44aa-9c74-b6fa8e734b2b\",\"panel\":\"cms\",\"handled\":true} 1217 ms"
+        "cmsAck": "16:30:03.327 ✓ context.ack from cms {\"selection\":\"e6c0f200-f068-4455-ad39-c281f37e9d2e\",\"panel\":\"cms\",\"handled\":true} 863 ms"
       }
     },
     {
@@ -158,8 +182,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "13.12.2026 16:36\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "13.12.2026 16:36\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "13.12.2026 16:30\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "13.12.2026 16:30\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -198,7 +222,7 @@
       "name": "the shell's context link carries only the use case and the tag (uc=uc1, tag=SCS-PM-2101A), no token; a fresh browser opening it lands on UC1 with SCS-PM-2101A as context, the CMS asks for its own sign-in and then shows SCS-PM-2101A's outstanding check sheets",
       "pass": true,
       "detail": {
-        "link": "http://localhost:3000/?uc=uc1&tag=SCS-PM-2101A",
+        "link": "http://localhost:3200/?uc=uc1&tag=SCS-PM-2101A",
         "params": [
           [
             "uc",
@@ -211,8 +235,8 @@
         ],
         "restored": {
           "useCase": "uc1",
-          "pill": "tagSCS-PM-2101AThe shared context",
-          "addressBar": "http://localhost:3000/",
+          "pill": "tagSCS-PM-2101A",
+          "addressBar": "http://localhost:3200/",
           "cmsBeforeSignIn": "Signed out",
           "cmsScope": "Tag SCS-PM-2101A",
           "cmsBlocked": "2"
@@ -224,7 +248,7 @@
       "name": "the CMS's own link to a check sheet is its address and the ITR number only; opened top-level it signs in natively and opens that check sheet",
       "pass": true,
       "detail": {
-        "cmsLink": "http://127.0.0.8:3108/itr/ITR-SCS-PM-2101A-B01"
+        "cmsLink": "http://127.0.0.8:3308/itr/ITR-SCS-PM-2101A-B01"
       }
     },
     {
@@ -233,11 +257,11 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3000",
-          "/signin": "frame-ancestors http://localhost:3000",
-          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3000",
-          "/itr/ITR-SCS-PM-2101A-B01": "frame-ancestors http://localhost:3000",
-          "/api/overview": "frame-ancestors http://localhost:3000"
+          "/": "frame-ancestors http://localhost:3200",
+          "/signin": "frame-ancestors http://localhost:3200",
+          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3200",
+          "/itr/ITR-SCS-PM-2101A-B01": "frame-ancestors http://localhost:3200",
+          "/api/overview": "frame-ancestors http://localhost:3200"
         },
         "anonymous": {
           "/api/overview": 401,
@@ -247,9 +271,9 @@
         },
         "crossSitePost": 403,
         "stranger": {
-          "origin": "http://127.0.0.9:3999",
+          "origin": "http://127.0.0.9:4199",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.8:3108/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3000\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.8:3308/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3200\". The request has been blocked.\n"
         }
       }
     },
@@ -260,10 +284,10 @@
       "detail": {
         "secretsSearchedFor": 19,
         "searched": {
-          "messageLog": 128,
-          "urls": 1205,
-          "console": 74,
-          "serverLog": 305
+          "messageLog": 133,
+          "urls": 1209,
+          "console": 98,
+          "serverLog": 310
         },
         "leaks": []
       }

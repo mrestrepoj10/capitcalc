@@ -2,9 +2,36 @@
 import type { Completions } from "./model.ts"
 import type { CmsCertificate, CmsChecksheet, CmsCounts, CmsPunch, CmsStatus, CmsSubsystem } from "./seed.ts"
 
+/**
+ * Each CMS stage's colour, shown by the CMS's swatches and painted on the 3D model. The model's
+ * own colours fail a colour-vision check (Installed red against Ready for start-up green),
+ * Commissioning is the viewer's selection blue and MC complete the steel's yellow. These keep
+ * each stage apart from the next one under protanopia and deuteranopia (OKLab ΔE >= 9.5, normal
+ * vision >= 15) and every stage apart from the steel and the selection blue (ΔE >= 8); the
+ * closest other pairs and the validator's run are in docs/evidence/twin/palette.txt. Purple to
+ * warm until mechanical completion, cool through commissioning, a calm green when ready for start-up.
+ */
+const STAGE_COLOUR: Record<string, string> = {
+  "Not installed": "#4e3978",
+  Installed: "#932fac",
+  "MC in progress": "#e96f82",
+  "MC complete": "#feb39a",
+  "Pre-commissioning": "#17b3cc",
+  Commissioning: "#7ee6ca",
+  "Ready for start-up": "#36a173",
+  "Conflicting records": "#ad1a50",
+  "No completion records": "#eceef0",
+}
+
+function stageColour(stage: string) {
+  const colour = STAGE_COLOUR[stage]
+  if (!colour) throw new Error(`the completions model has a stage with no colour: ${stage}`)
+  return colour
+}
+
 export function buildCms(c: Completions) {
   const statuses = c.status_mapping.map(
-    (s): CmsStatus => ({ stage: s.stage, colour: s.colour, order: s.order, meaning: s.meaning, sourceRule: s.source_rule, kind: s.kind })
+    (s): CmsStatus => ({ stage: s.stage, colour: stageColour(s.stage), order: s.order, meaning: s.meaning, sourceRule: s.source_rule, kind: s.kind })
   )
 
   const checksheets = c.itrs.map(
@@ -65,7 +92,7 @@ export function buildCms(c: Completions) {
       name: s.name,
       system: s.system,
       stage: s.stage,
-      colour: s.colour,
+      colour: stageColour(s.stage),
       mcStatus: s.mc_status,
       commissioningStatus: s.commissioning_status,
       mc: s.mc,

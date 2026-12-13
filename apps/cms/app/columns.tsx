@@ -3,11 +3,11 @@ import { Badge, type Column } from "@capitcalc/pims-ui"
 
 import { formatDate } from "@/lib/format"
 
-/** The source's stage colour as a swatch beside its name. */
+/** The stage's colour as a swatch beside its name, the colour the 3D model paints it. */
 export function StageMark({ stage, colour }: { stage: string; colour: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="size-2.5 shrink-0 rounded-[2px] ring-1 ring-black/15" style={{ background: colour }} aria-hidden />
+      <span className="size-2.5 shrink-0 rounded-[2px] ring-1 ring-black/15" style={{ background: colour }} data-colour={colour} aria-hidden />
       {stage}
     </span>
   )

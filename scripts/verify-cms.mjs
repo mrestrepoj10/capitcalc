@@ -155,7 +155,37 @@ try {
   // ---- UC1 steps 2 to 4: the pump module behind for RFC, two B check sheets wait for the vendor ----
   const cms = engineer.cms
   await cms.getByTestId("filter-subsystem").fill("21-01")
+  await engineer.markLog()
   await cms.locator('[data-row-key="21-01"]').click()
+  {
+    // UC1 (RFP 3.2): the sub-system picked in the CMS colours by stage in the 3D model, each stage in the CMS's own colour.
+    await engineer.waitNew("context.ack from twin")
+    await engineer.twin.locator('[data-testid="overlay-legend"][data-scope="21-01"]').waitFor({ timeout: 60_000 })
+    const twinFrame = engineer.frame("twin")
+    let settled = []
+    for (let wait = 0; wait < 40 && !settled.length; wait++) {
+      await engineer.page.waitForTimeout(250)
+      settled = await twinFrame.evaluate(() => performance.getEntriesByType("measure").filter((m) => m.name === "twin:select-to-settled" && m.detail?.system))
+    }
+    await engineer.page.waitForTimeout(2000)
+    await engineer.shot("02a-subsystem-21-01-in-model.png")
+    const lines = await engineer.newLines()
+    const sent = lines.find((l) => l.includes("context.select from cms")) ?? ""
+    const ack = lines.find((l) => l.includes("context.ack from twin")) ?? ""
+    const legend = await engineer.twin.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, colour: r.dataset.colour, objects: Number(r.dataset.objects), tags: Number(r.dataset.tags) })))
+    const { statuses } = await engineer.frame("cms").evaluate(async () => (await fetch("/api/overview", { credentials: "include" })).json())
+    const cmsColour = Object.fromEntries(statuses.map((s) => [s.stage, s.colour.toLowerCase()]))
+    const swatch = (await cms.locator('[data-row-key="21-01"] [data-colour]').getAttribute("data-colour")).toLowerCase()
+    const stage = statuses.find((s) => s.colour.toLowerCase() === swatch)?.stage
+    const inScope = legend.filter((r) => r.objects || r.tags)
+    const disagree = legend.filter((r) => r.status !== "none" && cmsColour[r.status] !== r.colour.toLowerCase())
+    check(
+      "uc1-system-to-model",
+      "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
+      sent.includes('"kind":"system"') && sent.includes('"21-01"') && ack.includes('"handled":true') && inScope.length === 1 && inScope[0].status === stage && inScope[0].colour.toLowerCase() === swatch && legend.length > 1 && disagree.length === 0,
+      { sent, ack, cmsSwatch: { stage, colour: swatch }, inScope, disagree, legendRows: legend.length }
+    )
+  }
   const rfcForecast = (await cms.getByTestId("forecast-rfc").textContent()).trim()
   const hold = (await cms.getByTestId("vendor-hold").textContent()).trim()
   await engineer.cmsShot("02-subsystem-21-01.png")

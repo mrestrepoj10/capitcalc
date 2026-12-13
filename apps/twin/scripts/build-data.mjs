@@ -169,27 +169,6 @@ const seedRows = (file) =>
     .map((line) => JSON.parse(line))
 const seedCommit = JSON.parse(readFileSync(join(here, "../../../packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7)
 
-/**
- * The model's colour for each CMS stage. The CMS's own swatches fail a colour-vision check
- * (Installed red against Ready for start-up green), Commissioning is the viewer's selection
- * blue and MC complete the steel's yellow. These keep each stage apart from the next one under
- * protanopia and deuteranopia (OKLab ΔE >= 9.5, normal vision >= 15) and every stage apart from
- * the steel and the selection blue (ΔE >= 8); the closest other pairs and the validator's run
- * are in docs/evidence/twin/palette.txt. Purple to warm until mechanical completion, cool through
- * commissioning, a calm green when ready for start-up.
- */
-const STAGE_COLOUR = {
-  "Not installed": "#4e3978",
-  Installed: "#932fac",
-  "MC in progress": "#e96f82",
-  "MC complete": "#feb39a",
-  "Pre-commissioning": "#17b3cc",
-  Commissioning: "#7ee6ca",
-  "Ready for start-up": "#36a173",
-  "Conflicting records": "#ad1a50",
-  "No completion records": "#eceef0",
-}
-
 /** UC1 (RFP 3.2): the iPIMS CMS stage of every sub-system, and the tags whose own records conflict or are missing. */
 function buildCompletion() {
   const statuses = seedRows("cms/cms_statuses.jsonl").sort((a, b) => a.order - b.order)
@@ -202,10 +181,8 @@ function buildCompletion() {
   return {
     id: "completion",
     source: `iPIMS CMS, seed at model ${seedCommit}`,
-    statuses: statuses.map((s) => {
-      if (!STAGE_COLOUR[s.stage]) throw new Error(`the CMS has a stage with no model colour: ${s.stage}`)
-      return { key: s.stage, label: s.stage, colour: STAGE_COLOUR[s.stage], meaning: s.meaning, source: s.sourceRule }
-    }),
+    // The seed's stage colours, the CMS's own swatches (packages/seed/src/cms.ts).
+    statuses: statuses.map((s) => ({ key: s.stage, label: s.stage, colour: s.colour, meaning: s.meaning, source: s.sourceRule })),
     bySubsystem: Object.fromEntries(subsystems.map((s) => [s.subsystem, s.stage])),
     byTag,
     unmodelled: Object.fromEntries(subsystems.filter((s) => s.tagsWithoutModel.length).map((s) => [s.subsystem, s.tagsWithoutModel])),

@@ -1,7 +1,7 @@
 "use client"
 
 import type { CmsApprovals, CmsChecksheetDetail, CmsOverview, CmsPunchDetail, CmsRecords } from "@capitcalc/backend/types"
-import { DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { DocumentId, SystemId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
 import { Grid, Notice, PIMS_CONTEXT, SideRail, ToolButton, TopBar, usePanel, usePopupSignIn, type Filters, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { Link2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -222,6 +222,11 @@ export function CmsApp({
     if (contextTag.current === tag) return
     contextTag.current = tag
     broadcast({ kind: "tag", id: TagId.parse(tag) })
+  }
+  /** UC1: a sub-system picked here colours by completion stage in the 3D model. */
+  function shareSubsystem(code: string) {
+    contextTag.current = null
+    broadcast({ kind: "system", id: SystemId.parse(code) })
   }
   async function openTag(tag: string) {
     setLink(null)
@@ -444,6 +449,7 @@ export function CmsApp({
                         setRecords(null)
                       }
                       choose({ kind: "subsystem", id: s.subsystem })
+                      shareSubsystem(s.subsystem)
                     }}
                     filters={filters.systems}
                     onFiltersChange={(f) => setFilters((all) => ({ ...all, systems: f }))}
