@@ -1,0 +1,48 @@
+# Deploys the Convex functions in packages/backend to the production deployment from main's
+# tip, so production never runs functions from a stale tree. One run at a time: a push during a
+# run queues one more run, which deploys the newest tip. The deploy key is the repository
+# secret CONVEX_DEPLOY_KEY (a production deploy key from the Convex dashboard).
+name: Convex production deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: convex-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @capitcalc/backend
+      - name: Still main's tip
+        id: tip
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$tip" = "$(git rev-parse HEAD)" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; else echo "main moved on to $tip; the queued run deploys it"; fi
+      - name: Require the deploy key
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::No CONVEX_DEPLOY_KEY repository secret: Convex production was not deployed. Run npx convex deploy in packages/backend from an up-to-date main."
+            exit 1
+          fi
+      - name: Deploy
+        if: steps.tip.outputs.current == 'true'
+        working-directory: packages/backend
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx convex deploy
