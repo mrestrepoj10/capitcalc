@@ -315,7 +315,8 @@ try {
   const removed = (await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))).sort()
   const twinBox = await page.locator('[data-panel="twin"]').boundingBox()
   let clicked = Date.now()
-  await page.getByTestId("replace-twin").selectOption("pid")
+  await page.getByTestId("replace-twin").click()
+  await page.getByTestId("replace-twin-with-pid").click()
   await page.getByTestId("stopwatch-sync").filter({ hasText: / s$/ }).waitFor({ timeout: 60_000 })
   const replaceWall = Date.now() - clicked
   const replaced = { manifest: await page.getByTestId("stopwatch-manifest").innerText(), sync: await page.getByTestId("stopwatch-sync").innerText() }

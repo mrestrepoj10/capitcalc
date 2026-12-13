@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Drives the workspace shell (apps/shell) with every built UC0 panel, in Chromium with
 // software WebGL, at the demo size 1920x1080: the tag command bar, the sync chips, the seam
-// travel, the use-case switcher, the drawer and its message log. Takes the evidence
-// screenshots at 1920, 1440 and 390 wide.
+// travel, the use-case switcher, the drawer and its message log. Proves how the three movers
+// behave together (Emil review pass 1): the drawer moves alone, a layout change never scales a
+// panel, each seam's band holds until its neighbours ack, a picked pill stays where it is, the
+// kit primitives answer the keyboard, a focused panel forwards the shell's keys, and what was
+// removed is gone. Takes the evidence screenshots at 1920, 1440 and 390 wide.
 //
 //   node scripts/verify-shell.mjs           starts shell, register, docs, pid, twin and falkor, runs, stops them
 //   node scripts/verify-shell.mjs --reuse   uses servers already running on the origins below
 //
 // Writes screenshots and result.json to docs/evidence/shell/. Exits 1 if any check fails.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
@@ -46,6 +49,7 @@ let page
 const shellBodies = []
 const urls = []
 let messageLog = []
+let popupCount = 0
 try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
@@ -58,12 +62,16 @@ try {
     } catch {}
   })
   page = await context.newPage()
+  context.on("page", () => popupCount++)
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
   const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`iframe[title="${TITLES[app]}"]`)]))
   const input = page.getByTestId("command-input")
   const chip = (app) => page.getByTestId(`sync-chip-${app}`)
-  const shot = (file) => page.screenshot({ path: join(evidence, file) })
+  const shot = async (file) => {
+    await page.mouse.move(1, 1) // off every tooltip trigger
+    await page.screenshot({ path: join(evidence, file) })
+  }
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   const seamAnimations = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]")).length)
 
@@ -95,6 +103,48 @@ try {
     return Object.fromEntries(await Promise.all(apps.map(async (app) => [app, (await chip(app).innerText()).replace(/\s+/g, " ")])))
   }
   const lastSelect = async () => (await log()).filter((l) => l.includes("context.select from")).at(-1) ?? ""
+
+  /**
+   * Records, on every animation frame until stopped, what `probe` (a function source evaluated in
+   * the page) returns, with the time since sampling began. The movers are judged on these frames.
+   */
+  async function sample(probe, run) {
+    await page.evaluate((src) => {
+      const probe = (0, eval)(`(${src})`)
+      window.__frames = []
+      window.__sampling = true
+      const t0 = performance.now()
+      const tick = () => {
+        window.__frames.push({ t: Math.round(performance.now() - t0), ...probe() })
+        if (window.__sampling) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }, probe.toString())
+    await run()
+    return page.evaluate(() => {
+      window.__sampling = false
+      return window.__frames
+    })
+  }
+  const panelProbe = () => ({
+    phase: document.querySelector('[data-testid="drawer"]').dataset.phase,
+    sheet: getComputedStyle(document.querySelector(".dsheet")).transform,
+    panels: [...document.querySelectorAll(".panel:not([data-hidden])")].map((p) => {
+      const r = p.getBoundingClientRect()
+      const style = getComputedStyle(p)
+      const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
+      return {
+        id: p.dataset.panel,
+        rect: [r.x, r.y, r.width, r.height].map(Math.round).join(","),
+        scale: [m.a, m.d],
+        moved: m.e !== 0 || m.f !== 0,
+        clip: style.clipPath,
+        body: Number(getComputedStyle(p.querySelector(".frame")).opacity),
+        anims: p.getAnimations().length,
+      }
+    }),
+  })
+  const layoutOf = (frame) => frame.panels.map((p) => `${p.id}@${p.rect}`).join(" ")
 
   // ---- the layout: UC0 frames every built panel, Falkor first --------------------------------
   const boxes = Object.fromEntries(await Promise.all(PANELS.map(async (app) => [app, await page.locator(`[data-panel="${app}"]`).boundingBox()])))
@@ -147,9 +197,32 @@ try {
   )
   check("travel", "the seam travel plays on Enter: one band per seam animates", travelling === seams, { seamAnimations: travelling, seams })
 
+  // ---- the drawer is the only mover: it slides over the stage, which makes room once it lands ----
+  await page.mouse.move(1, 1)
+  const drawerFrames = await sample(panelProbe, async () => {
+    await page.getByRole("button", { name: "Open the drawer" }).click()
+    await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+    await page.waitForTimeout(300)
+    await page.getByRole("button", { name: "Close the drawer" }).click()
+    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+    await page.waitForTimeout(300)
+  })
+  const layoutSteps = drawerFrames.slice(1).filter((fr, i) => layoutOf(fr) !== layoutOf(drawerFrames[i])).map((fr) => fr.phase)
+  const overStage = drawerFrames.filter((fr) => fr.phase === "opening" && fr.sheet !== "none" && layoutOf(fr) === layoutOf(drawerFrames[0])).length
+  const panelMotion = drawerFrames.reduce((n, fr) => n + fr.panels.filter((p) => p.anims > 0 || p.moved || p.scale.some((v) => Math.abs(v - 1) > 1e-3)).length, 0)
+  check(
+    "drawer-alone",
+    "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
+    panelMotion === 0 && overStage > 0 && layoutSteps.length === 2 && layoutSteps[0] === "open" && ["closing", "closed"].includes(layoutSteps[1]),
+    { frames: drawerFrames.length, panelFramesInMotion: panelMotion, framesSlidingOverStage: overStage, layoutChangedAt: layoutSteps }
+  )
+
   // ---- each chip shows its own ack time, the same the log measured -----------------------------
   await page.getByTestId("drawer-log").click()
-  const settled = () => page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target?.closest?.(".panel, .drawer")).length === 0)
+  const settled = async () => {
+    await page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target?.closest?.(".panel, .drawer")).length === 0)
+    await page.locator('[data-testid="drawer"][data-phase="open"], [data-testid="drawer"][data-phase="closed"]').waitFor()
+  }
   await page.waitForTimeout(100)
   await settled()
   const ackMs = Object.fromEntries(
@@ -271,6 +344,187 @@ try {
     { uc1Visible, uc1Chips, pillsBefore, pillsAfter, selectsAtSwitch, selectsAfterSwitch, layoutAnimationsByKey, layoutAnimationsByPointer }
   )
 
+  // ---- a layout change moves panels at their final size: no scale, no dim, a clip reveals them ------
+  await page.mouse.move(1, 1)
+  const layoutFrames = await sample(panelProbe, async () => {
+    await page.locator('[data-uc="uc3"]').click()
+    await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
+    await page.waitForTimeout(700)
+  })
+  const allPanels = layoutFrames.flatMap((fr) => fr.panels)
+  const scaled = allPanels.filter((p) => p.scale.some((v) => Math.abs(v - 1) > 1e-3)).length
+  const dimmed = allPanels.filter((p) => p.body < 0.999).length
+  const travelled = allPanels.filter((p) => p.moved).length
+  const revealed = allPanels.filter((p) => p.clip.startsWith("inset(") && !/^inset\(0px( 0px)*\)$/.test(p.clip)).length
+  await page.locator(".brand").click()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  check(
+    "layout-no-scale",
+    "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
+    layoutFrames.length >= 5 && scaled === 0 && dimmed === 0 && travelled > 0 && revealed > 0,
+    { frames: layoutFrames.length, panelFrames: allPanels.length, scaled, dimmed, translatedPanelFrames: travelled, clippedPanelFrames: revealed }
+  )
+
+  // ---- a picked pill stays where it is: only the yellow moves -------------------------------------
+  const pillBoxes = () => page.getByTestId("pill").evaluateAll((els) => els.map((e) => ({ text: e.querySelector(".v")?.textContent, active: e.hasAttribute("data-active"), x: Math.round(e.getBoundingClientRect().x * 10) / 10, w: Math.round(e.getBoundingClientRect().width * 10) / 10 })))
+  const pillsBeforePick = await pillBoxes()
+  const target = pillsBeforePick.find((p) => !p.active && p.text === PUMP_B)
+  await page.getByTestId("pill").filter({ hasText: PUMP_B }).locator(".v").click()
+  await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: PUMP_B }).waitFor()
+  const pillsAfterPick = await pillBoxes()
+  await allAcked(PUMP_B)
+  check(
+    "pill-in-place",
+    `clicking the ${PUMP_B} pill makes it the context, and every pill, the clicked one included, keeps its x position and width`,
+    !!target && pillsAfterPick.length === pillsBeforePick.length && pillsAfterPick.every((p, i) => p.text === pillsBeforePick[i].text && Math.abs(p.x - pillsBeforePick[i].x) < 0.5 && Math.abs(p.w - pillsBeforePick[i].w) < 0.5) && pillsAfterPick.find((p) => p.text === PUMP_B)?.active,
+    { before: pillsBeforePick, after: pillsAfterPick }
+  )
+
+  // ---- each seam's band holds until the panels on either side have acked (cap 1.5 s) --------------
+  const CAP = 1500
+  await type(PUMP_A)
+  await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
+  const travelFrames = await sample(
+    () => ({
+      bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
+        const style = getComputedStyle(s.firstElementChild)
+        const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
+        return { seam: s.dataset.neighbours, opacity: Number(style.opacity), scale: s.classList.contains("v") ? m.d : m.a }
+      }),
+      chips: Object.fromEntries([...document.querySelectorAll('[data-testid^="sync-chip-"]')].map((c) => [c.dataset.testid.slice(10), `${c.dataset.state}:${c.textContent}`])),
+    }),
+    async () => {
+      await page.keyboard.press("Enter")
+      await allAcked(PUMP_A)
+      await page.waitForTimeout(CAP + 600)
+    }
+  )
+  const acked = (chip) => /^(acked|origin|not-shown):/.test(chip ?? "") && chip.includes(PUMP_A)
+  const seamsHeld = (travelFrames[0]?.bands ?? []).map(({ seam }, i) => {
+    const neighbours = seam.split(" ").filter(Boolean)
+    const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? Infinity]))
+    const lastAck = Math.max(...Object.values(ackAt))
+    const grownAt = travelFrames.find((fr) => fr.bands[i].scale > 0.999 && fr.bands[i].opacity > 0.999)?.t ?? null
+    const fadeAt = travelFrames.find((fr) => grownAt !== null && fr.t > grownAt && fr.bands[i].opacity < 0.999)?.t ?? null
+    const release = Math.min(lastAck, CAP)
+    const shownUntilRelease = travelFrames.filter((fr) => grownAt !== null && fr.t >= grownAt && fr.t < release).every((fr) => fr.bands[i].opacity > 0.999)
+    return { seam, ackAt, lastAck, grownAt, fadeAt, shownUntilRelease, pass: grownAt !== null && fadeAt !== null && shownUntilRelease && fadeAt >= release - 40 && fadeAt <= release + 450 }
+  })
+  check(
+    "travel-holds",
+    "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
+    seamsHeld.length === 4 && seamsHeld.every((h) => h.pass),
+    { frames: travelFrames.length, seams: seamsHeld }
+  )
+
+  // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move, sync mid-travel ----
+  const interrupted = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    const frame = () => new Promise((r) => requestAnimationFrame(r))
+    const until = async (ok) => {
+      for (let i = 0; i < 240 && !ok(); i++) await frame()
+    }
+    const px = (t) => {
+      if (!t || t === "none") return [0, 0]
+      const m = new DOMMatrixReadOnly(t)
+      return [m.e, m.f]
+    }
+    const insetOf = (c) => {
+      const v = (/inset\(([^)]*)\)/.exec(c ?? "")?.[1] ?? "0").trim().split(/\s+/).map(parseFloat)
+      const [t, r = t, b = t, l = r] = v
+      return [t, r, b, l]
+    }
+    // Where a new motion starts: its element's laid-out box, moved and cut by its first keyframe.
+    const startOf = (el) => {
+      const k = el.getAnimations().at(-1)?.effect.getKeyframes()[0] ?? {}
+      const [dx, dy] = px(k.transform)
+      const [t, r, b, l] = insetOf(k.clipPath)
+      return [el.offsetLeft + dx + l, el.offsetTop + dy + t, el.offsetWidth - l - r, el.offsetHeight - t - b].map(Math.round)
+    }
+    // Where it is on screen now, relative to the stage.
+    const stage = document.querySelector('[data-testid="stage"]').getBoundingClientRect()
+    const nowOf = (el) => {
+      const r = el.getBoundingClientRect()
+      const [t, rt, b, l] = insetOf(getComputedStyle(el).clipPath)
+      return [r.x - stage.x + l, r.y - stage.y + t, r.width - l - rt, r.height - t - b].map(Math.round)
+    }
+    document.documentElement.dataset.input = "pointer"
+    const sheet = document.querySelector(".dsheet")
+    const ty = () => px(getComputedStyle(sheet).transform)[1]
+    const firstY = () => px(sheet.getAnimations().at(-1)?.effect.getKeyframes()[0].transform)[1]
+    const toggle = () => document.querySelector(".dbar > .icon-btn").click()
+    const travel = 320
+    toggle()
+    await until(() => ty() > 20 && ty() < travel * 0.7)
+    const drawer = { opening: ty() }
+    toggle()
+    await wait(0)
+    drawer.closingFrom = firstY()
+    await until(() => ty() > drawer.closingFrom + 30)
+    drawer.closing = ty()
+    toggle()
+    await wait(0)
+    drawer.reopeningFrom = firstY()
+    await until(() => ty() < drawer.reopeningFrom - 30)
+    drawer.reopening = ty()
+    drawer.travel = document.querySelector(".dbody").offsetHeight
+    await wait(600)
+    // The layout: UC0 to UC3, then UC2 before it lands.
+    document.querySelector('[data-uc="uc3"]').click()
+    const panels = [...document.querySelectorAll(".panel")]
+    await until(() => panels.some((p) => p.getAnimations().some((a) => a.currentTime > 60)))
+    const before = Object.fromEntries(panels.filter((p) => p.getAnimations().length).map((p) => [p.dataset.panel, nowOf(p)]))
+    document.querySelector('[data-uc="uc2"]').click()
+    await wait(0)
+    const jumps = panels
+      .filter((p) => before[p.dataset.panel] && p.getAnimations().length && p.getAnimations().at(-1).effect.getKeyframes()[0].transform)
+      .map((p) => ({ id: p.dataset.panel, from: before[p.dataset.panel], startsAt: startOf(p), by: Math.max(...before[p.dataset.panel].map((v, i) => Math.abs(v - startOf(p)[i]))) }))
+    await wait(600)
+    return { drawer, jumps }
+  })
+  await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+  await page.getByRole("button", { name: "Close the drawer" }).click()
+  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  await page.locator(".brand").click()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  // The travel: a second context while the first one's bands are still on screen.
+  await type(PUMP_A)
+  await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
+  const resync = await sample(
+    () => ({
+      to: document.querySelector('[data-testid="sync-chip-register"]')?.textContent ?? "",
+      scales: [...document.querySelectorAll(".stage > .split")].map((s) => {
+        const style = getComputedStyle(s.firstElementChild)
+        const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
+        return Number(style.opacity) > 0 ? (s.classList.contains("v") ? m.d : m.a) : 0
+      }),
+    }),
+    async () => {
+      await page.keyboard.press("Enter")
+      await input.fill(PUMP_B)
+      await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
+      await page.keyboard.press("Enter")
+      await allAcked(PUMP_B)
+    }
+  )
+  const turn = resync.findIndex((fr) => fr.to.includes(PUMP_B))
+  const lastA = resync.slice(0, turn).findLast((fr) => fr.scales.some((v) => v > 0))
+  const afterB = resync.slice(turn, turn + 6)
+  const bandDrops = lastA ? lastA.scales.map((v, i) => Math.max(0, v - Math.min(...afterB.map((fr) => fr.scales[i])))) : null
+  const d = interrupted.drawer
+  check(
+    "interrupt",
+    "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps; a second context mid-travel grows each band on from where it is, never from nothing",
+    d.opening > 0 && d.opening < d.travel &&
+      Math.abs(d.closingFrom - d.opening) < 40 && d.closing > d.closingFrom &&
+      d.reopeningFrom >= d.closing - 2 && d.reopeningFrom <= d.closing + 40 && d.reopening < d.reopeningFrom &&
+      interrupted.jumps.length > 0 && interrupted.jumps.every((j) => j.by < 40) &&
+      !!bandDrops && bandDrops.every((v) => v < 0.05),
+    { drawer: d, layoutJumpsPx: interrupted.jumps, travel: { framesBeforeSecond: turn, lastFirstContextScales: lastA?.scales, scaleDrops: bandDrops } }
+  )
+
   // ---- reduced motion skips the travel, and the state still changes --------------------------------
   await page.emulateMedia({ reducedMotion: "reduce" })
   await broadcast(PUMP_B)
@@ -293,6 +547,172 @@ try {
 
   // ---- the twin acks late, after it resolves --------------------------------------------------------
   check("twin-late", "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag", twinLate, chipMs)
+
+  // ---- Share, the drawer tabs, the tray segments and Replace are kit primitives the keyboard runs ----
+  const active = () => page.evaluate(() => {
+    const el = document.activeElement
+    return el ? `${el.tagName.toLowerCase()}${el.dataset.testid ? `#${el.dataset.testid}` : ""}${el.dataset.slot ? `[${el.dataset.slot}]` : ""}` : null
+  })
+  const slot = (testid) => page.getByTestId(testid).getAttribute("data-slot")
+  const kit = {}
+  // Share: a kit popover; Enter opens it with focus inside, Escape closes it back to the trigger.
+  await page.getByTestId("context-link-button").focus()
+  await page.keyboard.press("Enter")
+  await page.getByTestId("context-link").waitFor()
+  kit.share = { trigger: await slot("context-link-button"), content: await slot("context-link"), focusOnOpen: await active(), url: await page.getByTestId("context-link-url").inputValue() }
+  await page.keyboard.press("Escape")
+  await page.getByTestId("context-link").waitFor({ state: "hidden" })
+  kit.share.focusOnClose = await active()
+  // Drawer tabs: a kit tablist; Enter opens the drawer on a tab, arrows switch tabs, Enter on the open tab closes it.
+  // UC3, where some panels are off stage, so Replace has panels to offer.
+  await page.locator(".brand").click()
+  await page.keyboard.press("4")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
+  await page.getByTestId("drawer-log").focus()
+  await page.keyboard.press("Enter")
+  await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+  const tabsOpen = await page.getByRole("tab", { selected: true }).getAttribute("data-testid")
+  await page.keyboard.press("ArrowRight")
+  await page.getByTestId("scorecard").waitFor()
+  const tabsRight = await page.getByRole("tab", { selected: true }).getAttribute("data-testid")
+  await page.keyboard.press("ArrowRight")
+  await page.getByTestId("registry").waitFor()
+  // Replace: a kit menu; Enter opens it, arrows move, Escape closes it back to the trigger.
+  await page.getByTestId("replace-pid").focus()
+  await page.keyboard.press("Enter")
+  await page.getByRole("menu").waitFor()
+  const menuItems = await page.getByRole("menuitem").allInnerTexts()
+  await page.keyboard.press("ArrowDown")
+  const highlighted = await page.locator('[data-slot="menu-item"][data-highlighted]').count()
+  await page.keyboard.press("Escape")
+  await page.getByRole("menu").waitFor({ state: "detached" })
+  kit.replace = { trigger: await slot("replace-pid"), items: menuItems, highlighted, focusOnClose: await active() }
+  await page.getByTestId("drawer-registry").focus()
+  await page.keyboard.press("Enter")
+  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  kit.tabs = {
+    list: await page.getByRole("tablist", { name: "Drawer" }).getAttribute("data-slot"),
+    tab: await slot("drawer-log"),
+    panels: await page.getByRole("tabpanel", { includeHidden: true }).count(), // the log, kept mounted, and the open one
+    openedOn: tabsOpen,
+    arrowTo: tabsRight,
+    closedByEnter: true,
+  }
+  // Tray: kit segmented controls; arrows check the sync travel; on personas they move without switching.
+  await page.getByTestId("command-input").focus()
+  await page.keyboard.press("Control+Shift+Period")
+  await page.getByTestId("tray").waitFor()
+  const popupsBefore = popupCount
+  await page.getByTestId("travel-300").focus()
+  await page.keyboard.press("ArrowRight")
+  const travel450 = await page.getByTestId("travel-450").getAttribute("aria-checked")
+  await page.keyboard.press("ArrowLeft")
+  const travel300 = await page.getByTestId("travel-300").getAttribute("aria-checked")
+  await page.getByTestId("persona-package-engineer").focus()
+  await page.keyboard.press("ArrowRight")
+  await page.waitForTimeout(500)
+  kit.tray = {
+    group: await page.getByTestId("tray").locator('[data-slot="segmented-control"]').first().getAttribute("role"),
+    item: await slot("travel-300"),
+    travel450,
+    travel300,
+    personaArrowPopups: popupCount - popupsBefore,
+    howParagraphs: await page.locator(".tray-how").count(),
+  }
+  await page.keyboard.press("Escape")
+  await page.getByTestId("tray").waitFor({ state: "detached" })
+  await page.locator(".brand").click()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  check(
+    "kit-keyboard",
+    "Share is a kit popover (Enter opens it with focus in the link, Escape returns focus to the button); the drawer tabs are a kit tablist (Enter opens, arrows switch, Enter on the open tab closes); Replace is a kit menu; the tray segments are kit radio groups whose arrows check the travel and never switch persona",
+    kit.share.trigger === "popover-trigger" &&
+      kit.share.content === "popover-content" &&
+      kit.share.focusOnOpen === "input#context-link-url" &&
+      kit.share.url.includes("uc=uc0") &&
+      kit.share.focusOnClose?.startsWith("button#context-link-button") &&
+      kit.tabs.list === "tabs-list" &&
+      kit.tabs.tab === "tabs-tab" &&
+      kit.tabs.panels === 2 &&
+      kit.tabs.openedOn === "drawer-log" &&
+      kit.tabs.arrowTo === "drawer-score" &&
+      kit.replace.trigger === "menu-trigger" &&
+      kit.replace.items.length > 0 &&
+      kit.replace.highlighted === 1 &&
+      kit.replace.focusOnClose?.startsWith("button#replace-pid") &&
+      kit.tray.group === "radiogroup" &&
+      kit.tray.item === "segmented-control-item" &&
+      kit.tray.travel450 === "true" &&
+      kit.tray.travel300 === "true" &&
+      kit.tray.personaArrowPopups === 0,
+    kit
+  )
+
+  // ---- keys 1 to 5 and "/" pressed inside a panel reach the shell, named, never as key events ------
+  const shortcutRows = async () => (await log()).filter((l) => l.includes("shell.shortcut from register"))
+  const rowsBefore = (await shortcutRows()).length
+  const typed = f.register.getByTestId("filter-tag")
+  await typed.fill("")
+  await typed.focus()
+  await page.keyboard.type("13")
+  await page.waitForTimeout(600)
+  const whileTyping = { useCase: await page.getByTestId("stage").getAttribute("data-use-case"), field: await typed.inputValue(), messages: (await shortcutRows()).length - rowsBefore }
+  await typed.fill("")
+  await f.register.getByRole("button").first().focus()
+  const focusInFrame = await page.evaluate(() => document.activeElement?.tagName === "IFRAME")
+  await page.keyboard.press("3")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc2"]')).waitFor({ timeout: 10_000 })
+  const animatedByFrameKey = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel")).length)
+  await f.register.getByRole("button").first().focus()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor({ timeout: 10_000 })
+  await f.register.getByRole("button").first().focus()
+  await page.keyboard.press("/")
+  await page.waitForFunction(() => document.activeElement?.dataset.testid === "command-input", null, { timeout: 10_000 })
+  await page.keyboard.press("Escape")
+  const named = (await shortcutRows()).slice(-3)
+  check(
+    "frame-keys",
+    "with focus inside the register frame, 3 switches to UC2 and 1 back to UC0 without motion, and / focuses the command bar: the panel sends shell.shortcut naming use-case-3, use-case-1 and command-bar, never the key; typed into the register's own filter field, 1 and 3 stay in the field",
+    focusInFrame &&
+      whileTyping.useCase === "uc0" &&
+      whileTyping.field === "13" &&
+      whileTyping.messages === 0 &&
+      animatedByFrameKey === 0 &&
+      named.length === 3 &&
+      named[0].includes('{"shortcut":"use-case-3"}') &&
+      named[1].includes('{"shortcut":"use-case-1"}') &&
+      named[2].includes('{"shortcut":"command-bar"}') &&
+      named.every((r) => !/"key"|"code"/.test(r)),
+    { focusInFrame, whileTyping, animatedByFrameKey, named }
+  )
+
+  // ---- removed: the dark-mode hotkey, native titles, the tray's how-to text, tw-animate and the unused button ----
+  await page.locator(".brand").click()
+  await page.keyboard.press("d")
+  await page.waitForTimeout(200)
+  const removed = {
+    darkClass: await page.evaluate(() => document.documentElement.classList.contains("dark")),
+    nativeTitles: await page.evaluate(() => [...document.querySelectorAll("[title]")].filter((e) => e.tagName !== "IFRAME").map((e) => e.outerHTML.slice(0, 80))),
+    twAnimateRules: await page.evaluate(() => {
+      let n = 0
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const rule of sheet.cssRules) if (/@keyframes (enter|exit)\b|\.animate-in\b|--tw-enter/.test(rule.cssText)) n++
+        } catch {}
+      }
+      return n
+    }),
+    trayHow: kit.tray.howParagraphs,
+    buttonFile: existsSync(join(root, "apps/shell/components/ui/button.tsx")),
+  }
+  check(
+    "removed",
+    "pressing d no longer puts a dark class on the light-only shell; no native title tooltips remain; the tray has no how-to paragraphs; no tw-animate-css rule is loaded; components/ui/button.tsx is gone",
+    !removed.darkClass && removed.nativeTitles.length === 0 && removed.twAnimateRules === 0 && removed.trayHow === 0 && !removed.buttonFile,
+    removed
+  )
 
   // ---- screenshots at 1440 and 390 ------------------------------------------------------------------
   await broadcast(PUMP_A)
