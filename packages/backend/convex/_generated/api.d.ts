@@ -16,6 +16,7 @@ import type * as docs from "../docs.js";
 import type * as findings from "../findings.js";
 import type * as pid from "../pid.js";
 import type * as register from "../register.js";
+import type * as tracking from "../tracking.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   findings: typeof findings;
   pid: typeof pid;
   register: typeof register;
+  tracking: typeof tracking;
 }>;
 
 /**

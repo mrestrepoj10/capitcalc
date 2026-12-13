@@ -69,6 +69,15 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read", "submit", "approve"],
     planner: ["read"],
   },
+  // Material tracking: a materials coordinator (the engineer or the planner) escalates a
+  // constraint; an approver records the mitigation agreed with the stakeholders, and never on
+  // an escalation they raised. Nothing here changes a source record.
+  tracking: {
+    "package-engineer": ["read", "submit"],
+    "project-reviewer": ["read"],
+    approver: ["read", "submit", "approve"],
+    planner: ["read", "submit"],
+  },
   // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
   pid: {
     "package-engineer": ["read"],

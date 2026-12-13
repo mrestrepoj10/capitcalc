@@ -1,11 +1,11 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
 // auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, Falkor Surface, falkor, and the class library, ecl, have only these), register_* (iPIMS Asset
-// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), findings_* (validation findings, a derived panel), backbone_* (the relationship index). Rows of the seeded
+// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), cms_* (iPIMS CMS, completions), findings_* (validation findings, a derived panel), tracking_* (material tracking, a derived panel), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"), v.literal("findings"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"), v.literal("falkor"), v.literal("ecl"), v.literal("cms"), v.literal("findings"), v.literal("tracking"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
 
@@ -22,6 +22,14 @@ const cmsStage = v.union(
 )
 const cmsDates = v.object({ planned: nullable(v.string()), forecast: nullable(v.string()), actual: nullable(v.string()) })
 export const checkResult = v.union(v.literal("Pass"), v.literal("N/A"))
+
+/** The mitigation options of RFP 3.5 step 6. */
+export const mitigation = v.union(
+  v.literal("accelerate-vendor-action"),
+  v.literal("prioritise-inspection"),
+  v.literal("expedite-shipment"),
+  v.literal("resequence-installation")
+)
 
 export const changeStatus = v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"))
 
@@ -236,6 +244,36 @@ export default defineSchema({
     decisionComment: nullable(v.string()),
   })
     .index("by_finding", ["findingId", "status"])
+    .index("by_at", ["at"]),
+
+  /** A material constraint escalated to its stakeholders, and the mitigation agreed for it (UC4, derived panel). */
+  tracking_escalations: defineTable({
+    materialId: v.string(),
+    tag: v.string(),
+    po: v.string(),
+    subsystem: v.string(),
+    /** The status and constraint as the tracking rules derived them when it was raised. */
+    riskStatus: v.string(),
+    constraint: v.string(),
+    requiredOnSite: v.string(),
+    forecastOnSite: nullable(v.string()),
+    daysLate: nullable(v.number()),
+    activity: v.string(),
+    activityName: v.string(),
+    stakeholders: v.array(v.string()),
+    comment: nullable(v.string()),
+    status: v.union(v.literal("open"), v.literal("agreed")),
+    raisedBy: v.string(),
+    raisedByName: v.string(),
+    /** Last change: the escalation, then the agreed mitigation. */
+    at: v.number(),
+    mitigation: nullable(mitigation),
+    decidedBy: nullable(v.string()),
+    decidedByName: nullable(v.string()),
+    decidedAt: nullable(v.number()),
+    decisionComment: nullable(v.string()),
+  })
+    .index("by_material", ["materialId", "status"])
     .index("by_at", ["at"]),
 
   backbone_tags: defineTable({

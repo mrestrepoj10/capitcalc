@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm seed:load [--prod] [register|docs|backbone|pid|cms|findings ...] — replaces each app's tables on the
+// pnpm seed:load [--prod] [register|docs|backbone|pid|cms|findings|tracking ...] — replaces each app's tables on the
 // dev deployment (production with --prod) with the committed seed (every app when none is
 // named). Idempotent:
 // every run ends with exactly the seed rows; changes and log entries are cleared.
@@ -16,6 +16,7 @@ const tables = {
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
   pid: ["pid_items", "pid_drawings"],
   findings: ["findings_reviews"],
+  tracking: ["tracking_escalations"],
   cms: ["cms_statuses", "cms_subsystems", "cms_checksheets", "cms_punch", "cms_certificates", "cms_changes", "cms_log"],
 }
 const args = process.argv.slice(2)
