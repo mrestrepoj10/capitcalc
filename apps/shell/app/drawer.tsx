@@ -109,7 +109,7 @@ export function Drawer({
       return
     }
     const travel = el.querySelector<HTMLElement>(".dbody")?.offsetHeight ?? 0
-    const moving = el.getAnimations().some((a) => a.playState === "running")
+    const moving = el.getAnimations().some((a) => a.playState === "running" || a.playState === "paused")
     const from = moving ? new DOMMatrixReadOnly(getComputedStyle(el).transform).f : phase === "opening" ? travel : 0
     const to = phase === "opening" ? 0 : travel
     el.getAnimations().forEach((a) => a.cancel())

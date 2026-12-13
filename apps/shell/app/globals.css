@@ -439,19 +439,6 @@ html[data-input="key"] .uc-active {
   border-style: dashed;
   color: var(--muted-foreground);
 }
-.pill.enter {
-  animation: pill-in var(--d-pill) var(--ease-out) backwards;
-}
-html[data-input="key"] .pill.enter {
-  animation: none;
-}
-@keyframes pill-in {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-
 /* Results: attached to the bar; the panels stay readable behind it. */
 .pop {
   position: absolute;
@@ -1855,7 +1842,6 @@ html[data-input="key"] :is(.menu, .kit-pop) {
   .menu,
   .kit-pop,
   .tip,
-  .pill.enter,
   .icon-btn svg {
     transition: none;
     animation: none;

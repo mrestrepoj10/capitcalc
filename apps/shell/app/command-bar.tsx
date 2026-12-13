@@ -18,6 +18,18 @@ export interface Pill {
 
 const VISIBLE_ROWS = 7
 
+/**
+ * A pill enters once, when it is committed with the pointer (180 ms from scale 0.94). Decided
+ * at mount, so a later click elsewhere never replays it on the pills already there.
+ */
+const entered = new WeakSet<Element>()
+function enter(el: HTMLSpanElement | null) {
+  if (!el || entered.has(el)) return
+  entered.add(el)
+  if (document.documentElement.dataset.input === "key" || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+  el.animate({ opacity: [0, 1], transform: ["scale(0.94)", "none"] }, { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+}
+
 function highlight(text: string, q: string): ReactNode {
   const i = text.indexOf(q)
   if (!q || i < 0) return text
@@ -96,7 +108,7 @@ export function CommandBar({
           {pills.map((p) => {
             const on = isActive(p)
             return (
-              <span key={p.key} className={`pill enter${on ? " on" : ""}${p.target ? "" : " miss"}`} data-testid="pill" data-active={on || undefined}>
+              <span key={p.key} ref={enter} className={`pill${on ? " on" : ""}${p.target ? "" : " miss"}`} data-testid="pill" data-active={on || undefined}>
                 <span className="k">{p.target ? (p.target.kind === "tag" ? "tag" : p.target.kind) : "no match"}</span>
                 {p.via && (
                   <>

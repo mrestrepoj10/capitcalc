@@ -105,24 +105,20 @@ try {
   const lastSelect = async () => (await log()).filter((l) => l.includes("context.select from")).at(-1) ?? ""
 
   /**
-   * Records, on every animation frame until stopped, what `probe` (a function source evaluated in
-   * the page) returns, with the time since sampling began. The movers are judged on these frames.
+   * Records, every 25 ms until stopped, what `probe` (a function source evaluated in the page)
+   * returns, with the time since sampling began. A timer, not animation frames: a machine busy
+   * rendering the 3D model can starve frames for seconds. The movers are judged on these samples.
    */
   async function sample(probe, run) {
     await page.evaluate((src) => {
       const probe = (0, eval)(`(${src})`)
       window.__frames = []
-      window.__sampling = true
       const t0 = performance.now()
-      const tick = () => {
-        window.__frames.push({ t: Math.round(performance.now() - t0), ...probe() })
-        if (window.__sampling) requestAnimationFrame(tick)
-      }
-      requestAnimationFrame(tick)
+      window.__sampling = setInterval(() => window.__frames.push({ t: Math.round(performance.now() - t0), ...probe() }), 25)
     }, probe.toString())
     await run()
     return page.evaluate(() => {
-      window.__sampling = false
+      clearInterval(window.__sampling)
       return window.__frames
     })
   }
@@ -441,9 +437,8 @@ try {
   await page.evaluate(([a, b]) => ((window.__pumpA = a), (window.__pumpB = b)), [PUMP_A, PUMP_B])
   const interrupted = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-    const frame = () => new Promise((r) => requestAnimationFrame(r))
     const until = async (ok) => {
-      for (let i = 0; i < 240 && !ok(); i++) await frame()
+      for (let i = 0; i < 1000 && !ok(); i++) await wait(10)
     }
     const px = (t) => {
       if (!t || t === "none") return [0, 0]
@@ -469,28 +464,32 @@ try {
       const [t, rt, b, l] = insetOf(getComputedStyle(el).clipPath)
       return [r.x - stage.x + l, r.y - stage.y + t, r.width - l - rt, r.height - t - b].map(Math.round)
     }
+    // Each motion is paused part way, so the moment of the change does not depend on how fast
+    // this machine draws frames; then the change is made and the new motion read where it starts.
+    const pauseAt = (els, ms) => els.flatMap((el) => el.getAnimations()).forEach((a) => ((a.currentTime = ms), a.pause()))
     document.documentElement.dataset.input = "pointer"
     const sheet = document.querySelector(".dsheet")
     const ty = () => px(getComputedStyle(sheet).transform)[1]
     const firstY = () => px(sheet.getAnimations().at(-1)?.effect.getKeyframes()[0].transform)[1]
     const toggle = () => document.querySelector(".dbar > .icon-btn").click()
-    const travel = 320
+    const phase = () => document.querySelector('[data-testid="drawer"]').dataset.phase
     toggle()
-    await until(() => ty() > 20 && ty() < travel * 0.7)
+    await until(() => sheet.getAnimations().length > 0)
+    pauseAt([sheet], 60)
     const drawer = { opening: ty() }
     toggle()
     await wait(0)
     drawer.closingFrom = firstY()
-    await until(() => ty() > drawer.closingFrom + 30)
+    pauseAt([sheet], 40)
     drawer.closing = ty()
     toggle()
     await wait(0)
     drawer.reopeningFrom = firstY()
-    await until(() => ty() < drawer.reopeningFrom - 30)
+    pauseAt([sheet], 40)
     drawer.reopening = ty()
     drawer.travel = document.querySelector(".dbody").offsetHeight
+    sheet.getAnimations().forEach((a) => a.play())
     // Let it land and close again, so the stage does not change size under the layout move.
-    const phase = () => document.querySelector('[data-testid="drawer"]').dataset.phase
     await until(() => phase() === "open")
     toggle()
     await until(() => phase() === "closed")
@@ -498,7 +497,8 @@ try {
     // The layout: UC0 to UC3, then UC2 before it lands.
     document.querySelector('[data-uc="uc3"]').click()
     const panels = [...document.querySelectorAll(".panel")]
-    await until(() => panels.some((p) => p.getAnimations().some((a) => a.currentTime > 60)))
+    await until(() => panels.some((p) => p.getAnimations().length))
+    pauseAt(panels, 120)
     const before = Object.fromEntries(panels.filter((p) => p.getAnimations().length).map((p) => [p.dataset.panel, nowOf(p)]))
     document.querySelector('[data-uc="uc2"]').click()
     await wait(0)
@@ -528,7 +528,8 @@ try {
     }
     const pick = (text) => [...document.querySelectorAll('[data-testid="pill"]')].find((p) => p.querySelector(".v")?.textContent === text)?.querySelector(".v").click()
     pick(window.__pumpB)
-    await until(() => bandEls.every((b) => b.getAnimations().length) && bandEls.some((b) => scaleOf(b) > 0.2))
+    await until(() => bandEls.every((b) => b.getAnimations().length))
+    pauseAt(bandEls, 120)
     const growing = bandEls.map(scaleOf)
     pick(window.__pumpA)
     await wait(0)
@@ -545,10 +546,10 @@ try {
     "interrupt",
     "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps; a second context mid-travel grows each band on from where it is, never from nothing",
     d.opening > 0 && d.opening < d.travel &&
-      Math.abs(d.closingFrom - d.opening) < 40 && d.closing > d.closingFrom &&
-      d.reopeningFrom >= d.closing - 2 && d.reopeningFrom <= d.closing + 40 && d.reopening < d.reopeningFrom &&
+      Math.abs(d.closingFrom - d.opening) < 1 && d.closing > d.closingFrom &&
+      Math.abs(d.reopeningFrom - d.closing) < 1 && d.reopening < d.reopeningFrom &&
       interrupted.jumps.length > 0 && interrupted.jumps.every((j) => j.by < 40) &&
-      growing.some((v) => v > 0.2) && resumedAt.every((v) => v > 0) && bandDrops.every((v) => v < 0.05),
+      growing.some((v) => v > 0.2 && v < 0.999) && resumedAt.every((v) => v > 0) && bandDrops.every((v) => v < 0.05),
     { drawer: d, layoutJumpsPx: interrupted.jumps, travel: { scalesWhenSecondPicked: growing, secondStartsFrom: resumedAt, drops: bandDrops } }
   )
 

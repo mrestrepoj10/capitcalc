@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Drives the presenter tray and the panel registry in the workspace shell with every built
-// panel, in Chromium with software WebGL: the tray stays hidden until its shortcut (pressed in
+// panel (material tracking included), in Chromium with software WebGL: the tray stays hidden until its shortcut (pressed in
 // the shell or inside a framed panel); a persona switch signs every app out through its own
 // server and in through its own window, and the register's server then answers the reviewer
 // with 403; reset returns every app to its seed through its own server, twice with the same
@@ -22,9 +22,9 @@ import { assertFree, browserName, deployed, deployedServerLog, devServers, evide
 const { shell: SHELL } = ORIGINS
 const TAG = "SCS-P-2101A"
 const ATTR = "discharge_pressure_barg"
-const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms"]
+const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms", "tracking"]
 const UC0 = ["falkor", "twin", "pid", "register", "docs"]
-const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL", findings: "Validation findings", cms: "Completions" }
+const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL", findings: "Validation findings", cms: "Completions", tracking: "Material tracking" }
 const SHORTCUT = "Control+Shift+Period"
 const evidence = evidenceDir("tray")
 mkdirSync(evidence, { recursive: true })
