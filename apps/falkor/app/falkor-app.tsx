@@ -27,6 +27,8 @@ import { getJson } from "@/lib/fetch"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, MapView, SiteMap } from "@/lib/types"
 
+const PROJECT = "JIC Subsea Gas Compression"
+
 const NAV = [
   {
     group: "Workflow",
@@ -158,21 +160,26 @@ export function FalkorApp({
       <span className="sr-only" data-testid="auth-state">
         {signedIn ? `Signed in as ${session.displayName}` : "Signed out"}
       </span>
-      <header className="grid h-10 shrink-0 grid-cols-[1fr_minmax(0,440px)_1fr] items-center gap-3 border-b border-line px-3">
-        <div className="flex items-center gap-2">
-          <span className="grid size-5 place-items-center rounded-[5px] bg-fg/90 text-[10px] font-bold text-bg" aria-hidden>
+      {/* One line at any panel width: the project name and the search give up room; nothing wraps. */}
+      <header className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3 whitespace-nowrap">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-fg/90 text-[10px] font-bold text-bg" aria-hidden>
             S
           </span>
-          <span className="font-medium tracking-tight">Surface</span>
-          <span className="text-faint-fg">/</span>
-          <span className="text-muted-fg">JIC Subsea Gas Compression</span>
+          <span className="shrink-0 font-medium tracking-tight">Surface</span>
+          <span className="shrink-0 text-faint-fg">/</span>
+          <span className="min-w-0 truncate text-muted-fg" title={PROJECT}>
+            {PROJECT}
+          </span>
         </div>
-        {signedIn ? <TagSearch onPick={(tag, alias) => void pick(tag, alias)} /> : <div />}
-        <div className="flex items-center justify-end gap-2 text-muted-fg">
+        <div className="mx-auto w-[440px] min-w-44 shrink-[2]">{signedIn && <TagSearch onPick={(tag, alias) => void pick(tag, alias)} />}</div>
+        <div className="flex shrink-0 items-center justify-end gap-2 text-muted-fg">
           {signedIn && (
             <>
-              <span>{session.displayName}</span>
-              <button type="button" onClick={signOut} aria-label="Sign out" className="grid size-7 place-items-center rounded-md hover:bg-hover hover:text-fg active:scale-[0.96]">
+              <span className="max-w-36 truncate" title={session.displayName}>
+                {session.displayName}
+              </span>
+              <button type="button" onClick={signOut} aria-label="Sign out" className="grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover hover:text-fg active:scale-[0.96]">
                 <LogOut className="size-3.5" aria-hidden />
               </button>
             </>
@@ -219,20 +226,21 @@ export function FalkorApp({
           </div>
         ) : (
           <Tabs value={view} onValueChange={(v) => v && setView(v as MapView["id"])} className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-9 shrink-0 items-end justify-between border-b border-line px-3">
-              <TabsList aria-label="Views" className="flex gap-4">
+            <div className="@container flex h-9 shrink-0 items-end justify-between gap-4 border-b border-line px-3 whitespace-nowrap">
+              <TabsList aria-label="Views" className="flex min-w-0 gap-4">
                 {map.views.map((v) => (
                   <TabsTab
                     key={v.id}
                     value={v.id}
                     data-testid={`view-${v.id}`}
-                    className="-mb-px border-b-2 border-transparent pb-2 text-muted-fg outline-none hover:text-fg focus-visible:text-fg data-selected:border-fg data-selected:text-fg"
+                    title={v.title}
+                    className="-mb-px min-w-0 truncate border-b-2 border-transparent pb-2 text-muted-fg outline-none hover:text-fg focus-visible:text-fg data-selected:border-fg data-selected:text-fg"
                   >
                     {v.title}
                   </TabsTab>
                 ))}
               </TabsList>
-              <span className="pb-2 text-[11px] text-faint-fg">Register data {map.source.dataDate}</span>
+              <span className="hidden shrink-0 pb-2 text-[11px] text-faint-fg @md:inline">Register data {map.source.dataDate}</span>
             </div>
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3">
               {kpis && (

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:36:01.529Z",
+  "ranAt": "2026-12-13T14:20:35.325Z",
   "chromium": "156.0.8078.4",
   "renderer": "swiftshader (software WebGL)",
   "origins": {
@@ -9,7 +9,9 @@
     "pid": "http://127.0.0.3:3103",
     "twin": "http://127.0.0.4:3104",
     "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106"
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
   },
   "checks": [
     {
@@ -18,32 +20,60 @@
       "pass": true,
       "detail": {
         "stddev": 0.1514,
-        "contextShare": 0,
+        "selectionBlue": 0,
         "tagsInModel": 2048
       }
     },
     {
       "id": "select-fly",
-      "name": "selecting SCS-P-2101A in the register highlights it in the context colour and flies to it; the GlobalId matches the register",
+      "name": "selecting SCS-P-2101A in the register selects it in the model and flies to it; the GlobalId matches the register",
       "pass": true,
       "detail": {
-        "ack": "13:34:24.765 ✓ context.ack from twin {\"selection\":\"ea035548-039d-48e5-9bea-79974f912fe4\",\"panel\":\"twin\",\"handled\":true} 963 ms",
+        "ack": "14:18:35.617 ✓ context.ack from twin {\"selection\":\"db225f03-9075-4467-89b2-bcba3672dde9\",\"panel\":\"twin\",\"handled\":true} 1155 ms",
         "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
-        "stddev": 0.1814,
-        "contextShare": 0.0058,
         "measures": [
           {
             "name": "twin:select-to-highlight",
-            "ms": 271,
+            "ms": 333,
             "tag": "SCS-P-2101A"
           },
           {
             "name": "twin:select-to-settled",
-            "ms": 906,
+            "ms": 1085,
             "tag": "SCS-P-2101A"
           }
         ]
+      }
+    },
+    {
+      "id": "selection-colour",
+      "name": "the selected element, and nothing else, is in the viewer's selection blue: none before a selection, SCS-P-2101A from the register, SCS-P-2101B clicked in the model",
+      "pass": true,
+      "detail": {
+        "beforeSelection": 0,
+        "SCS-P-2101A": {
+          "box": {
+            "x": 444,
+            "y": 223,
+            "w": 210,
+            "h": 275
+          },
+          "blueInBox": 7926,
+          "blueInBoxShare": 0.1372,
+          "blueElsewhere": 0
+        },
+        "SCS-P-2101B": {
+          "box": {
+            "x": 959,
+            "y": 372,
+            "w": 147,
+            "h": 323
+          },
+          "blueInBox": 7144,
+          "blueInBoxShare": 0.1505,
+          "blueElsewhere": 0
+        }
       }
     },
     {
@@ -51,7 +81,7 @@
       "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
       "pass": true,
       "detail": {
-        "message": "13:34:32.303 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 1471 ms",
+        "message": "14:18:43.422 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 1605 ms",
         "registerDetail": "SCS-P-2101B"
       }
     },
@@ -62,7 +92,7 @@
       "detail": {
         "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
         "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
-        "ack": "13:34:42.252 ◐ context.ack from twin {\"selection\":\"97787959-13b2-4ccf-8652-59142c814e5d\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 2029 ms"
+        "ack": "14:18:55.558 ◐ context.ack from twin {\"selection\":\"de50eee6-3438-4e6f-b23b-440ebf30392d\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 1959 ms"
       }
     },
     {
@@ -85,7 +115,7 @@
       "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
       "pass": true,
       "detail": {
-        "message": "13:34:55.584 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 1248 ms",
+        "message": "14:19:08.684 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 1228 ms",
         "dmsSelected": "JIC-SCS-ME-DS-P2101A"
       }
     },
@@ -94,10 +124,10 @@
       "name": "the card's P&ID row sends context.select of document JIC-SCS-PR-PID-2101; SmartPlant P&ID and the DMS both open it",
       "pass": true,
       "detail": {
-        "select": "13:34:58.293 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 578 ms",
+        "select": "14:19:11.378 ✓ context.select from twin to register, docs, pid {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 532 ms",
         "acks": {
-          "pid": "13:34:58.871 ✓ context.ack from pid {\"selection\":\"b0ab75c2-c43a-4fae-9b91-68fdf21160e8\",\"panel\":\"pid\",\"handled\":true} 578 ms",
-          "docs": "13:34:58.786 ✓ context.ack from docs {\"selection\":\"b0ab75c2-c43a-4fae-9b91-68fdf21160e8\",\"panel\":\"docs\",\"handled\":true} 493 ms"
+          "pid": "14:19:11.910 ✓ context.ack from pid {\"selection\":\"41020652-ede8-48df-9b22-07b7635b935e\",\"panel\":\"pid\",\"handled\":true} 532 ms",
+          "docs": "14:19:11.850 ✓ context.ack from docs {\"selection\":\"41020652-ede8-48df-9b22-07b7635b935e\",\"panel\":\"docs\",\"handled\":true} 472 ms"
         },
         "pidDrawing": "JIC-SCS-PR-PID-2101",
         "dmsDocument": "JIC-SCS-PR-PID-2101"
@@ -109,15 +139,15 @@
       "pass": true,
       "detail": {
         "highlightMs": {
-          "median": 149,
-          "min": 20,
-          "max": 287,
+          "median": 199.5,
+          "min": 111,
+          "max": 384,
           "n": 6
         },
         "settledMs": {
-          "median": 925.5,
-          "min": 668,
-          "max": 1605,
+          "median": 1056.5,
+          "min": 869,
+          "max": 1154,
           "n": 6
         }
       }
@@ -128,12 +158,12 @@
       "pass": true,
       "detail": {
         "settledMs": {
-          "median": 471.5,
-          "min": 173,
-          "max": 750,
+          "median": 493.5,
+          "min": 221,
+          "max": 1093,
           "n": 4
         },
-        "animatedMedian": 925.5
+        "animatedMedian": 1056.5
       }
     },
     {
@@ -178,9 +208,9 @@
         "secretsSearchedFor": 15,
         "searched": {
           "messageLog": 85,
-          "urls": 623,
+          "urls": 636,
           "console": 18,
-          "serverLog": 165
+          "serverLog": 274
         },
         "leaks": []
       }

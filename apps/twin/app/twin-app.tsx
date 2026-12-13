@@ -346,12 +346,17 @@ function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters
     .then((s) => {
       // Before any selection that waited for the model moves the camera.
       if (home) s.viewpoint(home, true)
-      // For the scripted checks: where a click lands on a tag, in page coordinates.
+      // For the scripted checks: where a click lands on a tag, and the tag's box on screen, in page coordinates.
       ;(window as { capitcalcTwin?: unknown }).capitcalcTwin = {
         pointOf: (tag: string) => {
           const point = s.pointOf(tag)
           const rect = element.getBoundingClientRect()
           return point && { x: rect.left + point.x, y: rect.top + point.y }
+        },
+        boundsOf: (tag: string) => {
+          const box = s.boundsOf(tag)
+          const rect = element.getBoundingClientRect()
+          return box && { x0: rect.left + box.x0, y0: rect.top + box.y0, x1: rect.left + box.x1, y1: rect.top + box.y1 }
         },
       }
       return s

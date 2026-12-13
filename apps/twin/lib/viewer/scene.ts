@@ -6,10 +6,10 @@ import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
 // the page; dbIds never leave lib/viewer. Nothing here sets React state: the camera moves
 // through the viewer's own navigation, frame by frame, and callbacks fire once per gesture.
 
-/** The shared context colour (--ctx, from packages/contract/src/context.css). In the scene it is the mark itself. */
-const contextColour = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--ctx").trim())
 /** --d-camera in the approved mockup. */
 const CAMERA_MS = 600
+/** What a selection does to the rest of the scene: a light blend toward the background (rgb, amount). */
+const DIM = [0.16, 0.17, 0.18, 0.35] as const
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
@@ -31,7 +31,7 @@ export interface Scene {
   objectsOf(tag: string): { globalIds: string[]; nodes: number } | null
   subsystemParent(subsystem: string): { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string; nodes: number } | null
   tags(): string[]
-  /** Highlights the target in the context colour, without isolating, and flies to it unless `fly` is false. */
+  /** Selects the target in the viewer's own selection colour, without isolating, and flies to it unless `fly` is false. */
   show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Promise<ShowTiming>
   clear(): void
   viewpoint(view: Viewpoint, reducedMotion: boolean): void
@@ -40,6 +40,8 @@ export interface Scene {
    * it is visible. For the scripted checks, which click the model like a person.
    */
   pointOf(tag: string): { x: number; y: number } | null
+  /** The tag's bounding box on screen, clipped to the panel. For the scripted checks of what the selection paints. */
+  boundsOf(tag: string): { x0: number; y0: number; x1: number; y1: number } | null
   destroy(): void
 }
 
@@ -55,17 +57,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const viewer = new Autodesk.Viewing.Viewer3D(element as HTMLDivElement)
   viewer.start()
   viewer.setBackgroundColor(74, 79, 85, 40, 43, 47)
-  viewer.setSelectionColor(contextColour(), Autodesk.Viewing.SelectionType.MIXED)
   void viewer.loadExtension("Autodesk.ViewCubeUi").catch(() => undefined)
 
   const geometry = new Promise<void>((resolve) =>
     viewer.addEventListener(Autodesk.Viewing.GEOMETRY_LOADED_EVENT, () => resolve(), { once: true })
   )
   const model = await loadModel(viewer, urn)
-  // MIXED paints an element's child fragments the regular way, which the multi-material
-  // shader draws blue. Overlay every selection so it is the context colour in every path.
-  ;(model as unknown as { selector: { defaultSelectionType: number } }).selector.defaultSelectionType =
-    Autodesk.Viewing.SelectionType.OVERLAYED
   viewer.setEnvMapBackground(false)
   // The default mode widens a selection to the first composite (the module around a pump).
   // LAST_OBJECT keeps the innermost element node; picks are walked up to their tag by the tag map.
@@ -166,12 +163,23 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   // ---- selection ------------------------------------------------------------------------
   let applied: number[] = []
+  const dim = new THREE.Vector4(...DIM)
   const sameAsApplied = (dbIds: number[]) => dbIds.length === applied.length && dbIds.every((d) => applied.includes(d))
 
+  /** The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the selection leads. */
   function select(dbIds: number[]) {
+    const previous = applied
     applied = dbIds
-    if (dbIds.length) viewer.select(dbIds, model, Autodesk.Viewing.SelectionType.OVERLAYED)
-    else viewer.clearSelection()
+    if (!dbIds.length) {
+      viewer.clearSelection()
+      viewer.clearThemingColors(model)
+      return
+    }
+    if (previous.length) for (const dbId of previous) viewer.setThemingColor(dbId, dim, model, true)
+    else viewer.setThemingColor(tree.getRootId(), dim, model, true)
+    // The viewer takes undefined as "no theming"; its typings do not say so.
+    for (const dbId of dbIds) viewer.setThemingColor(dbId, undefined as unknown as THREE.Vector4, model, true)
+    viewer.select(dbIds, model)
   }
 
   viewer.addEventListener(Autodesk.Viewing.SELECTION_CHANGED_EVENT, (event: { dbIdArray: number[] }) => {
@@ -280,6 +288,22 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
           return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
         }) ?? null
       )
+    },
+    boundsOf(tag) {
+      const dbIds = map.get(tag)?.dbIds
+      const box = dbIds && boxOf(dbIds)
+      if (!box || box.isEmpty()) return null
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+        viewer.worldToClient(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z))
+      )
+      const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max)
+      const [width, height] = [viewer.container.clientWidth, viewer.container.clientHeight]
+      return {
+        x0: clamp(Math.min(...corners.map((c) => c.x)), width),
+        y0: clamp(Math.min(...corners.map((c) => c.y)), height),
+        x1: clamp(Math.max(...corners.map((c) => c.x)), width),
+        y1: clamp(Math.max(...corners.map((c) => c.y)), height),
+      }
     },
     destroy() {
       move++

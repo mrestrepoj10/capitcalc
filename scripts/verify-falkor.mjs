@@ -5,13 +5,17 @@
 //
 //   node scripts/verify-falkor.mjs           starts shell, register, docs, pid, twin and falkor, runs, stops them
 //   node scripts/verify-falkor.mjs --reuse   uses servers already running on the origins below
+//   VERIFY_SHELL_ORIGIN=... VERIFY_<APP>_ORIGIN=... node scripts/verify-falkor.mjs
+//                                            drives deployed apps (see scripts/lib/dev-servers.mjs)
 //
-// Writes screenshots and result.json to docs/evidence/falkor/. Exits 1 if any check fails.
+// Writes screenshots and result.json to docs/evidence/falkor/ (deployed: docs/evidence/deploy/<browser>/falkor/).
+// Exits 1 if any check fails.
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, waitUp } from "./lib/dev-servers.mjs"
+import { headerLayout, injectWorstCase } from "./lib/falkor-header.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, falkor: FALKOR } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -19,7 +23,7 @@ const PUMP_B = "SCS-P-2101B"
 const VENDOR_ALIAS = "NKS-P-23049" // vendor tag of SCS-P-2101A in the asset register
 const REGISTER_ONLY = "SCS-PT-1191A" // model_status no_model_object
 const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
-const evidence = join(root, "docs/evidence/falkor")
+const evidence = evidenceDir("falkor")
 mkdirSync(evidence, { recursive: true })
 
 const checks = []
@@ -30,11 +34,12 @@ function check(id, name, pass, detail) {
 
 const APPS = ["shell", "register", "docs", "pid", "twin", "falkor"]
 const servers = devServers(APPS)
-if (!process.argv.includes("--reuse")) {
+if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree(APPS.map((a) => ORIGINS[a]))
   servers.start()
 }
 process.on("exit", servers.stop)
+const startedAt = new Date().toISOString()
 
 let browser
 const secrets = { codes: [], cookies: [] }
@@ -195,6 +200,44 @@ try {
   check("deep-link", `/tag/${PUMP_B} opens on its card; alias ${AMBIGUOUS_ALIAS} offers its two tags; XX-9999 is reported`, choices.length === 2 && choices.includes("TIE-HV-4162") && choices.includes("SCMS-HV-4162") && unknown.includes("XX-9999"), { choices, unknown })
   await solo.close()
 
+  // ---- the header and view bar read on one line from 600 px up, with demo and worst-case names --
+  // 690 px is what the shell gives Falkor in UC0 at 1920. The worst case (emil:break-ui) enters at the
+  // API boundary: a long persona name from the sign-in exchange, long view titles from the site map.
+  {
+    const layouts = []
+    // In the shell at the demo size, as the room sees it, with the pump selected everywhere.
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.waitForTimeout(5000) // the panels re-lay out; software WebGL redraws the model
+    await page.screenshot({ path: join(evidence, "11-uc0-1920.png") })
+    layouts.push({ data: "uc0 shell 1920", ...(await headerLayout(page.frames().find((fr) => fr.url().startsWith(FALKOR)))) })
+    for (const data of ["demo", "worst"]) {
+      const narrow = await browser.newContext({ viewport: { width: 690, height: 600 } })
+      const p = await narrow.newPage()
+      if (data === "worst") await injectWorstCase(p, FALKOR)
+      await p.goto(FALKOR)
+      const popup = p.waitForEvent("popup")
+      await p.getByRole("button", { name: "Sign in" }).and(p.locator(":enabled")).click()
+      const persona = await popup
+      await persona.getByRole("button", { name: "Project reviewer" }).and(persona.locator(":enabled")).click()
+      await p.getByTestId("site-map").waitFor({ timeout: 30_000 })
+      for (const c of await narrow.cookies(FALKOR)) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+      for (const width of [600, 690]) {
+        await p.setViewportSize({ width, height: 600 })
+        await p.waitForTimeout(300)
+        layouts.push({ data, ...(await headerLayout(p)) })
+        await p.screenshot({ path: join(evidence, `10-header-${width}-${data}.png`), clip: { x: 0, y: 0, width, height: 140 } })
+      }
+      await narrow.close()
+    }
+    const pieces = layouts.reduce((n, l) => n + l.pieces.length, 0)
+    check("header-fit", "in the shell's UC0 layout at 1920, and alone at 600 and 690 px with demo and worst-case names, every header and view-bar label sits on one line inside its bar, overlaps nothing, and carries a title when cut short", layouts.length === 5 && pieces >= 45 && layouts.every((l) => l.problems.length === 0), {
+      widths: layouts.map((l) => `${l.data}: ${l.width} px`),
+      piecesChecked: pieces,
+      problems: layouts.flatMap((l) => l.problems.map((p) => `${l.data} ${l.width}: ${p}`)),
+      cut: layouts.flatMap((l) => l.pieces.filter((p) => p.cut).map((p) => `${l.data} ${l.width}: ${p.label} (${p.width} px)`)),
+    })
+  }
+
   // ---- frame-ancestors from env; data only for a signed-in caller ------------------------------
   const csp = {}
   for (const path of ["/", "/api/map", `/tag/${PUMP_A}`, "/signin"]) csp[path] = (await fetch(`${FALKOR}${path}`)).headers.get("content-security-policy")
@@ -206,13 +249,15 @@ try {
   await page.screenshot({ path: join(evidence, "09-final.png") })
   messageLog = await log()
   const needles = [...secrets.codes, ...secrets.cookies].filter(Boolean)
+  if (deployed) await new Promise((r) => setTimeout(r, 15_000)) // let Vercel ingest the run's log lines
+  const serverLog = deployed ? deployedServerLog(startedAt) : servers.log
   const leaks = []
-  for (const [where, items] of Object.entries({ messageLog, urls, console: consoleLines, serverLog: servers.log })) {
+  for (const [where, items] of Object.entries({ messageLog, urls, console: consoleLines, serverLog })) {
     for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
   }
   check("no-leak", "no message, URL, console line or server log line carries a sign-in code or a session value", needles.length >= 12 && leaks.length === 0, {
     secretsSearchedFor: needles.length,
-    searched: { messageLog: messageLog.length, urls: urls.length, console: consoleLines.length, serverLog: servers.log.length },
+    searched: { messageLog: messageLog.length, urls: urls.length, console: consoleLines.length, serverLog: serverLog.length },
     leaks,
   })
 } catch (error) {

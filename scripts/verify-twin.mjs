@@ -4,14 +4,17 @@
 //
 //   node scripts/verify-twin.mjs           starts shell, register, docs, pid and twin dev servers, runs, stops them
 //   node scripts/verify-twin.mjs --reuse   uses servers already running on the origins below
+//   VERIFY_SHELL_ORIGIN=... VERIFY_<APP>_ORIGIN=... node scripts/verify-twin.mjs
+//                                          drives deployed apps (see scripts/lib/dev-servers.mjs)
 //
-// Writes screenshots, timings and result.json to docs/evidence/twin/. Exits 1 if any check fails.
+// Writes screenshots, timings and result.json to docs/evidence/twin/ (deployed: docs/evidence/deploy/<browser>/twin/).
+// Exits 1 if any check fails.
 import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -21,7 +24,7 @@ const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
 const UNKNOWN = "XX-9999"
 const TIMING_ROUNDS = 6
-const evidence = join(root, "docs/evidence/twin")
+const evidence = evidenceDir("twin")
 mkdirSync(evidence, { recursive: true })
 
 const twinData = JSON.parse(readFileSync(join(root, "apps/twin/data/twin.json"), "utf8"))
@@ -32,21 +35,39 @@ function check(id, name, pass, detail) {
 }
 
 const servers = devServers(["shell", "register", "docs", "pid", "twin"])
-if (!process.argv.includes("--reuse")) {
+if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree([SHELL, REGISTER, DOCS, PID, TWIN])
   servers.start()
 }
 process.on("exit", servers.stop)
+const startedAt = new Date().toISOString()
 
-/** Standard deviation of all channels and the share of context-coloured pixels, via ImageMagick. */
-function imageStats(file) {
-  const sd = Number(execFileSync("convert", [file, "-format", "%[fx:standard_deviation]", "info:"], { encoding: "utf8" }))
-  // Pixels close to the context colour #ffe600 as the viewer overlays it: red and green both
-  // high, blue low. The model's own steel is a deeper yellow (green below 0.85) and never counts.
-  const context = Number(
-    execFileSync("convert", [file, "-fx", "(r>0.88 && g>0.85 && b<0.6) ? 1 : 0", "-format", "%[fx:mean]", "info:"], { encoding: "utf8" })
-  )
-  return { stddev: Number(sd.toFixed(4)), contextShare: Number(context.toFixed(5)) }
+/** Standard deviation of all channels, via ImageMagick: a blank canvas is near 0. */
+function stddev(file) {
+  return Number(Number(execFileSync("convert", [file, "-format", "%[fx:standard_deviation]", "info:"], { encoding: "utf8" })).toFixed(4))
+}
+
+// The viewer's own selection colour (#6699ff) as it shades a surface, about (94, 131, 199): red
+// under 0.6 of blue, green under 0.78. The model has nothing like it. Its steel is yellow and its
+// light-blue flowlines, about (162, 196, 237), are paler: red near 0.7 of blue, green near 0.83.
+const SELECTION_BLUE = "(r<0.6*b && g<0.78*b && b>0.3) ? 1 : 0"
+const bluePixels = (file, crop = []) =>
+  Math.round(Number(execFileSync("convert", [file, ...crop, "+repage", "-fx", SELECTION_BLUE, "-format", "%[fx:mean*w*h]", "info:"], { encoding: "utf8" })))
+/** Margin around the projected box, for the selection's anti-aliased edge. */
+const EDGE_PX = 6
+
+/**
+ * Selection-blue pixels in a shot of the twin panel: inside the selected tag's box on screen,
+ * and everywhere else. `box` is in the panel's coordinates.
+ */
+function selectionPaint(file, box) {
+  const x0 = Math.max(0, Math.floor(box.x0 - EDGE_PX))
+  const y0 = Math.max(0, Math.floor(box.y0 - EDGE_PX))
+  const w = Math.ceil(box.x1 + EDGE_PX) - x0
+  const h = Math.ceil(box.y1 + EDGE_PX) - y0
+  const all = bluePixels(file)
+  const inside = bluePixels(file, ["-crop", `${w}x${h}+${x0}+${y0}`])
+  return { box: { x: x0, y: y0, w, h }, blueInBox: inside, blueInBoxShare: Number((inside / (w * h)).toFixed(4)), blueElsewhere: all - inside }
 }
 
 const median = (xs) => {
@@ -116,6 +137,8 @@ try {
       from
     )
   const now = () => frameOf("twin").evaluate(() => performance.now())
+  /** The tag's box on screen, in the twin panel's coordinates. */
+  const boundsOf = (tag) => frameOf("twin").evaluate((t) => window.capitcalcTwin.boundsOf(t), tag)
   async function clickTag(tag, button = "left") {
     let point = await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointOf(t), tag)
     if (!point) {
@@ -138,7 +161,7 @@ try {
 
   // ---- the model rendered ----------------------------------------------------------------
   await shot("01-model-loaded.png")
-  const loaded = imageStats(join(evidence, "01-model-loaded.png"))
+  const loaded = { stddev: stddev(join(evidence, "01-model-loaded.png")), selectionBlue: bluePixels(join(evidence, "01-model-loaded.png")) }
   const tagCount = Number(await frames.twin.getByTestId("twin").getAttribute("data-tags"))
   check("render", "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model", loaded.stddev > 0.08 && tagCount > 2000, { ...loaded, tagsInModel: tagCount })
 
@@ -153,12 +176,11 @@ try {
   const ackA = messages.filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
   const selectA = await measures(since)
   await shot("02-select-pump-a.png")
-  const statsA = imageStats(join(evidence, "02-select-pump-a.png"))
-  check("select-fly", `selecting ${PUMP_A} in the register highlights it in the context colour and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && statsA.contextShare > 0.002 && selectA.some((m) => m.name === "twin:select-to-settled"), {
+  const paintA = selectionPaint(join(evidence, "02-select-pump-a.png"), await boundsOf(PUMP_A))
+  check("select-fly", `selecting ${PUMP_A} in the register selects it in the model and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && selectA.some((m) => m.name === "twin:select-to-settled"), {
     ack: ackA,
     chipGlobalId: globalId,
     registerGlobalId: twinData.tags[PUMP_A].globalId,
-    ...statsA,
     measures: selectA,
   })
 
@@ -170,6 +192,14 @@ try {
   const fromTwin = messages.filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
   await drawnOut()
   await shot("03-click-pump-b.png")
+  const paintB = selectionPaint(join(evidence, "03-click-pump-b.png"), await boundsOf(PUMP_B))
+  // The model alone has no selection blue; a selected pump fills its box with it, and no other pixel has it.
+  const painted = (p) => p.blueInBox >= 2000 && p.blueInBoxShare >= 0.08 && p.blueElsewhere <= 0.01 * p.blueInBox
+  check("selection-colour", `the selected element, and nothing else, is in the viewer's selection blue: none before a selection, ${PUMP_A} from the register, ${PUMP_B} clicked in the model`, loaded.selectionBlue <= 20 && painted(paintA) && painted(paintB), {
+    beforeSelection: loaded.selectionBlue,
+    [PUMP_A]: paintA,
+    [PUMP_B]: paintB,
+  })
   check("click-select", `clicking the ${PUMP_B} object in the model sends context.select and the register follows`, fromTwin.includes(PUMP_B) && fromTwin.includes("register"), {
     message: fromTwin,
     registerDetail: await frames.register.getByTestId("detail-tag").textContent(),
@@ -336,14 +366,16 @@ try {
   await shot("08-final.png")
   messageLog = await log()
   const needles = [...secrets.codes, ...secrets.cookies, ...secrets.apsTokens].filter(Boolean)
+  if (deployed) await new Promise((r) => setTimeout(r, 15_000)) // let Vercel ingest the run's log lines
+  const serverLog = deployed ? deployedServerLog(startedAt) : servers.log
   const leaks = []
-  for (const [where, items] of Object.entries({ messageLog, urls, console: consoleLines, serverLog: servers.log })) {
+  for (const [where, items] of Object.entries({ messageLog, urls, console: consoleLines, serverLog })) {
     for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
   }
   check("no-leak", "no message, URL, console line or server log line carries the APS token, a sign-in code or a session value", secrets.apsTokens.length >= 1 && needles.length >= 7 && leaks.length === 0, {
     apsTokensSearchedFor: secrets.apsTokens.length,
     secretsSearchedFor: needles.length,
-    searched: { messageLog: messageLog.length, urls: urls.length, console: consoleLines.length, serverLog: servers.log.length },
+    searched: { messageLog: messageLog.length, urls: urls.length, console: consoleLines.length, serverLog: serverLog.length },
     leaks,
   })
 } catch (error) {

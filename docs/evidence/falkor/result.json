@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:23:20.129Z",
+  "ranAt": "2026-12-13T14:15:36.376Z",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
@@ -7,7 +7,9 @@
     "pid": "http://127.0.0.3:3103",
     "twin": "http://127.0.0.4:3104",
     "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106"
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
   },
   "checks": [
     {
@@ -15,12 +17,12 @@
       "name": "searching SCS-P-2101A in Falkor and choosing it shows its card and pin and sends context.select; the register, DMS, P&ID and 3D model all follow and ack handled true",
       "pass": true,
       "detail": {
-        "select": "13:22:46.082 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"} 3825 ms",
+        "select": "14:14:51.818 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"} 3775 ms",
         "acks": {
-          "register": "13:22:46.985 ✓ context.ack from register {\"selection\":\"b7fe117a-14e1-4599-88ce-705a30778f71\",\"panel\":\"register\",\"handled\":true} 903 ms",
-          "docs": "13:22:47.109 ✓ context.ack from docs {\"selection\":\"b7fe117a-14e1-4599-88ce-705a30778f71\",\"panel\":\"docs\",\"handled\":true} 1027 ms",
-          "pid": "13:22:47.143 ✓ context.ack from pid {\"selection\":\"b7fe117a-14e1-4599-88ce-705a30778f71\",\"panel\":\"pid\",\"handled\":true} 1061 ms",
-          "twin": "13:22:49.907 ✓ context.ack from twin {\"selection\":\"b7fe117a-14e1-4599-88ce-705a30778f71\",\"panel\":\"twin\",\"handled\":true} 3825 ms"
+          "register": "14:14:52.896 ✓ context.ack from register {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"register\",\"handled\":true} 1078 ms",
+          "docs": "14:14:53.117 ✓ context.ack from docs {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"docs\",\"handled\":true} 1299 ms",
+          "pid": "14:14:53.166 ✓ context.ack from pid {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"pid\",\"handled\":true} 1348 ms",
+          "twin": "14:14:55.593 ✓ context.ack from twin {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"twin\",\"handled\":true} 3775 ms"
         },
         "falkorCard": "SCS-P-2101A",
         "falkorView": "station",
@@ -45,7 +47,7 @@
       "name": "selecting SCS-P-2101B in the register shows its card and pin in Falkor; Falkor acks handled true",
       "pass": true,
       "detail": {
-        "ack": "13:22:57.537 ✓ context.ack from falkor {\"selection\":\"e0973a95-6d70-48b7-a436-81a3b97c49b2\",\"panel\":\"falkor\",\"handled\":true} 711 ms"
+        "ack": "14:15:04.462 ✓ context.ack from falkor {\"selection\":\"c82b65f0-b2f5-4665-82d4-3b65d7c8ea22\",\"panel\":\"falkor\",\"handled\":true} 870 ms"
       }
     },
     {
@@ -63,7 +65,7 @@
       "pass": true,
       "detail": {
         "hitAlias": "NKS-P-23049",
-        "select": "13:23:07.419 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"} 1636 ms",
+        "select": "14:15:14.319 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"} 1632 ms",
         "card": "Found by alias NKS-P-23049"
       }
     },
@@ -77,6 +79,37 @@
           "TIE-HV-4162"
         ],
         "unknown": "No tag or alias XX-9999 in the asset register."
+      }
+    },
+    {
+      "id": "header-fit",
+      "name": "in the shell's UC0 layout at 1920, and alone at 600 and 690 px with demo and worst-case names, every header and view-bar label sits on one line inside its bar, overlaps nothing, and carries a title when cut short",
+      "pass": true,
+      "detail": {
+        "widths": [
+          "uc0 shell 1920: 800 px",
+          "demo: 600 px",
+          "demo: 690 px",
+          "worst: 600 px",
+          "worst: 690 px"
+        ],
+        "piecesChecked": 50,
+        "problems": [],
+        "cut": [
+          "uc0 shell 1920 800: JIC Subsea Gas Compression (154 px)",
+          "demo 600: JIC Subsea Gas Compression (112 px)",
+          "demo 690: JIC Subsea Gas Compression (132 px)",
+          "worst 600: JIC Subsea Gas Compression (109 px)",
+          "worst 600: Aleksandra Wiśniewska-Kowalczyk (108 px)",
+          "worst 600: Field layout and umbilical routing (83 px)",
+          "worst 600: Subsea compression station SCS-01 (90 px)",
+          "worst 600: Field control station and topsides tie-in (98 px)",
+          "worst 690: JIC Subsea Gas Compression (129 px)",
+          "worst 690: Aleksandra Wiśniewska-Kowalczyk (108 px)",
+          "worst 690: Field layout and umbilical routing (110 px)",
+          "worst 690: Subsea compression station SCS-01 (120 px)",
+          "worst 690: Field control station and topsides tie-in (131 px)"
+        ]
       }
     },
     {
@@ -102,12 +135,12 @@
       "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 13,
+        "secretsSearchedFor": 15,
         "searched": {
           "messageLog": 46,
-          "urls": 506,
+          "urls": 511,
           "console": 20,
-          "serverLog": 129
+          "serverLog": 223
         },
         "leaks": []
       }
