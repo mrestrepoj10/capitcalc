@@ -10,11 +10,14 @@ import type {
   TagDocumentLinks,
   TagIndex,
 } from "./model.ts"
+import { TEMPLATES } from "./pid-drawing.ts"
 import type {
   BackboneLink,
   BackboneTag,
   BackboneUnmatched,
   DocsDocument,
+  PidDrawing,
+  PidItem,
   RegisterActivity,
   RegisterAttribute,
   RegisterObject,
@@ -237,6 +240,72 @@ export function pidRows(tag: PidTagRecord, defs: Map<string, AttributeDef>): Dat
     const def = defOf(defs, key, tag.drawing)
     return { key, label: def.label, unit: def.unit, text: value === null ? "" : String(value) }
   })
+}
+
+// ---- pid -------------------------------------------------------------------
+
+/**
+ * The P&ID database: every tag list record as an item, and every drawing it names, with
+ * a generated sheet where a template exists. Drawing metadata comes from the drawing's
+ * own document record; a drawing missing from the DMS or on another revision fails.
+ */
+export function buildPid(input: {
+  pidTags: PidTagRecord[]
+  documents: DocumentRecord[]
+  register: RegisterRecord[]
+  defs: Map<string, AttributeDef>
+}): { items: PidItem[]; drawings: Array<{ row: PidDrawing; svg: string | null }> } {
+  const descriptions = new Map<string, string>()
+  for (const r of input.register) if (!descriptions.has(r.tag)) descriptions.set(r.tag, r.description)
+  const dms = new Map(input.documents.map((d) => [d.number, d]))
+
+  const items = input.pidTags.map(
+    (p): PidItem => ({
+      tag: p.tag,
+      pidTag: p.pid_tag,
+      kind: p.kind,
+      description: descriptions.get(p.tag) ?? null,
+      drawing: p.drawing,
+      layoutDrawing: p.layout_drawing ?? null,
+      from: p.from ?? null,
+      to: p.to ?? null,
+      data: Object.entries(p.data).map(([key, value]) => {
+        const def = defOf(input.defs, key, `${p.drawing} ${p.tag}`)
+        return { key, label: def.label, unit: def.unit, value }
+      }),
+    })
+  )
+
+  const numbers = [...new Set(input.pidTags.map((p) => p.drawing))].sort()
+  const drawings = numbers.map((number) => {
+    const doc = dms.get(number)
+    if (!doc) throw new Error(`P&ID ${number} is not in the document register`)
+    const onDrawing = input.pidTags.filter((p) => p.drawing === number)
+    for (const p of onDrawing) {
+      if (p.drawing_revision && p.drawing_revision !== doc.revision) {
+        throw new Error(`${p.tag} is on ${number} rev ${p.drawing_revision}; the DMS has rev ${doc.revision}`)
+      }
+    }
+    const template = TEMPLATES[number]
+    const sheet = template
+      ? template({ doc, items: onDrawing, descriptions, attribute: (key) => defOf(input.defs, key, number) })
+      : null
+    const row: PidDrawing = {
+      number,
+      title: doc.title,
+      revision: doc.revision,
+      status: doc.status,
+      discipline: doc.discipline,
+      area: doc.area,
+      subsystem: doc.subsystem,
+      items: onDrawing.length,
+      sheet: sheet ? { file: `${number}.svg`, width: sheet.width, height: sheet.height } : null,
+      hotspots: sheet?.hotspots ?? [],
+      connections: sheet?.connections ?? [],
+    }
+    return { row, svg: sheet?.svg ?? null }
+  })
+  return { items, drawings }
 }
 
 // ---- backbone --------------------------------------------------------------

@@ -106,6 +106,38 @@ export interface DocsPreview {
   fields: DocsPreviewField[]
 }
 
+// ---- pid (SmartPlant P&ID) -------------------------------------------------
+
+/** One P&ID item: the tag list record, with the values the P&ID database holds. */
+export interface PidItem {
+  /** Plant tag the tag list keys the item by. */
+  tag: string
+  /** The item's own tag on the drawing, often the plant tag without its area prefix. */
+  pidTag: string
+  kind: string
+  description: string | null
+  drawing: string
+  layoutDrawing: string | null
+  from: string | null
+  to: string | null
+  data: Array<{ key: string; label: string; unit: string | null; value: AttributeValue }>
+}
+
+export interface PidDrawing {
+  number: string
+  title: string
+  revision: string
+  status: string
+  discipline: string
+  area: string
+  subsystem: string
+  items: number
+  /** The generated sheet, or null when no template draws this drawing yet. */
+  sheet: { file: string; width: number; height: number } | null
+  hotspots: Array<{ tag: string; pidTag: string; box: { x: number; y: number; width: number; height: number } }>
+  connections: Array<[string, string]>
+}
+
 // ---- backbone (relationship index) -----------------------------------------
 
 export type BackboneProvenance = "provided" | "inferred"
@@ -165,5 +197,6 @@ export const TABLES = {
   register: ["register_objects", "register_activities", "register_changes", "register_log"],
   docs: ["docs_documents", "docs_previews"],
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
+  pid: ["pid_items", "pid_drawings"],
 } as const
 export type App = keyof typeof TABLES

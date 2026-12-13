@@ -3,13 +3,14 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-import { buildBackbone, buildDocs, buildRegister } from "./derive.ts"
+import { attributeDefs, buildBackbone, buildDocs, buildPid, buildRegister } from "./derive.ts"
 import { loadModel, repoRoot } from "./load.ts"
 import { renderPreviews } from "./render.ts"
 import type { App, SeedMeta } from "./seed.ts"
 import { TABLES } from "./seed.ts"
 
 const dataDir = join(repoRoot, "packages/seed/data")
+const drawingDir = join(repoRoot, "apps/pid/drawings")
 // Kept out of the source as plain text so the repo never spells it.
 const BANNED = [Buffer.from("Y2hldnJvbg==", "base64").toString()]
 
@@ -38,6 +39,12 @@ const backbone = buildBackbone({
   links: r["tag-document-links.json"],
   index: r["tag-index.json"],
 })
+const pid = buildPid({
+  pidTags: r["pid-tags.json"],
+  documents: r["document-register.json"],
+  register: r["asset-register.json"],
+  defs: attributeDefs(r["ecl.json"], r["data-dictionary.json"]),
+})
 const previews = await renderPreviews(model)
 
 const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
@@ -50,6 +57,8 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   backbone_tags: backbone.tags,
   backbone_links: backbone.links,
   backbone_unmatched: backbone.unmatched,
+  pid_items: pid.items,
+  pid_drawings: pid.drawings.map((d) => d.row),
 }
 
 rmSync(dataDir, { recursive: true, force: true })
@@ -61,6 +70,10 @@ for (const [app, tables] of Object.entries(TABLES)) {
     writeAtomic(join(dataDir, app, `${table}.jsonl`), list.map((row) => JSON.stringify(row) + "\n").join(""))
   }
 }
+
+// The generated sheets are served by the P&ID app's session-checked route, never public/.
+rmSync(drawingDir, { recursive: true, force: true })
+for (const d of pid.drawings) if (d.svg && d.row.sheet) writeAtomic(join(drawingDir, d.row.sheet.file), d.svg)
 
 const meta: SeedMeta = {
   model: { commit: model.commit, dirty: model.dirty, dataDate: model.dataDate },

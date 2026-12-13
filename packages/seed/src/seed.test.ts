@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { modelDir, repoRoot } from "./load.ts"
-import type { BackboneLink, BackboneUnmatched, DocsDocument, DocsPreview, RegisterObject } from "./seed.ts"
+import type { BackboneLink, BackboneUnmatched, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject } from "./seed.ts"
 
 const data = join(repoRoot, "packages/seed/data")
 const rows = <T>(app: string, table: string): T[] =>
@@ -111,5 +111,38 @@ describe("backbone keeps planted relationship defects visible, unrepaired", () =
       expect(l.confidence).toBeGreaterThan(0)
       expect(l.confidence).toBeLessThanOrEqual(1)
     }
+  })
+})
+
+describe("P&ID database", () => {
+  const items = rows<PidItem>("pid", "pid_items")
+  const drawings = rows<PidDrawing>("pid", "pid_drawings")
+  const value = (tag: string, key: string) => items.find((i) => i.tag === tag)?.data.find((d) => d.key === key)?.value
+
+  it("holds the P&ID side of the planted value conflicts, not the datasheet's", () => {
+    expect(value("SCS-P-2101B", "discharge_pressure_barg")).toBe(110)
+    expect(value("SCS-E-3102", "design_pressure_barg")).toBe(250)
+    expect(value("SCS-P-2101A", "discharge_pressure_barg")).toBe(125)
+  })
+
+  it("the pump module drawings are generated with a hotspot for every tag on them", () => {
+    for (const number of ["JIC-SCS-PR-PID-2101", "JIC-SCS-PR-PID-2102"]) {
+      const d = drawings.find((x) => x.number === number)!
+      expect(d.sheet).not.toBeNull()
+      const onDrawing = items.filter((i) => i.drawing === number).map((i) => i.tag).sort()
+      expect(d.hotspots.map((h) => h.tag).sort()).toEqual(onDrawing)
+      for (const h of d.hotspots) {
+        expect(h.box.x).toBeGreaterThanOrEqual(0)
+        expect(h.box.y).toBeGreaterThanOrEqual(0)
+        expect(h.box.x + h.box.width).toBeLessThanOrEqual(d.sheet!.width)
+        expect(h.box.y + h.box.height).toBeLessThanOrEqual(d.sheet!.height)
+      }
+      expect(existsSync(join(repoRoot, "apps/pid/drawings", d.sheet!.file))).toBe(true)
+    }
+  })
+
+  it("every other drawing in the tag list is listed without a sheet", () => {
+    expect(drawings.length).toBe(new Set(items.map((i) => i.drawing)).size)
+    expect(drawings.filter((d) => d.sheet).map((d) => d.number)).toEqual(["JIC-SCS-PR-PID-2101", "JIC-SCS-PR-PID-2102"])
   })
 })
