@@ -1,0 +1,158 @@
+import {
+  CONTRACT_VERSION,
+  parseEnvelope,
+  type Envelope,
+  type PanelId,
+  type PanelManifest,
+  type PanelStatus,
+} from "./envelope"
+
+/** The slice of a Window the broker needs. A frame's contentWindow satisfies it. */
+export interface MessageTarget {
+  postMessage(message: unknown, targetOrigin: string): void
+}
+
+export interface PanelRegistration {
+  id: PanelId
+  /** Exact origin the panel is served from, e.g. "https://capitcalc-register.vercel.app". */
+  origin: string
+  /** The panel's frame window, or null while the frame is not mounted. */
+  frame: () => MessageTarget | null
+}
+
+export type PanelState =
+  | { phase: "waiting" }
+  | { phase: "connected"; manifest: PanelManifest; status: PanelStatus | null }
+  | { phase: "refused"; reason: string }
+
+export type LogEntry =
+  | { kind: "relayed"; at: number; envelope: Envelope; to: PanelId[] }
+  | { kind: "refused"; at: number; origin: string; panel: PanelId | null; reason: string }
+
+export interface BrokerSnapshot {
+  panels: ReadonlyArray<{ id: PanelId; origin: string; state: PanelState }>
+  log: ReadonlyArray<LogEntry>
+}
+
+export interface InboundMessage {
+  origin: string
+  source: unknown
+  data: unknown
+}
+
+export interface Broker {
+  /** Handle one inbound message. `listen` calls this for every window message event. */
+  receive(message: InboundMessage): void
+  listen(host: Pick<Window, "addEventListener" | "removeEventListener">): () => void
+  subscribe(onChange: () => void): () => void
+  getSnapshot(): BrokerSnapshot
+}
+
+const LOG_LIMIT = 500
+
+export function createBroker(registrations: PanelRegistration[]): Broker {
+  const byOrigin = new Map<string, PanelRegistration>()
+  for (const registration of registrations) {
+    const origin = new URL(registration.origin).origin
+    if (origin !== registration.origin) {
+      throw new Error(`panel ${registration.id}: origin must be exact, got ${registration.origin}`)
+    }
+    if (byOrigin.has(origin)) throw new Error(`two panels registered on ${origin}`)
+    byOrigin.set(origin, registration)
+  }
+
+  const states = new Map<PanelId, PanelState>(registrations.map((r) => [r.id, { phase: "waiting" }]))
+  let log: LogEntry[] = []
+  let snapshot = buildSnapshot()
+  const listeners = new Set<() => void>()
+
+  function buildSnapshot(): BrokerSnapshot {
+    return {
+      panels: registrations.map((r) => ({ id: r.id, origin: r.origin, state: states.get(r.id)! })),
+      log,
+    }
+  }
+
+  function commit(entry: LogEntry) {
+    log = [...log, entry].slice(-LOG_LIMIT)
+    snapshot = buildSnapshot()
+    for (const listener of listeners) listener()
+  }
+
+  function refuse(origin: string, panel: PanelId | null, reason: string) {
+    commit({ kind: "refused", at: Date.now(), origin, panel, reason })
+  }
+
+  function receive({ origin, source, data }: InboundMessage) {
+    const parsed = parseEnvelope(data)
+    if (!parsed.ok && parsed.refusal.code === "not-contract") return
+
+    const registration = byOrigin.get(origin)
+    if (!registration) return refuse(origin, null, `origin ${origin} is not on the panel allowlist`)
+    const { id } = registration
+    if (source === null || source !== registration.frame()) {
+      return refuse(origin, id, "message did not come from the registered panel frame")
+    }
+
+    if (!parsed.ok) {
+      if (parsed.refusal.code === "unsupported-version") {
+        states.set(id, { phase: "refused", reason: parsed.refusal.reason })
+      }
+      return refuse(origin, id, parsed.refusal.reason)
+    }
+
+    const envelope = parsed.envelope
+    if (envelope.from !== id) {
+      return refuse(origin, id, `sender claims "${envelope.from}" but ${origin} belongs to "${id}"`)
+    }
+
+    if (envelope.topic === "panel.hello") {
+      const versions = envelope.payload.contractVersions
+      if (!versions.includes(CONTRACT_VERSION)) {
+        const reason = `panel supports contract v${versions.join(", v")}; shell speaks v${CONTRACT_VERSION}`
+        states.set(id, { phase: "refused", reason })
+        return refuse(origin, id, reason)
+      }
+      states.set(id, { phase: "connected", manifest: envelope.payload, status: null })
+    } else {
+      const state = states.get(id)!
+      if (state.phase !== "connected") {
+        return refuse(origin, id, `"${envelope.topic}" before an accepted panel.hello`)
+      }
+      if (envelope.topic === "panel.status") {
+        states.set(id, { ...state, status: envelope.payload })
+      }
+    }
+
+    commit({ kind: "relayed", at: Date.now(), envelope, to: relay(envelope) })
+  }
+
+  function relay(envelope: Envelope): PanelId[] {
+    const delivered: PanelId[] = []
+    for (const registration of registrations) {
+      if (registration.id === envelope.from) continue
+      const state = states.get(registration.id)!
+      if (state.phase !== "connected" || !state.manifest.subscribes.includes(envelope.topic)) continue
+      const frame = registration.frame()
+      if (!frame) continue
+      frame.postMessage(envelope, registration.origin)
+      delivered.push(registration.id)
+    }
+    return delivered
+  }
+
+  return {
+    receive,
+    listen(host) {
+      const onMessage = (event: MessageEvent) =>
+        receive({ origin: event.origin, source: event.source, data: event.data })
+      host.addEventListener("message", onMessage)
+      return () => host.removeEventListener("message", onMessage)
+    },
+    subscribe(onChange) {
+      listeners.add(onChange)
+      return () => listeners.delete(onChange)
+    },
+    getSnapshot: () => snapshot,
+  }
+}

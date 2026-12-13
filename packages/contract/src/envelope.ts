@@ -1,0 +1,166 @@
+import { z } from "zod"
+
+export const PROTOCOL = "capitcalc.context"
+export const CONTRACT_VERSION = 1
+
+const slug = /^[a-z][a-z0-9-]{0,47}$/
+
+export const PanelId = z.string().regex(slug).brand<"PanelId">()
+export type PanelId = z.infer<typeof PanelId>
+
+export const MessageId = z.string().min(8).max(64).brand<"MessageId">()
+export type MessageId = z.infer<typeof MessageId>
+
+const entityId = z.string().trim().min(1).max(128)
+export const TagId = entityId.brand<"TagId">()
+export type TagId = z.infer<typeof TagId>
+export const SystemId = entityId.brand<"SystemId">()
+export type SystemId = z.infer<typeof SystemId>
+export const DocumentId = entityId.brand<"DocumentId">()
+export type DocumentId = z.infer<typeof DocumentId>
+export const ActivityId = entityId.brand<"ActivityId">()
+export type ActivityId = z.infer<typeof ActivityId>
+
+export const Topic = z.enum([
+  "panel.hello",
+  "panel.status",
+  "context.select",
+  "context.ack",
+])
+export type Topic = z.infer<typeof Topic>
+
+const ContractVersion = z.number().int().positive()
+
+export const PanelManifest = z.strictObject({
+  id: PanelId,
+  title: z.string().min(1).max(80),
+  kind: z.enum(["live", "derived"]),
+  subscribes: z.array(Topic).max(16),
+  contractVersions: z.array(ContractVersion).min(1).max(8),
+})
+export type PanelManifest = z.infer<typeof PanelManifest>
+
+export const Auth = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.literal("signed-out") }),
+  z.strictObject({
+    state: z.literal("signed-in"),
+    persona: z.strictObject({ displayName: z.string().min(1).max(80) }),
+  }),
+  z.strictObject({ state: z.literal("no-access") }),
+])
+export type Auth = z.infer<typeof Auth>
+
+export const PanelStatus = z.strictObject({
+  auth: Auth,
+  health: z.enum(["ok", "degraded", "offline"]),
+  freshness: z
+    .strictObject({
+      syncedAt: z.number().int().nonnegative(),
+      sourceVersion: z.string().min(1).max(80).optional(),
+    })
+    .optional(),
+})
+export type PanelStatus = z.infer<typeof PanelStatus>
+
+export const SelectionTarget = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("tag"), id: TagId }),
+  z.strictObject({ kind: z.literal("system"), id: SystemId }),
+  z.strictObject({ kind: z.literal("document"), id: DocumentId }),
+  z.strictObject({ kind: z.literal("activity"), id: ActivityId }),
+])
+export type SelectionTarget = z.infer<typeof SelectionTarget>
+
+export const Selection = z.strictObject({
+  target: SelectionTarget,
+  resolvedFrom: z.string().trim().min(1).max(128).optional(),
+  origin: PanelId,
+})
+export type Selection = z.infer<typeof Selection>
+
+export const Ack = z.discriminatedUnion("handled", [
+  z.strictObject({ selection: MessageId, panel: PanelId, handled: z.literal(true) }),
+  z.strictObject({
+    selection: MessageId,
+    panel: PanelId,
+    handled: z.literal(false),
+    reason: z.string().min(1).max(200),
+  }),
+])
+export type Ack = z.infer<typeof Ack>
+
+const header = {
+  protocol: z.literal(PROTOCOL),
+  v: z.literal(CONTRACT_VERSION),
+  id: MessageId,
+  ts: z.number().int().nonnegative(),
+  from: PanelId,
+}
+
+export const Envelope = z.discriminatedUnion("topic", [
+  z.strictObject({ ...header, topic: z.literal("panel.hello"), payload: PanelManifest }),
+  z.strictObject({ ...header, topic: z.literal("panel.status"), payload: PanelStatus }),
+  z.strictObject({ ...header, topic: z.literal("context.select"), payload: Selection }),
+  z.strictObject({ ...header, topic: z.literal("context.ack"), payload: Ack }),
+])
+export type Envelope = z.infer<typeof Envelope>
+export type PayloadOf<T extends Topic> = Extract<Envelope, { topic: T }>["payload"]
+
+export type Refusal =
+  | { code: "not-contract"; reason: string }
+  | { code: "unsupported-version"; version: number; reason: string }
+  | { code: "invalid"; reason: string }
+
+export type ParseResult =
+  | { ok: true; envelope: Envelope }
+  | { ok: false; refusal: Refusal }
+
+const Probe = z.looseObject({ protocol: z.literal(PROTOCOL), v: z.unknown() })
+
+/** Parse anything that arrived over postMessage. The only way to get an Envelope. */
+export function parseEnvelope(data: unknown): ParseResult {
+  const probe = Probe.safeParse(data)
+  if (!probe.success) {
+    return { ok: false, refusal: { code: "not-contract", reason: "not a capitcalc.context message" } }
+  }
+  const v = probe.data.v
+  if (v !== CONTRACT_VERSION) {
+    const version = typeof v === "number" ? v : Number.NaN
+    return {
+      ok: false,
+      refusal: {
+        code: "unsupported-version",
+        version,
+        reason: `message uses contract v${String(v)}; expected v${CONTRACT_VERSION}`,
+      },
+    }
+  }
+  const parsed = Envelope.safeParse(data)
+  if (!parsed.success) {
+    return { ok: false, refusal: { code: "invalid", reason: z.prettifyError(parsed.error) } }
+  }
+  const envelope = parsed.data
+  if (envelope.topic === "panel.hello" && envelope.payload.id !== envelope.from) {
+    return { ok: false, refusal: { code: "invalid", reason: "hello manifest id differs from sender" } }
+  }
+  return { ok: true, envelope }
+}
+
+export function newMessageId(): MessageId {
+  return MessageId.parse(crypto.randomUUID())
+}
+
+export function createEnvelope<T extends Topic>(
+  from: PanelId,
+  topic: T,
+  payload: PayloadOf<T>
+): Extract<Envelope, { topic: T }> {
+  return {
+    protocol: PROTOCOL,
+    v: CONTRACT_VERSION,
+    id: newMessageId(),
+    ts: Date.now(),
+    from,
+    topic,
+    payload,
+  } as Extract<Envelope, { topic: T }>
+}

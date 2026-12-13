@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest"
+import {
+  createBroker,
+  createEnvelope,
+  createPanelClient,
+  PanelId,
+  parseEnvelope,
+  TagId,
+  type MessageTarget,
+  type PanelManifest,
+} from "./index"
+
+const REGISTER = PanelId.parse("register")
+const DOCS = PanelId.parse("docs")
+const REGISTER_ORIGIN = "http://127.0.0.1:3101"
+const DOCS_ORIGIN = "http://127.0.0.2:3102"
+const SHELL_ORIGIN = "http://localhost:3000"
+
+function manifest(id: PanelId, overrides: Partial<PanelManifest> = {}): PanelManifest {
+  return {
+    id,
+    title: id,
+    kind: "live",
+    subscribes: ["context.select"],
+    contractVersions: [1],
+    ...overrides,
+  }
+}
+
+class FakeFrame implements MessageTarget {
+  received: Array<{ message: unknown; targetOrigin: string }> = []
+  postMessage(message: unknown, targetOrigin: string) {
+    this.received.push({ message, targetOrigin })
+  }
+}
+
+function setup() {
+  const register = new FakeFrame()
+  const docs = new FakeFrame()
+  const broker = createBroker([
+    { id: REGISTER, origin: REGISTER_ORIGIN, frame: () => register },
+    { id: DOCS, origin: DOCS_ORIGIN, frame: () => docs },
+  ])
+  const fromRegister = (data: unknown) => broker.receive({ origin: REGISTER_ORIGIN, source: register, data })
+  const fromDocs = (data: unknown) => broker.receive({ origin: DOCS_ORIGIN, source: docs, data })
+  const state = (id: PanelId) => broker.getSnapshot().panels.find((p) => p.id === id)!.state
+  const lastLog = () => broker.getSnapshot().log.at(-1)
+  return { broker, register, docs, fromRegister, fromDocs, state, lastLog }
+}
+
+const select = (from: PanelId) =>
+  createEnvelope(from, "context.select", {
+    target: { kind: "tag", id: TagId.parse("SCS-P-2101A") },
+    origin: from,
+  })
+
+describe("parseEnvelope", () => {
+  it("accepts a well-formed envelope for every topic", () => {
+    const envelopes = [
+      createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)),
+      createEnvelope(REGISTER, "panel.status", {
+        auth: { state: "signed-in", persona: { displayName: "Package engineer" } },
+        health: "ok",
+      }),
+      select(REGISTER),
+      createEnvelope(REGISTER, "context.ack", {
+        selection: select(DOCS).id,
+        panel: REGISTER,
+        handled: false,
+        reason: "tag has no model object",
+      }),
+    ]
+    for (const envelope of envelopes) {
+      expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    }
+  })
+
+  it("ignores data that is not a contract message", () => {
+    for (const data of [null, "hi", { type: "webpackOk" }, { protocol: "other", v: 1 }]) {
+      const result = parseEnvelope(data)
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.refusal.code).toBe("not-contract")
+    }
+  })
+
+  it("refuses an unsupported contract version with the version it saw", () => {
+    const result = parseEnvelope({ ...select(REGISTER), v: 2 })
+    expect(result).toMatchObject({ ok: false, refusal: { code: "unsupported-version", version: 2 } })
+  })
+
+  it("refuses unknown topics, extra fields and illegal combinations", () => {
+    const bad = [
+      { ...select(REGISTER), topic: "context.clear" },
+      { ...select(REGISTER), token: "abc" },
+      { ...select(REGISTER), payload: { ...select(REGISTER).payload, sessionToken: "abc" } },
+      { ...select(REGISTER), from: "Not A Panel" },
+      { ...select(REGISTER), payload: { target: { kind: "pump", id: "P-1" }, origin: REGISTER } },
+      { ...select(REGISTER), payload: { target: { kind: "tag", id: "  " }, origin: REGISTER } },
+      {
+        ...createEnvelope(REGISTER, "panel.status", { auth: { state: "signed-out" }, health: "ok" }),
+        payload: { auth: { state: "signed-in" }, health: "ok" },
+      },
+      {
+        ...createEnvelope(REGISTER, "context.ack", {
+          selection: select(DOCS).id,
+          panel: REGISTER,
+          handled: true,
+        }),
+        payload: { selection: select(DOCS).id, panel: REGISTER, handled: false },
+      },
+      createEnvelope(REGISTER, "panel.hello", manifest(DOCS)),
+    ]
+    for (const data of bad) {
+      expect(parseEnvelope(data)).toMatchObject({ ok: false, refusal: { code: "invalid" } })
+    }
+  })
+})
+
+describe("broker", () => {
+  it("relays to subscribed panels with their exact origin, never to the sender", () => {
+    const { fromRegister, fromDocs, register, docs } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+
+    const envelope = select(REGISTER)
+    fromRegister(envelope)
+
+    expect(docs.received).toEqual([{ message: envelope, targetOrigin: DOCS_ORIGIN }])
+    expect(register.received).toEqual([])
+  })
+
+  it("does not relay a topic the panel did not subscribe to", () => {
+    const { fromRegister, fromDocs, docs } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    fromRegister(createEnvelope(REGISTER, "panel.status", { auth: { state: "signed-out" }, health: "ok" }))
+    expect(docs.received).toEqual([])
+  })
+
+  it("records each panel's latest status and logs the envelope", () => {
+    const { fromRegister, state, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    const status = createEnvelope(REGISTER, "panel.status", {
+      auth: { state: "signed-in", persona: { displayName: "Project reviewer" } },
+      health: "ok",
+    })
+    fromRegister(status)
+    expect(state(REGISTER)).toMatchObject({ phase: "connected", status: status.payload })
+    expect(lastLog()).toMatchObject({ kind: "relayed", envelope: status })
+  })
+
+  it("refuses an origin that is not on the allowlist", () => {
+    const { broker, docs, lastLog } = setup()
+    broker.receive({ origin: "http://evil.test", source: docs, data: select(DOCS) })
+    expect(lastLog()).toMatchObject({ kind: "refused", origin: "http://evil.test", panel: null })
+  })
+
+  it("refuses a message whose source is not the registered frame", () => {
+    const { broker, state, lastLog } = setup()
+    const hello = createEnvelope(REGISTER, "panel.hello", manifest(REGISTER))
+    broker.receive({ origin: REGISTER_ORIGIN, source: new FakeFrame(), data: hello })
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER })
+    expect(state(REGISTER)).toEqual({ phase: "waiting" })
+  })
+
+  it("refuses a panel that claims to be another panel", () => {
+    const { fromRegister, docs, lastLog } = setup()
+    fromRegister(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER })
+    expect(docs.received).toEqual([])
+  })
+
+  it("refuses messages before an accepted hello", () => {
+    const { fromRegister, state, lastLog } = setup()
+    fromRegister(select(REGISTER))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER })
+    expect(state(REGISTER)).toEqual({ phase: "waiting" })
+  })
+
+  it("refuses an incompatible panel with a visible reason and stops relaying to it", () => {
+    const { fromRegister, fromDocs, docs, state } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS, { contractVersions: [2, 3] })))
+
+    expect(state(DOCS)).toEqual({ phase: "refused", reason: expect.stringContaining("v2, v3") })
+    fromRegister(select(REGISTER))
+    expect(docs.received).toEqual([])
+  })
+
+  it("refuses a panel that speaks a newer envelope version", () => {
+    const { fromDocs, state } = setup()
+    fromDocs({ ...createEnvelope(DOCS, "panel.hello", manifest(DOCS)), v: 2 })
+    expect(state(DOCS)).toEqual({ phase: "refused", reason: expect.stringContaining("v2") })
+  })
+
+  it("ignores window messages that are not contract messages", () => {
+    const { broker } = setup()
+    broker.receive({ origin: "http://localhost:3000", source: null, data: { type: "webpackOk" } })
+    expect(broker.getSnapshot().log).toEqual([])
+  })
+
+  it("rejects a registry with inexact or duplicate origins", () => {
+    const frame = () => null
+    expect(() => createBroker([{ id: REGISTER, origin: `${REGISTER_ORIGIN}/`, frame }])).toThrow()
+    expect(() =>
+      createBroker([
+        { id: REGISTER, origin: REGISTER_ORIGIN, frame },
+        { id: DOCS, origin: REGISTER_ORIGIN, frame },
+      ])
+    ).toThrow()
+  })
+})
+
+describe("panel client", () => {
+  function fakeHost() {
+    const handlers = new Set<(event: MessageEvent) => void>()
+    return {
+      addEventListener: (_: string, h: (event: MessageEvent) => void) => handlers.add(h),
+      removeEventListener: (_: string, h: (event: MessageEvent) => void) => handlers.delete(h),
+      dispatch: (event: Partial<MessageEvent>) => handlers.forEach((h) => h(event as MessageEvent)),
+    }
+  }
+
+  it("posts envelopes to the shell with the exact shell origin", () => {
+    const shell = new FakeFrame()
+    const client = createPanelClient({ id: REGISTER, shellOrigin: SHELL_ORIGIN, shell, host: fakeHost() as never })
+    const id = client.send("panel.hello", manifest(REGISTER))
+    expect(shell.received).toHaveLength(1)
+    expect(shell.received[0]!.targetOrigin).toBe(SHELL_ORIGIN)
+    expect(parseEnvelope(shell.received[0]!.message)).toMatchObject({ ok: true, envelope: { id, from: REGISTER } })
+  })
+
+  it("delivers only parsed envelopes from the shell window and origin", () => {
+    const shell = new FakeFrame()
+    const host = fakeHost()
+    const client = createPanelClient({ id: REGISTER, shellOrigin: SHELL_ORIGIN, shell, host: host as never })
+    const seen: unknown[] = []
+    client.onMessage((envelope) => seen.push(envelope))
+
+    const envelope = select(DOCS)
+    host.dispatch({ origin: "http://evil.test", source: shell as never, data: envelope })
+    host.dispatch({ origin: SHELL_ORIGIN, source: new FakeFrame() as never, data: envelope })
+    host.dispatch({ origin: SHELL_ORIGIN, source: shell as never, data: { ...envelope, v: 9 } })
+    host.dispatch({ origin: SHELL_ORIGIN, source: shell as never, data: envelope })
+
+    expect(seen).toEqual([envelope])
+  })
+})

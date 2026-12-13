@@ -1,0 +1,20 @@
+{
+  "name": "capitcalc-workspace",
+  "private": true,
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run typecheck lint test",
+    "verify:spike": "node scripts/verify-spike.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0",
+    "turbo": "2.11.14"
+  }
+}
