@@ -16,6 +16,7 @@ const PROJECTS = {
   twin: "capitcalc-twin",
   falkor: "capitcalc-falkor",
   ecl: "capitcalc-ecl",
+  findings: "capitcalc-findings",
 }
 
 function api(path, method = "GET", body) {
