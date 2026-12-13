@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// pnpm seed:load [register|docs|backbone ...] — replaces each app's tables on the dev
+// deployment with the committed seed (all three apps when none is named). Idempotent:
+// every run ends with exactly the seed rows; changes and log entries are cleared.
+import { execFileSync } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const backend = join(dirname(fileURLToPath(import.meta.url)), "..")
+const data = join(backend, "../seed/data")
+const tables = {
+  register: ["register_objects", "register_activities", "register_changes", "register_log"],
+  docs: ["docs_documents", "docs_previews"],
+  backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
+}
+const apps = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(tables)
+for (const app of apps) {
+  if (!tables[app]) throw new Error(`unknown app ${app}; use ${Object.keys(tables).join(", ")}`)
+  for (const table of tables[app]) {
+    const file = join(data, app, `${table}.jsonl`)
+    const rows = readFileSync(file, "utf8").split("\n").filter(Boolean).length
+    execFileSync("npx", ["convex", "import", "--table", table, "--replace", "-y", "--format", "jsonLines", file], {
+      cwd: backend,
+      stdio: ["ignore", "ignore", "inherit"],
+    })
+    console.log(`${table}: ${rows} rows`)
+  }
+}
