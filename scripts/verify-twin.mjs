@@ -3,7 +3,8 @@
 // in Chromium with software WebGL, and checks RFP 3.1's 3D outcomes against the real apps. Then RFP 3.2's
 // completion colours: the overlay over the whole model and, through a UC1 context link, over sub-system
 // 21-01 beside the iPIMS CMS, whose counts it must equal. Then RFP 3.3's 4D schedule overlay through a
-// UC2 context link: activity selection, the legend at three dates and the version comparisons against
+// UC2 context link: activity selection, the legend at three dates, what it draws there (own material,
+// ghosts, the late colour) from the pixels, and the version comparisons against
 // the seed's Primavera exports recomputed here, play with reduced motion, and the scrub frame time.
 //
 //   node scripts/verify-twin.mjs           starts shell, register, docs, pid, twin and cms dev servers, runs, stops them
@@ -95,9 +96,7 @@ function selectionPaint(file, box) {
  * so a pixel matches a colour by chromaticity (each channel over the brightest), not by value.
  */
 function chroma(file, hexes, crop = []) {
-  const ppm = execFileSync("convert", [file, ...crop, "+repage", "-depth", "8", "ppm:-"], { maxBuffer: 64 << 20 })
-  const header = ppm.subarray(0, 32).toString("latin1").match(/^P6\s+(\d+)\s+(\d+)\s+255\s/)
-  const data = ppm.subarray(header[0].length)
+  const data = rgb(file, crop)
   const targets = hexes.map((h) => {
     const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
     return c.map((v) => v / Math.max(...c))
@@ -113,6 +112,45 @@ function chroma(file, hexes, crop = []) {
   }
   return Object.fromEntries(hexes.map((h, k) => [h, counts[k]]))
 }
+/** A shot's pixels, cropped, as RGB bytes. */
+function rgb(file, crop = []) {
+  const ppm = execFileSync("convert", [file, ...crop, "+repage", "-depth", "8", "ppm:-"], { maxBuffer: 64 << 20 })
+  const header = ppm.subarray(0, 32).toString("latin1").match(/^P6\s+(\d+)\s+(\d+)\s+255\s/)
+  return ppm.subarray(header[0].length)
+}
+
+/**
+ * The model's own steel as it shades, about (139, 117, 41) lit and (69, 59, 24) in shadow: green
+ * 0.72 to 0.95 of red, blue under 0.55 of it. Nothing else in the scene is that yellow, so these
+ * pixels are the structure drawn in its own material.
+ */
+function steelPixels(file, crop = []) {
+  const data = rgb(file, crop)
+  let n = 0
+  for (let i = 0; i < data.length; i += 3) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
+    if (r >= 48 && g >= 0.72 * r && g <= 0.95 * r && b < 0.55 * r) n++
+  }
+  return n
+}
+
+/**
+ * The share of the scene's pixels that differ between two shots of one camera (any channel by more
+ * than 40 of 255). The scene is what is darker than 120 in `a`: the seabed and the model. The pale
+ * background beyond the seabed is left out, because the viewer's ground shadow on it comes and goes.
+ */
+function changedShare(a, b, crop = []) {
+  const [p, q] = [rgb(a, crop), rgb(b, crop)]
+  let scene = 0
+  let n = 0
+  for (let i = 0; i < p.length; i += 3) {
+    if (Math.max(p[i], p[i + 1], p[i + 2]) >= 120) continue
+    scene++
+    if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 40) n++
+  }
+  return Number((n / scene).toFixed(4))
+}
+
 /** A near-grey colour: its chromaticity matches every grey surface, so it cannot be told apart by pixels. */
 const neutral = (hex) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -699,6 +737,9 @@ try {
     })
 
     await twin.getByTestId("banner").getByRole("button", { name: "Dismiss" }).click()
+    // The scene as the model draws it, from the camera the 4D shots keep: what "own material" looks like.
+    await uc2.waitForTimeout(5000)
+    await twinShot("20b-uc2-before-4d.png")
 
     // The 4D overlay: the legend at three dates of the current schedule, equal to the seed recomputed.
     await twin.getByTestId("overlay-schedule").click()
@@ -721,6 +762,62 @@ try {
       await twinShot(`${21 + i}-uc2-4d-current-${day}.png`)
     }
     check("uc2-legend", `the 4D legend on the current schedule equals the seed recomputed (installation activity per work pack, state at the date, late against the baseline) at ${Object.keys(legends).join(", ")}`, Object.values(legends).every((l) => same(l.legend, l.seed)), legends)
+
+    // What the 4D overlay draws, from the pixels of the shots above against the scene before it: the
+    // scene left of the legend and above the scrubber and the chip. Complete and unlinked objects keep
+    // their own material, so the scene matches the one before; not started is ghosted, so the steel
+    // drops out; no object carries the old complete tint; a late object is drawn in the late colour.
+    {
+      const frameBox = await uc2.locator('iframe[title="3D Model"]').boundingBox()
+      const boxIn = async (id) => twin.getByTestId(id).boundingBox().then((b) => b && { x: b.x - frameBox.x, y: b.y - frameBox.y })
+      const [legendAt, scrubberAt, chipAt] = await Promise.all([boxIn("overlay-legend"), boxIn("scrubber"), twin.getByTestId("focus-chip").count().then((n) => (n ? boxIn("focus-chip") : null))])
+      const crop = ["-crop", `${Math.floor(legendAt.x - 4)}x${Math.floor(Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)}+0+0`]
+      const before = join(evidence, "20b-uc2-before-4d.png")
+      const steelBefore = steelPixels(before, crop)
+      const statuses = Object.fromEntries((await legendRows(twin)).map((r) => [r.status, r]))
+      const lateHex = statuses.late.colour
+      const OLD_COMPLETE_TINT = "#3daa8c"
+      const looks = await twin.getByTestId("legend-row").evaluateAll((rows) => Object.fromEntries(rows.map((r) => [r.dataset.status, r.dataset.look ?? null])))
+      const shots = Object.fromEntries(
+        Object.keys(legends).map((day, i) => {
+          const file = join(evidence, `${21 + i}-uc2-4d-current-${day}.png`)
+          const tints = chroma(file, [OLD_COMPLETE_TINT, lateHex], crop)
+          return [day, { changedShare: changedShare(before, file, crop), steelShare: Number((steelPixels(file, crop) / steelBefore).toFixed(3)), completeTintPixels: tints[OLD_COMPLETE_TINT], latePixels: tints[lateHex] }]
+        })
+      )
+      // A late tag at the data date, where it is on screen now: its box holds the late colour.
+      await goTo(DATA_DATE)
+      await uc2.waitForTimeout(5000)
+      await twinShot("26-uc2-4d-late-at-data-date.png")
+      const lateTags = installs.filter((a) => keyAt(a.activityId, "current", DATA_DATE) === "late").flatMap((a) => a.link.tags)
+      let late = null
+      for (const tag of lateTags) {
+        const box = await twinFrame().evaluate((t) => window.capitcalcTwin.boundsOf(t), tag)
+        if (!box || box.x1 - box.x0 < 8 || box.y1 - box.y0 < 8) continue
+        const area = { x: Math.floor(box.x0 - frameBox.x), y: Math.floor(box.y0 - frameBox.y), w: Math.ceil(box.x1 - box.x0), h: Math.ceil(box.y1 - box.y0) }
+        const inBox = chroma(join(evidence, "26-uc2-4d-late-at-data-date.png"), [lateHex], ["-crop", `${area.w}x${area.h}+${area.x}+${area.y}`])[lateHex]
+        late = { tag, box: area, latePixelsInBox: inBox }
+        if (inBox >= 20) break
+      }
+      const [early, dataDate] = [shots["2024-08-10"], shots[DATA_DATE]]
+      const pixelsOfCrop = (legendAt.x - 4) * (Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)
+      check(
+        "uc2-4d-look",
+        `the 4D overlay reads as a construction sequence: complete draws its own material, not started is ghosted, late is in the late colour. At 2024-08-10 most of the structure's steel is ghosted; at the data date the scene matches the one before the overlay (no complete-green field, the seabed untinted) and a late tag is drawn in ${lateHex}; the legend swatches say own colours and ghosted`,
+        early.steelShare < 0.5 &&
+          dataDate.steelShare > 0.6 &&
+          dataDate.changedShare < 0.05 &&
+          Object.values(shots).every((s) => s.completeTintPixels < 0.002 * pixelsOfCrop) &&
+          dataDate.latePixels >= 100 &&
+          late?.latePixelsInBox >= 20 &&
+          looks.complete === "own" &&
+          looks["not-started"] === "ghost" &&
+          looks.none === "own" &&
+          !looks["in-progress"] &&
+          !looks.late,
+        { steelPixelsBefore: steelBefore, shots, late, looks }
+      )
+    }
 
     // Version comparisons at a date inside CF-01: the activities whose state differs, by name; the conflicts active then.
     const diffOf = async () => (await twin.getByTestId("diff-activity").evaluateAll((els) => els.map((e) => e.dataset.activity))).sort()
