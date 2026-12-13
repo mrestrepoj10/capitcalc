@@ -1,0 +1,241 @@
+{
+  "ranAt": "2026-12-13T14:34:08.035Z",
+  "reused": [],
+  "origins": {
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
+  },
+  "checks": [
+    {
+      "id": "preset",
+      "name": "UC3 shows four panels, findings beside the P&ID, the DMS and the register",
+      "pass": true,
+      "detail": {
+        "visible": [
+          "register",
+          "docs",
+          "pid",
+          "findings"
+        ]
+      }
+    },
+    {
+      "id": "sign-in",
+      "name": "findings signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the app opened top-level is signed out; the shell shows it as Derived",
+      "pass": true,
+      "detail": {
+        "cookie": {
+          "name": "findings_session",
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "None",
+          "partitionKey": "http://localhost"
+        },
+        "topLevelAuth": "Signed out",
+        "trust": "DerivedValidation run 13 Dec 02:00, ECL-SYN 3.2· synced 13 h ago",
+        "panelStatus": "PESigned in as Package engineer"
+      }
+    },
+    {
+      "id": "uc3-finding",
+      "name": "the SCS-P-2101B discharge pressure finding names rule R-04, the attribute, the ECL requirement (required, critical, ECL-SYN 3.2, datasheet of record), PO-4500008, and all three sources with record, revision, value and provenance: register OBJ-101327 blank, datasheet JIC-SCS-ME-DS-P2101B C3 125 barg, P&ID JIC-SCS-PR-PID-2102 C3 110 barg",
+      "pass": true,
+      "detail": {
+        "rule": "R-04 Datasheet equals P&ID · Datasheet and P&ID database agree on shared attributes.",
+        "attribute": "Discharge pressure DischargePressure_barg · barg",
+        "ecl": "Required, critical for class Pump in ECL-SYN 3.2 (2026-09-01) · deliverable of record: Equipment datasheet (iPIMS DMS). Vendor equipment data: the approved datasheet revision is the engineering deliverable of record",
+        "po": "PO-4500008",
+        "register": {
+          "text": "Register OBJ-101327 export 2026-12-13 blank PROVIDED iPIMS Asset Register",
+          "value": "blank",
+          "provenance": "provided",
+          "differs": "true"
+        },
+        "datasheet": {
+          "text": "Datasheet JIC-SCS-ME-DS-P2101B C3 125 barg PROVIDED Structured vendor data feed",
+          "value": "125 barg",
+          "provenance": "provided",
+          "differs": "true"
+        },
+        "pid": {
+          "text": "P&ID JIC-SCS-PR-PID-2102 C3 110 barg PROVIDED SmartPlant P&ID database",
+          "value": "110 barg",
+          "provenance": "provided",
+          "differs": "true"
+        }
+      }
+    },
+    {
+      "id": "sync",
+      "name": "clicking the finding sends context.select for SCS-P-2101B; the register, the P&ID and the DMS open it and ack handled true, and their own values agree with the finding (register blank, P&ID 110 barg, DMS on the datasheet)",
+      "pass": true,
+      "detail": {
+        "sent": "14:33:46.116 ✓ context.select from findings to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"findings\"} 645 ms",
+        "acks": {
+          "register": "14:33:46.651 ✓ context.ack from register {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"register\",\"handled\":true} 535 ms",
+          "pid": "14:33:46.761 ✓ context.ack from pid {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"pid\",\"handled\":true} 645 ms",
+          "docs": "14:33:46.729 ✓ context.ack from docs {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"docs\",\"handled\":true} 613 ms"
+        },
+        "panels": {
+          "register": "(blank)",
+          "pid": "110 barg",
+          "docs": "JIC-SCS-ME-DS-P2101B"
+        }
+      }
+    },
+    {
+      "id": "inbound",
+      "name": "selecting SCS-P-2101A in the register narrows the findings to its 1, opens the first, and acks handled true",
+      "pass": true,
+      "detail": {
+        "inboundAck": "14:33:50.299 ✓ context.ack from findings {\"selection\":\"25141baf-b55b-43b1-97fc-b0311c9627e6\",\"panel\":\"findings\",\"handled\":true} 164 ms",
+        "inboundRows": [
+          "R-01/SCS-P-2101A/discharge_pressure_barg"
+        ],
+        "expectA": [
+          "R-01/SCS-P-2101A/discharge_pressure_barg"
+        ]
+      }
+    },
+    {
+      "id": "reviewer-403",
+      "name": "the project reviewer sees the proposal and the buttons, and the findings server refuses both an approval and a proposal with 403; the refusal shows in the panel",
+      "pass": true,
+      "detail": {
+        "proposal": {
+          "value": 125,
+          "source": "datasheet",
+          "record": "JIC-SCS-ME-DS-P2101B",
+          "revision": "C3",
+          "by": "Package engineer"
+        },
+        "reviewerUi": "Refused: your role (Project reviewer) cannot approve changes",
+        "reviewerApprove": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) cannot approve changes"
+          }
+        },
+        "reviewerPropose": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "self-approve-403",
+      "name": "an approver who proposed a value cannot approve it: 403 from the findings server, shown in the panel, and the proposal stays open",
+      "pass": true,
+      "detail": {
+        "selfUi": "Refused: you proposed this value; another approver must decide it",
+        "selfApprove": {
+          "status": 403,
+          "body": {
+            "error": "you proposed this value; another approver must decide it"
+          }
+        },
+        "own": {
+          "value": 1800,
+          "by": "Approver"
+        }
+      }
+    },
+    {
+      "id": "approve",
+      "name": "the approver approves the engineer's proposal: the finding reads Validated 125 barg from datasheet C3 with who proposed and who approved, routes the correction to the register and the P&ID owners, and no source record changed (the register is still blank)",
+      "pass": true,
+      "detail": {
+        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 13 Dec, 14:34. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
+        "routes": [
+          "route-register",
+          "route-pid"
+        ],
+        "rowMark": "Validated",
+        "registerAfter": "(blank)",
+        "decided": {
+          "status": "approved",
+          "proposedBy": "Package engineer",
+          "decidedBy": "Approver"
+        }
+      }
+    },
+    {
+      "id": "dashboards",
+      "name": "completeness by equipment type (55 rows) and by system (15 rows) equals the counts recomputed from the seed's 2076 register records and 7439 required values; findings by rule (10 rules) equal the run's 90 findings per rule and class",
+      "pass": true,
+      "detail": {
+        "classBad": [],
+        "systemBad": [],
+        "ruleBad": [],
+        "tiles": {
+          "findings": 90,
+          "required": 7439
+        },
+        "rules": "R-01:22 R-02:14 R-03:4 R-04:4 R-05:10 R-06:2 R-07:6 R-08:17 R-09:8 R-10:3"
+      }
+    },
+    {
+      "id": "provenance",
+      "name": "SCS-P-2101B's datasheet values are PROVIDED by the vendor feed, its datasheet link PROVIDED, and its vendor tag alias INFERRED 0.98 as the shell resolves it; MOR-HL-8510A's minimum breaking load was read by OCR and shows INFERRED 0.58",
+      "pass": true,
+      "detail": {
+        "pumpChain": "Tag PROVIDED to datasheet JIC-SCS-ME-DS-P2101B rev C3, values PROVIDED Structured vendor data feed",
+        "pumpValue": "provided",
+        "alias": "Vendor tag NKS-P-69838 → SCS-P-2101B INFERRED 0.98 Datasheet title block match P&ID tag P-2101B → SCS-P-2101B PROVIDED SmartPlant P&ID tag list Completions tag SCS_P_2101B → SCS-P-2101B INFERRED 0.97 ",
+        "ocrBadge": {
+          "kind": "inferred",
+          "text": "INFERRED 0.58"
+        }
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every findings route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; the data routes refuse an anonymous caller and the review route refuses a cross-site write",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors http://localhost:3000",
+          "/signin": "frame-ancestors http://localhost:3000",
+          "/api/run": "frame-ancestors http://localhost:3000",
+          "/api/reviews": "frame-ancestors http://localhost:3000"
+        },
+        "stranger": {
+          "origin": "http://127.0.0.9:3999",
+          "rendered": 0,
+          "console": "Framing 'http://127.0.0.7:3107/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3000\". The request has been blocked.\n"
+        },
+        "anonymous": {
+          "/api/run": 401,
+          "/api/reviews": 401,
+          "/api/tags/SCS-P-2101B": 401,
+          "/api/provenance": 401
+        },
+        "crossSite": 403
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 12,
+        "searched": {
+          "messageLog": 52,
+          "urls": 390,
+          "console": 15,
+          "serverLog": 158
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

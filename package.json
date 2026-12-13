@@ -19,6 +19,7 @@
     "verify:pid": "node scripts/verify-pid.mjs",
     "verify:falkor": "node scripts/verify-falkor.mjs",
     "verify:ecl": "node scripts/verify-ecl.mjs",
+    "verify:findings": "node scripts/verify-findings.mjs",
     "verify:shell": "node scripts/verify-shell.mjs"
   },
   "devDependencies": {
