@@ -3,6 +3,7 @@ import {
   createBroker,
   createEnvelope,
   createPanelClient,
+  OrderId,
   PanelId,
   parseEnvelope,
   SHELL_ID,
@@ -74,6 +75,11 @@ describe("parseEnvelope", () => {
     for (const envelope of envelopes) {
       expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
     }
+  })
+
+  it("accepts a purchase order as a selection target", () => {
+    const envelope = createEnvelope(REGISTER, "context.select", { target: { kind: "order", id: OrderId.parse("PO-4500013") }, origin: REGISTER })
+    expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
   })
 
   it("ignores data that is not a contract message", () => {

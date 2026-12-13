@@ -20,6 +20,9 @@ export const DocumentId = entityId.brand<"DocumentId">()
 export type DocumentId = z.infer<typeof DocumentId>
 export const ActivityId = entityId.brand<"ActivityId">()
 export type ActivityId = z.infer<typeof ActivityId>
+/** A purchase order number: the shared context extended to material records (RFP 3.5). */
+export const OrderId = entityId.brand<"OrderId">()
+export type OrderId = z.infer<typeof OrderId>
 
 export const Topic = z.enum([
   "panel.hello",
@@ -70,6 +73,7 @@ export const SelectionTarget = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("system"), id: SystemId }),
   z.strictObject({ kind: z.literal("document"), id: DocumentId }),
   z.strictObject({ kind: z.literal("activity"), id: ActivityId }),
+  z.strictObject({ kind: z.literal("order"), id: OrderId }),
 ])
 export type SelectionTarget = z.infer<typeof SelectionTarget>
 
