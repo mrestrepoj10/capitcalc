@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T16:37:52.240Z",
+  "ranAt": "2026-12-13T16:48:42.822Z",
   "chromium": "156.0.8078.4",
   "origins": {
     "shell": "http://localhost:3300",
@@ -26,7 +26,7 @@
           "dischargePressure": "125 barg"
         },
         "hotspotInCanvas": true,
-        "ack": "16:37:24.035 ✓ context.ack from pid {\"selection\":\"3419895b-569a-4159-bd76-d5ab2c3b986b\",\"panel\":\"pid\",\"handled\":true} 214 ms"
+        "ack": "16:48:06.011 ✓ context.ack from pid {\"selection\":\"338213a1-865f-48ef-aca8-98e941f4ef30\",\"panel\":\"pid\",\"handled\":true} 399 ms"
       }
     },
     {
@@ -44,7 +44,7 @@
         "tall": {
           "slot": {
             "width": 704,
-            "height": 1171
+            "height": 1172
           },
           "inside": true,
           "offCentre": {
@@ -55,7 +55,7 @@
         "resized": {
           "slot": {
             "width": 614,
-            "height": 461
+            "height": 462
           },
           "inside": true,
           "offCentre": {
@@ -66,7 +66,7 @@
         "synced": {
           "slot": {
             "width": 614,
-            "height": 461
+            "height": 462
           },
           "inside": true,
           "offCentre": {
@@ -103,12 +103,12 @@
       "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
       "pass": true,
       "detail": {
-        "select": "16:37:35.203 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1978 ms",
+        "select": "16:48:20.657 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1771 ms",
         "registerDetail": "SCS-PT-2102A",
         "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
         "acks": {
-          "register": "16:37:36.948 ✓ context.ack from register {\"selection\":\"67ecda71-3004-44ae-ad7a-acb9ff1347ca\",\"panel\":\"register\",\"handled\":true} 1745 ms",
-          "docs": "16:37:37.037 ✓ context.ack from docs {\"selection\":\"67ecda71-3004-44ae-ad7a-acb9ff1347ca\",\"panel\":\"docs\",\"handled\":true} 1834 ms"
+          "register": "16:48:22.114 ✓ context.ack from register {\"selection\":\"2739358e-037c-4f39-9dc0-08a017af2208\",\"panel\":\"register\",\"handled\":true} 1457 ms",
+          "docs": "16:48:22.211 ✓ context.ack from docs {\"selection\":\"2739358e-037c-4f39-9dc0-08a017af2208\",\"panel\":\"docs\",\"handled\":true} 1554 ms"
         }
       }
     },
@@ -120,7 +120,7 @@
         "itemTag": "PT-2102A",
         "plantTag": "SCS-PT-2102A",
         "bubbleOpen": true,
-        "select": "16:37:35.203 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1978 ms"
+        "select": "16:48:20.657 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1771 ms"
       }
     },
     {
@@ -128,7 +128,7 @@
       "name": "Show in Model sends context.select for the item's plant tag with its native tag",
       "pass": true,
       "detail": {
-        "select": "16:37:38.688 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1180 ms"
+        "select": "16:48:26.866 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1397 ms"
       }
     },
     {
@@ -165,7 +165,7 @@
         "drawing": "JIC-SCS-PR-PID-3102",
         "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
         "pidDesignPressure": "250 barg",
-        "ack": "16:37:44.288 ✓ context.ack from pid {\"selection\":\"7b7fbcbf-d85b-4f35-9628-0aaf0442dd6a\",\"panel\":\"pid\",\"handled\":true} 156 ms"
+        "ack": "16:48:32.771 ✓ context.ack from pid {\"selection\":\"a123a19e-0f86-4118-b996-2d056d9f9ed6\",\"panel\":\"pid\",\"handled\":true} 279 ms"
       }
     },
     {
@@ -214,8 +214,8 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 73,
-          "urls": 431,
-          "serverLog": 96
+          "urls": 440,
+          "serverLog": 104
         },
         "leaks": []
       }
