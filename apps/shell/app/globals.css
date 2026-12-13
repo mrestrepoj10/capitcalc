@@ -1435,10 +1435,15 @@ select.btn-sm {
   color: var(--ok);
   text-align: center;
 }
+.tray-list.results li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 0;
+}
 .tray-list .detail {
-  grid-column: 2 / 4;
   color: var(--muted-foreground);
-  text-align: right;
   font-size: var(--t-11);
 }
 .tray-list li[data-result="changed"] .detail {
@@ -1505,7 +1510,7 @@ select.btn-sm {
   height: 22px;
 }
 .dreg td {
-  height: 32px;
+  height: 28px;
   border-top: 1px solid var(--border);
   white-space: nowrap;
   overflow: hidden;

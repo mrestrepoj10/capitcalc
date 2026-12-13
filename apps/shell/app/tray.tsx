@@ -186,7 +186,7 @@ export function Tray({
           )}
         </div>
         {reset && (
-          <ul className="tray-list" data-testid="reset-results">
+          <ul className="tray-list results" data-testid="reset-results">
             {reset.panels.map((p) => (
               <li key={p.id} data-panel={p.id} data-result={p.skipped ? "skipped" : !p.result ? "waiting" : p.result.ok ? (p.result.changed ? "changed" : "unchanged") : "failed"}>
                 <span>{p.title}</span>

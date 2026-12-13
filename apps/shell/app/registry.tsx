@@ -85,12 +85,12 @@ export function Registry({
       <div className="dreg-list">
         <table>
           <colgroup>
-            <col style={{ width: "19%" }} />
-            <col style={{ width: "21%" }} />
-            <col style={{ width: "24%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "17%" }} />
+            <col style={{ width: "22%" }} />
             <col style={{ width: "7%" }} />
             <col style={{ width: "13%" }} />
-            <col style={{ width: "16%" }} />
+            <col style={{ width: "23%" }} />
           </colgroup>
           <thead>
             <tr>
