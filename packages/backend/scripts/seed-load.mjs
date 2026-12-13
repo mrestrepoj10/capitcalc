@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// pnpm seed:load [register|docs|backbone|pid ...] — replaces each app's tables on the dev
-// deployment with the committed seed (every app when none is named). Idempotent:
+// pnpm seed:load [--prod] [register|docs|backbone|pid ...] — replaces each app's tables on the
+// dev deployment (production with --prod) with the committed seed (every app when none is
+// named). Idempotent:
 // every run ends with exactly the seed rows; changes and log entries are cleared.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -15,13 +16,16 @@ const tables = {
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
   pid: ["pid_items", "pid_drawings"],
 }
-const apps = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(tables)
+const args = process.argv.slice(2)
+const target = args.includes("--prod") ? ["--prod"] : []
+const named = args.filter((a) => a !== "--prod")
+const apps = named.length ? named : Object.keys(tables)
 for (const app of apps) {
   if (!tables[app]) throw new Error(`unknown app ${app}; use ${Object.keys(tables).join(", ")}`)
   for (const table of tables[app]) {
     const file = join(data, app, `${table}.jsonl`)
     const rows = readFileSync(file, "utf8").split("\n").filter(Boolean).length
-    execFileSync("npx", ["convex", "import", "--table", table, "--replace", "-y", "--format", "jsonLines", file], {
+    execFileSync("npx", ["convex", "import", ...target, "--table", table, "--replace", "-y", "--format", "jsonLines", file], {
       cwd: backend,
       stdio: ["ignore", "ignore", "inherit"],
     })
