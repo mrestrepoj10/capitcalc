@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:38:15.186Z",
+  "ranAt": "2026-12-13T14:52:24.691Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "shell": "http://localhost:3000",
@@ -47,7 +47,7 @@
         "httpOnly": true,
         "setCookieAttributes": [
           "path=/",
-          "expires=sun, 13 dec 2026 21:38:06 gmt",
+          "expires=sun, 13 dec 2026 22:52:15 gmt",
           "max-age=28800",
           "secure",
           "httponly",
@@ -91,17 +91,17 @@
         "searched": {
           "messageLog": 13,
           "shellReceived": 13,
-          "urls": 206,
-          "serverLog": 31
+          "urls": 208,
+          "serverLog": 30
         },
         "statusEntries": [
-          "13:38:06.057 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "13:38:06.101 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "13:38:06.969 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "13:38:11.480 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "13:38:11.501 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "13:38:12.449 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "13:38:12.916 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
+          "14:52:14.614 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "14:52:14.655 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "14:52:16.019 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "14:52:20.789 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "14:52:20.813 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "14:52:21.760 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "14:52:22.316 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
         ],
         "leaks": []
       }

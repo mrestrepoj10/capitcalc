@@ -1,25 +1,25 @@
 {
   "messageLog": [
-    "13:38:06.038 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:38:06.057 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:38:06.079 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:38:06.101 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:38:06.969 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:38:07.926 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
-    "13:38:11.467 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:38:11.480 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:38:11.490 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\"],\"contractVersions\":[1]} ",
-    "13:38:11.501 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "13:38:12.449 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "13:38:12.916 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
-    "13:38:13.832 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
+    "14:52:14.599 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "14:52:14.614 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "14:52:14.635 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "14:52:14.655 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "14:52:16.019 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "14:52:16.981 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
+    "14:52:20.773 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "14:52:20.789 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "14:52:20.802 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "14:52:20.813 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "14:52:21.760 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "14:52:22.316 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
+    "14:52:23.276 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
   ],
   "shellReceived": [
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "c5af8382-ce46-4c1c-81d8-01d0c8136948",
-      "ts": 1797169086024,
+      "id": "89be0bde-d1cf-4b4b-b7c0-88912fe214c7",
+      "ts": 1797173534586,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -27,7 +27,8 @@
         "title": "Asset Register",
         "kind": "live",
         "subscribes": [
-          "context.select"
+          "context.select",
+          "shell.command"
         ],
         "contractVersions": [
           1
@@ -37,8 +38,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "4c06fd39-4656-4c13-bed1-ff18ab54570f",
-      "ts": 1797169086026,
+      "id": "a2a92fa2-1c1a-41b1-81b1-dfcdfc08d85f",
+      "ts": 1797173534589,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -51,8 +52,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "2b57a488-73b7-4275-aadc-60e3439c2db0",
-      "ts": 1797169086028,
+      "id": "cf9a0d53-14ee-4def-96bf-061e1ef782e2",
+      "ts": 1797173534591,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -60,7 +61,8 @@
         "title": "Asset Register",
         "kind": "live",
         "subscribes": [
-          "context.select"
+          "context.select",
+          "shell.command"
         ],
         "contractVersions": [
           1
@@ -70,8 +72,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "414c6892-c041-49f6-b1f1-eb2c240cf593",
-      "ts": 1797169086029,
+      "id": "682490d5-4d32-4a2d-9a2f-d81fb3c06446",
+      "ts": 1797173534592,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -84,8 +86,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "a2feaed3-77de-4608-a6bd-1882a519f827",
-      "ts": 1797169086957,
+      "id": "ea5cff55-1c57-485e-94ea-912832cf77b7",
+      "ts": 1797173535995,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -101,8 +103,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "2fcb21f5-b88f-4c21-971c-594d9a261c7f",
-      "ts": 1797169087901,
+      "id": "f788e7bb-8a65-446a-adf3-7de5fa1f3c85",
+      "ts": 1797173536939,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -116,8 +118,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "2ef6cb32-576b-43b1-aae5-ffc6a3ae78ff",
-      "ts": 1797169091318,
+      "id": "cd7017bd-9f63-4a74-b1ed-c820cb1e07f0",
+      "ts": 1797173540615,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -125,7 +127,8 @@
         "title": "Asset Register",
         "kind": "live",
         "subscribes": [
-          "context.select"
+          "context.select",
+          "shell.command"
         ],
         "contractVersions": [
           1
@@ -135,8 +138,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "1feaaa62-14b2-44a4-99f9-fd0979d3d258",
-      "ts": 1797169091318,
+      "id": "5f670a9c-da67-4b84-a59e-c05da8c8ec55",
+      "ts": 1797173540615,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -152,8 +155,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "031a39b3-8204-4ec3-8da7-7da142b587e2",
-      "ts": 1797169091337,
+      "id": "bb6f6859-58d0-4c77-b35f-3a6335008bdd",
+      "ts": 1797173540631,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -161,7 +164,8 @@
         "title": "Asset Register",
         "kind": "live",
         "subscribes": [
-          "context.select"
+          "context.select",
+          "shell.command"
         ],
         "contractVersions": [
           1
@@ -171,8 +175,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "3b2ed8f2-bee0-4055-a00d-4d2efabb2600",
-      "ts": 1797169091337,
+      "id": "b97d2fa0-4d5d-4083-82ef-e44f5166fea2",
+      "ts": 1797173540632,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -188,8 +192,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "a5ce1991-75e3-4e8c-a096-1376b5592a88",
-      "ts": 1797169092439,
+      "id": "2f666fc9-c486-4272-8815-651e78dd5e0e",
+      "ts": 1797173541755,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -202,8 +206,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "dd91e921-502b-493c-a75b-711b38fd7c89",
-      "ts": 1797169092912,
+      "id": "fd4f093c-b475-4538-b251-9889ec33d26d",
+      "ts": 1797173542315,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -219,8 +223,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "b75c3f50-fa10-49d8-a06f-841691c85dca",
-      "ts": 1797169093819,
+      "id": "4a924234-66f2-4e84-bb0d-01f12cc6b802",
+      "ts": 1797173543255,
       "from": "register",
       "topic": "context.select",
       "payload": {

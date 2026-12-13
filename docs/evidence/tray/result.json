@@ -1,0 +1,285 @@
+{
+  "ranAt": "2026-12-13T15:05:17.596Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": false,
+  "origins": {
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
+  },
+  "checks": [
+    {
+      "id": "hidden",
+      "name": "on load the tray is not in the page, and no word of it (Presenter, Reset, chaos) is on screen",
+      "pass": true,
+      "detail": {
+        "trayInDom": 0
+      }
+    },
+    {
+      "id": "shortcut",
+      "name": "Ctrl+Shift+. toggles the tray in the shell; pressed with focus inside the register frame, the panel sends shell.shortcut and the tray opens; the message names the shortcut and no key",
+      "pass": true,
+      "detail": {
+        "openedFromShell": true,
+        "closedFromShell": true,
+        "focusInFrame": true,
+        "shortcutMessage": [
+          "http://127.0.0.1:3101 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"5c24afee-9303-4830-ae1a-4129fee2b18f\",\"ts\":1797174180525,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+        ]
+      }
+    },
+    {
+      "id": "persona-sign-in",
+      "name": "from signed out, one tray click opens each app's own sign-in window on its own origin with only a persona hint; each closes itself and every panel reports Package engineer",
+      "pass": true,
+      "detail": {
+        "popupUrls": [
+          "http://127.0.0.2:3102/signin?persona=package-engineer",
+          "http://127.0.0.1:3101/signin?persona=package-engineer",
+          "http://127.0.0.4:3104/signin?persona=package-engineer",
+          "http://127.0.0.3:3103/signin?persona=package-engineer",
+          "http://127.0.0.6:3106/signin?persona=package-engineer",
+          "http://127.0.0.5:3105/signin?persona=package-engineer",
+          "http://127.0.0.7:3107/signin?persona=package-engineer",
+          "http://127.0.0.8:3108/signin?persona=package-engineer"
+        ],
+        "stillOpen": 0
+      }
+    },
+    {
+      "id": "persona-rights",
+      "name": "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
+      "pass": true,
+      "detail": {
+        "signOutResults": 8,
+        "reviewerStatus": 403,
+        "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted.",
+        "engineerStatus": 200
+      }
+    },
+    {
+      "id": "reset",
+      "name": "reset asks every app back to its seed through its own server: the register restores the approved 125 to blank and drops its change and log; the workspace returns to UC0 with no context; sessions stay; a second reset finds every app at seed and changes nothing",
+      "pass": true,
+      "detail": {
+        "approved": {
+          "value": 125,
+          "pending": 0,
+          "log": 2
+        },
+        "first": {
+          "register": {
+            "result": "changed",
+            "detail": "1 approved value restored, 1 change and 2 log entries removed"
+          },
+          "docs": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "pid": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "twin": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "falkor": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "ecl": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "findings": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "cms": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          }
+        },
+        "afterFirst": {
+          "value": null,
+          "pending": 0,
+          "log": 0
+        },
+        "second": {
+          "register": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "docs": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "pid": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "twin": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "falkor": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "ecl": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "findings": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "cms": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          }
+        },
+        "afterSecond": {
+          "value": null,
+          "pending": 0,
+          "log": 0
+        },
+        "pills": 0,
+        "useCase": "uc0",
+        "idle": [
+          "idle",
+          "idle",
+          "idle",
+          "idle",
+          "idle"
+        ],
+        "registerHellos1": 189
+      }
+    },
+    {
+      "id": "chaos",
+      "name": "offline P&ID: its badge says Source down, its chip holds the tag, the broadcast skips it, the scorecard counts it out and says why; degraded DMS: its badge says Degraded and its measured ack carries the 1.2 s delay",
+      "pass": true,
+      "detail": {
+        "trust": {
+          "pid": "offline",
+          "docs": "degraded"
+        },
+        "pidChip": "held",
+        "docsAckMs": 2550,
+        "scorePanels": "7of 8 registered",
+        "scoreChaos": "1 source down · 1 degraded",
+        "rowHealth": {
+          "pid": "offline",
+          "docs": "degraded"
+        },
+        "selectTo": "15:04:36.709 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2596 ms"
+      }
+    },
+    {
+      "id": "chaos-recovers",
+      "name": "the P&ID's link back: its frame loads again and the workspace delivers the held context to it alone; its chip acks SCS-P-2101B",
+      "pass": true,
+      "detail": {
+        "trust": "live",
+        "chip": "SCS-P-2101B 267 ms"
+      }
+    },
+    {
+      "id": "registry",
+      "name": "remove P&ID, replace 3D Model with P&ID (it takes the model's place), add 3D Model back: Falkor, register and DMS keep their frame (a mark set inside each survives), send no new hello and keep their chips; the stopwatch times each joining panel to its manifest and its first synced event, within the wall time measured here; the scorecard shows the last onboarding",
+      "pass": true,
+      "detail": {
+        "removed": [
+          "docs",
+          "falkor",
+          "register",
+          "twin"
+        ],
+        "twinBox": {
+          "x": 1017,
+          "y": 48,
+          "width": 903,
+          "height": 337
+        },
+        "pidBox": {
+          "x": 1017,
+          "y": 48,
+          "width": 903,
+          "height": 337
+        },
+        "marks": {
+          "falkor": "mark-falkor",
+          "register": "mark-register",
+          "docs": "mark-docs"
+        },
+        "othersHellos": {
+          "falkor": 2,
+          "register": 2,
+          "docs": 2
+        },
+        "othersHellosAfter": {
+          "falkor": 2,
+          "register": 2,
+          "docs": 2
+        },
+        "othersChipsAfter": {
+          "falkor": "SCS-P-2101B 1961 ms",
+          "register": "SCS-P-2101B 1191 ms",
+          "docs": "SCS-P-2101B 2550 ms"
+        },
+        "reloadedCounts": [
+          "0",
+          "0",
+          "0"
+        ],
+        "replaced": {
+          "manifest": "1.54 s",
+          "sync": "1.77 s"
+        },
+        "replaceWallMs": 2030,
+        "added": {
+          "manifest": "0.52 s",
+          "sync": "5.57 s",
+          "total": "5.57s to first synced event"
+        },
+        "addWallMs": 5751,
+        "scoreOnboarding": "5.57s to first synced event"
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 64,
+        "searched": {
+          "shellInbox": 259,
+          "commandMessages": 102,
+          "messageLog": 83,
+          "urls": 2157,
+          "shellResponses": 35,
+          "serverLog": 369
+        },
+        "leaks": []
+      }
+    },
+    {
+      "id": "console",
+      "name": "the shell logged no error through the whole run (uncaught errors from framed apps are listed, not counted)",
+      "pass": true,
+      "detail": {
+        "shellErrors": [],
+        "frameErrors": []
+      }
+    }
+  ]
+}

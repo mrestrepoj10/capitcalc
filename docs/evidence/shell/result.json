@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:37:13.548Z",
+  "ranAt": "2026-12-13T14:55:35.214Z",
   "origins": {
     "shell": "http://localhost:3000",
     "register": "http://127.0.0.1:3101",
@@ -7,7 +7,9 @@
     "pid": "http://127.0.0.3:3103",
     "twin": "http://127.0.0.4:3104",
     "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106"
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
   },
   "checks": [
     {
@@ -74,13 +76,13 @@
       "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
       "pass": true,
       "detail": {
-        "select": "13:36:27.860 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3561 ms",
+        "select": "14:54:49.059 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 3279 ms",
         "acks": {
-          "falkor": "13:36:31.016 ✓ context.ack from falkor {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"falkor\",\"handled\":true} 3156 ms",
-          "twin": "13:36:31.421 ✓ context.ack from twin {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"twin\",\"handled\":true} 3561 ms",
-          "pid": "13:36:29.080 ✓ context.ack from pid {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"pid\",\"handled\":true} 1220 ms",
-          "register": "13:36:28.722 ✓ context.ack from register {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"register\",\"handled\":true} 862 ms",
-          "docs": "13:36:28.982 ✓ context.ack from docs {\"selection\":\"49bcd13c-1057-4c24-a1c6-e4a65be6fdf0\",\"panel\":\"docs\",\"handled\":true} 1122 ms"
+          "falkor": "14:54:52.338 ✓ context.ack from falkor {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"falkor\",\"handled\":true} 3279 ms",
+          "twin": "14:54:52.131 ✓ context.ack from twin {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"twin\",\"handled\":true} 3072 ms",
+          "pid": "14:54:50.443 ✓ context.ack from pid {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"pid\",\"handled\":true} 1384 ms",
+          "register": "14:54:49.983 ✓ context.ack from register {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"register\",\"handled\":true} 924 ms",
+          "docs": "14:54:50.297 ✓ context.ack from docs {\"selection\":\"0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0\",\"panel\":\"docs\",\"handled\":true} 1238 ms"
         }
       }
     },
@@ -99,18 +101,18 @@
       "pass": true,
       "detail": {
         "chips": {
-          "falkor": "SCS-P-2101A 3156 ms",
-          "twin": "SCS-P-2101A 3561 ms",
-          "pid": "SCS-P-2101A 1220 ms",
-          "register": "SCS-P-2101A 862 ms",
-          "docs": "SCS-P-2101A 1122 ms"
+          "falkor": "SCS-P-2101A 3279 ms",
+          "twin": "SCS-P-2101A 3072 ms",
+          "pid": "SCS-P-2101A 1384 ms",
+          "register": "SCS-P-2101A 924 ms",
+          "docs": "SCS-P-2101A 1238 ms"
         },
         "logAckMs": {
-          "falkor": "3156 ms",
-          "twin": "3561 ms",
-          "pid": "1220 ms",
-          "register": "862 ms",
-          "docs": "1122 ms"
+          "falkor": "3279 ms",
+          "twin": "3072 ms",
+          "pid": "1384 ms",
+          "register": "924 ms",
+          "docs": "1238 ms"
         }
       }
     },
@@ -125,8 +127,8 @@
         "shown": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "49bcd13c-1057-4c24-a1c6-e4a65be6fdf0",
-          "ts": 1797168987860,
+          "id": "0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0",
+          "ts": 1797173689059,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -140,8 +142,8 @@
         "receivedByRegister": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "49bcd13c-1057-4c24-a1c6-e4a65be6fdf0",
-          "ts": 1797168987860,
+          "id": "0cf9dfc4-8cc3-450a-a2bb-da292f1af2d0",
+          "ts": 1797173689059,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -156,11 +158,11 @@
     },
     {
       "id": "scorecard",
-      "name": "the scorecard shows measured values: five panels active and a p50 from the acks",
+      "name": "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks",
       "pass": true,
       "detail": {
         "panelsActive": "5of 5 registered",
-        "p50": "1220ms p50"
+        "p50": "1384ms p50"
       }
     },
     {
@@ -170,7 +172,7 @@
       "detail": {
         "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
         "provenance": "INFERRED 0.98",
-        "select": "13:36:40.502 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 1641 ms",
+        "select": "14:55:01.364 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2232 ms",
         "activePill": "tag NKS-P-69838 → SCS-P-2101B",
         "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
       }
@@ -193,11 +195,11 @@
       "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
       "pass": true,
       "detail": {
-        "falkor": "SCS-P-2101A 470 ms",
-        "twin": "SCS-P-2101A 794 ms",
-        "pid": "SCS-P-2101A 213 ms",
+        "falkor": "SCS-P-2101A 845 ms",
+        "twin": "SCS-P-2101A 952 ms",
+        "pid": "SCS-P-2101A 276 ms",
         "register": "SCS-P-2101A origin",
-        "docs": "SCS-P-2101A 78 ms"
+        "docs": "SCS-P-2101A 84 ms"
       }
     },
     {
@@ -210,8 +212,8 @@
           "twin"
         ],
         "uc1Chips": {
-          "docs": "SCS-P-2101A 78 ms",
-          "twin": "SCS-P-2101A 794 ms"
+          "docs": "SCS-P-2101A 84 ms",
+          "twin": "SCS-P-2101A 952 ms"
         },
         "pillsBefore": [
           "tag\nSCS-P-2101A",
@@ -237,11 +239,11 @@
         "seamAnimations": 0,
         "layoutMoves": 0,
         "chips": {
-          "falkor": "SCS-P-2101B 2225 ms",
-          "twin": "SCS-P-2101B 1486 ms",
-          "pid": "SCS-P-2101B 1332 ms",
-          "register": "SCS-P-2101B 1163 ms",
-          "docs": "SCS-P-2101B 1248 ms"
+          "falkor": "SCS-P-2101B 2376 ms",
+          "twin": "SCS-P-2101B 1746 ms",
+          "pid": "SCS-P-2101B 1553 ms",
+          "register": "SCS-P-2101B 1438 ms",
+          "docs": "SCS-P-2101B 1488 ms"
         }
       }
     },
@@ -250,11 +252,11 @@
       "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
       "pass": true,
       "detail": {
-        "falkor": "3156 ms",
-        "twin": "3561 ms",
-        "pid": "1220 ms",
-        "register": "862 ms",
-        "docs": "1122 ms"
+        "falkor": "3279 ms",
+        "twin": "3072 ms",
+        "pid": "1384 ms",
+        "register": "924 ms",
+        "docs": "1238 ms"
       }
     },
     {
@@ -272,7 +274,7 @@
       "name": "the shell's backbone key appears in no response the browser received, no URL and no message",
       "pass": true,
       "detail": {
-        "responsesSearched": 30,
+        "responsesSearched": 31,
         "urlsSearched": 398,
         "messages": 55,
         "leaks": 0
