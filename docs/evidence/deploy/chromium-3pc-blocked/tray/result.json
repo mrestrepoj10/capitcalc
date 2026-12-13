@@ -1,0 +1,285 @@
+{
+  "ranAt": "2026-12-13T15:12:29.308Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "hidden",
+      "name": "on load the tray is not in the page, and no word of it (Presenter, Reset, chaos) is on screen",
+      "pass": true,
+      "detail": {
+        "trayInDom": 0
+      }
+    },
+    {
+      "id": "shortcut",
+      "name": "Ctrl+Shift+. toggles the tray in the shell; pressed with focus inside the register frame, the panel sends shell.shortcut and the tray opens; the message names the shortcut and no key",
+      "pass": true,
+      "detail": {
+        "openedFromShell": true,
+        "closedFromShell": true,
+        "focusInFrame": true,
+        "shortcutMessage": [
+          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"439e1d38-7d09-4043-ad82-2958fe161a14\",\"ts\":1797174619850,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+        ]
+      }
+    },
+    {
+      "id": "persona-sign-in",
+      "name": "from signed out, one tray click opens each app's own sign-in window on its own origin with only a persona hint; each closes itself and every panel reports Package engineer",
+      "pass": true,
+      "detail": {
+        "popupUrls": [
+          "https://capitcalc-pid.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-docs.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-register.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-falkor.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-ecl.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-findings.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-twin.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-completions.vercel.app/signin?persona=package-engineer"
+        ],
+        "stillOpen": 0
+      }
+    },
+    {
+      "id": "persona-rights",
+      "name": "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
+      "pass": true,
+      "detail": {
+        "signOutResults": 8,
+        "reviewerStatus": 403,
+        "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted.",
+        "engineerStatus": 200
+      }
+    },
+    {
+      "id": "reset",
+      "name": "reset asks every app back to its seed through its own server: the register restores the approved 125 to blank and drops its change and log; the workspace returns to UC0 with no context; sessions stay; a second reset finds every app at seed and changes nothing",
+      "pass": true,
+      "detail": {
+        "approved": {
+          "value": 125,
+          "pending": 0,
+          "log": 2
+        },
+        "first": {
+          "register": {
+            "result": "changed",
+            "detail": "1 approved value restored, 1 change and 2 log entries removed"
+          },
+          "docs": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "pid": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "twin": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "falkor": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "ecl": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "findings": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "cms": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          }
+        },
+        "afterFirst": {
+          "value": null,
+          "pending": 0,
+          "log": 0
+        },
+        "second": {
+          "register": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "docs": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "pid": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "twin": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "falkor": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "ecl": {
+            "result": "unchanged",
+            "detail": "nothing kept on this app's server"
+          },
+          "findings": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          },
+          "cms": {
+            "result": "unchanged",
+            "detail": "already at seed"
+          }
+        },
+        "afterSecond": {
+          "value": null,
+          "pending": 0,
+          "log": 0
+        },
+        "pills": 0,
+        "useCase": "uc0",
+        "idle": [
+          "idle",
+          "idle",
+          "idle",
+          "idle",
+          "idle"
+        ],
+        "registerHellos1": 159
+      }
+    },
+    {
+      "id": "chaos",
+      "name": "offline P&ID: its badge says Source down, its chip holds the tag, the broadcast skips it, the scorecard counts it out and says why; degraded DMS: its badge says Degraded and its measured ack carries the 1.2 s delay",
+      "pass": true,
+      "detail": {
+        "trust": {
+          "pid": "offline",
+          "docs": "degraded"
+        },
+        "pidChip": "held",
+        "docsAckMs": 1330,
+        "scorePanels": "7of 8 registered",
+        "scoreChaos": "1 source down · 1 degraded",
+        "rowHealth": {
+          "pid": "offline",
+          "docs": "degraded"
+        },
+        "selectTo": "15:11:13.914 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1330 ms"
+      }
+    },
+    {
+      "id": "chaos-recovers",
+      "name": "the P&ID's link back: its frame loads again and the workspace delivers the held context to it alone; its chip acks SCS-P-2101B",
+      "pass": true,
+      "detail": {
+        "trust": "live",
+        "chip": "SCS-P-2101B 31 ms"
+      }
+    },
+    {
+      "id": "registry",
+      "name": "remove P&ID, replace 3D Model with P&ID (it takes the model's place), add 3D Model back: Falkor, register and DMS keep their frame (a mark set inside each survives), send no new hello and keep their chips; the stopwatch times each joining panel to its manifest and its first synced event, within the wall time measured here; the scorecard shows the last onboarding",
+      "pass": true,
+      "detail": {
+        "removed": [
+          "docs",
+          "falkor",
+          "register",
+          "twin"
+        ],
+        "twinBox": {
+          "x": 1017,
+          "y": 48,
+          "width": 903,
+          "height": 337
+        },
+        "pidBox": {
+          "x": 1017,
+          "y": 48,
+          "width": 903,
+          "height": 337
+        },
+        "marks": {
+          "falkor": "mark-falkor",
+          "register": "mark-register",
+          "docs": "mark-docs"
+        },
+        "othersHellos": {
+          "falkor": 1,
+          "register": 1,
+          "docs": 1
+        },
+        "othersHellosAfter": {
+          "falkor": 1,
+          "register": 1,
+          "docs": 1
+        },
+        "othersChipsAfter": {
+          "falkor": "SCS-P-2101B 273 ms",
+          "register": "SCS-P-2101B 112 ms",
+          "docs": "SCS-P-2101B 1330 ms"
+        },
+        "reloadedCounts": [
+          "0",
+          "0",
+          "0"
+        ],
+        "replaced": {
+          "manifest": "1.98 s",
+          "sync": "2.02 s"
+        },
+        "replaceWallMs": 2139,
+        "added": {
+          "manifest": "0.16 s",
+          "sync": "4.98 s",
+          "total": "4.98s to first synced event"
+        },
+        "addWallMs": 5402,
+        "scoreOnboarding": "4.98s to first synced event"
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 64,
+        "searched": {
+          "shellInbox": 207,
+          "commandMessages": 76,
+          "messageLog": 61,
+          "urls": 1198,
+          "shellResponses": 15,
+          "serverLog": 455
+        },
+        "leaks": []
+      }
+    },
+    {
+      "id": "console",
+      "name": "the shell logged no error through the whole run (uncaught errors from framed apps are listed, not counted)",
+      "pass": true,
+      "detail": {
+        "shellErrors": [],
+        "frameErrors": []
+      }
+    }
+  ]
+}
