@@ -9,8 +9,8 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 | Tag as minimum shared context; system context desirable | 3.1, 4 | building (register, DMS and P&ID sync on tag and document: verify:uc0, verify:pid; the shell's tag command bar broadcasts to every panel and each header shows its ack: verify:shell enter-syncs, chip-acks) |
 | Add, remove or replace a panel without changing others (panel registry) | 2, 4 | planned |
 | Native per-panel sign-in, no bypass, no exposed tokens | 2, 4, 5 | planned |
-| Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | done (verify:uc0 reviewer-403) |
-| Native approval workflow inside the source panel | 3.1, 4 | done (verify:uc0 submit, approve) |
+| Write vs read-only enforced by the source app | 3.1 step 6–7, 4 | done (verify:uc0 reviewer-403, verify:cms reviewer-403) |
+| Native approval workflow inside the source panel | 3.1, 4 | done (verify:uc0 submit, approve; verify:cms complete-pending, self-approve-403, approve) |
 | iPIMS Asset Register panel: object register, attributes, documents, log entries | 3.1 steps 3, 6 | done (verify:uc0) |
 | iPIMS DMS panel: document register, datasheet preview with value boxes | 3.1 steps 4–5 | done (verify:uc0 datasheet-box) |
 | SmartPlant P&ID panel: generated drawings with tag hotspots, Properties and Related Items, read-only | 3.1, 3.4 | done (verify:pid) |
@@ -24,9 +24,9 @@ Every feature cites the RFP section that asks for it. RFP: `/home/exedev/project
 | Visible refresh status and freshness for derived views (trust badges) | 3.4, 3.5, 4 | building (every panel header shows Live source or Derived with source version and age, from the panel's manifest and panel.status: verify:shell trust; run log and refresh planned) |
 | Source unavailable / throttled handling without replacing the live panel (chaos controls) | 4 | planned |
 | Measured success criteria: panels, sync latency, auth conformance, panel onboarding time (scorecard) | 2, 9.11 | building (drawer scorecard: panels active, contract version, sync latency p50 and p95 measured at the shell, per-panel session as the app reports it; message log with every envelope in full: verify:shell scorecard, drawer-log; onboarding time waits for the panel registry) |
-| UC1 completion status by system, 3D colour coding with legend | 3.2 | planned |
-| UC1 CMS panel with A/B check sheets, punch items, native updates | 3.2 | planned |
-| UC1 share a direct link to outstanding items (context link) | 3.2 step 5 | planned |
+| UC1 completion status by system, 3D colour coding with legend | 3.2 | building (CMS side done: every sub-system with its source stage and colour, the meaning and source rule of each status, MC, RFC and RFSU planned, forecast and actual dates, certificates, record issues and vendor holds; counts stay in step with each native update: verify:cms uc1-story, approve; 3D colour coding planned) |
+| UC1 CMS panel with A/B check sheets, punch items, native updates | 3.2 | done (apps/cms: iPIMS CMS stand-in with its own popup sign-in; A and B check sheets and punch items by tag or sub-system, outstanding first; a selected tag or sub-system opens its records, a chosen check sheet or punch item sends its tag, a blocked check sheet opens the awaited vendor document in the DMS; the engineer submits a completion for approval and raises punch items, the approver accepts it and never their own, the reviewer gets 403 from the CMS's server; SCS-P-2101A agrees with Falkor Surface and the completions records: verify:cms sign-in, uc1-story, sync-out, dms, sync-in, counts, complete-pending, punch, self-approve-403, approve, reviewer-403, csp, no-leak) |
+| UC1 share a direct link to outstanding items (context link) | 3.2 step 5 | done (shell: Share context copies a link with the use case and the selection only, `?uc=uc1&tag=SCS-PM-2101A`; opening it lands on that use case, sends the tag once every panel has said hello, and each panel asks for its own sign-in; the CMS also copies its own link to a tag or a check sheet, `/itr/ITR-SCS-PM-2101A-B01`: verify:cms context-link, cms-link, no-leak) |
 | UC2 4D schedule overlay, baseline/current/forecast, scenario comparison | 3.3 | planned |
 | UC2 live Primavera panel with activity and tag context | 3.3 | planned |
 | UC3 P&ID record holds its own conflicting value (SCS-P-2101B discharge pressure 110 barg) | 3.4 steps 2–3 | done (verify:pid uc3-pid-value) |

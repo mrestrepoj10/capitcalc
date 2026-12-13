@@ -17,6 +17,7 @@ const PROJECTS = {
   falkor: "capitcalc-falkor",
   ecl: "capitcalc-ecl",
   findings: "capitcalc-findings",
+  cms: "capitcalc-completions",
 }
 
 function api(path, method = "GET", body) {

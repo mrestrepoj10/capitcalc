@@ -32,6 +32,7 @@ Each app is its own Vercel project in team `mrestrepoj10s-projects`, on its defa
 | SmartPlant P&ID | `capitcalc-pid` | https://capitcalc-pid.vercel.app |
 | 3D viewer | `capitcalc-twin` | https://capitcalc-twin.vercel.app |
 | Falkor Surface | `capitcalc-falkor` | https://capitcalc-falkor.vercel.app |
+| iPIMS CMS | `capitcalc-completions` | not created yet (in `scripts/vercel-projects.mjs`) |
 
 - **Deploy flow.** Every project is connected to GitHub with production branch `main`, so each push to `main` deploys. The root directory is `apps/<app>`, the build command is `next build`, and Node is 24.x. The ignored build step `npx -y turbo-ignore@2 --task=typecheck` skips an app when neither it nor a workspace package it depends on changed. A change outside every package, such as `docs/`, skips all six. `node scripts/vercel-projects.mjs` creates or updates the projects and their non-secret production env. A new app is one line in its table.
 - **Env.** `SHELL_ORIGIN` and each `*_ORIGIN` hold the exact production origins. Each source app has `CONVEX_URL` and its own `<APP>_SERVER_KEY` (sensitive). The twin also has `APS_CLIENT_ID` and `APS_CLIENT_SECRET` (sensitive). The production server keys differ from the dev keys.
@@ -73,7 +74,7 @@ Results of `verify:spike` (8 checks) and `verify:uc0` (11 checks) against the pr
 ## Shell features
 
 - **Messy data through normal search.** Alias resolves with its chain and provenance; a tag with no 3D object flies to its parent with a banner; a multi-match opens a picker before broadcasting. (Q28)
-- **Context link.** Token-free URL (layout, tag, view, camera). The recipient signs in to each app themselves. CMS also offers a native deep link to check-sheet items. (Q29)
+- **Context link.** Token-free URL (layout, tag, view, camera). The recipient signs in to each app themselves. CMS also offers a native deep link to check-sheet items. (Q29) Built for UC1 as `?uc=<use case>&<kind>=<id>` (the use case and one selection; view and camera are not carried yet). The shell strips it from the address bar once read and sends the selection when every panel has said hello, or after 15 s.
 - **Panel registry.** One drawer of manifests (origin, topics, contract version) on an allowlist handles add, remove and replace, with a time-to-first-synced-event stopwatch. A sample panel exists to register live. (Q30)
 - **Presenter tray.** Hidden behind a shortcut: reset to seed, chaos controls (throttle Primavera, take P&ID offline), persona windows. (Q31)
 - **Provenance review.** An "inferred" badge opens the source box on the document, confidence, extraction time, and Confirm or Flag, which write only to the backbone with an audit record. (Q32)
