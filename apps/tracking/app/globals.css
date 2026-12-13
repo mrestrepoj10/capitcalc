@@ -1,0 +1,174 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "@capitcalc/contract/context.css";
+
+/* Validation findings is a derived panel: the workspace builds it, so it wears the shell's look
+   (design/principles.md), not a vendor's. --ctx is the shared context only: on this light ground a
+   fill held by an ink hairline (--ctx-edge), ink text on it. Status is a glyph plus a word. */
+:root {
+  --background: #ffffff;
+  --foreground: #0b0b0c;
+  --rail: #f7f7f8;
+  --muted: #f0f0f2;
+  --muted-foreground: #5c5c66;
+  --faint-foreground: #8b8b95;
+  --border: #e4e4e8;
+  --border-strong: #cfcfd6;
+  --ok: #1a7f4b;
+  --ok-tint: #e6f4ec;
+  --ok-edge: #b9dfc9;
+  /* A lighter step of --ok for "not applicable, confirmed" beside "filled" in one bar. */
+  --ok-soft: #7fc29c;
+  --warn: #9a6200;
+  --warn-tint: #fdf3dc;
+  --warn-edge: #f0d696;
+  --bad: #c0271f;
+  --bad-tint: #fdecea;
+  --bad-edge: #f3c1bc;
+  --info: #1f5fbf;
+  --info-tint: #e8f0fc;
+  --info-edge: #bdd3f5;
+  --grey: #8b8b95;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-rail: var(--rail);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ctx: var(--ctx);
+  --color-ctx-foreground: var(--ctx-foreground);
+  --color-ctx-edge: var(--ctx-edge);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-ok-edge: var(--ok-edge);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-edge: var(--warn-edge);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --color-bad-edge: var(--bad-edge);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-info-edge: var(--info-edge);
+  --color-grey: var(--grey);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pressables answer the press; hover only where there is a pointer that hovers. */
+.press {
+  transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hover-muted:hover {
+    background: var(--muted);
+  }
+}
+
+/* A shared selection arriving: the context mark settles in. On the compositor only. */
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.ctx-in {
+  animation: ctx-in 180ms var(--ease-out);
+}
+.fade-in {
+  animation: fade-in 150ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctx-in {
+    animation-name: fade-in;
+  }
+  .press:active {
+    transform: none;
+  }
+}
+
+/* The context row mark: an overlay that fades in, so no background colour ever tweens. */
+.ctx-row {
+  position: relative;
+}
+.ctx-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ctx);
+  box-shadow: 1px 0 0 var(--ctx-line);
+  animation: fade-in 150ms var(--ease-out);
+}
+
+[data-slot="segmented-control"] {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--muted);
+}
+[data-slot="segmented-control-indicator"] {
+  position: absolute;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  border-radius: 4px;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  transition: left 200ms var(--ease-out), width 200ms var(--ease-out);
+  &:not([data-visible]) {
+    visibility: hidden;
+  }
+  &[data-activation-direction="none"] {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="segmented-control-indicator"] {
+    transition: none;
+  }
+}
+[data-slot="segmented-control-item"] {
+  position: relative;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  &[data-checked] {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+}
