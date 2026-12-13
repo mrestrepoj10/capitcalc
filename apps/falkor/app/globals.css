@@ -1,0 +1,88 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+
+/* Falkor Surface stays dark (DECISIONS: source app look). The selection colour is the
+   shell's context magenta, brightened for a dark ground. */
+:root {
+  --bg: #0d0e10;
+  --surface: #141518;
+  --raised: #1b1c20;
+  --hover: #23252a;
+  --line: #26282d;
+  --line-strong: #34363c;
+  --fg: #e8e9ec;
+  --muted-fg: #9a9ca5;
+  --faint-fg: #6b6e77;
+  --ctx: #ff4fb8;
+  --ctx-deep: #d1007e;
+  --ctx-tint: rgb(255 79 184 / 0.14);
+  --red: #ff6b5e;
+  --red-tint: rgb(255 107 94 / 0.14);
+  --amber: #f2b544;
+  --amber-tint: rgb(242 181 68 / 0.14);
+  --green: #5fd39a;
+  --green-tint: rgb(95 211 154 / 0.12);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted-fg: var(--muted-fg);
+  --color-faint-fg: var(--faint-fg);
+  --color-ctx: var(--ctx);
+  --color-ctx-deep: var(--ctx-deep);
+  --color-ctx-tint: var(--ctx-tint);
+  --color-red: var(--red);
+  --color-red-tint: var(--red-tint);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+  --color-green: var(--green);
+  --color-green-tint: var(--green-tint);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+/* The selected pin drops onto its place; a card or a popup scales in from its origin. */
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.pin-drop {
+  animation: pin-drop 220ms var(--ease-out);
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.fade-up {
+  animation: fade-up 180ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-drop,
+  .fade-up {
+    animation: none;
+  }
+}

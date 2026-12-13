@@ -31,5 +31,12 @@ export default function Page() {
       origin: process.env.TWIN_ORIGIN,
     })
   }
+  if (process.env.FALKOR_ORIGIN) {
+    panels.push({
+      id: "falkor",
+      title: "Falkor Surface",
+      origin: process.env.FALKOR_ORIGIN,
+    })
+  }
   return <Workspace panels={panels} />
 }
