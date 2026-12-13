@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T16:47:30.128Z",
+  "ranAt": "2026-12-13T17:26:04.262Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [],
   "origins": {
@@ -40,8 +40,8 @@
       "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
       "pass": true,
       "detail": {
-        "sent": "16:45:55.759 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 2294 ms",
-        "ack": "16:45:58.053 ✓ context.ack from twin {\"selection\":\"eb1fa9bb-617d-4c42-b722-a2e1e2aad05a\",\"panel\":\"twin\",\"handled\":true} 2294 ms",
+        "sent": "17:23:55.245 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 2352 ms",
+        "ack": "17:23:57.597 ✓ context.ack from twin {\"selection\":\"17e4665b-eaa7-4d1e-805f-1352c9f222dd\",\"panel\":\"twin\",\"handled\":true} 2352 ms",
         "cmsSwatch": {
           "stage": "Pre-commissioning",
           "colour": "#17b3cc"
@@ -77,12 +77,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "16:46:09.822 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 3991 ms",
+        "sent": "17:24:02.082 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 1921 ms",
         "acks": {
-          "register": "16:46:11.635 ✓ context.ack from register {\"selection\":\"32432af1-36ee-4e40-8337-fc2c8cb82405\",\"panel\":\"register\",\"handled\":true} 1813 ms",
-          "falkor": "16:46:13.813 ✓ context.ack from falkor {\"selection\":\"32432af1-36ee-4e40-8337-fc2c8cb82405\",\"panel\":\"falkor\",\"handled\":true} 3991 ms",
-          "twin": "16:46:12.077 ✓ context.ack from twin {\"selection\":\"32432af1-36ee-4e40-8337-fc2c8cb82405\",\"panel\":\"twin\",\"handled\":true} 2255 ms",
-          "docs": "16:46:11.867 ✓ context.ack from docs {\"selection\":\"32432af1-36ee-4e40-8337-fc2c8cb82405\",\"panel\":\"docs\",\"handled\":true} 2045 ms"
+          "register": "17:24:03.096 ✓ context.ack from register {\"selection\":\"6dd93af8-4be8-4ad6-b6da-1d0cff0e5995\",\"panel\":\"register\",\"handled\":true} 1014 ms",
+          "falkor": "17:24:04.003 ✓ context.ack from falkor {\"selection\":\"6dd93af8-4be8-4ad6-b6da-1d0cff0e5995\",\"panel\":\"falkor\",\"handled\":true} 1921 ms",
+          "twin": "17:24:03.792 ✓ context.ack from twin {\"selection\":\"6dd93af8-4be8-4ad6-b6da-1d0cff0e5995\",\"panel\":\"twin\",\"handled\":true} 1710 ms",
+          "docs": "17:24:03.319 ✓ context.ack from docs {\"selection\":\"6dd93af8-4be8-4ad6-b6da-1d0cff0e5995\",\"panel\":\"docs\",\"handled\":true} 1237 ms"
         }
       }
     },
@@ -91,7 +91,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "16:46:18.185 ✓ context.ack from docs {\"selection\":\"06421332-3c50-419f-97ae-fa00a0a43b38\",\"panel\":\"docs\",\"handled\":true} 1723 ms"
+        "docAck": "17:24:14.783 ✓ context.ack from docs {\"selection\":\"51a77121-c8f6-4117-b26c-a029554fa5b8\",\"panel\":\"docs\",\"handled\":true} 1951 ms"
       }
     },
     {
@@ -99,7 +99,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "16:46:23.313 ✓ context.ack from cms {\"selection\":\"3bde21a2-daf2-4620-847e-0e7c7bc2155c\",\"panel\":\"cms\",\"handled\":true} 981 ms"
+        "cmsAck": "17:24:20.448 ✓ context.ack from cms {\"selection\":\"e34101bc-ff2b-4724-928c-2e6f595a2fd7\",\"panel\":\"cms\",\"handled\":true} 1360 ms"
       }
     },
     {
@@ -182,8 +182,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "13.12.2026 16:46\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "13.12.2026 16:46\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "13.12.2026 17:24\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "13.12.2026 17:24\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -285,9 +285,9 @@
         "secretsSearchedFor": 19,
         "searched": {
           "messageLog": 133,
-          "urls": 1198,
-          "console": 68,
-          "serverLog": 296
+          "urls": 1248,
+          "console": 60,
+          "serverLog": 344
         },
         "leaks": []
       }

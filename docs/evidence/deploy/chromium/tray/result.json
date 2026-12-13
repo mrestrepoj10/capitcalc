@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T15:09:48.741Z",
+  "ranAt": "2026-12-13T17:31:43.907Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
@@ -11,7 +11,8 @@
     "falkor": "https://capitcalc-falkor.vercel.app",
     "ecl": "https://capitcalc-ecl.vercel.app",
     "findings": "https://capitcalc-findings.vercel.app",
-    "cms": "https://capitcalc-completions.vercel.app"
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app"
   },
   "checks": [
     {
@@ -31,7 +32,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"596cecad-772b-4239-9017-13da537c769e\",\"ts\":1797174479272,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"acef0092-2134-4043-886d-e7a44177e3ba\",\"ts\":1797182865330,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -41,14 +42,15 @@
       "pass": true,
       "detail": {
         "popupUrls": [
+          "https://capitcalc-register.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-docs.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-pid.vercel.app/signin?persona=package-engineer",
-          "https://capitcalc-register.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-twin.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-falkor.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-ecl.vercel.app/signin?persona=package-engineer",
           "https://capitcalc-findings.vercel.app/signin?persona=package-engineer",
-          "https://capitcalc-completions.vercel.app/signin?persona=package-engineer"
+          "https://capitcalc-completions.vercel.app/signin?persona=package-engineer",
+          "https://capitcalc-tracking.vercel.app/signin?persona=package-engineer"
         ],
         "stillOpen": 0
       }
@@ -58,7 +60,7 @@
       "name": "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
       "pass": true,
       "detail": {
-        "signOutResults": 8,
+        "signOutResults": 9,
         "reviewerStatus": 403,
         "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted.",
         "engineerStatus": 200
@@ -106,6 +108,10 @@
           "cms": {
             "result": "unchanged",
             "detail": "already at seed"
+          },
+          "tracking": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterFirst": {
@@ -145,6 +151,10 @@
           "cms": {
             "result": "unchanged",
             "detail": "already at seed"
+          },
+          "tracking": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterSecond": {
@@ -161,7 +171,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 158
+        "registerHellos1": 176
       }
     },
     {
@@ -174,14 +184,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 1299,
-        "scorePanels": "7of 8 registered",
+        "docsAckMs": 1563,
+        "scorePanels": "8of 9 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "15:08:44.529 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1299 ms"
+        "selectTo": "17:29:39.831 ✓ context.select from shell to register, docs, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1563 ms"
       }
     },
     {
@@ -190,7 +200,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "SCS-P-2101B 14 ms"
+        "chip": "SCS-P-2101B 58 ms"
       }
     },
     {
@@ -208,13 +218,13 @@
           "x": 1017,
           "y": 48,
           "width": 903,
-          "height": 337
+          "height": 338
         },
         "pidBox": {
           "x": 1017,
           "y": 48,
           "width": 903,
-          "height": 337
+          "height": 338
         },
         "marks": {
           "falkor": "mark-falkor",
@@ -232,9 +242,9 @@
           "docs": 1
         },
         "othersChipsAfter": {
-          "falkor": "SCS-P-2101B 176 ms",
-          "register": "SCS-P-2101B 87 ms",
-          "docs": "SCS-P-2101B 1299 ms"
+          "falkor": "SCS-P-2101B 423 ms",
+          "register": "SCS-P-2101B 349 ms",
+          "docs": "SCS-P-2101B 1563 ms"
         },
         "reloadedCounts": [
           "0",
@@ -242,17 +252,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "1.09 s",
-          "sync": "1.12 s"
+          "manifest": "5.52 s",
+          "sync": "5.57 s"
         },
-        "replaceWallMs": 1234,
+        "replaceWallMs": 6452,
         "added": {
-          "manifest": "0.17 s",
-          "sync": "3.84 s",
-          "total": "3.84s to first synced event"
+          "manifest": "0.29 s",
+          "sync": "8.61 s",
+          "total": "8.61s to first synced event"
         },
-        "addWallMs": 4193,
-        "scoreOnboarding": "3.84s to first synced event"
+        "addWallMs": 8994,
+        "scoreOnboarding": "8.61s to first synced event"
       }
     },
     {
@@ -260,14 +270,14 @@
       "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 64,
+        "secretsSearchedFor": 72,
         "searched": {
-          "shellInbox": 206,
-          "commandMessages": 76,
-          "messageLog": 61,
-          "urls": 1194,
+          "shellInbox": 229,
+          "commandMessages": 85,
+          "messageLog": 67,
+          "urls": 1377,
           "shellResponses": 15,
-          "serverLog": 444
+          "serverLog": 591
         },
         "leaks": []
       }
@@ -278,7 +288,9 @@
       "pass": true,
       "detail": {
         "shellErrors": [],
-        "frameErrors": []
+        "frameErrors": [
+          "pageerror Uncaught (in promise) TypeError: Cannot read properties of null (reading '_externalInstanceMembership')\n    at n (https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.min.js:89:256295)\n    at enumNodeInstances (https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.min.js:89:256719)\n    at enumNodeFragments (https://developer.api.autodesk.com/modelderivati"
+        ]
       }
     }
   ]

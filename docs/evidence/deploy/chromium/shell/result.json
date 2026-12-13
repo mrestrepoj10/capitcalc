@@ -1,0 +1,598 @@
+{
+  "ranAt": "2026-12-13T17:27:25.873Z",
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "layout",
+      "name": "UC0 shows all five built panels edge to edge, Falkor first (top left), split by seams",
+      "pass": true,
+      "detail": {
+        "order": [
+          "falkor",
+          "twin",
+          "pid",
+          "register",
+          "docs"
+        ],
+        "seams": 4,
+        "boxes": {
+          "falkor": {
+            "x": 0,
+            "y": 48,
+            "width": 690,
+            "height": 498
+          },
+          "twin": {
+            "x": 691,
+            "y": 48,
+            "width": 614,
+            "height": 498
+          },
+          "pid": {
+            "x": 1306,
+            "y": 48,
+            "width": 614,
+            "height": 498
+          },
+          "register": {
+            "x": 0,
+            "y": 547,
+            "width": 960,
+            "height": 497
+          },
+          "docs": {
+            "x": 961,
+            "y": 547,
+            "width": 959,
+            "height": 497
+          }
+        }
+      }
+    },
+    {
+      "id": "trust",
+      "name": "each header's trust badge comes from the panel's own manifest and status: twin is derived, the rest live sources",
+      "pass": true,
+      "detail": {
+        "falkor": "live",
+        "twin": "derived",
+        "pid": "live",
+        "register": "live",
+        "docs": "live"
+      }
+    },
+    {
+      "id": "enter-syncs",
+      "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
+      "pass": true,
+      "detail": {
+        "select": "17:24:40.700 ✓ context.select from shell to register, docs, pid, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 1758 ms",
+        "acks": {
+          "falkor": "17:24:41.519 ✓ context.ack from falkor {\"selection\":\"4c85e563-98f0-4b4d-ae4c-c93e84c30928\",\"panel\":\"falkor\",\"handled\":true} 819 ms",
+          "twin": "17:24:42.458 ✓ context.ack from twin {\"selection\":\"4c85e563-98f0-4b4d-ae4c-c93e84c30928\",\"panel\":\"twin\",\"handled\":true} 1758 ms",
+          "pid": "17:24:41.274 ✓ context.ack from pid {\"selection\":\"4c85e563-98f0-4b4d-ae4c-c93e84c30928\",\"panel\":\"pid\",\"handled\":true} 574 ms",
+          "register": "17:24:41.108 ✓ context.ack from register {\"selection\":\"4c85e563-98f0-4b4d-ae4c-c93e84c30928\",\"panel\":\"register\",\"handled\":true} 408 ms",
+          "docs": "17:24:41.261 ✓ context.ack from docs {\"selection\":\"4c85e563-98f0-4b4d-ae4c-c93e84c30928\",\"panel\":\"docs\",\"handled\":true} 561 ms"
+        }
+      }
+    },
+    {
+      "id": "travel",
+      "name": "the seam travel plays on Enter: one band per seam animates",
+      "pass": true,
+      "detail": {
+        "seamAnimations": 4,
+        "seams": 4
+      }
+    },
+    {
+      "id": "drawer-alone",
+      "name": "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
+      "pass": true,
+      "detail": {
+        "frames": 320,
+        "panelFramesInMotion": 0,
+        "framesSlidingOverStage": 44,
+        "layoutChangedAt": [
+          "open",
+          "closing"
+        ]
+      }
+    },
+    {
+      "id": "chip-acks",
+      "name": "every header chip shows the tag and its own ack time, equal to the time the log measured for that panel",
+      "pass": true,
+      "detail": {
+        "chips": {
+          "falkor": "SCS-P-2101A 819 ms",
+          "twin": "SCS-P-2101A 1758 ms",
+          "pid": "SCS-P-2101A 574 ms",
+          "register": "SCS-P-2101A 408 ms",
+          "docs": "SCS-P-2101A 561 ms"
+        },
+        "logAckMs": {
+          "falkor": "819 ms",
+          "twin": "1758 ms",
+          "pid": "574 ms",
+          "register": "408 ms",
+          "docs": "561 ms"
+        }
+      }
+    },
+    {
+      "id": "drawer-log",
+      "name": "the drawer pushes the panels up, and its log shows the very envelope the register frame received",
+      "pass": true,
+      "detail": {
+        "stageBottom": 724,
+        "drawerTop": 724,
+        "lowestPanelBottom": 724,
+        "shown": {
+          "protocol": "capitcalc.context",
+          "v": 1,
+          "id": "4c85e563-98f0-4b4d-ae4c-c93e84c30928",
+          "ts": 1797182680700,
+          "from": "shell",
+          "topic": "context.select",
+          "payload": {
+            "target": {
+              "kind": "tag",
+              "id": "SCS-P-2101A"
+            },
+            "origin": "shell"
+          }
+        },
+        "receivedByRegister": {
+          "protocol": "capitcalc.context",
+          "v": 1,
+          "id": "4c85e563-98f0-4b4d-ae4c-c93e84c30928",
+          "ts": 1797182680700,
+          "from": "shell",
+          "topic": "context.select",
+          "payload": {
+            "target": {
+              "kind": "tag",
+              "id": "SCS-P-2101A"
+            },
+            "origin": "shell"
+          }
+        }
+      }
+    },
+    {
+      "id": "scorecard",
+      "name": "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks",
+      "pass": true,
+      "detail": {
+        "panelsActive": "9of 9 registered",
+        "p50": "586ms p50"
+      }
+    },
+    {
+      "id": "alias",
+      "name": "NKS-P-69838 resolves to SCS-P-2101B (INFERRED 0.98) and broadcasts it with resolvedFrom; the pill keeps the chain; P-2101A resolves to SCS-P-2101A as PROVIDED",
+      "pass": true,
+      "detail": {
+        "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
+        "provenance": "INFERRED 0.98",
+        "select": "17:25:32.128 ✓ context.select from shell to register, docs, pid, twin, falkor, ecl, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 1018 ms",
+        "activePill": "tag NKS-P-69838 → SCS-P-2101B",
+        "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
+      }
+    },
+    {
+      "id": "no-match",
+      "name": "SCS-P-2101 offers its two pumps and broadcasts nothing until a pick; SCS-P-9999 becomes a dashed pill and nothing is broadcast",
+      "pass": true,
+      "detail": {
+        "matches": [
+          "SCS-P-2101A",
+          "SCS-P-2101B"
+        ],
+        "selectsBefore": 11,
+        "selectsAfter": 11
+      }
+    },
+    {
+      "id": "origin",
+      "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
+      "pass": true,
+      "detail": {
+        "falkor": "SCS-P-2101A 439 ms",
+        "twin": "SCS-P-2101A 913 ms",
+        "pid": "SCS-P-2101A 259 ms",
+        "register": "SCS-P-2101A origin",
+        "docs": "SCS-P-2101A 122 ms"
+      }
+    },
+    {
+      "id": "switch-keeps-context",
+      "name": "keys 2 then 1 and a click on UC3 change the layout; the context, the pills and every chip stay, and nothing is re-broadcast; keys switch without motion, the pointer with it",
+      "pass": true,
+      "detail": {
+        "uc1Visible": [
+          "docs",
+          "twin",
+          "cms"
+        ],
+        "uc1Chips": {
+          "docs": "SCS-P-2101A 122 ms",
+          "twin": "SCS-P-2101A 913 ms",
+          "cms": "SCS-P-2101A held"
+        },
+        "pillsBefore": [
+          "tag\nSCS-P-2101A",
+          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
+          "no match\nSCS-P-9999"
+        ],
+        "pillsAfter": [
+          "tag\nSCS-P-2101A",
+          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
+          "no match\nSCS-P-9999"
+        ],
+        "selectsAtSwitch": 12,
+        "selectsAfterSwitch": 12,
+        "layoutAnimationsByKey": 0,
+        "layoutAnimationsByPointer": 6
+      }
+    },
+    {
+      "id": "layout-no-scale",
+      "name": "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
+      "pass": true,
+      "detail": {
+        "frames": 32,
+        "panelFrames": 130,
+        "scaled": 0,
+        "dimmed": 0,
+        "translatedPanelFrames": 90,
+        "clippedPanelFrames": 90
+      }
+    },
+    {
+      "id": "pill-in-place",
+      "name": "clicking the SCS-P-2101B pill makes it the context, and every pill, the clicked one included, keeps its x position and width",
+      "pass": true,
+      "detail": {
+        "before": [
+          {
+            "text": "SCS-P-2101A",
+            "active": true,
+            "x": 903.4,
+            "w": 151
+          },
+          {
+            "text": "SCS-P-2101B",
+            "active": false,
+            "x": 1058.4,
+            "w": 257
+          },
+          {
+            "text": "SCS-P-9999",
+            "active": false,
+            "x": 1319.4,
+            "w": 178
+          }
+        ],
+        "after": [
+          {
+            "text": "SCS-P-2101A",
+            "active": false,
+            "x": 903.4,
+            "w": 151
+          },
+          {
+            "text": "SCS-P-2101B",
+            "active": true,
+            "x": 1058.4,
+            "w": 257
+          },
+          {
+            "text": "SCS-P-9999",
+            "active": false,
+            "x": 1319.4,
+            "w": 178
+          }
+        ]
+      }
+    },
+    {
+      "id": "travel-holds",
+      "name": "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
+      "pass": true,
+      "detail": {
+        "samples": 272,
+        "syncAt": 61,
+        "capMs": 1500,
+        "seams": [
+          {
+            "seam": "falkor twin",
+            "ackAt": {
+              "falkor": 489,
+              "twin": 4960
+            },
+            "lastAck": 4960,
+            "shownAt": 61,
+            "holdingSamples": 41,
+            "fadeAt": 1525,
+            "pass": true
+          },
+          {
+            "seam": "twin pid",
+            "ackAt": {
+              "twin": 4960,
+              "pid": 369
+            },
+            "lastAck": 4960,
+            "shownAt": 61,
+            "holdingSamples": 41,
+            "fadeAt": 1525,
+            "pass": true
+          },
+          {
+            "seam": "falkor twin pid register docs",
+            "ackAt": {
+              "falkor": 489,
+              "twin": 4960,
+              "pid": 369,
+              "register": 369,
+              "docs": 369
+            },
+            "lastAck": 4960,
+            "shownAt": 61,
+            "holdingSamples": 41,
+            "fadeAt": 1525,
+            "pass": true
+          },
+          {
+            "seam": "register docs",
+            "ackAt": {
+              "register": 369,
+              "docs": 369
+            },
+            "lastAck": 369,
+            "shownAt": 61,
+            "holdingSamples": 1,
+            "fadeAt": 369,
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "interrupt",
+      "name": "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps; a second context mid-travel grows each band on from where it is, never from nothing",
+      "pass": true,
+      "detail": {
+        "drawer": {
+          "opening": 124.38,
+          "closingFrom": 124.37999725341797,
+          "closing": 295.139,
+          "reopeningFrom": 295.1390075683594,
+          "reopening": 177.409,
+          "travel": 320
+        },
+        "layoutJumpsPx": [
+          {
+            "id": "register",
+            "from": [
+              188,
+              499,
+              1049,
+              497
+            ],
+            "startsAt": [
+              188,
+              499,
+              691,
+              497
+            ],
+            "by": 0
+          },
+          {
+            "id": "docs",
+            "from": [
+              1055,
+              355,
+              633,
+              497
+            ],
+            "startsAt": [
+              1055,
+              355,
+              633,
+              497
+            ],
+            "by": 0
+          },
+          {
+            "id": "pid",
+            "from": [
+              1118,
+              0,
+              619,
+              498
+            ],
+            "startsAt": [
+              1118,
+              0,
+              619,
+              498
+            ],
+            "by": 0
+          },
+          {
+            "id": "findings",
+            "from": [
+              0,
+              0,
+              652,
+              996
+            ],
+            "startsAt": [
+              0,
+              0,
+              652,
+              996
+            ],
+            "by": 0
+          }
+        ],
+        "travel": {
+          "scalesWhenSecondPicked": [
+            0.914584,
+            0.939505,
+            0.917073,
+            0.897197
+          ],
+          "secondStartsFrom": [
+            0.914584,
+            0.939505,
+            0.917073,
+            0.897197
+          ],
+          "drops": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion the seams never animate and no panel travels, while every chip still takes the new tag",
+      "pass": true,
+      "detail": {
+        "seamAnimations": 0,
+        "layoutMoves": 0,
+        "chips": {
+          "falkor": "SCS-P-2101B 480 ms",
+          "twin": "SCS-P-2101B 1873 ms",
+          "pid": "SCS-P-2101B 274 ms",
+          "register": "SCS-P-2101B 231 ms",
+          "docs": "SCS-P-2101B 257 ms"
+        }
+      }
+    },
+    {
+      "id": "twin-late",
+      "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
+      "pass": true,
+      "detail": {
+        "falkor": "819 ms",
+        "twin": "1758 ms",
+        "pid": "574 ms",
+        "register": "408 ms",
+        "docs": "561 ms"
+      }
+    },
+    {
+      "id": "kit-keyboard",
+      "name": "Share is a kit popover (Enter opens it with focus in the link, Escape returns focus to the button); the drawer tabs are a kit tablist (Enter opens, arrows switch, Enter on the open tab closes); Replace is a kit menu; the tray segments are kit radio groups whose arrows check the travel and never switch persona",
+      "pass": true,
+      "detail": {
+        "share": {
+          "trigger": "popover-trigger",
+          "content": "popover-content",
+          "focusOnOpen": "input#context-link-url",
+          "url": "https://capitcalc.vercel.app/?uc=uc0&tag=SCS-P-2101B",
+          "focusOnClose": "button#context-link-button[popover-trigger]"
+        },
+        "replace": {
+          "trigger": "menu-trigger",
+          "items": [
+            "3D Model",
+            "Falkor Surface",
+            "ECL",
+            "Completions",
+            "Material tracking"
+          ],
+          "highlighted": 1,
+          "focusOnClose": "button#replace-pid[menu-trigger]"
+        },
+        "tabs": {
+          "list": "tabs-list",
+          "tab": "tabs-tab",
+          "panels": 2,
+          "openedOn": "drawer-log",
+          "arrowTo": "drawer-score",
+          "closedByEnter": true
+        },
+        "tray": {
+          "group": "radiogroup",
+          "item": "segmented-control-item",
+          "travel450": "true",
+          "travel300": "true",
+          "personaArrowPopups": 0,
+          "howParagraphs": 0
+        }
+      }
+    },
+    {
+      "id": "frame-keys",
+      "name": "with focus inside the register frame, 3 switches to UC2 and 1 back to UC0 without motion, and / focuses the command bar: the panel sends shell.shortcut naming use-case-3, use-case-1 and command-bar, never the key; typed into the register's own filter field, 1 and 3 stay in the field",
+      "pass": true,
+      "detail": {
+        "focusInFrame": true,
+        "whileTyping": {
+          "useCase": "uc0",
+          "field": "13",
+          "messages": 0
+        },
+        "animatedByFrameKey": 0,
+        "named": [
+          "17:26:47.791 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
+          "17:26:48.311 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
+          "17:26:48.602 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
+        ]
+      }
+    },
+    {
+      "id": "removed",
+      "name": "pressing d no longer puts a dark class on the light-only shell; no native title tooltips remain; the tray has no how-to paragraphs; no tw-animate-css rule is loaded; components/ui/button.tsx is gone",
+      "pass": true,
+      "detail": {
+        "darkClass": false,
+        "nativeTitles": [],
+        "twAnimateRules": 0,
+        "trayHow": 0,
+        "buttonFile": false
+      }
+    },
+    {
+      "id": "switcher-1440",
+      "name": "at 1440 px only the active use case shows its name",
+      "pass": true,
+      "detail": {
+        "names": [
+          "Core"
+        ]
+      }
+    },
+    {
+      "id": "no-key",
+      "name": "the shell's backbone key appears in no response the browser received, no URL and no message",
+      "pass": true,
+      "detail": {
+        "responsesSearched": 13,
+        "urlsSearched": 340,
+        "messages": 117,
+        "leaks": 0
+      }
+    }
+  ]
+}
