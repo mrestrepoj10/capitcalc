@@ -41,7 +41,7 @@ export const USE_CASES: readonly UseCase[] = [
     n: 2,
     name: "4D",
     long: "Critical path visualisation",
-    tree: col([0.58, row([0.64, "twin"], [0.36, "register"])], [0.42, "schedule"]),
+    tree: col([0.55, row([0.6, "twin"], [0.4, "tracking"])], [0.45, row([0.64, "schedule"], [0.36, "register"])]),
   },
   {
     id: "uc3",
