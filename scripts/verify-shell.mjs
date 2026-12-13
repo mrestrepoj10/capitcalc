@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -34,13 +34,13 @@ function check(id, name, pass, detail) {
 
 const APPS = ["shell", ...PANELS]
 const servers = devServers(APPS)
-if (!process.argv.includes("--reuse")) {
+if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree(APPS.map((a) => ORIGINS[a]))
   servers.start()
 }
 process.on("exit", servers.stop)
 
-const shellKey = readFileSync(join(root, "apps/shell/.env.local"), "utf8").match(/^SHELL_SERVER_KEY=(.+)$/m)?.[1]
+const shellKey = readFileSync(deployed ? process.env.VERIFY_ENV_FILE : join(root, "apps/shell/.env.local"), "utf8").match(/^SHELL_SERVER_KEY=(.+)$/m)?.[1]
 let browser
 let page
 const shellBodies = []
@@ -184,7 +184,7 @@ try {
   await page.waitForTimeout(400)
   const p50 = (await page.getByTestId("score-p50").innerText()).replace(/\s+/g, " ")
   const panelsActive = (await page.getByTestId("score-panels").innerText()).replace(/\s+/g, " ")
-  check("scorecard", "the scorecard shows measured values: five panels active and a p50 from the acks", /^5\s*of 5/.test(panelsActive) && /^\d+\s*ms p50/.test(p50), { panelsActive, p50 })
+  check("scorecard", "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks", /^(\d+)\s*of \1\b/.test(panelsActive) && Number(panelsActive.match(/^\d+/)?.[0]) >= PANELS.length && /^\d+\s*ms p50/.test(p50), { panelsActive, p50 })
   await shot("04-drawer-scorecard-1920.png")
   await page.getByTestId("drawer-score").click() // close
   await page.waitForTimeout(400)
