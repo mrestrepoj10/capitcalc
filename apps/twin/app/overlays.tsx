@@ -4,6 +4,7 @@ import { Box, CircleUser, Focus as FocusIcon, Home, LayoutGrid, Search, X } from
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
+import { NO_STATUS, OVERLAYS, overlayIds, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Scope, type Tally } from "@/lib/overlays"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -11,6 +12,15 @@ import { cn } from "@/lib/utils"
 export type Focus =
   | { kind: "tag"; tag: string; globalIds: string[]; nodes: number; shownFor?: string }
   | { kind: "subsystem"; subsystem: string; nodes: number; shownFor: string }
+  | { kind: "group"; scope: Scope }
+
+/** The overlay on the model and what it painted in its scope. */
+export interface ShownOverlay {
+  id: OverlayId
+  data: OverlayData
+  scope: Scope
+  tally: Tally
+}
 
 const chrome = "bg-[var(--scene-chrome)] text-white/90 backdrop-blur"
 
@@ -51,14 +61,20 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
   )
 }
 
-export function FocusChip({ focus }: { focus: Focus }) {
+export function FocusChip({ focus, status }: { focus: Focus; status: OverlayStatus | null }) {
   return (
     <div className={cn("pop-in absolute bottom-3 left-3 max-w-[45%] rounded-md px-3 py-2 font-mono", chrome)} data-testid="focus-chip">
       <div className="truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
-        {focus.kind === "tag" ? focus.tag : focus.subsystem}
+        {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : scopeLabel(focus.scope)}
       </div>
+      {status && (
+        <div className="flex items-center gap-1.5 truncate font-sans text-[11px] text-white/80" data-testid="focus-status">
+          <Swatch colour={status.colour} />
+          {status.label}
+        </div>
+      )}
       <div className="truncate text-[11px] text-white/60 tabular-nums">
-        {focus.shownFor ? (
+        {focus.kind === "group" ? null : focus.shownFor ? (
           <>shown for {focus.shownFor}</>
         ) : focus.kind === "tag" ? (
           <>
@@ -80,7 +96,11 @@ export function Toolbar({
   onBrowse,
   onFit,
   onSignOut,
+  overlay,
+  onOverlay,
 }: {
+  overlay: OverlayId | null
+  onOverlay: (id: OverlayId) => void
   persona: string
   searching: boolean
   browsing: boolean
@@ -113,6 +133,10 @@ export function Toolbar({
       {button("Search tags", <Search className="size-4" />, onSearch, searching, "search-button")}
       {button("Model browser", <LayoutGrid className="size-4" />, onBrowse, browsing)}
       {button("Fit the selection", <FocusIcon className="size-4" />, onFit)}
+      {overlayIds.map((id) => {
+        const Icon = OVERLAYS[id].icon
+        return <span key={id}>{button(OVERLAYS[id].title, <Icon className="size-4" />, () => onOverlay(id), overlay === id, `overlay-${id}`)}</span>
+      })}
       <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden />
       <div className="relative">
         {button("Account", <CircleUser className="size-4" />, () => setMenu((m) => !m), menu)}
@@ -449,5 +473,84 @@ function LinkRow({ label, number, meta, onClick, testId }: { label: string; numb
       <span className="truncate font-mono text-[12px]">{number}</span>
       <span className="text-[11px] text-[var(--faint-foreground)]">{meta}</span>
     </button>
+  )
+}
+
+function Swatch({ colour }: { colour: string }) {
+  return <span className="size-2.5 shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgb(255_255_255/0.28)]" style={{ background: colour }} aria-hidden />
+}
+
+/**
+ * The overlay's legend: every status the source holds, in its order, with the tags and model
+ * objects painted in scope. A status's meaning and source rule are its row's title.
+ */
+export function OverlayLegend({ overlay, onClose }: { overlay: ShownOverlay; onClose: () => void }) {
+  const { data, tally, scope } = overlay
+  const none = tally.rows[NO_STATUS.key]
+  const rows = [...data.statuses, ...(none || tally.unmodelled[NO_STATUS.key] ? [NO_STATUS] : [])]
+  return (
+    <section
+      className={cn("pop-in absolute right-3 bottom-3 w-[272px] origin-bottom-right rounded-lg py-2 text-[12px]", chrome)}
+      aria-label={`${OVERLAYS[overlay.id].title} legend`}
+      data-testid="overlay-legend"
+      data-overlay={overlay.id}
+      data-scope={scope.kind === "model" ? "model" : scope.kind === "system" ? scope.system : scope.subsystem}
+    >
+      <header className="flex items-start justify-between gap-2 px-3 pb-1.5">
+        <div className="min-w-0">
+          <div className="font-medium text-white">{OVERLAYS[overlay.id].title}</div>
+          <div className="truncate text-[11px] text-white/60" data-testid="overlay-scope">
+            {scopeLabel(scope)}
+          </div>
+        </div>
+        <button type="button" onClick={onClose} aria-label={`Hide ${OVERLAYS[overlay.id].title.toLowerCase()}`} className="text-white/60 hover:text-white" data-testid="overlay-close">
+          <X className="size-3.5" />
+        </button>
+      </header>
+      <table className="w-full tabular-nums">
+        <thead>
+          <tr className="text-[10.5px] text-white/50">
+            <th className="px-3 py-0.5 text-left font-normal">Status</th>
+            <th className="py-0.5 text-right font-normal">Tags</th>
+            <th className="py-0.5 pr-3 pl-2 text-right font-normal">Objects</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((s) => {
+            const tags = (tally.rows[s.key]?.tags ?? 0) + (tally.unmodelled[s.key] ?? 0)
+            const objects = tally.rows[s.key]?.objects ?? 0
+            return (
+              <tr
+                key={s.key}
+                title={s.source ? `${s.meaning}. Source: ${s.source}.` : s.meaning}
+                className={cn(!tags && !objects && "text-white/35")}
+                data-testid="legend-row"
+                data-status={s.key}
+                data-colour={s.colour}
+                data-tags={tags}
+                data-objects={objects}
+              >
+                <td className="px-3 py-[2px]">
+                  <span className="flex items-center gap-2">
+                    <Swatch colour={s.colour} />
+                    {s.label}
+                  </span>
+                </td>
+                <td className="py-[2px] text-right">{tags}</td>
+                <td className="py-[2px] pr-3 pl-2 text-right">{objects}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <footer className="mt-1.5 space-y-0.5 border-t border-white/10 px-3 pt-1.5 text-[11px] text-white/55">
+        {tally.unmodelledTotal > 0 && (
+          <p data-testid="overlay-unmodelled">
+            {tally.unmodelledTotal} {tally.unmodelledTotal === 1 ? "tag has" : "tags have"} no model object: counted, not drawn.
+          </p>
+        )}
+        <p>Source: {data.source}. Hover a status for its rule.</p>
+      </footer>
+    </section>
   )
 }

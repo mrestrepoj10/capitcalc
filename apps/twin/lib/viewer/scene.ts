@@ -1,3 +1,4 @@
+import type { ElementRef } from "@/lib/overlays"
 import type { Viewpoint } from "@/lib/types"
 import { loadModel, loadViewerRuntime } from "@/lib/viewer/loader"
 import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
@@ -24,8 +25,19 @@ export interface ShowTiming {
   completed: boolean
 }
 
+export interface PaintTiming {
+  /** ms the main thread spent setting the colours. */
+  set: number
+  /** ms from the call to the first frame drawn with them. */
+  drawn: number
+  /** Elements given a colour of their own. */
+  painted: number
+}
+
 export interface Scene {
   readonly tagCount: number
+  /** Every element (IFC product) with its own tag and its sub-system code, in model tree order. */
+  readonly elements: readonly ElementRef[]
   has(tag: string): boolean
   /** GlobalIds of a tag's outermost objects, and how many nodes carry it. */
   objectsOf(tag: string): { globalIds: string[]; nodes: number } | null
@@ -34,6 +46,16 @@ export interface Scene {
   /** Selects the target in the viewer's own selection colour, without isolating, and flies to it unless `fly` is false. */
   show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Promise<ShowTiming>
   clear(): void
+  /**
+   * Colours elements by `colourOf` ("#rrggbb"); an element it gives no colour is dimmed like
+   * the rest of a selection's scene. Null takes the colours off. A selection keeps the viewer's
+   * blue on top of them.
+   */
+  paint(colourOf: ((element: ElementRef) => string | undefined) | null): Promise<PaintTiming>
+  /** Flies to the elements of these sub-systems without selecting them. */
+  frame(subsystems: string[], options: { since: number; reducedMotion: boolean }): Promise<ShowTiming>
+  /** The sub-system code of a tag's objects. */
+  subsystemOf(tag: string): string | null
   viewpoint(view: Viewpoint, reducedMotion: boolean): void
   /**
    * A point in the viewer's container where a click lands on the tag, or null when none of
@@ -79,15 +101,24 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   ])
   const externalIdOf = new Map(Object.entries(externalIds).map(([externalId, dbId]) => [dbId, externalId]))
   const rows: TagRow[] = []
+  const order = new Map(all.map((dbId, i) => [dbId, i]))
+  const elementRows: Array<ElementRef & { dbId: number }> = []
   for (const p of props) {
     const value = (name: string) => {
       const v = p.properties.find((q) => q.attributeName === name || q.displayName === name)?.displayValue
       return typeof v === "string" && v.trim() ? v.trim() : null
     }
     const tag = value("TagNumber")
+    // "21-01 Liquid Pump Module A": the sub-system code is the first word.
+    const subsystem = value("SubSystem")?.split(" ")[0]
+    if (subsystem) elementRows.push({ dbId: p.dbId, tag, subsystem })
     if (tag) rows.push({ dbId: p.dbId, externalId: externalIdOf.get(p.dbId), tag, subsystem: value("SubSystem"), parentTag: value("ParentTag") })
   }
   const map: TagMap = buildTagMap(rows, (dbId) => tree.getNodeParentId(dbId))
+  // Tree order: an element painted after its ancestors keeps its own colour.
+  elementRows.sort((a, b) => order.get(a.dbId)! - order.get(b.dbId)!)
+  const elements: ElementRef[] = elementRows.map(({ tag, subsystem }) => ({ tag, subsystem }))
+  const subsystemByTag = new Map(elementRows.filter((e) => e.tag).map((e) => [e.tag!, e.subsystem]))
   await geometry
 
   // ---- camera ---------------------------------------------------------------------------
@@ -161,15 +192,32 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     return { position: center.clone().add(back.multiplyScalar(distance)), target: center }
   }
 
-  // ---- selection ------------------------------------------------------------------------
+  // ---- selection and overlay -------------------------------------------------------------
   let applied: number[] = []
   const dim = new THREE.Vector4(...DIM)
   const sameAsApplied = (dbIds: number[]) => dbIds.length === applied.length && dbIds.every((d) => applied.includes(d))
+  /** The overlay's colour per element (tree order), and whether anything is left uncoloured. */
+  let layer: { colours: Array<[number, THREE.Vector4]>; partial: boolean } | null = null
+
+  /** Every theming colour from scratch: the overlay (the rest dimmed), then the selection clear of it. */
+  function theme() {
+    viewer.clearThemingColors(model)
+    if (layer?.partial || (!layer && applied.length)) viewer.setThemingColor(tree.getRootId(), dim, model, true)
+    for (const [dbId, colour] of layer?.colours ?? []) viewer.setThemingColor(dbId, colour, model, true)
+    // The viewer takes undefined as "no theming"; its typings do not say so.
+    for (const dbId of applied) viewer.setThemingColor(dbId, undefined as unknown as THREE.Vector4, model, true)
+  }
 
   /** The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the selection leads. */
   function select(dbIds: number[]) {
     const previous = applied
     applied = dbIds
+    if (layer) {
+      theme()
+      if (dbIds.length) viewer.select(dbIds, model)
+      else viewer.clearSelection()
+      return
+    }
     if (!dbIds.length) {
       viewer.clearSelection()
       viewer.clearThemingColors(model)
@@ -258,6 +306,40 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     clear() {
       select([])
     },
+    elements,
+    async paint(colourOf) {
+      const start = performance.now()
+      if (colourOf) {
+        const vectors = new Map<string, THREE.Vector4>()
+        const colours: Array<[number, THREE.Vector4]> = []
+        for (let i = 0; i < elementRows.length; i++) {
+          const hex = colourOf(elements[i]!)
+          if (!hex) continue
+          let v = vectors.get(hex)
+          if (!v) vectors.set(hex, (v = vector(hex)))
+          colours.push([elementRows[i]!.dbId, v])
+        }
+        layer = { colours, partial: colours.length < elementRows.length }
+      } else layer = null
+      theme()
+      const set = performance.now()
+      const drawnAt = await drawn()
+      return { set: set - start, drawn: drawnAt - start, painted: layer?.colours.length ?? 0 }
+    },
+    async frame(subsystems, { since, reducedMotion }) {
+      const within = new Set(subsystems)
+      const dbIds = elementRows.filter((e) => within.has(e.subsystem)).map((e) => e.dbId)
+      const turn = move + 1
+      select([])
+      const highlighted = await drawn()
+      const destination = framing(dbIds)
+      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true }
+      if (!nav.getCamera().isPerspective) nav.toPerspective()
+      const completed = await moveCamera(destination.position, destination.target, reducedMotion)
+      const settled = completed ? await drawn() : performance.now()
+      return { highlighted: highlighted - since, settled: settled - since, completed: completed && turn === move }
+    },
+    subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
       if (hidden.length) viewer.show(hidden, model)
       hidden = view.hide.flatMap((name) => names.get(name) ?? [])
@@ -313,6 +395,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       viewer.finish()
     },
   }
+}
+
+/** "#rrggbb" as the viewer's theming colour, laid fully over the shaded surface. */
+function vector(hex: string): THREE.Vector4 {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return new THREE.Vector4(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1)
 }
 
 /** cubic-bezier(0.77, 0, 0.175, 1), --ease-in-out in the approved mockup. */
