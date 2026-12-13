@@ -39,6 +39,13 @@ export const RIGHTS: Record<AppName, Record<Persona, Permission[]>> = {
     approver: ["read"],
     planner: ["read"],
   },
+  // P&ID edits belong to the engineering company that owns the database (RFP 3.4 step 6).
+  pid: {
+    "package-engineer": ["read"],
+    "project-reviewer": ["read"],
+    approver: ["read"],
+    planner: ["read"],
+  },
 }
 
 export type ErrorCode = "unauthenticated" | "forbidden" | "invalid" | "not_found" | "conflict"

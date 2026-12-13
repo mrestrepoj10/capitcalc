@@ -17,5 +17,12 @@ export default function Page() {
       origin: process.env.DOCS_ORIGIN,
     })
   }
+  if (process.env.PID_ORIGIN) {
+    panels.push({
+      id: "pid",
+      title: "SmartPlant P&ID",
+      origin: process.env.PID_ORIGIN,
+    })
+  }
   return <Workspace panels={panels} />
 }

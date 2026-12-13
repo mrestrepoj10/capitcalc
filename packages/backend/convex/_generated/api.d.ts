@@ -12,6 +12,7 @@ import type * as access from "../access.js";
 import type * as auth from "../auth.js";
 import type * as backbone from "../backbone.js";
 import type * as docs from "../docs.js";
+import type * as pid from "../pid.js";
 import type * as register from "../register.js";
 
 import type {
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   backbone: typeof backbone;
   docs: typeof docs;
+  pid: typeof pid;
   register: typeof register;
 }>;
 

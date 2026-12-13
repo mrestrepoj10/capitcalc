@@ -1,11 +1,11 @@
 // One Convex project for the repo. Tables are namespaced by the app that owns them:
 // auth_* (sign-in codes and sessions, one row per app; the 3D viewer, twin, has only these), register_* (iPIMS Asset
-// Register), docs_* (iPIMS DMS), backbone_* (the relationship index). Rows of the seeded
+// Register), docs_* (iPIMS DMS), pid_* (SmartPlant P&ID), backbone_* (the relationship index). Rows of the seeded
 // tables come from packages/seed/data/<app>/<table>.jsonl.
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
-export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"))
+export const appName = v.union(v.literal("register"), v.literal("docs"), v.literal("twin"), v.literal("pid"))
 export const value = v.union(v.number(), v.string(), v.null())
 const nullable = <T extends Parameters<typeof v.union>[0]>(x: T) => v.union(x, v.null())
 
@@ -161,6 +161,40 @@ export default defineSchema({
       })
     ),
   }).index("by_document", ["document"]),
+
+  pid_items: defineTable({
+    tag: v.string(),
+    pidTag: v.string(),
+    kind: v.string(),
+    description: nullable(v.string()),
+    drawing: v.string(),
+    layoutDrawing: nullable(v.string()),
+    from: nullable(v.string()),
+    to: nullable(v.string()),
+    data: v.array(v.object({ key: v.string(), label: v.string(), unit: nullable(v.string()), value })),
+  })
+    .index("by_tag", ["tag"])
+    .index("by_drawing", ["drawing"]),
+
+  pid_drawings: defineTable({
+    number: v.string(),
+    title: v.string(),
+    revision: v.string(),
+    status: v.string(),
+    discipline: v.string(),
+    area: v.string(),
+    subsystem: v.string(),
+    items: v.number(),
+    sheet: nullable(v.object({ file: v.string(), width: v.number(), height: v.number() })),
+    hotspots: v.array(
+      v.object({
+        tag: v.string(),
+        pidTag: v.string(),
+        box: v.object({ x: v.number(), y: v.number(), width: v.number(), height: v.number() }),
+      })
+    ),
+    connections: v.array(v.array(v.string())),
+  }).index("by_number", ["number"]),
 
   backbone_tags: defineTable({
     tag: v.string(),

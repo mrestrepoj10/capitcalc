@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// pnpm seed:load [register|docs|backbone ...] — replaces each app's tables on the dev
-// deployment with the committed seed (all three apps when none is named). Idempotent:
+// pnpm seed:load [register|docs|backbone|pid ...] — replaces each app's tables on the dev
+// deployment with the committed seed (every app when none is named). Idempotent:
 // every run ends with exactly the seed rows; changes and log entries are cleared.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -13,6 +13,7 @@ const tables = {
   register: ["register_objects", "register_activities", "register_changes", "register_log"],
   docs: ["docs_documents", "docs_previews"],
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
+  pid: ["pid_items", "pid_drawings"],
 }
 const apps = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(tables)
 for (const app of apps) {

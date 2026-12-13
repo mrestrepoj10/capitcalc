@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+// Drives the SmartPlant P&ID source app framed by the shell beside the two iPIMS apps, in
+// Chromium: RFP 3.1 "P&ID to model and back, retaining tag context in both directions",
+// and the UC3 P&ID record (RFP 3.4). Checks each outcome against the real apps.
+//
+//   node scripts/verify-pid.mjs           starts shell, register, docs and pid dev servers, runs, stops them
+//   node scripts/verify-pid.mjs --reuse   uses servers already running on the origins below
+//
+// Writes screenshots and result.json to docs/evidence/pid/. Exits 1 if any check fails.
+import { execFileSync } from "node:child_process"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { chromium } from "playwright"
+
+import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+
+const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID } = ORIGINS
+const evidence = join(root, "docs/evidence/pid")
+mkdirSync(evidence, { recursive: true })
+
+const checks = []
+function check(id, name, pass, detail) {
+  checks.push({ id, name, pass: Boolean(pass), detail })
+  console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 400)}`)
+}
+
+const servers = devServers(["shell", "register", "docs", "pid"])
+if (!process.argv.includes("--reuse")) {
+  await assertFree([SHELL, REGISTER, DOCS, PID])
+  servers.start()
+}
+process.on("exit", servers.stop)
+// The UC3 check reads the register's blank value for SCS-P-2101B: start from the seed.
+execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), "register"], { stdio: "ignore" })
+
+let browser
+const secrets = { codes: [], cookies: [] }
+const urls = []
+const messageLog = []
+try {
+  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID)])
+  browser = await chromium.launch()
+
+  const record = (context) =>
+    context.on("request", (r) => {
+      urls.push(r.url())
+      if (r.url().endsWith("/api/auth/exchange")) secrets.codes.push(JSON.parse(r.postData() ?? "{}").code)
+    })
+
+  // ---- the shell with three panels, each signed in on its own -----------------------
+  const context = await browser.newContext({ viewport: { width: 2200, height: 1700 } })
+  record(context)
+  const page = await context.newPage()
+  await page.goto(SHELL)
+  const titles = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID" }
+  const origin = { register: REGISTER, docs: DOCS, pid: PID }
+  const frame = (app) => page.frameLocator(`iframe[title="${titles[app]}"]`)
+  const { register, docs, pid } = { register: frame("register"), docs: frame("docs"), pid: frame("pid") }
+  const shot = (file) => page.screenshot({ path: join(evidence, file) })
+  const pidShot = (file) => page.locator(`iframe[title="${titles.pid}"]`).screenshot({ path: join(evidence, file) })
+  const log = () => page.getByTestId("message-log").locator("li").allTextContents()
+
+  async function signIn(app, persona) {
+    const f = frame(app)
+    await f.getByRole("button", { name: "Sign in" }).and(f.locator(":enabled")).waitFor({ timeout: 60_000 })
+    const popup = page.waitForEvent("popup")
+    await f.getByRole("button", { name: "Sign in" }).click()
+    const p = await popup
+    await p.getByRole("button", { name: persona }).and(p.locator(":enabled")).click()
+    await f.getByTestId("auth-state").filter({ hasText: `Signed in as ${persona}` }).waitFor({ timeout: 30_000 })
+    await page.getByTestId(`panel-status-${app}`).filter({ hasText: `Signed in as ${persona}` }).waitFor()
+    for (const c of await context.cookies(origin[app])) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+  }
+  async function openInRegister(tag) {
+    await register.getByTestId("filter-tag").fill(tag)
+    await register.locator("[data-row-key]").filter({ hasText: tag }).first().click()
+    await register.getByTestId("detail-tag").filter({ hasText: tag }).waitFor()
+  }
+  const lastAck = async (panel) => (await log()).filter((l) => l.includes(`context.ack from ${panel}`)).at(-1) ?? null
+  const prop = async (key) => (await pid.getByTestId(key).textContent())?.trim()
+
+  for (const app of ["register", "docs", "pid"]) await signIn(app, "Package engineer")
+  await shot("01-shell-three-panels-signed-in.png")
+
+  // ---- register -> P&ID: the drawing opens on the pump, hotspot in context -------------
+  await openInRegister("SCS-P-2101A")
+  await pid.getByTestId("drawing-number").filter({ hasText: "JIC-SCS-PR-PID-2101" }).waitFor({ timeout: 15_000 })
+  await pid.locator('[data-testid="hotspot-SCS-P-2101A"][data-context="true"]').waitFor()
+  await pid.getByTestId("props-title").filter({ hasText: "P-2101A" }).waitFor()
+  await pid.locator('svg[data-loaded="true"]').waitFor()
+  await page.waitForTimeout(400) // the glide to the hotspot
+  const hotBox = await pid.getByTestId("hotspot-SCS-P-2101A").boundingBox()
+  const canvasBox = await pid.getByTestId("sheet-canvas").boundingBox()
+  const inView = hotBox && canvasBox && hotBox.x >= canvasBox.x && hotBox.x + hotBox.width <= canvasBox.x + canvasBox.width && hotBox.y >= canvasBox.y && hotBox.y + hotBox.height <= canvasBox.y + canvasBox.height
+  const ack = await lastAck("pid")
+  check("register-to-pid", "selecting SCS-P-2101A in the register opens JIC-SCS-PR-PID-2101 with that hotspot in context and in view", inView && ack?.includes('"handled":true'), {
+    drawing: await pid.getByTestId("drawing-number").textContent(),
+    properties: { itemTag: await prop("props-item-tag"), plantTag: await prop("props-plant-tag"), dischargePressure: await prop("prop-discharge_pressure_barg") },
+    hotspotInCanvas: inView,
+    ack,
+  })
+  await shot("02-register-to-pid.png")
+  await pidShot("03-pid-panel-p2101a.png")
+
+  // ---- P&ID -> register and DMS: click the PT-2102A hotspot ----------------------------
+  await pid.getByRole("button", { name: "Fit drawing" }).click()
+  await page.waitForTimeout(400)
+  await pid.getByTestId("hotspot-SCS-PT-2102A").click()
+  await register.getByTestId("detail-tag").filter({ hasText: "SCS-PT-2102A" }).waitFor({ timeout: 15_000 })
+  await docs.getByTestId("tag-context").filter({ hasText: "SCS-PT-2102A" }).waitFor({ timeout: 15_000 })
+  const dmsDoc = (await docs.getByTestId("document-number").textContent())?.trim()
+  let lines = await log()
+  const select = lines.filter((l) => l.includes("context.select from pid")).at(-1) ?? ""
+  const acks = { register: await lastAck("register"), docs: await lastAck("docs") }
+  check("pid-to-others", "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS", select.includes('"id":"SCS-PT-2102A"') && Object.values(acks).every((a) => a?.includes('"handled":true')), {
+    select,
+    registerDetail: await register.getByTestId("detail-tag").textContent(),
+    dmsDocument: dmsDoc,
+    acks,
+  })
+  const bubble = await pid.getByTestId("hotspot-bubble").isVisible()
+  check("alias", "the P&ID shows its native tag PT-2102A and the shell log carries it as resolvedFrom", select.includes('"resolvedFrom":"PT-2102A"') && (await prop("props-item-tag")) === "PT-2102A" && (await prop("props-plant-tag")) === "SCS-PT-2102A", {
+    itemTag: await prop("props-item-tag"),
+    plantTag: await prop("props-plant-tag"),
+    bubbleOpen: bubble,
+    select,
+  })
+  await shot("04-pid-to-register-and-dms.png")
+  await pidShot("05-pid-panel-pt2102a-bubble.png")
+
+  // "Show in Model" sends the same selection again, for the 3D panel.
+  const before = (await log()).filter((l) => l.includes("context.select from pid")).length
+  await pid.getByRole("button", { name: "Show in Model" }).click()
+  await page.waitForFunction((n) => [...document.querySelectorAll('[data-testid="message-log"] li')].filter((li) => li.textContent.includes("context.select from pid")).length > n, before)
+  lines = await log()
+  const again = lines.filter((l) => l.includes("context.select from pid")).at(-1)
+  check("show-in-model", "Show in Model sends context.select for the item's plant tag with its native tag", again.includes('"id":"SCS-PT-2102A"') && again.includes('"resolvedFrom":"PT-2102A"'), { select: again })
+
+  // Related Items lists what the drawing connects the pump to; picking one broadcasts it.
+  await openInRegister("SCS-P-2101A")
+  await pid.locator('[data-testid="hotspot-SCS-P-2101A"][data-context="true"]').waitFor()
+  await pid.getByTestId("tab-related").click()
+  const related = await pid.getByTestId("related").locator("[data-testid^=related-]").allTextContents()
+  await pidShot("06-pid-related-items.png")
+  await pid.getByTestId("tab-properties").click()
+  check("related", "Related Items lists the pump's connections on the drawing", related.some((r) => r.includes("PM-2101A")) && related.some((r) => r.includes("DN250-PL-2111")), { related })
+
+  // ---- UC3: the P&ID record of SCS-P-2101B holds 110 barg ------------------------------
+  await openInRegister("SCS-P-2101B")
+  await pid.getByTestId("drawing-number").filter({ hasText: "JIC-SCS-PR-PID-2102" }).waitFor({ timeout: 15_000 })
+  await pid.getByTestId("props-title").filter({ hasText: "P-2101B" }).waitFor()
+  await pid.locator('svg[data-loaded="true"]').waitFor()
+  await page.waitForTimeout(400)
+  const uc3 = {
+    pid: await prop("prop-discharge_pressure_barg"),
+    register: (await register.getByTestId("value-discharge_pressure_barg").textContent())?.trim() || "(blank)",
+  }
+  check("uc3-pid-value", "the P&ID shows its own discharge pressure for SCS-P-2101B (110 barg), the register's stays blank", uc3.pid === "110 barg" && uc3.register === "(blank)", uc3)
+  await shot("07-uc3-p2101b.png")
+  await pidShot("08-pid-panel-p2101b.png")
+
+  // ---- quiet state: a tag on a drawing with no generated sheet --------------------------
+  await openInRegister("SCS-E-3102")
+  await pid.getByTestId("not-generated").waitFor({ timeout: 15_000 })
+  await pid.getByTestId("props-title").filter({ hasText: "E-3102" }).waitFor()
+  const quiet = {
+    drawing: await pid.getByTestId("drawing-number").textContent(),
+    state: (await pid.getByTestId("not-generated").textContent())?.trim(),
+    pidDesignPressure: await prop("prop-design_pressure_barg"),
+    ack: await lastAck("pid"),
+  }
+  check("not-generated", "a tag on a drawing without a generated sheet shows the quiet state and still its P&ID record", quiet.state.startsWith("Not on a generated drawing") && quiet.pidDesignPressure === "250 barg" && quiet.ack?.includes('"handled":true'), quiet)
+  await pidShot("09-pid-not-generated.png")
+
+  // ---- deep links, top level -------------------------------------------------------------
+  const solo = await browser.newContext({ viewport: { width: 1400, height: 820 } })
+  record(solo)
+  const top = await solo.newPage()
+  await top.goto(`${PID}/tag/P-2101B`)
+  await top.getByRole("button", { name: "Sign in" }).and(top.locator(":enabled")).waitFor({ timeout: 60_000 })
+  const popup = top.waitForEvent("popup")
+  await top.getByRole("button", { name: "Sign in" }).click()
+  await (await popup).getByRole("button", { name: "Project reviewer" }).and((await popup).locator(":enabled")).click()
+  await top.getByTestId("auth-state").filter({ hasText: "Project reviewer" }).waitFor()
+  await top.locator('[data-testid="hotspot-SCS-P-2101B"][data-context="true"]').waitFor({ timeout: 15_000 })
+  await top.locator('svg[data-loaded="true"]').waitFor()
+  await top.waitForTimeout(400)
+  await top.screenshot({ path: join(evidence, "10-deep-link-native-tag.png") })
+  await top.goto(`${PID}/drawing/JIC-SCS-PR-PID-2101`)
+  await top.getByTestId("drawing-number").filter({ hasText: "JIC-SCS-PR-PID-2101" }).waitFor()
+  await top.locator('svg[data-loaded="true"]').waitFor()
+  await top.screenshot({ path: join(evidence, "11-deep-link-drawing.png") })
+  await top.goto(`${PID}/tag/NKS-P-23049`)
+  await top.getByTestId("context-note").waitFor()
+  const notOnPid = (await top.getByTestId("context-note").textContent())?.trim()
+  await top.screenshot({ path: join(evidence, "12-not-on-a-pid.png") })
+  await top.goto(`${PID}/`)
+  await top.getByTestId("drawing-list").waitFor()
+  const listed = await top.getByTestId("drawing-list").locator("tbody tr").count()
+  await top.screenshot({ path: join(evidence, "13-drawing-list.png") })
+  check("deep-links", "/tag/<native tag>, /drawing/<no> select by URL; a tag on no P&ID gets a quiet note; the list shows every drawing", notOnPid.startsWith("Not on a P&ID") && listed === 51, {
+    links: ["/tag/P-2101B", "/drawing/JIC-SCS-PR-PID-2101", "/tag/NKS-P-23049", "/"],
+    notOnPid,
+    drawingsListed: listed,
+  })
+
+  // The sheet is served to a signed-in session only, and the reviewer has no write path.
+  const sheet = await top.evaluate(async () => {
+    const r = await fetch("/api/drawings/JIC-SCS-PR-PID-2101/sheet", { credentials: "include" })
+    return { status: r.status, type: r.headers.get("content-type"), svg: (await r.text()).startsWith("<svg") }
+  })
+  const anonymous = await fetch(`${PID}/api/drawings/JIC-SCS-PR-PID-2101/sheet`)
+  check("sheet-session", "the generated sheet is served to a signed-in session only", sheet.status === 200 && sheet.svg && anonymous.status === 401, { signedIn: sheet, anonymousStatus: anonymous.status })
+  for (const c of await solo.cookies()) if (c.name.endsWith("_session")) secrets.cookies.push(c.value)
+
+  // ---- frame-ancestors from env --------------------------------------------------------
+  const csp = {}
+  for (const [app, o] of Object.entries({ register: REGISTER, docs: DOCS, pid: PID })) csp[app] = (await fetch(`${o}/`)).headers.get("content-security-policy")
+  check("csp", "every source app sends frame-ancestors with the shell origin only", Object.values(csp).every((v) => v === `frame-ancestors ${SHELL}`), csp)
+
+  // ---- nothing secret in messages, URLs or server logs ---------------------------------
+  messageLog.push(...(await log()))
+  const needles = [...secrets.codes, ...secrets.cookies].filter(Boolean)
+  const leaks = []
+  for (const [where, items] of Object.entries({ messageLog, urls, serverLog: servers.log })) {
+    for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
+  }
+  check("no-leak", "no message, URL or server log line carries a sign-in code or session value", needles.length >= 8 && leaks.length === 0, {
+    secretsSearchedFor: needles.length,
+    searched: { messageLog: messageLog.length, urls: urls.length, serverLog: servers.log.length },
+    leaks,
+  })
+} catch (error) {
+  check("run", "script completed", false, String(error?.stack ?? error))
+} finally {
+  await browser?.close()
+  servers.stop()
+}
+
+writeFileSync(join(evidence, "message-log.json"), JSON.stringify(messageLog, null, 2) + "\n")
+writeFileSync(join(evidence, "result.json"), JSON.stringify({ ranAt: new Date().toISOString(), chromium: browser?.version(), origins: ORIGINS, checks }, null, 2) + "\n")
+const failed = checks.filter((c) => !c.pass)
+console.log(failed.length ? `\n${failed.length} check(s) failed` : `\nall ${checks.length} checks passed`)
+process.exit(failed.length ? 1 : 0)

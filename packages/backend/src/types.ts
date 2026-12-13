@@ -11,3 +11,7 @@ export type RegisterChange = RegisterApprovals["pending"][number]
 
 export type DocsRow = FunctionReturnType<typeof api.docs.list>[number]
 export type DocsDetail = FunctionReturnType<typeof api.docs.get>
+
+export type PidIndex = FunctionReturnType<typeof api.pid.index>
+export type PidDrawingDetail = FunctionReturnType<typeof api.pid.drawing>
+export type PidItemRow = PidDrawingDetail["items"][number]

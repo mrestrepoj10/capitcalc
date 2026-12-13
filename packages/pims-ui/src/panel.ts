@@ -57,10 +57,13 @@ export function usePanel({
     client.current?.send("panel.status", JSON.parse(statusJson) as PanelStatus)
   }, [statusJson])
 
-  /** Tell the other panels what the user selected here. */
+  /**
+   * Tell the other panels what the user selected here. `resolvedFrom` is the app's own
+   * name for it when that differs from the shared id (a P&ID tag for a plant tag).
+   */
   const broadcast = useCallback(
-    (target: SelectionTarget) => {
-      client.current?.send("context.select", { target, origin: panelId })
+    (target: SelectionTarget, resolvedFrom?: string) => {
+      client.current?.send("context.select", { target, origin: panelId, ...(resolvedFrom ? { resolvedFrom } : {}) })
     },
     [panelId]
   )

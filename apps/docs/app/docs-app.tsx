@@ -136,13 +136,16 @@ export function DocsApp({
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
-    setSession(next)
     if (next.state === "signed-out") {
+      setSession(next)
       setRows([])
       void select(null)
       return
     }
+    // The documents load before the session shows as signed in, so a selection that
+    // arrives meanwhile is kept for after sign-in instead of answered against no rows.
     const res = await getJson<DocsRow[]>("/api/documents")
+    setSession(next)
     if (res.ok) {
       setRows(res.body)
       const target = pendingSelection.current

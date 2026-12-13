@@ -10,6 +10,16 @@ export const ORIGINS = {
   shell: "http://localhost:3000",
   register: "http://127.0.0.1:3101",
   docs: "http://127.0.0.2:3102",
+  pid: "http://127.0.0.3:3103",
+}
+
+/** The shell frames exactly the apps this run starts; an empty origin unregisters the rest. */
+function panelOrigins(apps) {
+  return Object.fromEntries(
+    Object.entries(ORIGINS)
+      .filter(([app]) => app !== "shell")
+      .map(([app, origin]) => [`${app.toUpperCase()}_ORIGIN`, apps.includes(app) ? origin : ""])
+  )
 }
 
 export function devServers(apps, env = {}) {
@@ -19,7 +29,7 @@ export function devServers(apps, env = {}) {
     for (const app of apps) {
       const child = spawn("pnpm", ["dev"], {
         cwd: join(root, "apps", app),
-        env: { ...process.env, SHELL_ORIGIN: ORIGINS.shell, REGISTER_ORIGIN: ORIGINS.register, DOCS_ORIGIN: ORIGINS.docs, ...env },
+        env: { ...process.env, SHELL_ORIGIN: ORIGINS.shell, ...panelOrigins(apps), ...env },
         detached: true,
         stdio: ["ignore", "pipe", "pipe"],
       })
