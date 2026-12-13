@@ -5,17 +5,18 @@
 //
 //   node scripts/verify-pid.mjs           starts shell, register, docs and pid dev servers, runs, stops them
 //   node scripts/verify-pid.mjs --reuse   uses servers already running on the origins below
+//   VERIFY_SHELL_ORIGIN=... VERIFY_<APP>_ORIGIN=... node scripts/verify-pid.mjs
+//                                         drives deployed apps (see scripts/lib/dev-servers.mjs)
 //
 // Writes screenshots and result.json to docs/evidence/pid/. Exits 1 if any check fails.
 import { execFileSync } from "node:child_process"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { chromium } from "playwright"
 
-import { assertFree, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID } = ORIGINS
-const evidence = join(root, "docs/evidence/pid")
+const evidence = evidenceDir("pid")
 mkdirSync(evidence, { recursive: true })
 
 const checks = []
@@ -24,22 +25,25 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 400)}`)
 }
 
-const servers = devServers(["shell", "register", "docs", "pid"])
-if (!process.argv.includes("--reuse")) {
-  await assertFree([SHELL, REGISTER, DOCS, PID])
+// Falkor and the 3D model only hold their UC0 slots, so the P&ID gets its UC0 slot size; nobody signs in to them.
+const APPS = ["shell", "register", "docs", "pid", "falkor", "twin"]
+const servers = devServers(APPS)
+if (!process.argv.includes("--reuse") && !deployed) {
+  await assertFree(APPS.map((a) => ORIGINS[a]))
   servers.start()
 }
 process.on("exit", servers.stop)
 // The UC3 check reads the register's blank value for SCS-P-2101B: start from the seed.
-execFileSync("node", [join(root, "packages/backend/scripts/seed-load.mjs"), "register"], { stdio: "ignore" })
+seed("register")
+const startedAt = new Date().toISOString()
 
 let browser
 const secrets = { codes: [], cookies: [] }
 const urls = []
 const messageLog = []
 try {
-  await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID)])
-  browser = await chromium.launch()
+  await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
+  browser = await launchBrowser()
 
   const record = (context) =>
     context.on("request", (r) => {
@@ -101,6 +105,43 @@ try {
   })
   await shot("02-register-to-pid.png")
   await pidShot("03-pid-panel-p2101a.png")
+
+  // ---- the pump stays in view when the P&ID's slot changes size: UC0 at the demo's 1920 x 1080 ----
+  {
+    const visible = async () => {
+      const frameBox = await page.locator(`iframe[title="${titles.pid}"]`).boundingBox()
+      const canvas = await pid.getByTestId("sheet-canvas").boundingBox()
+      const hot = await pid.getByTestId("hotspot-SCS-P-2101A").boundingBox()
+      const area = { x: Math.max(frameBox.x, canvas.x), y: Math.max(frameBox.y, canvas.y), right: Math.min(frameBox.x + frameBox.width, canvas.x + canvas.width), bottom: Math.min(frameBox.y + frameBox.height, canvas.y + canvas.height) }
+      const inside = hot.x >= area.x && hot.y >= area.y && hot.x + hot.width <= area.right && hot.y + hot.height <= area.bottom
+      const offCentre = { x: Math.round(hot.x + hot.width / 2 - (area.x + area.right) / 2), y: Math.round(hot.y + hot.height / 2 - (area.y + area.bottom) / 2) }
+      return { slot: { width: Math.round(frameBox.width), height: Math.round(frameBox.height) }, inside, offCentre }
+    }
+    const panels = await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))
+    const syncPump = async () => {
+      await openInRegister("SCS-PT-2102A")
+      await pid.locator('[data-testid="hotspot-SCS-PT-2102A"][data-context="true"]').waitFor()
+      await openInRegister("SCS-P-2101A")
+      await pid.locator('[data-testid="hotspot-SCS-P-2101A"][data-context="true"]').waitFor()
+      await page.waitForTimeout(600) // the glide to the hotspot
+    }
+    // verify:falkor's order: the pump synced in a tall window, then the window shrinks to the demo size.
+    await page.setViewportSize({ width: 2200, height: 2500 })
+    await page.waitForTimeout(1000) // the stage re-lays out the panels
+    await syncPump()
+    const tall = await visible()
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.waitForTimeout(1000)
+    const resized = await visible()
+    await pidShot("03a-pid-uc0-slot-after-resize.png")
+    await syncPump()
+    const synced = await visible()
+    await pidShot("03b-pid-uc0-slot-synced.png")
+    await shot("03c-uc0-1920.png")
+    check("uc0-slot-in-view", "in UC0 at 1920 x 1080 the pump's hotspot is inside the P&ID's visible canvas, after the window shrinks under a synced pump and after a fresh sync", ["falkor", "twin", "pid", "register", "docs"].every((p) => panels.includes(p)) && resized.inside && synced.inside, { panels, tall, resized, synced })
+    await page.setViewportSize({ width: 2200, height: 1700 })
+    await page.waitForTimeout(1000)
+  }
 
   // ---- the DMS preview of the P&ID is the sheet the P&ID app serves ----------------------
   {
@@ -262,12 +303,13 @@ try {
   messageLog.push(...(await log()))
   const needles = [...secrets.codes, ...secrets.cookies].filter(Boolean)
   const leaks = []
-  for (const [where, items] of Object.entries({ messageLog, urls, serverLog: servers.log })) {
+  const serverLog = deployed ? deployedServerLog(startedAt) : servers.log
+  for (const [where, items] of Object.entries({ messageLog, urls, serverLog })) {
     for (const item of items) for (const needle of needles) if (item.includes(needle)) leaks.push({ where, item: item.slice(0, 120) })
   }
   check("no-leak", "no message, URL or server log line carries a sign-in code or session value", needles.length >= 8 && leaks.length === 0, {
     secretsSearchedFor: needles.length,
-    searched: { messageLog: messageLog.length, urls: urls.length, serverLog: servers.log.length },
+    searched: { messageLog: messageLog.length, urls: urls.length, serverLog: serverLog.length },
     leaks,
   })
 } catch (error) {

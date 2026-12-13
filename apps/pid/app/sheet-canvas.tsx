@@ -63,8 +63,8 @@ export function SheetCanvas({
   const [size, setSize] = useState({ width: 0, height: 0 })
   /** The sheet image for this drawing has loaded; hotspots appear with it, not before. */
   const [loaded, setLoaded] = useState<string | null>(null)
-  /** The view, with the drawing and focus request it answers. */
-  const [shown, setShown] = useState<{ number: string; request: number; view: View } | null>(null)
+  /** The view, with the drawing and focus request it answers and the canvas size it was laid out at. */
+  const [shown, setShown] = useState<{ number: string; request: number; view: View; at: { width: number; height: number } } | null>(null)
   const sheet = drawing.sheet
   const focusHotspot = drawing.hotspots.find((h) => h.tag === focus) ?? null
 
@@ -86,7 +86,12 @@ export function SheetCanvas({
   if (size.width && size.height && (shown?.number !== drawing.number || shown.request !== focusRequest)) {
     const fresh = shown?.number !== drawing.number
     const next = focusHotspot ? centred(focusHotspot, !fresh) : fresh ? fitView(sheet, size.width, size.height) : shown!.view
-    setShown({ number: drawing.number, request: focusRequest, view: next })
+    setShown({ number: drawing.number, request: focusRequest, view: next, at: size })
+  } else if (shown && size.width && size.height && (shown.at.width !== size.width || shown.at.height !== size.height)) {
+    // The panel's slot changed size (a window resize, a seam drag, another use case): what was at
+    // the centre of the canvas stays there, so a tag centred by a sync stays in view.
+    const v = shown.view
+    setShown({ ...shown, view: { ...v, x: v.x + (size.width - shown.at.width) / 2, y: v.y + (size.height - shown.at.height) / 2, glide: false }, at: size })
   }
   const view = shown?.number === drawing.number ? shown.view : null
   const setView = useCallback((update: (v: View) => View) => setShown((s) => (s ? { ...s, view: update(s.view) } : s)), [])
