@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useS
 import { createBroker, PanelId, TagId, type BrokerSnapshot, type SelectionTarget } from "@capitcalc/contract"
 
 import { CommandBar, type Pill } from "@/app/command-bar"
+import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { Stage, type LayoutMotion } from "@/app/stage"
 import { Switcher } from "@/app/switcher"
@@ -115,6 +116,8 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
     setPills((list) => (list.some((p) => sameTarget(p.target, sync.target)) ? list : keep([...list, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.resolvedFrom }])))
   }, [sync])
 
+  useRestoreContext({ snapshot, onUseCase: setUc, onSelect: select })
+
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   // "/" focuses the command bar; 1 to 5 switch use case, with no motion.
@@ -178,6 +181,7 @@ export function Workspace({ panels }: { panels: PanelEntry[] }) {
           onPick={(pill) => pill.target && select(pill.target, pill.via)}
           onDrop={(pill) => setPills((list) => list.filter((p) => p !== pill))}
         />
+        <ShareContext uc={uc} target={sync?.target ?? null} />
       </header>
       <Stage
         panels={panels}

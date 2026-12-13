@@ -1,0 +1,48 @@
+.share {
+  position: relative;
+  flex: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--h-control);
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--muted);
+  }
+}
+.button[aria-expanded="true"] {
+  border-color: var(--foreground);
+}
+.pop {
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(460px, calc(100vw - 24px));
+  transform-origin: top right;
+}
+.url {
+  display: block;
+  width: 100%;
+  height: var(--h-control);
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  font-size: var(--t-12);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.note {
+  margin: 6px 2px 2px;
+  color: var(--muted-foreground);
+  font-size: var(--t-12);
+  line-height: 1.45;
+}
