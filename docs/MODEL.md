@@ -11,7 +11,7 @@ The synthetic JIC model is built by another session in `/home/exedev/projects/ch
 
 ## Join rule
 
-`atob(viewer externalId) == IFC GlobalId == asset-register.json records[].global_id`, checked on all 2,044 tagged model objects. All elements carry `JIC_Tag` and `JIC_Schedule` properties in the viewer. 16 register-only tags have no model object (`model_status: "no_model_object"`, `global_id: null`). 3 tags exist only on P&IDs.
+`atob(viewer externalId) == IFC GlobalId == asset-register.json records[].global_id`, checked on all 2,044 tagged model objects. All elements carry `JIC_Tag` and `JIC_Schedule` properties in the viewer. 30 register-only tags have no model object (FCS 20, MOR 5, SCS 5) (`model_status: "no_model_object"`, `global_id: null`). 3 tags exist only on P&IDs.
 
 ## Viewer hints
 
