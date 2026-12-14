@@ -1,6 +1,6 @@
 # Demo tour
 
-64 screenshots of the deployed workspace (https://capitcalc.vercel.app), taken by `pnpm tour` (scripts/tour.mjs) in Chrome (Playwright's chromium channel, 156.0.8078.4), third-party cookies blocked, at 1920x1200 on 2026-12-14 07:21 UTC. Each caption names the RFP section and step it shows. Open index.html for the gallery.
+63 screenshots of the deployed workspace (https://capitcalc.vercel.app), taken by `pnpm tour` (scripts/tour.mjs) in Chrome (Playwright's chromium channel, 156.0.8078.4), third-party cookies blocked, at 1920x1200 on 2026-12-14 17:12 UTC. Each caption names the RFP section and step it shows. Open index.html for the gallery.
 
 ## RFP steps not built
 
@@ -15,47 +15,53 @@ The tour shows what the deployed apps do; these steps have no shot because nothi
 
 Read from the shell's message log after every step: each context.ack's ms is the log's own, its arrival at the shell less its selection's. Measured in Chrome (Playwright's chromium channel, 156.0.8078.4), third-party cookies blocked, against production, from this machine. Percentiles count handled acks only; an ack with handled false (such as the 3D Model on a tag with no model object) is listed with ◐. A panel framed but not on the stage of the step that made the selection still receives it; its acks (marked † below) are counted apart, as no chip on screen shows them.
 
-- On the stage (the chips a presenter sees), over 21 selections: 65 acks: p50 155 ms, p95 763 ms, max 3645 ms.
-- Off the stage: 65 acks: p50 208 ms, p95 442 ms, max 43090 ms.
+- On the stage (the chips a presenter sees), over 27 selections: 96 acks: p50 144 ms, p95 1213 ms, max 3235 ms.
+- Off the stage: 90 acks: p50 178 ms, p95 348 ms, max 414 ms.
 
 | Panel | On stage acks | p50 ms | p95 ms | Off stage acks | p50 ms | p95 ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| register | 9 | 106 | 155 | 4 | 70 | 151 |
-| docs | 16 | 92 | 263 | 0 | – | – |
-| pid | 8 | 79 | 162 | 5 | 107 | 203 |
-| findings | 0 | – | – | 10 | 160 | 442 |
-| schedule | 5 | 119 | 209 | 10 | 202 | 299 |
-| falkor | 5 | 258 | 357 | 8 | 272 | 413 |
-| tracking | 3 | 260 | 289 | 12 | 201 | 337 |
-| cms | 3 | 247 | 260 | 10 | 208 | 340 |
-| twin | 13 | 515 | 3645 | 3 | 32064 | 43090 |
-| ecl | 3 | 371 | 519 | 3 | 339 | 386 |
+| pid | 14 | 70 | 224 | 5 | 61 | 119 |
+| findings | 0 | – | – | 16 | 104 | 316 |
+| docs | 23 | 86 | 205 | 0 | – | – |
+| register | 15 | 87 | 253 | 4 | 96 | 126 |
+| cms | 3 | 226 | 257 | 16 | 188 | 303 |
+| schedule | 5 | 171 | 393 | 16 | 178 | 347 |
+| tracking | 3 | 219 | 237 | 19 | 205 | 387 |
+| falkor | 11 | 225 | 407 | 8 | 211 | 363 |
+| twin | 19 | 681 | 3235 | 3 | 99 | 113 |
+| ecl | 3 | 419 | 946 | 3 | 296 | 414 |
 
 Per step, in the order the tour ran (the step is the shot, or set-up step, during which the acks arrived):
 
 | Step | Selection (from → target) | Acks, ms | Slowest on stage, ms |
 | --- | --- | --- | ---: |
-| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101A | register 68, docs 100, pid 129, findings 156 †, schedule 194 †, falkor 258, tracking 320 †, cms 340 †, twin 3645 | 3645 |
-| 10-uc0-datasheet-in-dms.png | twin → document JIC-SCS-ME-DS-P2101A | schedule 58 ◐ †, docs 82, pid 106 ◐, tracking 124 ◐ †, findings 141 ◐ †, register 155, falkor 177 ◐, cms 206 ◐ † | 155 |
-| 11-uc0-engineer-submits-for-approval.png | register → tag SCS-P-2101A | pid 54, docs 80, findings 142 †, tracking 169 †, cms 182 †, schedule 202 †, twin 218, falkor 226 | 226 |
-| 13-uc0-tag-without-model-object.png | shell → tag SCS-PT-1191A | docs 33, pid 75, register 147, tracking 178 †, cms 201 †, schedule 236 †, falkor 271, findings 294 †, twin 309 ◐ | 271 |
-| 14-shell-message-log.png | shell → tag SCS-P-2101A | docs 48, register 69, pid 96, findings 135 †, tracking 167 †, cms 190 †, falkor 210, schedule 227 †, twin 561 | 561 |
-| 19-uc1-system-21-picked.png | cms → system 21 Liquid Pumping | falkor 82 ◐ †, register 92 ◐ †, findings 103 ◐ †, schedule 115, pid 125 ◐ †, docs 137 ◐, tracking 161 ◐ †, twin 515 | 515 |
-| 20-uc1-subsystem-status-in-3d.png | cms → system 21-01 | register 72 ◐ †, docs 81, findings 90 ◐ †, falkor 109 ◐ †, schedule 119, pid 155 ◐ †, tracking 201 †, twin 789 | 789 |
-| 22-uc1-checksheets-from-card.png | twin → tag SCS-PM-2101A | docs 27, pid 41 †, register 54 †, schedule 93, cms 103, tracking 130 †, falkor 152 †, findings 160 † | 103 |
-| 24-uc1-vendor-document-in-dms.png | cms → document JIC-NKS-VM-2101 | pid 56 ◐ †, tracking 77 ◐ †, schedule 87 ◐, register 103 †, docs 134, falkor 168 ◐ †, twin 178 ◐, findings 203 ◐ † | 134 |
-| 25-uc1-share-context-link.png | shell → tag SCS-PM-2101A | pid 107 †, register 151 †, docs 179, schedule 209, cms 260, falkor 292 †, tracking 305 †, findings 364 †, twin 393 | 393 |
-| 26-uc1-completion-pending-approval.png | shell → tag SCS-P-2101A | findings 36 †, register 70 †, pid 142 †, docs 166, schedule 199, tracking 238 †, cms 247, falkor 254 †, twin 485 | 485 |
-| 40-uc3-finding-across-panels.png | findings → tag SCS-P-2101B | pid 79, docs 101, register 129, schedule 170 †, cms 208 †, tracking 246 †, falkor 272 †, twin 43090 † | 129 |
-| 43-shell-ecl-added-proof-line.png | shell → tag SCS-P-2101B | ecl 519 | 519 |
-| 60-uc4-late-item-synced.png | tracking → tag TIE-PLET-4162 | pid 69 †, register 94, docs 131, cms 208 †, schedule 240 †, findings 296 †, ecl 305 †, falkor 316 †, twin 339 | 339 |
-| 46-uc3-finding-validated.png | findings → tag SCS-P-2101B | pid 40, register 60, docs 71, schedule 108 †, cms 127 †, ecl 156, tracking 182 †, falkor 199 †, twin 18780 † | 156 |
-| 63-uc4-mitigation-agreed.png | tracking → tag TIE-PLET-4162 | docs 92, register 151, pid 203 †, schedule 252 †, cms 283 †, ecl 339 †, falkor 383 †, findings 442 †, twin 580 | 580 |
-| 49-uc3-notified.png | findings → tag SCS-P-2101B | register 106, pid 142, docs 156, schedule 183 †, tracking 236 †, cms 306 †, ecl 371, falkor 413 †, twin 32064 † | 371 |
-| 35-uc2-activity-synced-to-3d.png | schedule → activity 4102-I03 | falkor 81 ◐ †, docs 104 ◐ †, cms 148 ◐ †, pid 210 ◐ †, register 226 ◐, findings 242 ◐ †, ecl 258 ◐ †, tracking 289, twin 1764 | 1764 |
-| 37-uc2-planner-progress-saved.png | schedule → activity 4102-I03 | docs 24 ◐ †, falkor 37 ◐ †, register 49 ◐, ecl 62 ◐ †, cms 69 ◐ †, findings 76 ◐ †, pid 97 ◐ †, twin 125, tracking 199 | 199 |
-| 12-uc0-reviewer-refused.png | register → tag SCS-P-2101A | pid 162, findings 221 †, docs 263, schedule 299 †, cms 319 †, tracking 337 †, falkor 357, ecl 386 †, twin 763 | 763 |
-| 38-uc2-reviewer-refused.png | schedule → activity 4102-I03 | pid 70 ◐ †, falkor 80 ◐ †, docs 119 ◐ †, ecl 185 ◐ †, register 204 ◐, cms 222 ◐ †, findings 249 ◐ †, tracking 260, twin 276 | 276 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101A | pid 52, findings 104 †, docs 155, register 218, cms 266 †, schedule 345 †, tracking 387 †, falkor 407, twin 3235 | 3235 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101B | pid 32, docs 73, register 132, findings 169 †, schedule 208 †, falkor 241, tracking 269 †, cms 290 †, twin 3051 | 3051 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101A | docs 61, findings 80 †, pid 88, register 106, tracking 152 †, schedule 169 †, twin 177, falkor 190, cms 199 † | 190 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101B | register 33, docs 68, findings 87 †, pid 130, schedule 162 †, cms 177 †, falkor 193, tracking 205 †, twin 1702 | 1702 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101A | pid 19, findings 40 †, register 58, docs 86, schedule 119 †, falkor 143, tracking 153 †, cms 166 †, twin 456 | 456 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101B | docs 28, findings 84 †, pid 108, register 138, schedule 167 †, cms 197 †, tracking 213 †, falkor 249, twin 1489 | 1489 |
+| 04-uc0-sync-chips-filling.png | shell → tag SCS-P-2101A | docs 88, pid 106, findings 139 †, register 149, cms 176 †, tracking 189 †, schedule 198 †, falkor 213, twin 352 | 352 |
+| 10-uc0-datasheet-in-dms.png | twin → document JIC-SCS-ME-DS-P2101A | register 44, pid 57 ◐, docs 91, falkor 105 ◐, findings 127 ◐ †, schedule 148 ◐ †, cms 171 ◐ †, tracking 184 ◐ † | 91 |
+| 11-uc0-engineer-submits-for-approval.png | register → tag SCS-P-2101A | pid 35, findings 40 †, docs 48, cms 73 †, tracking 96 †, schedule 127 †, falkor 139, twin 174 | 174 |
+| 13-uc0-tag-without-model-object.png | shell → tag SCS-PT-1191A | docs 25, register 41, pid 52, schedule 99 †, findings 152 †, cms 172 †, tracking 239 †, falkor 300, twin 313 ◐ | 300 |
+| 14-shell-message-log.png | shell → tag SCS-P-2101A | register 20, docs 54, pid 70, findings 96 †, schedule 183 †, cms 203 †, falkor 225, tracking 246 †, twin 681 | 681 |
+| 19-uc1-system-21-picked.png | cms → system 21 Liquid Pumping | pid 93 ◐ †, schedule 153, findings 181 ◐ †, tracking 208 †, register 254 ◐ †, docs 287, falkor 298 ◐ †, twin 695 | 695 |
+| 20-uc1-subsystem-status-in-3d.png | cms → system 21-01 | docs 51, register 65 ◐ †, findings 74 ◐ †, falkor 80 ◐ †, tracking 88 †, pid 97 ◐ †, schedule 117, twin 326 | 326 |
+| 22-uc1-checksheets-from-card.png | twin → tag SCS-PM-2101A | pid 61 †, docs 79, register 96 †, cms 141, tracking 158 †, schedule 171, falkor 179 †, findings 209 † | 171 |
+| 24-uc1-vendor-document-in-dms.png | cms → document JIC-NKS-VM-2101 | pid 50 ◐ †, schedule 86 ◐, findings 97 ◐ †, tracking 113 ◐ †, register 126 †, falkor 140 ◐ †, docs 167, twin 186 ◐ | 167 |
+| 25-uc1-share-context-link.png | shell → tag SCS-PM-2101A | register 33 †, pid 60 †, docs 99, schedule 177, findings 212 †, cms 257, falkor 275 †, tracking 297 †, twin 450 | 450 |
+| 26-uc1-completion-pending-approval.png | shell → tag SCS-P-2101A | pid 97 †, register 112 †, docs 131, findings 185 †, cms 226, tracking 319 †, falkor 361 †, schedule 393, twin 867 | 867 |
+| 40-uc3-finding-across-panels.png | findings → tag SCS-P-2101B | pid 73, twin 99 †, docs 138, register 153, cms 174 †, tracking 200 †, falkor 211 †, schedule 265 † | 153 |
+| 43-shell-ecl-added-proof-line.png | shell → tag SCS-P-2101B | ecl 946 | 946 |
+| 60-uc4-late-item-synced.png | tracking → tag SCS-PM-2101R | pid 119 †, docs 205, register 253, cms 296 †, findings 316 †, schedule 347 †, falkor 363 †, ecl 414 †, twin 1213 | 1213 |
+| 46-uc3-finding-validated.png | findings → tag SCS-P-2101B | register 54, twin 66 †, pid 83, docs 102, tracking 140 †, cms 303 †, schedule 333 †, falkor 348 †, ecl 419 | 419 |
+| 63-uc4-mitigation-agreed.png | tracking → tag SCS-PM-2101R | docs 49, pid 61 †, register 87, cms 110 †, schedule 156 †, falkor 181 †, ecl 196 †, findings 220 †, twin 351 | 351 |
+| 49-uc3-notified.png | findings → tag SCS-P-2101B | pid 46, docs 64, register 87, twin 113 †, falkor 164 †, schedule 178 †, cms 188 †, tracking 203 †, ecl 216 | 216 |
+| 35-uc2-activity-synced-to-3d.png | schedule → activity 4102-I03 | cms 62 ◐ †, register 75 ◐, ecl 91 ◐ †, findings 113 ◐ †, docs 149 ◐ †, falkor 169 ◐ †, pid 190 ◐ †, tracking 219, twin 937 | 937 |
+| 37-uc2-planner-progress-saved.png | schedule → activity 4102-I03 | docs 38 ◐ †, register 64 ◐, falkor 77 ◐ †, pid 109 ◐ †, cms 137 ◐ †, ecl 163 ◐ †, findings 188 ◐ †, twin 215, tracking 237 | 237 |
+| 12-uc0-reviewer-refused.png | register → tag SCS-P-2101A | findings 89 †, docs 130, pid 224, schedule 258 †, cms 275 †, ecl 296 †, tracking 312 †, falkor 323, twin 698 | 698 |
+| 38-uc2-reviewer-refused.png | schedule → activity 4102-I03 | falkor 42 ◐ †, docs 55 ◐ †, register 70 ◐, ecl 84 ◐ †, cms 98 ◐ †, pid 108 ◐ †, findings 119 ◐ †, twin 144, tracking 160 | 160 |
 
 ## Shell
 
@@ -63,7 +69,7 @@ Per step, in the order the tour ran (the step is the shot, or set-up step, durin
 
 ![01-shell-presenter-tray-quick-signin.png](01-shell-presenter-tray-quick-signin.png)
 
-The presenter tray (Ctrl+Shift+.) with quick sign-in on: one Sign in all as Package engineer signs every panel in with no window, each app minting and redeeming its own one-time code inside its own frame; sessions and source links listed per panel. (The tray's popup persona switch, quick sign-in off, is not used: in Chrome it leaves most panels signed out.)
+The presenter tray (Ctrl+Shift+.) with quick sign-in on: one Sign in all as Package engineer signs every panel in with no window, each app minting and redeeming its own one-time code inside its own frame; sessions and source links listed per panel.
 
 Shows: RFP 2, 4, 5 (per-panel sign-in, no credential in the shell); demo tooling
 
@@ -127,7 +133,7 @@ Shows: RFP 2, 4 (add a panel without changes to other panels)
 
 ![43-shell-ecl-added-proof-line.png](43-shell-ecl-added-proof-line.png)
 
-+ Panel ▸ ECL: the ECL loads into the stage beside the other panels, signs itself in (quick sign-in is on) and joins with the held context; the drawer bar's proof line gives its manifest time, its first sync and how many of the other panels reloaded. Proof line: "Added ECL · manifest 0.88 s · first sync 1.40 s · 0 of 4 other panels reloaded".
++ Panel ▸ ECL: the ECL loads into the stage beside the other panels, signs itself in (quick sign-in is on) and joins with the held context; the drawer bar's proof line gives its manifest time, its first sync and how many of the other panels reloaded. Proof line: "Added ECL · manifest 0.98 s · first sync 1.92 s · 0 of 4 other panels reloaded".
 
 Shows: RFP 2, 4 (a panel added with no change to the others, measured)
 
@@ -140,14 +146,6 @@ The tray's reset: every app returns to its seed through its own server and repor
 Shows: Demo tooling (leaves the deployment as found)
 
 ## UC0 Connected project data (RFP 3.1)
-
-### 04. 04-uc0-sync-chips-filling.png
-
-![04-uc0-sync-chips-filling.png](04-uc0-sync-chips-filling.png)
-
-Enter broadcasts SCS-P-2101A: each panel's sync chip goes hollow with the new tag and fills with the selection colour as that panel acks. A screenshot takes longer than the acks do, so this is a frame of the browser's own screencast, picked by the chips' pixels: some filled, some still hollow. The panels are mid-update, so some still show their loading state. In this frame filled: falkor, pid, register, docs; not filled yet: twin.
-
-Shows: RFP 3.1 step 1 (selected tag as shared context)
 
 ### 05. 05-uc0-every-panel-synced.png
 
@@ -235,7 +233,7 @@ Shows: RFP 3.2 (panels in scope)
 
 ![19-uc1-system-21-picked.png](19-uc1-system-21-picked.png)
 
-System 21 Liquid Pumping picked in the CMS's own System picker: the CMS lists its sub-systems 21-01 and 21-02 with RFC forecasts and names 21-01 behind for RFC; the 3D model frames the system, both sub-systems coloured by their CMS stage, the rest dimmed.
+System 21 Liquid Pumping picked in the CMS's own System picker: the CMS lists its sub-systems with RFC forecasts and names those behind for RFC; the 3D model frames the system, its sub-systems coloured by their CMS stage, the rest dimmed. Listed: 21-01, 21-02, 21-03. Behind for RFC 21-03 (33 days late), 21-01 (14 days late).
 
 Shows: RFP 3.2 step 1 (select the system and fly to it)
 
@@ -243,7 +241,7 @@ Shows: RFP 3.2 step 1 (select the system and fly to it)
 
 ![20-uc1-subsystem-status-in-3d.png](20-uc1-subsystem-status-in-3d.png)
 
-Sub-system 21-01 picked in the system's list: the 3D model frames it at full colour by its CMS stage, its sibling muted and the rest dimmed, with the legend (status, meaning, source rule, tags and objects); the CMS shows the RFC forecast 14 days late under a vendor hold.
+Sub-system 21-01 picked in the system's list: the 3D model frames it at full colour by its CMS stage, its siblings muted and the rest dimmed, with the legend (status, meaning, source rule, tags and objects); the CMS shows the RFC forecast 14 days late under a vendor hold.
 
 Shows: RFP 3.2 step 2 (colour by completion status beside the schedule, explicit legend)
 
@@ -553,7 +551,7 @@ Shows: RFP 3.5 step 1 (model colour-coded late or at risk, visible freshness)
 
 ![60-uc4-late-item-synced.png](60-uc4-late-item-synced.png)
 
-TIE-PLET-4162 chosen in the watch list: the register, the 3D model and the DMS follow the tag; tracking opens its material history.
+SCS-PM-2101R, the replacement drive motor for liquid pump B, chosen in the watch list: the register, the 3D model and the DMS follow the tag; tracking opens its material history. The 3D model focuses SCS-PM-2101R.
 
 Shows: RFP 3.5 step 2
 
@@ -561,7 +559,7 @@ Shows: RFP 3.5 step 2
 
 ![61-uc4-material-history.png](61-uc4-material-history.png)
 
-Close-up: TIE-PLET-4162's eight milestones with source and as-of date: fabrication complete, vendor inspection held by an outstanding vendor action, shipment and delivery at risk; clearance outstanding and the installation activity.
+Close-up: SCS-PM-2101R's eight milestones with source and as-of date: fabrication complete, vendor inspection held by an outstanding vendor action, shipment and delivery at risk; clearance outstanding with the open NCR, and the change-out activity it is needed for with its float.
 
 Shows: RFP 3.5 steps 3 to 4
 
@@ -569,7 +567,7 @@ Shows: RFP 3.5 steps 3 to 4
 
 ![62-uc4-escalated.png](62-uc4-escalated.png)
 
-The coordinator escalates TIE-PLET-4162 from tracking: the tracking server records the escalation to procurement, expediting and engineering with the outstanding vendor action, the required-on-site date and the installation activity at risk.
+The coordinator escalates SCS-PM-2101R from tracking: the tracking server records the escalation to procurement, expediting and engineering with the outstanding vendor action, the required-on-site date and the installation activity at risk.
 
 Shows: RFP 3.5 step 5 (escalate the constraint)
 
