@@ -340,7 +340,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const vertical = (nav.getVerticalFov() * Math.PI) / 180
     const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
     const distance = (radius / Math.sin(fov / 2)) * room
-    return { position: center.clone().add(back.multiplyScalar(distance)), target: center }
+    return { position: center.clone().add(back.multiplyScalar(distance)), target: center, box }
   }
 
   // ---- selection and overlay -------------------------------------------------------------
@@ -622,7 +622,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const destination = dbIds.length ? framing(dbIds, room) : null
       if (!destination) return at(highlighted, true, 0)
       if (!nav.getCamera().isPerspective) nav.toPerspective()
+      // Off before a flight that ends with the sea surface in front of the work; on again once one lands clear of it.
+      const between = surfaceBetween(destination.position, destination.box)
+      if (between) setSurfaceOff(true)
       const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
+      if (landed && !between) setSurfaceOff(false)
       return at(landed ? await drawn() : performance.now(), landed && turn === move, steps)
     })
     return { highlighted: drawnAt.then(() => undefined), settled }
@@ -639,10 +643,25 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   let hidden: number[] = []
 
   // ---- sea-surface reference ------------------------------------------------------------
-  /** The storey of the translucent disc at mean sea level and the north arrow on it: navigation aids, not physical items. */
+  // The translucent disc at mean sea level and the north arrow on it: navigation aids, not physical items. In
+  // the compact layout the water is shallow, so a camera that frames a group from above stands above the sea
+  // surface, and the disc and its arrow covered the work (tour shot 34). A flight that ends with them between
+  // the camera and what it frames turns them off, not to a ghost; a flight clear of them, or a model
+  // viewpoint, which shows the model as authored, turns them on again.
   const surfaceNodes = [...names].filter(([name]) => SEA_SURFACE.test(name)).flatMap(([, dbIds]) => dbIds)
   const surfaceIds = new Set<number>()
   for (const node of surfaceNodes) tree.enumNodeChildren(node, (dbId: number) => void surfaceIds.add(dbId), true)
+  const surfaceBox = boxOf(surfaceNodes)
+  /** Mean sea level in scene units, or null when the model has no sea-surface reference. */
+  const seaLevel = surfaceBox.isEmpty() ? null : surfaceBox.getCenter(new THREE.Vector3()).z
+  let surfaceOff = false
+  function setSurfaceOff(off: boolean) {
+    if (off === surfaceOff || seaLevel === null) return
+    surfaceOff = off
+    for (const node of surfaceNodes) model.visibilityManager.setNodeOff(node, off)
+  }
+  /** Whether the sea surface lies between a camera at `position` and any of the work in `box`. */
+  const surfaceBetween = (position: THREE.Vector3, box: THREE.Box3) => seaLevel !== null && (position.z > seaLevel ? box.min.z < seaLevel : box.max.z > seaLevel)
 
   let overlayScene: unknown = null
   const groupDbIds = ({ subsystems = [], workPacks = [] }: Group) => {
@@ -718,6 +737,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
+      setSurfaceOff(false)
       if (hidden.length) viewer.show(hidden, model)
       for (const i of viewHidden) hiddenNow[i] = false
       hidden = view.hide.flatMap((name) => names.get(name) ?? [])
