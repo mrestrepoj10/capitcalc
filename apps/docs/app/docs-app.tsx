@@ -44,8 +44,11 @@ const COLUMNS: Column<DocsRow>[] = [
 
 type Scope = "latest" | "released"
 
-/** A document's sub-system ("21-01 Liquid Pump Module A") lies under a system or sub-system id ("21", "21-01"). */
-const under = (subsystem: string, id: string) => subsystem.startsWith(`${id} `) || subsystem.startsWith(`${id}-`)
+/** A system or sub-system arrives as its code or with its name ("21", "21 Liquid Pumping", "21-01 Liquid Pump Module A"). */
+const codeOf = (id: string) => id.trim().split(/\s+/)[0]!
+const groupKind = (id: string) => (codeOf(id).includes("-") ? "Sub-system" : "System")
+/** A document's sub-system ("21-01 Liquid Pump Module A") lies under a system or sub-system ("21", "21-01 ..."). */
+const under = (subsystem: string, id: string) => subsystem.startsWith(`${codeOf(id)} `) || subsystem.startsWith(`${codeOf(id)}-`)
 
 /** Within the documents the DMS indexes for a tag, the one to open first. */
 function primaryFor(docs: DocsRow[]): DocsRow {
@@ -99,12 +102,18 @@ export function DocsApp({
   const applySelection = useCallback(
     (target: SelectionTarget, list: DocsRow[], attribute: string | null = null): SelectResult => {
       held.current = target
+      /** Says why the context has no document here, and shows no document of an earlier context under it. */
+      const none = (text: string, reason: string): SelectResult => {
+        setNote(text)
+        setTagContext(null)
+        setGroupContext(null)
+        setFocus(null)
+        void select(null)
+        return { handled: false, reason }
+      }
       if (target.kind === "tag") {
         const indexed = list.filter((d) => d.tags.includes(target.id))
-        if (!indexed.length) {
-          setNote(`The Document Register indexes no document for tag ${target.id}.`)
-          return { handled: false, reason: `no document indexed for tag ${target.id}` }
-        }
+        if (!indexed.length) return none(`The Document Register indexes no document for tag ${target.id}.`, `no document indexed for tag ${target.id}`)
         const doc = primaryFor(indexed)
         setTagContext(target.id)
         setGroupContext(null)
@@ -119,10 +128,7 @@ export function DocsApp({
       }
       if (target.kind === "document") {
         const doc = list.find((d) => d.number === target.id)
-        if (!doc) {
-          setNote(`Document ${target.id} is not in the Document Register.`)
-          return { handled: false, reason: `no document ${target.id}` }
-        }
+        if (!doc) return none(`Document ${target.id} is not in the Document Register.`, `no document ${target.id}`)
         const sameTag = Boolean(tagContext && doc.tags.includes(tagContext))
         if (!sameTag) setTagContext(null)
         if (groupContext && !under(doc.subsystem, groupContext)) setGroupContext(null)
@@ -140,8 +146,8 @@ export function DocsApp({
       if (target.kind === "system") {
         // RFP 3.2: a system or sub-system opens its supporting documents, none chosen for the user.
         if (!list.some((d) => under(d.subsystem, target.id))) {
-          setNote(`The Document Register holds no document for sub-system ${target.id}.`)
-          return { handled: false, reason: `no document for sub-system ${target.id}` }
+          const kind = groupKind(target.id).toLowerCase()
+          return none(`The Document Register holds no document for ${kind} ${target.id}.`, `no document for ${kind} ${target.id}`)
         }
         setGroupContext(target.id)
         setTagContext(null)
@@ -265,8 +271,8 @@ export function DocsApp({
             )}
             {groupContext && (
               <span className="flex items-center gap-1 rounded-[3px] bg-[var(--pims-band)] px-2 py-0.5 text-[12.5px]" data-testid="group-context">
-                Sub-system {groupContext}
-                <button type="button" aria-label="Clear sub-system context" onClick={() => setGroupContext(null)} className="px-1">
+                {groupKind(groupContext)} {groupContext}
+                <button type="button" aria-label={`Clear ${groupKind(groupContext).toLowerCase()} context`} onClick={() => setGroupContext(null)} className="px-1">
                   &times;
                 </button>
               </span>
