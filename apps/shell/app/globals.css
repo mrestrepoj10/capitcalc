@@ -177,7 +177,7 @@ kbd {
 .top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding: 0 12px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
@@ -290,12 +290,11 @@ html[data-input="key"] .uc-active {
   /* Room for the context pill, its sync row, the field and the Recent group side by side at 1920. */
   max-width: 1040px;
   margin: 0 auto;
-  container: cmd / inline-size;
 }
 .cmd {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 32px;
   padding: 2px 8px 2px 10px;
   background: var(--card);
@@ -316,7 +315,7 @@ html[data-input="key"] .uc-active {
   position: relative;
   /* The field takes what is left: it narrows to its floor before the Recent group gives up a pill. */
   flex: 1 1 0;
-  min-width: 84px;
+  min-width: 64px;
   height: 26px;
 }
 .cmd-field input,
@@ -446,10 +445,22 @@ html[data-input="key"] .uc-active {
   padding-left: 8px;
   border-left: 1px solid var(--border);
 }
+/* An empty first item, so even the first pill (with its label) moves to the hidden line when it does not fit whole. */
+.recent::before {
+  content: "";
+  width: 0;
+  height: 26px;
+}
+.recent-first {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
 .recent-label {
   flex: none;
   margin-right: 4px;
-  font: 500 var(--t-11) / 1 var(--font-sans);
+  /* As tall as the group, so a pill wrapped onto the hidden line never shows a sliver. */
+  font: 500 var(--t-11) / 26px var(--font-sans);
   color: var(--faint-foreground);
 }
 .pill.past {
@@ -779,17 +790,20 @@ html[data-input="key"] .pop {
   display: flex;
   align-items: center;
   gap: 1px;
-  height: 24px;
-  padding: 0 2px;
+  height: 28px;
 }
+/* A dot over its panel's short tag: the tag never costs the bar a column of its own. */
 .sdot {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 22px;
-  padding: 0 3px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 20px;
+  height: 28px;
+  padding: 0 1px;
   border-radius: var(--r-sm);
-  font: 500 10px / 1 var(--font-mono);
+  font: 500 9px / 1 var(--font-mono);
+  letter-spacing: 0.02em;
   color: var(--faint-foreground);
   transition: color 120ms ease;
 }
@@ -842,15 +856,6 @@ html[data-input="key"] .pop {
 @media (hover: hover) and (pointer: fine) {
   .sdot:hover {
     background: var(--muted);
-  }
-}
-/* A narrow bar keeps the dots and gives up their labels (each dot's tip still names its panel). */
-@container cmd (max-width: 700px) {
-  .sdot .short {
-    display: none;
-  }
-  .sdot {
-    padding: 0 3px;
   }
 }
 

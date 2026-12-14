@@ -167,29 +167,34 @@ export function CommandBar({
         </div>
         {pills.recent.length > 0 && (
           <div className="recent" data-testid="recent-pills" role="group" aria-label="Recent">
-            <span className="recent-label" aria-hidden>
-              Recent
-            </span>
-            {pills.recent.map((p) => (
-              // The whole pill picks it; its value is the button the keyboard reaches.
-              <span key={p.key} className={`pill past${p.target ? "" : " miss"}`} data-testid="pill" onClick={(e) => p.target && !(e.target as HTMLElement).closest(".x") && onPick(p)}>
-                <PillBody p={p} chain={false} />
-                {p.target ? (
-                  <Tip label={p.via ? `Make this the shared context again (resolved from ${p.via})` : "Make this the shared context again"}>
-                    <button className="v" type="button">
-                      {p.text}
-                    </button>
-                  </Tip>
-                ) : (
-                  <Tip label="Not in the backbone. Nothing was broadcast.">
-                    <button type="button" className="v tipped">
-                      {p.text}
-                    </button>
-                  </Tip>
+            {pills.recent.map((p, i) => (
+              // The whole pill picks it; its value is the button the keyboard reaches. The label travels
+              // with the first pill, so a bar too narrow for a pill shows no lone label.
+              <span key={p.key} className={i === 0 ? "recent-first" : "contents"}>
+                {i === 0 && (
+                  <span className="recent-label" aria-hidden>
+                    Recent
+                  </span>
                 )}
-                <button className="x" type="button" aria-label={`Remove ${p.text}`} onClick={() => onDrop(p)}>
-                  <X size={10} />
-                </button>
+                <span className={`pill past${p.target ? "" : " miss"}`} data-testid="pill" onClick={(e) => p.target && !(e.target as HTMLElement).closest(".x") && onPick(p)}>
+                  <PillBody p={p} chain={false} />
+                  {p.target ? (
+                    <Tip label={p.via ? `Make this the shared context again (resolved from ${p.via})` : "Make this the shared context again"}>
+                      <button className="v" type="button">
+                        {p.text}
+                      </button>
+                    </Tip>
+                  ) : (
+                    <Tip label="Not in the backbone. Nothing was broadcast.">
+                      <button type="button" className="v tipped">
+                        {p.text}
+                      </button>
+                    </Tip>
+                  )}
+                  <button className="x" type="button" aria-label={`Remove ${p.text}`} onClick={() => onDrop(p)}>
+                    <X size={10} />
+                  </button>
+                </span>
               </span>
             ))}
           </div>
