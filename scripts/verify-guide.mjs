@@ -291,8 +291,22 @@ try {
   await page.getByTestId("guide-next").click() // step 3: the blank attribute in the register
   await stepIs(3, 7)
   await waitCallout()
-  const onControl = await beacon()
   const registerBox = await panelBox("register")
+  // Once the beacon has landed in the register's body (step 3's control), not on its way there.
+  await page
+    .waitForFunction(
+      (box) => {
+        const b = document.querySelector('[data-testid="beacon"]')
+        const m = getComputedStyle(b).transform
+        if (m === "none" || b.getAnimations().length) return false
+        const { e, f } = new DOMMatrixReadOnly(m)
+        return b.dataset.at === "control" && e >= box.x && e <= box.x + box.width && f >= box.y + 40 && f <= box.y + box.height
+      },
+      registerBox,
+      { timeout: 10_000 }
+    )
+    .catch(() => {})
+  const onControl = await beacon()
   await shot("07-step-3-register-attribute-1920.png")
   // The same step with the control gone from the register's page: the register says not shown.
   await frameOf("register").evaluate(() => document.querySelectorAll('[data-guide~="blank-attribute"]').forEach((e) => e.setAttribute("data-guide", "hidden-for-test")))
