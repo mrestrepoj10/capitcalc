@@ -987,8 +987,8 @@ try {
     await frames.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
     await drawnOut()
     // The model's own colours, without the labels (drawn in the same colours): then with them.
-    const labelLayer = (visibility) => frameOf("twin").evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("visibility", v), visibility)
-    await labelLayer("hidden")
+    const labelLayer = (display) => frameOf("twin").evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("display", v), display)
+    await labelLayer("none")
     await shot("36-materials-framed.png")
     await labelLayer("")
     await shot("36b-materials-labelled.png")
@@ -1476,8 +1476,9 @@ try {
     const twinFrame = () => uc2.frames().find((f) => f.url().startsWith(TWIN))
     /** The model alone, its scene labels hidden: what a pixel count of its marks reads (a label's edge over the model blends into their colours). */
     const modelShot = async (file) => {
-      const layer = (v) => twinFrame().evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("visibility", v), v)
-      await layer("hidden")
+      // display, not visibility: each placed label sets its own visibility, which a parent's does not override.
+      const layer = (v) => twinFrame().evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("display", v), v)
+      await layer("none")
       await twinShot(file)
       await layer("")
     }
