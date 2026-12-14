@@ -18,6 +18,16 @@ const GROUP_ELEVATION = (55 * Math.PI) / 180
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
+/** Elements by sub-system and by work pack. */
+export interface Group {
+  subsystems?: readonly string[]
+  workPacks?: readonly string[]
+}
+export interface WorldBox {
+  min: [number, number, number]
+  max: [number, number, number]
+}
+
 export type Target = { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string } | { kind: "workPack"; workPack: string }
 
 export interface ShowTiming {
@@ -47,6 +57,10 @@ export interface PaintTiming {
   /** Elements whose colour was set again: all of them on a full paint, the changed ones and their element descendants otherwise. */
   touched: number
   full: boolean
+  /** ms of `set` spent hiding and showing (ghosts), and turning the ground shadow off or on; whether it was turned. */
+  revealMs: number
+  shadowMs: number
+  shadowTurned: boolean
 }
 
 export type Colouring = ((element: ElementRef) => Paint | undefined) | null
@@ -83,8 +97,19 @@ export interface Scene {
   paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn">
   /** Elements that carry a work pack. */
   workPackNodes(workPack: string): number
-  /** Flies to the elements of these sub-systems without selecting them. */
-  frame(subsystems: string[], options: { since: number; reducedMotion: boolean }): Motion
+  /** Flies to the elements of these sub-systems and work packs without selecting them. */
+  frame(group: Group, options: { since: number; reducedMotion: boolean }): Motion
+  /** The world box (scene coordinates) around a group's elements, or null when it has none. */
+  boxOf(group: Group): WorldBox | null
+  /**
+   * Draws these volumes over the model: translucent boxes with edges, for what the model data does
+   * not hold (temporary works, as demonstration assumptions). Replaces any drawn before; [] clears.
+   */
+  volumes(list: WorldBox[]): void
+  /** Where a scene point falls in the viewer's container, and whether it is in front of the camera. */
+  project(point: readonly [number, number, number]): { x: number; y: number; visible: boolean }
+  /** Calls back on every camera change, until the returned function is called. */
+  onCamera(callback: () => void): () => void
   /** The sub-system code of a tag's objects. */
   subsystemOf(tag: string): string | null
   viewpoint(view: Viewpoint, reducedMotion: boolean): void
@@ -315,15 +340,27 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   /**
    * The viewer redraws its ground shadow from scratch whenever what is hidden changes, over
-   * several frames. While the overlay ghosts anything it is off, so a timeline that plays does
-   * not redraw it every frame; it comes back with the overlay off or nothing ghosted.
+   * several frames. Once the overlay ghosts anything it is off, so a timeline that plays does
+   * not redraw it every frame; it comes back with the overlay off.
    */
   let shadowOff = false
+  /** What the last paint spent revealing and on the shadow: for the frame timing. */
+  const spent = { reveal: 0, shadow: 0, turned: false }
   function groundShadow() {
-    const off = (layer?.ghosts ?? 0) > 0
+    // Once an overlay ghosts anything the shadow stays off until the overlay comes off: a timeline that
+    // crosses the day its last ghost appears would otherwise rebuild it mid-drag (the 231 ms scrub frame).
+    const off = layer !== null && (layer.ghosts > 0 || shadowOff)
     if (off === shadowOff) return
+    const start = performance.now()
     shadowOff = off
     viewer.setGroundShadow(!off)
+    spent.shadow += performance.now() - start
+    spent.turned = true
+  }
+  function timedReveal(order: Iterable<number>) {
+    const start = performance.now()
+    reveal(order)
+    spent.reveal += performance.now() - start
   }
 
   /** An element's theming colour as the overlay draws it: a tint, the dim outside its scope, or none. */
@@ -339,7 +376,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     if (layer?.partial || (!layer && applied.length)) viewer.setThemingColor(tree.getRootId(), dim, model, true)
     if (layer) for (let i = 0; i < elementRows.length; i++) if (layer.draws[i] !== null) themeElement(i)
     unthemeSelection()
-    reveal(everyElement())
+    timedReveal(everyElement())
     groundShadow()
   }
   function unthemeSelection() {
@@ -349,10 +386,14 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   function paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn"> {
     const start = performance.now()
+    spent.reveal = 0
+    spent.shadow = 0
+    spent.turned = false
+    const split = () => ({ revealMs: spent.reveal, shadowMs: spent.shadow, shadowTurned: spent.turned })
     if (!colourOf) {
       layer = null
       theme()
-      return { set: performance.now() - start, painted: 0, touched: elementRows.length, full: true }
+      return { set: performance.now() - start, painted: 0, touched: elementRows.length, full: true, ...split() }
     }
     const draws: Draw[] = new Array(elementRows.length)
     let painted = 0
@@ -367,7 +408,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     layer = { draws, painted, ghosts, partial }
     if (!previous || previous.partial !== partial) {
       theme()
-      return { set: performance.now() - start, painted, touched: elementRows.length, full: true }
+      return { set: performance.now() - start, painted, touched: elementRows.length, full: true, ...split() }
     }
     // Only what changed, in tree order, each followed by the element descendants its recursive colour or hiding overwrote.
     const touched = new Set<number>()
@@ -380,10 +421,10 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const order = [...touched].sort((a, b) => a - b)
       for (const i of order) themeElement(i)
       unthemeSelection()
-      reveal(order)
+      timedReveal(order)
       groundShadow()
     }
-    return { set: performance.now() - start, painted, touched: touched.size, full: false }
+    return { set: performance.now() - start, painted, touched: touched.size, full: false, ...split() }
   }
 
   /** The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the selection leads. */
@@ -466,6 +507,13 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   }
   let hidden: number[] = []
 
+  let overlayScene: unknown = null
+  const groupDbIds = ({ subsystems = [], workPacks = [] }: Group) => {
+    const within = new Set(subsystems)
+    const packs = new Set(workPacks)
+    return elementRows.filter((e) => within.has(e.subsystem) || (e.workPack !== null && packs.has(e.workPack))).map((e) => e.dbId)
+  }
+
   const dbIdsOf = (target: Target) => {
     if (target.kind === "tag") return map.get(target.tag)?.dbIds ?? []
     if (target.kind === "workPack") return byWorkPack.get(target.workPack) ?? []
@@ -503,14 +551,27 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     paintNow,
     workPackNodes: (workPack) => byWorkPack.get(workPack)?.length ?? 0,
-    frame(subsystems, { since, reducedMotion }) {
-      const within = new Set(subsystems)
+    frame(group, { since, reducedMotion }) {
       select([])
-      return travel(
-        elementRows.filter((e) => within.has(e.subsystem)).map((e) => e.dbId),
-        since,
-        reducedMotion
-      )
+      return travel(groupDbIds(group), since, reducedMotion)
+    },
+    boxOf(group) {
+      const box = boxOf(groupDbIds(group))
+      return box.isEmpty() ? null : { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] }
+    },
+    volumes(list) {
+      if (!overlayScene) overlayScene = viewer.impl.createOverlayScene(VOLUMES)
+      viewer.impl.clearOverlay(VOLUMES)
+      for (const v of list) for (const mesh of volumeMeshes(v)) viewer.impl.addOverlay(VOLUMES, mesh)
+      viewer.impl.invalidate(false, false, true)
+    },
+    project([x, y, z]) {
+      const p = viewer.worldToClient(new THREE.Vector3(x, y, z))
+      return { x: p.x, y: p.y, visible: p.z < 1 }
+    },
+    onCamera(callback) {
+      viewer.addEventListener(Autodesk.Viewing.CAMERA_CHANGE_EVENT, callback)
+      return () => viewer.removeEventListener(Autodesk.Viewing.CAMERA_CHANGE_EVENT, callback)
     },
     subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
@@ -571,6 +632,29 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       viewer.finish()
     },
   }
+}
+
+/** The overlay scene the assumption volumes are drawn in. */
+const VOLUMES = "capitcalc-volumes"
+/** Assumptions read as drawn, not built: a faint fill, edges in the conflict mark's near-white. */
+const VOLUME_FILL = { color: 0xf4f4f4, opacity: 0.08 }
+const VOLUME_EDGE = 0xf4f4f4
+
+/** A translucent box and its twelve edges. */
+function volumeMeshes({ min, max }: WorldBox): THREE.Mesh[] {
+  const size = [0, 1, 2].map((i) => Math.max(0.1, max[i]! - min[i]!))
+  const centre = [0, 1, 2].map((i) => (min[i]! + max[i]!) / 2)
+  const fill = new THREE.Mesh(
+    new THREE.BoxGeometry(size[0]!, size[1]!, size[2]!),
+    new THREE.MeshBasicMaterial({ color: VOLUME_FILL.color, opacity: VOLUME_FILL.opacity, transparent: true, depthWrite: false })
+  )
+  fill.position.set(centre[0]!, centre[1]!, centre[2]!)
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]))
+  const edges = new THREE.Geometry()
+  for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]] as const) edges.vertices.push(corners[a]!, corners[b]!)
+  // 1 is three.js's LinePieces: each pair of vertices is one segment. The overlay scene takes any object.
+  const line = new THREE.Line(edges, new THREE.LineBasicMaterial({ color: VOLUME_EDGE, opacity: 0.7, transparent: true }), 1)
+  return [fill, line as unknown as THREE.Mesh]
 }
 
 /** "#rrggbb" as the viewer's theming colour, laid fully over the shaded surface. */

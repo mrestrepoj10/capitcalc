@@ -13,10 +13,11 @@ import { useEffect, useRef, useState } from "react"
 import { Swatch } from "@/app/overlays"
 import { NO_STATUS, paintOf, type OverlayStatus } from "@/lib/overlays"
 import {
-  activeConflicts,
   dayNumber,
   differences,
   isoDay,
+  MARKS,
+  reviewedConflict,
   statusAt,
   VERSION_KEYS,
   type ActivityState,
@@ -41,6 +42,18 @@ export interface FramePaint {
   paintMs: number
   tallyMs: number
   touched: number
+  /** Of paintMs: hiding and showing, and turning the ground shadow (and whether it turned). */
+  revealMs: number
+  shadowMs: number
+  shadowTurned: boolean
+}
+
+/** A typed date: ISO (2026-12-22) or as the readout writes it (22 Dec 2026). */
+function parseDay(text: string): string | null {
+  const t = text.trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return Number.isNaN(Date.parse(t)) ? null : t
+  const ms = Date.parse(`${t} 00:00 UTC`)
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString().slice(0, 10)
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -53,11 +66,14 @@ export function Scrubber({
   onVersion,
   live,
   onCommit,
+  onWindow,
 }: {
   timeline: Timeline
   /** The committed date and version. */
   when: When
   onVersion: (version: VersionKey) => void
+  /** The look-ahead window while the scrubber shows it, null for the whole schedule. */
+  onWindow: (window: { from: string; to: string } | null) => void
   /** Paints the date now, from an animation frame; null when no installation activity changed state. */
   live: (when: When) => FramePaint | null
   onCommit: (day: string) => void
@@ -73,6 +89,7 @@ export function Scrubber({
   const width = useRef(0)
   const knob = useRef<HTMLSpanElement>(null)
   const readout = useRef<HTMLSpanElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const day = useRef(when.day)
   const frame = useRef(0)
   const dragging = useRef(false)
@@ -90,9 +107,11 @@ export function Scrubber({
     const { lo, hi } = latest.current
     const n = Math.min(Math.max(dayNumber(iso), lo), hi)
     if (thumb.current) thumb.current.style.transform = `translateX(${(((n - lo) / Math.max(1, hi - lo)) * width.current).toFixed(2)}px)`
-    if (readout.current) {
-      readout.current.textContent = formatDay(iso)
-      readout.current.dataset.day = iso
+    if (readout.current) readout.current.dataset.day = iso
+    // The one date control: it reads the day as the timeline moves, unless someone is typing in it.
+    if (field.current) {
+      field.current.dataset.day = iso
+      if (document.activeElement !== field.current) field.current.value = formatDay(iso)
     }
     track.current?.setAttribute("aria-valuenow", String(dayNumber(iso)))
     track.current?.setAttribute("aria-valuetext", formatDay(iso))
@@ -234,11 +253,15 @@ export function Scrubber({
     requestAnimationFrame(() => commit(day.current))
   }
 
-  function goTo(value: string) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return
+  function goTo(text: string) {
+    const value = parseDay(text)
+    if (!value) return
     const n = Math.min(Math.max(dayNumber(value), dayNumber(timeline.range.from)), dayNumber(timeline.range.to))
     setPlaying(false)
-    if (range === "month" && (n < dayNumber(window_.from) || n > dayNumber(window_.to))) setRange("full")
+    if (range === "month" && (n < dayNumber(window_.from) || n > dayNumber(window_.to))) {
+      setRange("full")
+      onWindow(null)
+    }
     commit(isoDay(n))
   }
 
@@ -246,8 +269,9 @@ export function Scrubber({
     if (next === range) return
     setPlaying(false)
     setRange(next)
-    // The look-ahead opens on its own window: from the data date.
-    if (next === "month" && (when.day < window_.from || when.day > window_.to)) commit(window_.from)
+    onWindow(next === "month" ? { from: window_.from, to: window_.to } : null)
+    // The look-ahead opens on its own window, at the data date: the planned work of the month ahead (RFP 3.3 step 1).
+    if (next === "month") commit(window_.from)
   }
 
   const pct = (iso: string) => `${(((dayNumber(iso) - lo) / Math.max(1, hi - lo)) * 100).toFixed(3)}%`
@@ -289,8 +313,24 @@ export function Scrubber({
         >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </button>
-        <span ref={readout} className="min-w-[88px] font-mono text-[12px] text-white tabular-nums" data-testid="scrub-date" data-day={when.day} aria-live="off">
-          {formatDay(when.day)}
+        <span ref={readout} data-testid="scrub-date" data-day={when.day}>
+          <input
+            ref={field}
+            type="text"
+            inputMode="numeric"
+            aria-label="Schedule date: type a date and press Enter"
+            defaultValue={formatDay(when.day)}
+            key={when.day}
+            data-day={when.day}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => (e.currentTarget.value = formatDay(day.current))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") goTo(e.currentTarget.value)
+              if (e.key === "Escape") e.currentTarget.blur()
+            }}
+            data-testid="scrub-input"
+            className="h-6 w-[104px] rounded border border-transparent bg-transparent px-1 font-mono text-[12px] text-white tabular-nums outline-none hover:border-white/15 focus:border-white/40"
+          />
         </span>
         <span className="grow" />
         <div className="flex rounded-md bg-white/8 p-0.5" role="group" aria-label="Timeline range">
@@ -310,19 +350,6 @@ export function Scrubber({
             </button>
           ))}
         </div>
-        <input
-          type="date"
-          aria-label="Go to date"
-          min={timeline.range.from}
-          max={timeline.range.to}
-          defaultValue={when.day}
-          key={when.day}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") goTo(e.currentTarget.value)
-          }}
-          data-testid="scrub-input"
-          className="h-6 w-[118px] rounded border border-white/15 bg-transparent px-1.5 font-mono text-[11.5px] text-white/90 [color-scheme:dark]"
-        />
       </div>
       <div
         ref={track}
@@ -342,7 +369,7 @@ export function Scrubber({
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
-        className="relative mt-2 h-7 cursor-pointer touch-none rounded outline-none select-none focus-visible:ring-1 focus-visible:ring-white/60"
+        className="relative mt-3.5 h-7 cursor-pointer touch-none rounded outline-none select-none focus-visible:ring-1 focus-visible:ring-white/60"
       >
         {/* The rail, the look-ahead window and the data date. */}
         <div className="absolute inset-x-0 top-[9px] h-[3px] rounded-full bg-white/15" aria-hidden />
@@ -358,15 +385,22 @@ export function Scrubber({
         {conflicts.filter((c) => inRange(c.from) || inRange(c.to)).map((c) => (
           <div
             key={c.id}
-            className="absolute top-[16px] h-[3px] min-w-[3px] rounded-full bg-[#ffb02e]"
-            style={{ left: pct(inRange(c.from) ? c.from : isoDay(lo)), width: `calc(${pct(inRange(c.to) ? c.to : isoDay(hi))} - ${pct(inRange(c.from) ? c.from : isoDay(lo))})` }}
-            title={`${c.id} (derived): ${c.from} to ${c.to}`}
+            className="absolute top-[16px] h-[3px] min-w-[3px] rounded-full"
+            data-testid="scrub-conflict"
+            style={{ background: MARKS.conflict.colour, left: pct(inRange(c.from) ? c.from : isoDay(lo)), width: `calc(${pct(inRange(c.to) ? c.to : isoDay(hi))} - ${pct(inRange(c.from) ? c.from : isoDay(lo))})` }}
+            title={`${c.id}, derived conflict: ${c.from} to ${c.to}`}
             aria-hidden
           />
         ))}
         {inRange(timeline.dataDate) && (
           <div className="absolute top-[2px] h-[17px] w-px bg-white" style={{ left: pct(timeline.dataDate) }} title={`Data date ${timeline.dataDate}`} data-testid="scrub-data-date" aria-hidden>
-            <span className="absolute -top-[1px] left-[3px] text-[9.5px] leading-none whitespace-nowrap text-white/70">Data date</span>
+            {/* Above the rail, where the thumb never goes; on the side of the line with room. */}
+            <span
+              className={cn("absolute -top-[13px] text-[9.5px] leading-none whitespace-nowrap text-white/70", dayNumber(timeline.dataDate) - lo > (hi - lo) / 2 ? "right-[3px]" : "left-[3px]")}
+              data-testid="scrub-data-date-label"
+            >
+              Data date
+            </span>
           </div>
         )}
         {ticks.map((t) => (
@@ -399,7 +433,9 @@ const STATE_WORD: Record<ActivityState, string> = { "not-started": "not started"
 /**
  * Below the 4D legend: the activities whose state at the date differs from a compared version,
  * and the conflicts active at the date, both derived, the temporary works named as the model
- * names them (demonstration assumptions). Clicking an activity selects it everywhere.
+ * names them (demonstration assumptions). The conflict reviewed is open, drawn in the model with
+ * its temporary works; the others are one line each, and opening one frames it. Clicking an
+ * activity selects it everywhere.
  */
 export function ScheduleReview({
   timeline,
@@ -408,6 +444,8 @@ export function ScheduleReview({
   compare,
   onCompare,
   onActivity,
+  conflict: picked,
+  onConflict,
 }: {
   timeline: Timeline
   statuses: readonly OverlayStatus[]
@@ -415,11 +453,31 @@ export function ScheduleReview({
   compare: VersionKey | null
   onCompare: (v: VersionKey | null) => void
   onActivity: (id: string) => void
+  /** The conflict picked in the review. */
+  conflict: string | null
+  onConflict: (id: string) => void
 }) {
   const diff = compare && compare !== when.version ? differences(timeline, when, compare) : []
-  const conflicts = activeConflicts(timeline, when)
+  const conflicts = when.version === "baseline" ? [] : timeline.conflicts.filter((c) => c.from <= when.day && when.day <= c.to)
+  const open = reviewedConflict(timeline, when, picked)
   const label = (k: VersionKey) => timeline.versions.find((v) => v.key === k)!.label
   const paint = (id: string) => paintOf(statuses.find((s) => s.key === statusAt(timeline.activities[id]!, when)) ?? NO_STATUS)
+  // The list's cut edge fades while more of it is below.
+  const list = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const update = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 2)
+    update()
+    el.addEventListener("scroll", update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener("scroll", update)
+      observer.disconnect()
+    }
+  }, [diff.length, conflicts.length, open?.id])
   return (
     <div className="mt-1.5 flex min-h-0 flex-col border-t border-white/10 pt-1.5" data-testid="schedule-review">
       <label className="flex shrink-0 items-center justify-between gap-2 px-3 pb-1 text-[11px] text-white/60">
@@ -438,10 +496,11 @@ export function ScheduleReview({
           ))}
         </select>
       </label>
-      <div className="min-h-0 overflow-auto">
+      <div ref={list} className={cn("min-h-0 overflow-auto", more && "[mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]")} data-testid="review-list" data-more={more}>
         {compare && compare !== when.version && (
           <section data-testid="diff-list" data-count={diff.length}>
-            <p className="px-3 pb-0.5 text-[10.5px] text-white/50">
+            <p className="flex items-center gap-1.5 px-3 pb-0.5 text-[10.5px] text-white/50">
+              <Swatch paint={MARKS.differs.colour} />
               {diff.length} {diff.length === 1 ? "activity differs" : "activities differ"} at this date, {label(when.version)} against {label(compare)}
             </p>
             <ul>
@@ -461,7 +520,7 @@ export function ScheduleReview({
                       <span className="ml-1.5 text-[10.5px] text-white/55">
                         {STATE_WORD[d.shown]} · {label(compare)} {STATE_WORD[d.other]}
                       </span>
-                      <span className="block truncate text-[11px] text-white/70" data-testid="diff-activity-name">
+                      <span className="line-clamp-2 block text-[11px] leading-snug text-white/70" data-testid="diff-activity-name">
                         {timeline.activities[d.id]!.name}
                       </span>
                     </span>
@@ -477,45 +536,64 @@ export function ScheduleReview({
           </p>
           {conflicts.map((c) => {
             const resolved = when.version !== "current" && c.resolvedBy === when.version
+            const expanded = c.id === open?.id
             return (
-              <article key={c.id} className="mx-2 mb-1 rounded-md border border-white/10 px-2 py-1.5" data-testid="conflict" data-conflict={c.id} data-resolved={resolved}>
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
-                  <span className="size-1.5 shrink-0 rounded-full bg-[#ffb02e]" aria-hidden />
-                  <span className="font-mono whitespace-nowrap text-white">{c.id}</span>
+              <article
+                key={c.id}
+                className={cn("mx-2 mb-1 rounded-md border px-2 py-1.5", expanded ? "border-white/25 bg-white/[0.04]" : "border-white/10")}
+                data-testid="conflict"
+                data-conflict={c.id}
+                data-resolved={resolved}
+                data-open={expanded}
+              >
+                <button
+                  type="button"
+                  onClick={() => onConflict(c.id)}
+                  aria-expanded={expanded}
+                  data-testid="conflict-open"
+                  className="flex w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-[11px]"
+                  title={expanded ? `${c.id} is drawn in the model` : `Show ${c.id} in the model`}
+                >
+                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: MARKS.conflict.colour }} aria-hidden />
+                  <span className={cn("font-mono whitespace-nowrap text-white", resolved && "line-through decoration-white/60")}>{c.id}</span>
                   <span className="rounded border border-white/20 px-1 text-[9.5px] tracking-wide whitespace-nowrap text-white/60 uppercase">derived</span>
                   {resolved && <span className="rounded bg-white/85 px-1 text-[9.5px] tracking-wide whitespace-nowrap text-[#18191c] uppercase">resolved in {when.version}</span>}
-                </div>
-                <div className="mt-0.5 text-[10.5px] text-white/50 tabular-nums">
-                  {formatDay(c.from).slice(0, 6)} to {formatDay(c.to)}
-                  {c.vessel && ` · ${c.vessel}`}
-                </div>
-                <p className="mt-0.5 text-[11px] leading-snug text-white/75">{c.description}</p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {c.activities.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onActivity(id)}
-                      title={timeline.activities[id]?.name}
-                      data-testid="conflict-activity"
-                      data-activity={id}
-                      className="rounded bg-white/8 px-1 font-mono text-[10.5px] text-white/85 transition-transform hover:bg-white/15 active:scale-[0.97]"
-                    >
-                      {id}
-                    </button>
-                  ))}
-                </div>
-                {c.temporaryWorks.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-[10.5px] text-white/60">
-                    {c.temporaryWorks.map((id) => {
-                      const w = timeline.temporaryWorks[id]
-                      return (
-                        <li key={id} data-testid="temporary-work" data-work={id} title={w?.note}>
-                          {w?.name ?? id} <span className="text-white/40">· demonstration assumption, not model data</span>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  <span className="ml-auto text-[10.5px] whitespace-nowrap text-white/50 tabular-nums">
+                    {formatDay(c.from).slice(0, 6)} to {formatDay(c.to).slice(0, 6)}
+                  </span>
+                </button>
+                {expanded && (
+                  <>
+                    {c.vessel && <div className="mt-0.5 text-[10.5px] text-white/50">{c.vessel}</div>}
+                    <p className="mt-0.5 text-[11px] leading-snug text-white/75">{c.description}</p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {c.activities.map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onActivity(id)}
+                          title={timeline.activities[id]?.name}
+                          data-testid="conflict-activity"
+                          data-activity={id}
+                          className="rounded bg-white/8 px-1 font-mono text-[10.5px] text-white/85 transition-transform hover:bg-white/15 active:scale-[0.97]"
+                        >
+                          {id}
+                        </button>
+                      ))}
+                    </div>
+                    {c.temporaryWorks.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-[10.5px] text-white/60">
+                        {c.temporaryWorks.map((id) => {
+                          const w = timeline.temporaryWorks[id]
+                          return (
+                            <li key={id} data-testid="temporary-work" data-work={id} title={w?.note}>
+                              {w?.name ?? id} <span className="text-white/40">· demonstration assumption, not model data; drawn around the work it serves</span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                  </>
                 )}
               </article>
             )

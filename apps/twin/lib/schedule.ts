@@ -148,3 +148,79 @@ const DAY_MS = 86_400_000
 export const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS)
 export const isoDay = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10)
 export const addDays = (iso: string, days: number) => isoDay(dayNumber(iso) + days)
+
+// ---- what the 4D view draws over the states (RFP 3.3 steps 1, 3, 5 and 6) ----------------------
+
+/**
+ * Marks drawn over an element's state, strongest first: the derived conflict being reviewed, an
+ * activity whose state differs from the compared version, and in the look-ahead, work planned to
+ * start inside the window that has not started yet (else a ghost like work after it). Apart from
+ * the states, the steel and the selection blue under protanopia and deuteranopia (validator run
+ * in docs/evidence/twin/palette-4d.txt).
+ */
+export const MARKS = {
+  conflict: { colour: "#f4f4f4", label: "Derived conflict" },
+  differs: { colour: "#36e0b0", label: "State differs" },
+  planned: { colour: "#b8f075", label: "Planned in the look-ahead" },
+} as const
+export type MarkKind = keyof typeof MARKS
+export const MARK_KINDS = Object.keys(MARKS) as MarkKind[]
+
+/** What the 4D review asks to see on the model besides the date. */
+export interface Review {
+  /** The version compared against, if any. */
+  compare: VersionKey | null
+  /** The conflict picked in the review; the first active one when null or not active at the date. */
+  conflict: string | null
+  /** The look-ahead window, when the scrubber shows it. */
+  window: { from: string; to: string } | null
+}
+
+export interface Marks {
+  byWorkPack: Map<string, MarkKind>
+  bySubsystem: Map<string, MarkKind>
+  /** The conflict drawn: active at the date, on a version other than the baseline. */
+  conflict: Conflict | null
+  /** Whether the shown version resolves the drawn conflict: then its objects are not marked. */
+  resolved: boolean
+  /** Equal keys mark the same elements. */
+  key: string
+}
+
+/** The conflict the review shows at a date: the one picked if it is active then, else the first active one. */
+export function reviewedConflict(t: Timeline, when: When, picked: string | null): Conflict | null {
+  const active = activeConflicts(t, when)
+  return active.find((c) => c.id === picked) ?? active[0] ?? null
+}
+
+/** The marks at a date: every activity's work pack (or whole sub-system) with the strongest mark it earns. */
+export function marksAt(t: Timeline, when: When, review: Review): Marks {
+  const byWorkPack = new Map<string, MarkKind>()
+  const bySubsystem = new Map<string, MarkKind>()
+  const mark = (id: string, kind: MarkKind) => {
+    const a = t.activities[id]
+    if (!a) return
+    if (a.scope === "work_pack" && a.workPack && !byWorkPack.has(a.workPack)) byWorkPack.set(a.workPack, kind)
+    if (a.scope === "subsystem" && a.subsystem && !bySubsystem.has(a.subsystem)) bySubsystem.set(a.subsystem, kind)
+  }
+  const conflict = reviewedConflict(t, when, review.conflict)
+  const resolved = Boolean(conflict && when.version !== "current" && conflict.resolvedBy === when.version)
+  if (conflict && !resolved) for (const id of conflict.activities) mark(id, "conflict")
+  if (review.compare && review.compare !== when.version) for (const d of differences(t, when, review.compare)) mark(d.id, "differs")
+  if (review.window) {
+    const { from, to } = review.window
+    for (const id of Object.values(t.installation)) {
+      const a = t.activities[id]!
+      const [start] = a.dates[when.version]
+      // Late work keeps its red: the look-ahead marks only work on time that has not started.
+      if (start >= from && start <= to && statusAt(a, when) === "not-started") mark(id, "planned")
+    }
+  }
+  const key = [...byWorkPack, ...bySubsystem].map(([k, v]) => `${k}:${v[0]}`).join(",") + (conflict ? `|${conflict.id}${resolved ? "r" : ""}` : "")
+  return { byWorkPack, bySubsystem, conflict, resolved, key }
+}
+
+/** An element's mark, if it has one. */
+export function markOf(marks: Marks, el: ElementRef): MarkKind | undefined {
+  return (el.workPack ? marks.byWorkPack.get(el.workPack) : undefined) ?? marks.bySubsystem.get(el.subsystem)
+}

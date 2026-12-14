@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
 import { NO_STATUS, noStatusOf, OVERLAYS, overlayIds, paintOf, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Paint, type Scope, type Tally } from "@/lib/overlays"
-import type { When } from "@/lib/schedule"
+import { MARK_KINDS, MARKS, type MarkKind, type When } from "@/lib/schedule"
+import type { Scene } from "@/lib/viewer/scene"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -55,7 +56,7 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
     <div
       role="status"
       data-testid="banner"
-      className="pop-in pointer-events-auto flex w-full items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-pop)]"
+      className="pop-in pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-pop)]"
     >
       <span className="size-1.5 shrink-0 rounded-full bg-[var(--warn)]" aria-hidden />
       <span className="grow">{text}</span>
@@ -69,7 +70,8 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
 export function FocusChip({ focus, status, raised }: { focus: Focus; status: OverlayStatus | null; raised: boolean }) {
   return (
     <div
-      className={cn("pop-in absolute left-3 max-w-[45%] rounded-md px-3 py-2 font-mono", raised ? "bottom-[150px]" : "bottom-3", chrome)}
+      // Beside the model toolbar where the panel is wide enough, else above it, so the toolbar never cuts the GlobalId (shot 05).
+      className={cn("pop-in absolute left-3 max-w-[calc(100%-300px)] rounded-md px-3 py-2 font-mono min-[1000px]:max-w-[calc(50%-196px)]", raised ? "bottom-[150px]" : "bottom-14 min-[1000px]:bottom-3", chrome)}
       data-testid="focus-chip"
       data-activity={focus.kind === "activity" ? focus.activity : undefined}
     >
@@ -735,5 +737,115 @@ export function OverlayLegend({
         <p>Source: {data.source}.</p>
       </footer>
     </section>
+  )
+}
+
+/**
+ * Below the 4D legend's states: what the review draws over them, with the objects it marks. A row
+ * shows while its mark is on: the conflict reviewed, the compared version's differences, the
+ * look-ahead's planned work. Counts are written per frame by writeMarks.
+ */
+export function MarkRows({ tally, compare }: { tally: Record<MarkKind, number> | null; compare: string | null }) {
+  if (!tally) return null
+  const label = (k: MarkKind) => (k === "differs" && compare ? `${MARKS.differs.label} from ${compare}` : MARKS[k].label)
+  return (
+    <table className="mt-1 w-full shrink-0 tabular-nums" data-testid="mark-rows">
+      <tbody>
+        {MARK_KINDS.map((k) => (
+          <tr key={k} data-testid="mark-row" data-kind={k} data-objects={tally[k]} hidden={!tally[k]}>
+            <td className="px-3 py-[2px]">
+              <span className="flex items-center gap-2">
+                <Swatch paint={MARKS[k].colour} />
+                {label(k)}
+                {k === "conflict" && <span className="text-[10.5px] text-white/45">derived</span>}
+              </span>
+            </td>
+            <td className="py-[2px] pr-3 pl-2 text-right" colSpan={2}>
+              {tally[k]}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** Writes the mark counts into a shown legend without React, as writeTally does for the states. */
+export function writeMarks(legend: HTMLElement | null, tally: Record<MarkKind, number>) {
+  if (!legend) return
+  for (const row of legend.querySelectorAll<HTMLTableRowElement>('[data-testid="mark-row"]')) {
+    const n = tally[row.dataset.kind as MarkKind] ?? 0
+    row.dataset.objects = String(n)
+    row.hidden = !n
+    row.cells[1]!.textContent = String(n)
+  }
+}
+
+export interface SceneLabel {
+  id: string
+  /** Scene coordinates of the point the label stands on. */
+  at: [number, number, number]
+  title: string
+  note: string
+  tone: "conflict" | "assumption" | "differs"
+  struck: boolean
+}
+
+/**
+ * Labels pinned to points in the scene: a derived conflict where its work is, and each temporary
+ * work's volume, never as model data. They follow the camera through transforms, outside React.
+ */
+export function SceneLabels({ scene, labels }: { scene: Scene; labels: SceneLabel[] }) {
+  const refs = useRef(new Map<string, HTMLDivElement>())
+  useLayoutEffect(() => {
+    // Each label stands on its point; one that would cover another already placed lifts above it.
+    const place = () => {
+      const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
+      const shown = labels
+        .map((l) => ({ el: refs.current.get(l.id), p: scene.project(l.at) }))
+        .filter((x): x is { el: HTMLDivElement; p: ReturnType<Scene["project"]> } => Boolean(x.el))
+        .sort((a, b) => b.p.y - a.p.y)
+      for (const { el, p } of shown) {
+        const w = el.offsetWidth
+        const h = el.offsetHeight
+        let y = p.y
+        const box = () => ({ x0: p.x - w / 2, x1: p.x + w / 2, y0: y - h, y1: y })
+        for (let guard = 0; guard < labels.length; guard++) {
+          const b = box()
+          const hit = placed.find((q) => b.x0 < q.x1 && q.x0 < b.x1 && b.y0 < q.y1 && q.y0 < b.y1)
+          if (!hit) break
+          y = hit.y0 - 2
+        }
+        placed.push(box())
+        el.style.transform = `translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
+        el.style.visibility = p.visible ? "visible" : "hidden"
+      }
+    }
+    place()
+    return scene.onCamera(place)
+  }, [scene, labels])
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-testid="scene-labels">
+      {labels.map((l) => (
+        <div
+          key={l.id}
+          ref={(el) => {
+            if (el) refs.current.set(l.id, el)
+            else refs.current.delete(l.id)
+          }}
+          className="absolute top-0 left-0 flex flex-col items-center"
+          data-testid="scene-label"
+          data-label={l.id}
+          data-tone={l.tone}
+          data-struck={l.struck}
+        >
+          <div className={cn("rounded px-1.5 py-0.5 text-[11px] leading-tight whitespace-nowrap", chrome, l.tone === "conflict" ? "border border-[#f4f4f4]/70" : l.tone === "differs" ? "border border-[#36e0b0]/80" : "border border-dashed border-white/40")}>
+            <span className={cn(l.tone !== "assumption" && "font-mono", l.struck && "line-through decoration-white/70")}>{l.title}</span>
+            <span className="ml-1 text-[10px] text-white/55">· {l.note}</span>
+          </div>
+          <span className="h-3 w-px bg-white/60" />
+        </div>
+      ))}
+    </div>
   )
 }

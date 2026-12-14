@@ -4,7 +4,7 @@ import { ActivityId, AttributeKey, DocumentId, TagId, type PanelStatus, type Sel
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Banner, ContextCard, FocusChip, ModelBrowser, OverlayLegend, Picker, SearchBox, SignedOut, Toolbar, writeTally, type Focus, type ShownOverlay } from "@/app/overlays"
+import { Banner, ContextCard, FocusChip, MarkRows, ModelBrowser, OverlayLegend, Picker, SceneLabels, SearchBox, SignedOut, Toolbar, writeMarks, writeTally, type Focus, type SceneLabel, type ShownOverlay } from "@/app/overlays"
 import { ScheduleReview, Scrubber, type FramePaint } from "@/app/scrubber"
 import { getJson } from "@/lib/fetch"
 import {
@@ -22,10 +22,25 @@ import {
   type OverlayId,
   type Scope,
 } from "@/lib/overlays"
-import { paintSignature, statusAt, type ScheduleVersion, type VersionKey, type When } from "@/lib/schedule"
+import {
+  differences,
+  MARK_KINDS,
+  markOf,
+  MARKS,
+  marksAt,
+  paintSignature,
+  statusAt,
+  type MarkKind,
+  type Marks,
+  type Review,
+  type ScheduleVersion,
+  type Timeline,
+  type VersionKey,
+  type When,
+} from "@/lib/schedule"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
-import { createScene, type Motion, type PaintTiming, type Scene } from "@/lib/viewer/scene"
+import { createScene, type Group, type Motion, type PaintTiming, type Scene, type WorldBox } from "@/lib/viewer/scene"
 
 /** The view the model opens on and Home returns to: the station, where the UC0 pumps are. */
 const HOME_VIEW = "station"
@@ -79,6 +94,11 @@ export function TwinApp({
   const painted = useRef<string | null>(null)
   const legend = useRef<HTMLElement>(null)
   const [compare, setCompare] = useState<VersionKey | null>(null)
+  /** The conflict picked in the 4D review, and the look-ahead window while it shows. */
+  const [conflictPick, setConflictPick] = useState<string | null>(null)
+  const [lookAhead, setLookAhead] = useState<Review["window"]>(null)
+  /** The review as last rendered, for the timeline's frames, which run outside React. */
+  const review = useRef<Review>({ compare: null, conflict: null, window: null })
 
   const loadOverlay = useCallback((id: OverlayId): Promise<OverlayData | null> => {
     let data = overlayData.current.get(id)
@@ -206,9 +226,10 @@ export function TwinApp({
       if (mine !== overlayTurn.current) return null
       const when: When | null = body.timeline ? { version: "current", day: body.timeline.dataDate } : null
       const status = statusFunction(body, when)
-      const timing = await loaded.paint(colourer(body, status, scope))
+      const marks = body.timeline && when ? marksAt(body.timeline, when, review.current) : null
+      const timing = await loaded.paint(marked(colourer(body, status, scope), marks))
       measurePaint(timing, id)
-      painted.current = body.timeline && when ? paintSignature(body.timeline, when) : null
+      painted.current = body.timeline && when && marks ? `${paintSignature(body.timeline, when)}|${marks.key}` : null
       if (mine === overlayTurn.current) commitOverlay({ id, data: body, scope, tally: tally(status, scope, loaded.elements, unmodelledRefs(body)), ...(when ? { when } : {}) })
       return null
     },
@@ -225,14 +246,16 @@ export function TwinApp({
       const o = shown.current
       const loaded = ready
       if (!o?.data.timeline || !loaded) return null
-      const signature = paintSignature(o.data.timeline, when)
+      const marks = marksAt(o.data.timeline, when, review.current)
+      const signature = `${paintSignature(o.data.timeline, when)}|${marks.key}`
       if (signature === painted.current) return null
       painted.current = signature
       const status = statusFunction(o.data, when)
-      const timing = loaded.paintNow(colourer(o.data, status, o.scope))
+      const timing = loaded.paintNow(marked(colourer(o.data, status, o.scope), marks))
       const counted = performance.now()
       writeTally(legend.current, tally(status, o.scope, loaded.elements, unmodelledRefs(o.data)))
-      return { paintMs: timing.set, tallyMs: performance.now() - counted, touched: timing.touched }
+      writeMarks(legend.current, markTally(marks, loaded.elements))
+      return { paintMs: timing.set, tallyMs: performance.now() - counted, touched: timing.touched, revealMs: timing.revealMs, shadowMs: timing.shadowMs, shadowTurned: timing.shadowTurned }
     },
     [ready]
   )
@@ -273,7 +296,7 @@ export function TwinApp({
         const failed = await showOverlay(shown, painted)
         if (failed) return { handled: false, reason: failed }
       }
-      await shownBy(loaded.frame(framedSubsystems(painted), { since, reducedMotion: reducedMotion() }), since, { system: id })
+      await shownBy(loaded.frame({ subsystems: framedSubsystems(painted) }, { since, reducedMotion: reducedMotion() }), since, { system: id })
       return { handled: true }
     },
     [model, overlay, showOverlay]
@@ -329,7 +352,7 @@ export function TwinApp({
       }
       setBanner(null)
       setFocus({ kind: "activity", activity: id, name: activity.name, scope: "subsystem", nodes })
-      await shownBy(loaded.frame([activity.subsystem!], { since, reducedMotion: reducedMotion() }), since, { activity: id })
+      await shownBy(loaded.frame({ subsystems: [activity.subsystem!] }, { since, reducedMotion: reducedMotion() }), since, { activity: id })
       return { handled: true }
     },
     [loadOverlay]
@@ -483,6 +506,39 @@ export function TwinApp({
   )
   const timeline = overlay?.data.timeline && overlay.when ? { data: overlay.data.timeline, when: overlay.when } : null
 
+  // The review's choices repaint the timeline at the date it shows, and its frames read them from here.
+  useEffect(() => {
+    review.current = { compare, conflict: conflictPick, window: lookAhead }
+    const o = shown.current
+    if (!o?.when || !o.data.timeline) return
+    painted.current = null
+    commitWhen(o.when)
+  }, [compare, conflictPick, lookAhead, commitWhen])
+
+  // The conflict reviewed at the date, where it happens: its objects marked (above), its label, and its
+  // temporary works drawn as volumes around the work they serve, labelled demonstration assumptions.
+  const marks = timeline && ready ? marksAt(timeline.data, timeline.when, { compare, conflict: conflictPick, window: lookAhead }) : null
+  const drawn = marks?.conflict ? `${marks.conflict.id}${marks.resolved ? "r" : ""}` : null
+  const data = timeline?.data ?? null
+  const version = timeline?.when.version ?? "current"
+  const labels = [
+    ...(ready && data && drawn ? conflictDrawing(ready, data, drawn, version).labels : []),
+    ...(ready && timeline && compare && compare !== timeline.when.version ? differenceLabels(ready, timeline.data, timeline.when, compare) : []),
+  ]
+  useEffect(() => {
+    if (ready) ready.volumes(data && drawn ? conflictDrawing(ready, data, drawn, version).volumes : [])
+  }, [ready, data, drawn, version])
+
+  /** A conflict opened in the review: drawn in the model, and the camera frames its work. */
+  function reviewConflict(id: string, since: number) {
+    setConflictPick(id)
+    const conflict = data?.conflicts.find((c) => c.id === id)
+    if (!conflict || !data || !ready) return
+    void ready.frame(groupOf(data, conflict.activities), { since, reducedMotion: reducedMotion() }).settled.then((t) => {
+      if (t.completed) performance.measure("twin:conflict-to-settled", { start: since, duration: t.settled, detail: { conflict: id, steps: t.steps } })
+    })
+  }
+
   function goTo(v: Viewpoint) {
     setView(v.id)
     void scene.current?.then((s) => s?.viewpoint(v, reducedMotion()))
@@ -521,13 +577,14 @@ export function TwinApp({
         <SignedOut onSignIn={signIn} error={signInError} />
       ) : (
         <>
-          <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-col items-start gap-2">
+          {/* The banner sits beside the model browser button, over the canvas: neither moves the other (shot 13). */}
+          <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-row-reverse items-start gap-2">
             {banner && <Banner text={banner} onDismiss={() => setBanner(null)} />}
             <button
               type="button"
               onClick={() => setOpen(open === "browser" ? null : "browser")}
               aria-expanded={open === "browser"}
-              className="pointer-events-auto flex h-7 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
+              className="pointer-events-auto mr-auto flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
               data-testid="model-browser-button"
             >
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
@@ -549,6 +606,7 @@ export function TwinApp({
                 commitWhen({ ...timeline.when, version })
               }}
               live={paintWhen}
+              onWindow={setLookAhead}
               onCommit={(day) => commitWhen({ version: shown.current?.when?.version ?? timeline.when.version, day })}
             />
           )}
@@ -564,10 +622,23 @@ export function TwinApp({
               }
             >
               {timeline && (
-                <ScheduleReview timeline={timeline.data} statuses={overlay.data.statuses} when={timeline.when} compare={compare} onCompare={setCompare} onActivity={selectActivity} />
+                <>
+                  <MarkRows tally={marks && ready ? markTally(marks, ready.elements) : null} compare={compare && compare !== timeline.when.version ? timeline.data.versions.find((v) => v.key === compare)!.label : null} />
+                  <ScheduleReview
+                    timeline={timeline.data}
+                    statuses={overlay.data.statuses}
+                    when={timeline.when}
+                    compare={compare}
+                    onCompare={setCompare}
+                    onActivity={selectActivity}
+                    conflict={conflictPick}
+                    onConflict={(id) => reviewConflict(id, performance.now())}
+                  />
+                </>
               )}
             </OverlayLegend>
           )}
+          {timeline && ready && labels.length > 0 && <SceneLabels scene={ready} labels={labels} />}
           {picker && <Picker alias={picker.alias} tags={picker.tags} onPick={(tag) => select(tag, true)} onClose={() => setPicker(null)} />}
           {open === "search" && <SearchBox onPick={(tag) => select(tag, true)} onClose={() => setOpen(null)} />}
           <Toolbar
@@ -585,7 +656,7 @@ export function TwinApp({
               if (focus?.kind === "activity") void showActivity(focus.activity, performance.now())
               if (focus?.kind === "group") {
                 const since = performance.now()
-                void ready?.frame(framedSubsystems(focus.scope), { since, reducedMotion: reducedMotion() }).settled.then((t) => {
+                void ready?.frame({ subsystems: framedSubsystems(focus.scope) }, { since, reducedMotion: reducedMotion() }).settled.then((t) => {
                   if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled, detail: { steps: t.steps } })
                 })
               }
@@ -695,3 +766,81 @@ function measurePaint(timing: PaintTiming, overlay: OverlayId | null) {
   performance.measure("twin:overlay-paint", { start, duration: timing.set, detail })
   performance.measure("twin:overlay-drawn", { start, duration: timing.drawn, detail })
 }
+
+/** A colouring with the 4D review's marks drawn over it. */
+function marked(base: (el: Scene["elements"][number]) => ReturnType<ReturnType<typeof colourer>>, marks: Marks | null) {
+  if (!marks || (!marks.byWorkPack.size && !marks.bySubsystem.size)) return base
+  return (el: Scene["elements"][number]) => {
+    const kind = markOf(marks, el)
+    return kind ? MARKS[kind].colour : base(el)
+  }
+}
+
+/** Objects per mark: what the legend's rows over the states count. */
+function markTally(marks: Marks, elements: Scene["elements"]): Record<MarkKind, number> {
+  const out = Object.fromEntries(MARK_KINDS.map((k) => [k, 0])) as Record<MarkKind, number>
+  if (!marks.byWorkPack.size && !marks.bySubsystem.size) return out
+  for (const el of elements) {
+    const kind = markOf(marks, el)
+    if (kind) out[kind]++
+  }
+  return out
+}
+
+/**
+ * What the model draws for the conflict reviewed (`drawn` is its id, with "r" when the shown version
+ * resolves it): a label where its work is, and each temporary work as a volume around the work it
+ * serves, labelled a demonstration assumption.
+ */
+function conflictDrawing(scene: Scene, t: Timeline, drawn: string, version: VersionKey): { volumes: WorldBox[]; labels: SceneLabel[] } {
+  const conflict = t.conflicts.find((c) => drawn.startsWith(c.id))
+  if (!conflict) return { volumes: [], labels: [] }
+  const resolved = drawn.endsWith("r")
+  const works = conflict.temporaryWorks.flatMap((id) => {
+    const w = t.temporaryWorks[id]
+    const box = w && scene.boxOf(groupOf(t, w.activities))
+    return w && box ? [{ work: w, box: padded(box) }] : []
+  })
+  const here = scene.boxOf(groupOf(t, conflict.activities))
+  return {
+    volumes: works.map((w) => w.box),
+    labels: [
+      ...(here ? [{ id: conflict.id, at: top(here), title: conflict.id, note: resolved ? `resolved in ${version}` : "derived conflict", tone: "conflict" as const, struck: resolved }] : []),
+      ...works.map(({ work, box }) => ({ id: work.id, at: top(box), title: work.name, note: "demonstration assumption", tone: "assumption" as const, struck: false })),
+    ],
+  }
+}
+
+/** At most this many differing activities are labelled at their work; the review lists them all. */
+const DIFFERENCE_LABELS = 4
+
+/** Each activity whose state differs from the compared version, labelled at its work with both states. */
+function differenceLabels(scene: Scene, t: Timeline, when: When, compare: VersionKey): SceneLabel[] {
+  const word = { "not-started": "not started", "in-progress": "in progress", complete: "complete" } as const
+  const label = (k: VersionKey) => t.versions.find((v) => v.key === k)!.label
+  return differences(t, when, compare)
+    .slice(0, DIFFERENCE_LABELS)
+    .flatMap((d) => {
+      const box = scene.boxOf(groupOf(t, [d.id]))
+      return box ? [{ id: `diff-${d.id}`, at: top(box), title: d.id, note: `${word[d.shown]} in ${label(when.version)}, ${word[d.other]} in ${label(compare)}`, tone: "differs" as const, struck: false }] : []
+    })
+}
+
+/** The elements a set of activities installs or completes: their work packs and whole sub-systems. */
+function groupOf(t: Timeline, activities: readonly string[]): Group {
+  const workPacks: string[] = []
+  const subsystems: string[] = []
+  for (const id of activities) {
+    const a = t.activities[id]
+    if (a?.scope === "work_pack" && a.workPack) workPacks.push(a.workPack)
+    if (a?.scope === "subsystem" && a.subsystem) subsystems.push(a.subsystem)
+  }
+  return { workPacks, subsystems }
+}
+
+/** A temporary work's volume: the box of the work it serves, a little wider and taller, in whatever units the scene uses. */
+function padded({ min, max }: WorldBox): WorldBox {
+  const pad = 0.06 * Math.hypot(max[0] - min[0], max[1] - min[1])
+  return { min: [min[0] - pad, min[1] - pad, min[2]], max: [max[0] + pad, max[1] + pad, max[2] + pad] }
+}
+const top = ({ min, max }: WorldBox): [number, number, number] => [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2]]
