@@ -361,12 +361,12 @@ try {
   })
 
   // ---- UC0 ----------------------------------------------------------------------------------------
-  await moment(4, "uc0", "sync-chips-filling", `Enter broadcasts ${PUMP_A}: each panel's dot in the sync row goes hollow and fills with the selection colour as that panel acks. A screenshot takes longer than the acks do, so this is a frame of the browser's own screencast, picked by the dots' pixels: some filled, some still hollow. The panels are mid-update, so some still show their loading state.`, "RFP 3.1 step 1 (selected tag as shared context)", async (take, note) => {
+  await moment(4, "uc0", "sync-chips-filling", `Enter broadcasts ${PUMP_A}: each panel's dot in the sync row goes hollow and fills with the selection colour as that panel acks. The acks land faster than a screenshot is taken, so the shell's account of them is held for the frame: the moment a second panel acks while another is still hollow, a copy of the sync row and of the bottom bar as they are then sits over the live ones until the frame is taken (the acks themselves are not slowed or held). The panels are mid-update, so some still show their loading state.`, "RFP 3.1 step 1 (selected tag as shared context)", async (take, note) => {
     const STAGE = ["falkor", "twin", "pid", "register", "docs"]
-    // Each dot of the sync row, its ring and fill only.
-    const boxes = Object.fromEntries(await Promise.all(STAGE.map(async (id) => [id, await chip(id).locator("i").boundingBox()])))
+    /** Each dot of the sync row, its ring and fill only, where it is now: the context pill moves the row when it first appears. */
+    const dots = async () => Object.fromEntries(await Promise.all(STAGE.map(async (id) => [id, await chip(id).locator("i").boundingBox()])))
     /** Which dots a frame shows filled: most of the dot's pixels are the selection yellow (255, 230, 0). */
-    const filledIn = (png) =>
+    const filledIn = (png, boxes) =>
       STAGE.filter((id) => {
         const { x, y, width, height } = boxes[id]
         const ppm = execFileSync("convert", ["png:-", "-crop", `${Math.round(width - 4)}x${Math.round(height - 4)}+${Math.round(x + 2)}+${Math.round(y + 2)}`, "+repage", "-depth", "8", "ppm:-"], { input: png, maxBuffer: 16 << 20 })
@@ -375,43 +375,86 @@ try {
         for (let i = 0; i < data.length; i += 3) if (data[i] > 230 && data[i + 1] > 200 && data[i + 1] < 245 && data[i + 2] < 60) yellow++
         return yellow > data.length / 3 / 3
       })
-    const cdp = await context.newCDPSession(page)
-    const frames = []
-    cdp.on("Page.screencastFrame", ({ data, sessionId }) => {
-      frames.push(Buffer.from(data, "base64"))
-      cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {})
-    })
-    const tried = []
-    try {
-      for (let attempt = 0, tag = PUMP_A; attempt < 6; attempt++, tag = tag === PUMP_A ? PUMP_B : PUMP_A) {
-        if (attempt > 0) await type(tag)
-        await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
-        frames.length = 0
-        await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 })
-        await page.keyboard.press("Enter")
-        await acked(tag, STAGE)
-        await page.waitForTimeout(4000) // frames reach the screencast well after the DOM changes
-        await cdp.send("Page.stopScreencast")
-        // After the first frame with no chip filled (the broadcast emptied them), the middle one of
-        // those with some chips filled and some not: the filled ones are this tag's acks, not the tag
-        // before's, and the middle is clear of a chip's 120 ms fill transition at either end.
-        const seen = frames.map((png) => ({ png, filled: filledIn(png) }))
-        const emptied = seen.findIndex((x) => x.filled.length === 0)
-        const mixed = emptied < 0 ? [] : seen.slice(emptied).filter((x) => x.filled.length > 0 && x.filled.length < STAGE.length)
-        const frame = mixed[Math.floor(mixed.length / 2)]
-        if (frame && tag === PUMP_A) {
-          writeFileSync(join(out, "04-uc0-sync-chips-filling.png"), frame.png)
-          note(`In this frame filled: ${frame.filled.join(", ")}; not filled yet: ${STAGE.filter((id) => !frame.filled.includes(id)).join(", ")}.`)
-          return "taken"
+    /**
+     * Holds the shell's account of the acks for the camera: on every change of a dot's state after
+     * Enter, while some dots have acked and some are hollow, a copy of the sync row and of the bottom
+     * bar ("n of m acked") as they are now replaces the last one over each live one, until a second
+     * ack lands with a dot still hollow. The app is untouched: the live row and the acks carry on underneath.
+     */
+    const hold = (stage) =>
+      page.evaluate((stage) => {
+        document.querySelectorAll("[data-tour-hold]").forEach((e) => e.remove())
+        const row = document.querySelector('[data-testid="sync-row"]')
+        const live = [row, document.querySelector('[data-testid="drawer"] .dbar')]
+        const states = () => stage.map((id) => row.querySelector(`[data-testid="sync-dot-${id}"]`)?.dataset.state)
+        /** The first opaque background at or above `el`, so a copy hides what it covers. */
+        const ground = (el) => {
+          for (let e = el; e; e = e.parentElement) {
+            const bg = getComputedStyle(e).backgroundColor
+            if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return bg
+          }
+          return "#fff"
         }
-        tried.push(`${tag}: ${frames.length} frames, emptied at ${emptied}, ${mixed.length} mixed`)
+        /** A still copy of `el` over it, in its own parent so its styles hold; no transition runs on a new element. */
+        const still = (el, label) => {
+          const copy = el.cloneNode(true)
+          copy.querySelectorAll("[data-testid]").forEach((e) => e.removeAttribute("data-testid"))
+          copy.removeAttribute("data-testid")
+          copy.setAttribute("data-tour-hold", label)
+          copy.setAttribute("aria-hidden", "true")
+          const r = el.getBoundingClientRect()
+          Object.assign(copy.style, { position: "absolute", left: "0", top: "0", width: `${r.width}px`, height: `${r.height}px`, margin: "0", zIndex: "1000", pointerEvents: "none", background: ground(el) })
+          el.after(copy)
+          const c = copy.getBoundingClientRect()
+          copy.style.transform = `translate(${r.left - c.left}px, ${r.top - c.top}px)`
+        }
+        let emptied = false
+        window.__tourHeld = new Promise((resolve) => {
+          const look = () => {
+            const s = states()
+            const filled = s.filter((x) => x === "acked" || x === "origin").length
+            const hollow = s.filter((x) => x === "waiting").length
+            if (filled === 0) emptied = true // the broadcast emptied them: the fills from here on are this tag's
+            if (!emptied || !filled) return
+            if (hollow) {
+              document.querySelectorAll("[data-tour-hold]").forEach((e) => e.remove())
+              for (const el of live) if (el) still(el, s.join(","))
+            }
+            if ((filled >= 2 && hollow) || !hollow) {
+              observer.disconnect()
+              resolve(document.querySelector("[data-tour-hold]")?.getAttribute("data-tour-hold") ?? null)
+            }
+          }
+          const observer = new MutationObserver(look)
+          observer.observe(row, { subtree: true, attributes: true, attributeFilter: ["data-state"] })
+          setTimeout(() => (observer.disconnect(), resolve(null)), 60_000)
+        })
+      }, stage)
+    const tried = []
+    for (let attempt = 0, tag = PUMP_A; attempt < 6; attempt++, tag = tag === PUMP_A ? PUMP_B : PUMP_A) {
+      if (attempt > 0) await type(tag)
+      await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
+      await hold(STAGE)
+      await page.keyboard.press("Enter")
+      const held = await page.evaluate(() => window.__tourHeld)
+      const png = held ? await page.screenshot() : null
+      const boxes = await dots()
+      await page.evaluate(() => document.querySelectorAll("[data-tour-hold]").forEach((e) => e.remove()))
+      await acked(tag, STAGE)
+      const states = held?.split(",") ?? []
+      const heldFilled = STAGE.filter((_, i) => states[i] === "acked" || states[i] === "origin")
+      const shown = png ? filledIn(png, boxes) : []
+      // The frame shows exactly the row it held: some filled, some hollow.
+      if (png && tag === PUMP_A && shown.length > 0 && shown.length < STAGE.length && shown.join() === heldFilled.join()) {
+        writeFileSync(join(out, "04-uc0-sync-chips-filling.png"), png)
+        note(`In this frame filled: ${shown.join(", ")}; not filled yet: ${STAGE.filter((id) => !shown.includes(id)).join(", ")}.`)
+        return "taken"
       }
-      await broadcast(PUMP_A) // the next steps are on the pump
-      await acked(PUMP_A, STAGE)
-      throw new Error(`no screencast frame caught the chips mid-fill in six broadcasts: ${tried.join("; ")}`)
-    } finally {
-      await cdp.detach().catch(() => {})
+      tried.push(`${tag}: held ${held ?? "nothing"}, frame shows ${shown.join("+") || "none"} filled`)
     }
+    await broadcast(PUMP_A) // the next steps are on the pump
+    await acked(PUMP_A, STAGE)
+    throw new Error(`no frame caught the row mid-fill in six broadcasts: ${tried.join("; ")}`)
   })
   await moment(5, "uc0", "every-panel-synced", `${PUMP_A} as a pill; every panel acked it (chips with their own ack times): Falkor's asset card, the 3D model flown to the pump in the selection blue, the P&ID hotspot, the register detail and the datasheet in the DMS.`, "RFP 3.1 steps 1 to 2", async () => {
     await acked(PUMP_A, ["falkor", "twin", "pid", "register", "docs"])
