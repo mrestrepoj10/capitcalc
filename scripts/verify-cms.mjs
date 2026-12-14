@@ -186,6 +186,13 @@ try {
     const onPlan = (await cms.locator('[data-row-key="21-02"] [data-testid="rfc-forecast"]').getAttribute("data-late")) ?? ""
     const behind = (await cms.getByTestId("summary-behind").innerText()).replace(/\s+/g, " ").trim()
     const legend = await engineer.twin.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, objects: Number(r.dataset.objects) })).filter((r) => r.objects))
+    // The system's sub-systems as the model's completions records hold them; the 3D model colours those it has objects for.
+    const subs = model.subsystems.filter((x) => x.system === SYSTEM).sort((a, b) => a.subsystem.localeCompare(b.subsystem))
+    const drawnSubs = await engineer.frame("twin").evaluate((ids) => ids.filter((id) => window.capitcalcTwin.boundsOf({ kind: "subsystem", subsystem: id })), subs.map((x) => x.subsystem))
+    const stagesDrawn = new Set(subs.filter((x) => drawnSubs.includes(x.subsystem)).map((x) => x.stage)).size
+    const storySub = subs.find((x) => x.subsystem === "21-01")
+    const dotted = (iso) => iso.split("-").reverse().join(".")
+    const behindWant = subs.filter((x) => !x.rfc.actual && x.rfc_slip_days > 0).sort((a, b) => b.rfc_slip_days - a.rfc_slip_days).map((x) => `${x.subsystem} (${x.rfc_slip_days} days late)`)
     const shown = {
       detailOpen: await cms.locator('section[aria-label="Details"]').count(),
       lateOnScreen: await onScreen(late),
@@ -195,12 +202,12 @@ try {
     await engineer.cmsShot("02t-system-21.png")
     check(
       "uc1-system",
-      `the CMS's own System picker selects ${SYSTEM}: it sends context.select of kind system, the 3D model acks it and colours both its sub-systems by stage (two stages in the legend); the CMS lists 21-01 and 21-02 with the details pane folded away so every count column shows, 21-01's RFC forecast reads 14 days late on screen, 21-02's is on plan, and the summary names 21-01 as the one behind for RFC`,
+      `the CMS's own System picker selects ${SYSTEM}: it sends context.select of kind system, the 3D model acks it and colours the sub-systems it has objects for (${drawnSubs.join(", ")}) by stage, one legend row per stage; the CMS lists ${subs.map((x) => x.subsystem).join(", ")} with the details pane folded away so every count column shows, 21-01's RFC forecast reads ${storySub.rfc_slip_days} days late on screen, 21-02's is on plan, and the summary names every sub-system behind for RFC, worst first (${behindWant.join(", ")})`,
       before.detailOpen === 0 && before.bHeader &&
-        sent.includes('"kind":"system"') && sent.includes(SYSTEM) && ack.includes('"handled":true') && legend.length === 2 &&
-        JSON.stringify(listed) === JSON.stringify(["21-01", "21-02"]) && shown.detailOpen === 0 && shown.bHeaderOnScreen && shown.lateOnScreen &&
-        lateText.includes("14.02.2027") && lateText.includes("+14 d") && onPlan === "false" && /behind for RFC/i.test(behind) && behind.includes("21-01") && behind.includes("14 days"),
-      { before, sent, ack, legend, listed, lateText, onPlan, behind, shown }
+        sent.includes('"kind":"system"') && sent.includes(SYSTEM) && ack.includes('"handled":true') && legend.length === stagesDrawn &&
+        JSON.stringify(listed) === JSON.stringify(subs.map((x) => x.subsystem)) && shown.detailOpen === 0 && shown.bHeaderOnScreen && shown.lateOnScreen &&
+        lateText.includes(dotted(storySub.rfc.forecast)) && lateText.includes(`+${storySub.rfc_slip_days} d`) && onPlan === "false" && /behind for RFC/i.test(behind) && behind.includes(behindWant.join(", ")),
+      { before, sent, ack, legend, drawnSubs, stagesDrawn, listed, lateText, onPlan, behind, behindWant, shown }
     )
   }
 
