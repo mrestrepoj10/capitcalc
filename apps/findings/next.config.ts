@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // The dev badge sits on the run strip; the panel is judged by screenshots.
   devIndicators: false,
   // The validation run is read from disk by the server, never served as a file.
-  outputFileTracingIncludes: { "/**": ["./data/run.json", "./data/tags.json"] },
+  outputFileTracingIncludes: { "/**": ["./data/run.json", "./data/tags.json", "./data/inputs.json.gz"] },
   async headers() {
     return [
       {

@@ -5,7 +5,9 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import type { TagValues } from "../lib/types.ts"
-import { loadAnswerKey, loadInputs, modelAvailable, repoRoot } from "./inputs.ts"
+import { gunzipSync } from "node:zlib"
+
+import { loadAnswerKey, loadInputs, modelAvailable, repoRoot, serializeInputs } from "./inputs.ts"
 import { runValidation } from "./run.ts"
 
 // Without the JIC model's repository (set JIC_MODEL_REPO) the run cannot be repeated, so nothing here can be checked.
@@ -19,6 +21,7 @@ describe.skipIf(!available)("the committed data", () => {
     const committed = (file: string) => readFileSync(join(repoRoot, "apps/findings/data", file), "utf8")
     expect(committed("run.json")).toBe(JSON.stringify(run) + "\n")
     expect(committed("tags.json")).toBe(JSON.stringify(tags) + "\n")
+    expect(gunzipSync(readFileSync(join(repoRoot, "apps/findings/data/inputs.json.gz"))).toString("utf8")).toBe(serializeInputs(inputs) + "\n")
   })
 })
 

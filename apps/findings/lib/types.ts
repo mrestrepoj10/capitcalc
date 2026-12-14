@@ -178,9 +178,82 @@ export interface TagValues {
   aliases: Array<{ alias: string; type: string; status: string; provenance: Provenance }>
 }
 
+/** What a finding is about, whatever rule raised it: its tag and subject ("R-04/SCS-P-2101B/discharge_pressure_barg" is about "SCS-P-2101B/discharge_pressure_barg"). */
+export function subjectOf(findingId: string): string {
+  return findingId.slice(findingId.indexOf("/") + 1)
+}
+
 /** Where one datasheet value came from: the sheet's extraction, at the value's own confidence when flagged. */
 export function valueProvenance(datasheet: NonNullable<TagValues["datasheet"]>, row: TagValues["rows"][number]): Provenance {
   return row.uncertain === undefined ? datasheet.extraction : { ...datasheet.extraction, confidence: row.uncertain }
+}
+
+/**
+ * What an on-demand run read from each source's export beyond the seed: the source version, and the
+ * current value of every attribute changed since. With the seed's inputs it reproduces the run.
+ */
+export interface SourceChanges {
+  register: { version: string; values: Array<{ objectId: string; key: string; value: Value }> }
+  pid: { version: string; values: Array<{ tag: string; key: string; value: Value }> }
+}
+
+export interface SourceSnapshot {
+  system: string
+  record: string | null
+  revision: string | null
+  value: Value
+}
+
+/** A finding of the run before that this run no longer raises, with its values before and after. */
+export interface ResolvedFinding {
+  findingId: string
+  tag: string
+  title: string
+  label: string | null
+  unit: string | null
+  before: SourceSnapshot[]
+  after: SourceSnapshot[]
+  /** The source versions, new in this run, that changed the finding's record. */
+  by: Array<{ system: string; version: string }>
+}
+
+/** One run in the log: the seed's nightly run is 1, on-demand runs follow. */
+export interface RunLogEntry {
+  number: number
+  /** As Run's `started`: the nightly run's nominal start, an on-demand run's ISO time. */
+  started: string
+  trigger: "nightly" | "on demand"
+  byName: string | null
+  sourceVersions: Record<string, string>
+  findings: number
+  resolved: ResolvedFinding[]
+  raised: string[]
+}
+
+/** What the findings server serves: the latest run, and the log of every run up to it. */
+export interface RunView extends Run {
+  number: number
+  log: RunLogEntry[]
+}
+
+/** A discrepancy reported to the owner of the P&ID database (RFP 3.4 step 6), with whether a later run found it corrected. */
+export interface Notification {
+  _id: string
+  findingId: string
+  tag: string
+  attribute: string
+  label: string
+  unit: string | null
+  value: Value
+  basis: { document: string; revision: string }
+  pid: { drawing: string; revision: string | null; value: Value }
+  to: string
+  request: string
+  sentBy: string
+  sentByName: string
+  at: number
+  /** The first run after the notification that resolved its finding with a new P&ID version. */
+  corrected: { run: number; version: string } | null
 }
 
 /** A proposed validated value for a finding and the decision on it, as the backend returns it. */

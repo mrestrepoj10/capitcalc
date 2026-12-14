@@ -174,6 +174,7 @@ export const recordRun = mutation({
         unit: v.union(v.string(), v.null()),
         before: v.array(sourceValue),
         after: v.array(sourceValue),
+        by: v.array(v.object({ system: v.string(), version: v.string() })),
       })
     ),
     raised: v.array(v.string()),

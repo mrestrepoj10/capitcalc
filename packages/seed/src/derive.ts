@@ -337,9 +337,9 @@ export function buildPidDrops(input: { stories: unknown[]; pidTags: PidTagRecord
     return [{ tag, drawing: item.drawing, key, label: def.label, unit: def.unit, from: item.data[key]!, to, basis: { document: sheet.document, revision: sheet.revision } }]
   })
   if (!changes.length) return []
-  const originators = [...new Set(changes.map((c) => dms.get(c.drawing)?.originator ?? null))]
-  if (originators.length !== 1 || originators[0] === null) throw new Error(`the corrected P&IDs have no single originator: ${originators.join(", ")}`)
-  return [{ drop: 2, status: "staged", appliedAt: null, originator: originators[0], changes }]
+  const [originator, ...others] = new Set(changes.map((c) => dms.get(c.drawing)?.originator ?? null))
+  if (!originator || others.length) throw new Error(`the corrected P&IDs have no single originator: ${[originator, ...others].join(", ")}`)
+  return [{ drop: 2, status: "staged", appliedAt: null, originator, changes }]
 }
 
 // ---- backbone --------------------------------------------------------------

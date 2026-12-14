@@ -16,7 +16,11 @@ export async function withSession(read: () => Response | Promise<Response>): Pro
   const session = await sessionView("findings").catch(() => null)
   if (!session) return json({ error: "Validation findings are unavailable" }, 502)
   if (session.state !== "signed-in") return json({ error: "sign in first" }, 401)
-  return read()
+  try {
+    return await read()
+  } catch (error) {
+    return errorResponse(error)
+  }
 }
 
 /** A state change: only this app's own pages may ask, and the backend decides who may. */

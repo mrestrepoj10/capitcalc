@@ -71,6 +71,15 @@ async function drops(ctx: QueryCtx) {
   return rows.map(({ _id, _creationTime, ...drop }) => drop)
 }
 
+/** The data drops alone, for the viewer to notice one applied or undone in another window. */
+export const dropList = query({
+  args: sessionArgs,
+  handler: async (ctx, args) => {
+    await authorize(ctx, APP, args)
+    return drops(ctx)
+  },
+})
+
 /**
  * Apply a staged drop: the engineering company's correction arriving in the P&ID database. A demo
  * event the presenter plays in any signed-in session; it is no edit by that persona, whose rights

@@ -98,6 +98,15 @@ export function loadInputs(): Inputs {
   }
 }
 
+/** The inputs as data/inputs.json.gz holds them (a Map as its entries), and back. */
+export function serializeInputs(inputs: Inputs): string {
+  return JSON.stringify({ ...inputs, po: [...inputs.po] })
+}
+export function parseInputs(text: string): Inputs {
+  const raw = JSON.parse(text) as Omit<Inputs, "po"> & { po: Array<[string, string]> }
+  return { ...raw, po: new Map(raw.po) }
+}
+
 /** The model's answer key, for scoring the run in tests only. The run never reads it. */
 export function loadAnswerKey(): Array<{ id: string; type: string; tag: string | null; use_case: string; rule: string | null; attribute?: string; classification: string }> {
   const meta = JSON.parse(readFileSync(join(seedDir, "meta.json"), "utf8")) as { model: { commit: string } }

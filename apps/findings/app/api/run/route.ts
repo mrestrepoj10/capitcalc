@@ -1,7 +1,7 @@
 import { json, withSession } from "@/lib/backend"
-import { getRun } from "@/lib/data"
+import { latest, storedRuns } from "@/lib/data"
 
-/** The validation run: its sources and timing, every finding, and the dashboards. */
+/** The latest validation run: its sources and timing, every finding, the dashboards, and the log of every run. */
 export async function GET() {
-  return withSession(() => json(getRun()))
+  return withSession(async () => json(latest(await storedRuns()).view))
 }

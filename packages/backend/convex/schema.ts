@@ -305,6 +305,8 @@ export default defineSchema({
         unit: nullable(v.string()),
         before: v.array(v.object({ system: v.string(), record: nullable(v.string()), revision: nullable(v.string()), value })),
         after: v.array(v.object({ system: v.string(), record: nullable(v.string()), revision: nullable(v.string()), value })),
+        /** The source versions, new in this run, that changed the finding's record. */
+        by: v.array(v.object({ system: v.string(), version: v.string() })),
       })
     ),
     raised: v.array(v.string()),
