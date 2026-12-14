@@ -7,9 +7,9 @@ import { StageMark } from "@/app/columns"
 import { formatDate } from "@/lib/format"
 
 const MILESTONES = [
-  { key: "mc", label: "Mechanical completion (MC)", certificate: "Mechanical completion certificate" },
-  { key: "rfc", label: "Ready for commissioning (RFC)", certificate: "Ready for commissioning certificate" },
-  { key: "rfsu", label: "Ready for start-up (RFSU)", certificate: "Ready for start-up certificate" },
+  { key: "mc", gate: "MC", label: "Mechanical completion", certificate: "Mechanical completion certificate" },
+  { key: "rfc", gate: "RFC", label: "Ready for commissioning", certificate: "Ready for commissioning certificate" },
+  { key: "rfsu", gate: "RFSU", label: "Ready for start-up", certificate: "Ready for start-up certificate" },
 ] as const
 
 export function TagLink({ tag, onOpen }: { tag: string; onOpen: (tag: string) => void }) {
@@ -25,6 +25,20 @@ export function DocumentLink({ number, onOpen, testId }: { number: string; onOpe
     <button type="button" data-testid={testId} className="text-[var(--pims-link)] hover:underline" title="Open in the Document Register" onClick={() => onOpen(number)}>
       {number}
     </button>
+  )
+}
+
+/** Where the sub-system stands against RFC, under its title so it is never below the fold (RFP 3.2 step 2). */
+function RfcStanding({ s }: { s: CmsSubsystem }) {
+  if (s.rfc.actual) return <span data-testid="subsystem-rfc">RFC achieved <span className="tabular">{formatDate(s.rfc.actual)}</span></span>
+  if (!s.rfc.forecast) return null
+  const late = s.rfcSlipDays ?? 0
+  return (
+    <span data-testid="subsystem-rfc" className={`tabular ${late ? "font-semibold text-[var(--pims-danger)]" : ""}`}>
+      RFC forecast {formatDate(s.rfc.forecast)}
+      {late ? `, ${late} days late` : ", on plan"}
+      <span className="font-normal text-[var(--pims-muted)]"> · planned {formatDate(s.rfc.planned)}</span>
+    </span>
   )
 }
 
@@ -52,11 +66,12 @@ export function SubsystemDetail({
   ]
   return (
     <div className="min-h-0 flex-1 overflow-auto" data-testid="subsystem-detail" data-subsystem={s.subsystem}>
-      <div className="flex h-11 items-center gap-3 border-b border-[var(--pims-border)] px-3">
-        <h2 className="min-w-0 truncate text-[17px] font-semibold" data-testid="subsystem-title">
+      <div className="flex flex-col gap-2 border-b border-[var(--pims-border)] px-3 py-2">
+        <h2 className="text-[17px] leading-snug font-semibold" data-testid="subsystem-title">
           {s.subsystem} {s.name}
         </h2>
-        <span className="ml-auto flex shrink-0 gap-2 whitespace-nowrap">
+        <RfcStanding s={s} />
+        <span className="flex gap-2 whitespace-nowrap">
           <ToolButton testId="open-subsystem-checksheets" onClick={() => onOpenRecords("checksheets")}>
             Check sheets
           </ToolButton>
@@ -72,6 +87,39 @@ export function SubsystemDetail({
           </Notice>
         </div>
       )}
+      <Section title="Milestones" testId="milestones">
+        <TabTable
+          rows={[...MILESTONES]}
+          rowKey={(m) => m.key}
+          empty=""
+          columns={[
+            {
+              header: "Gate",
+              width: "16%",
+              cell: (m) => (
+                <abbr title={m.label} className="no-underline">
+                  {m.gate}
+                </abbr>
+              ),
+            },
+            { header: "Planned", width: "28%", cell: (m) => <span className="tabular">{formatDate(s[m.key].planned)}</span> },
+            {
+              header: "Forecast",
+              width: "28%",
+              cell: (m) => {
+                const late = m.key === "rfc" && s.rfcSlipDays && !s.rfc.actual ? s.rfcSlipDays : 0
+                return (
+                  <span className={`flex flex-col tabular ${late ? "font-semibold text-[var(--pims-danger)]" : ""}`} data-testid={`forecast-${m.key}`}>
+                    <span>{formatDate(s[m.key].forecast)}</span>
+                    {late ? <span>{late} days late</span> : null}
+                  </span>
+                )
+              },
+            },
+            { header: "Actual", cell: (m) => <span className="tabular">{formatDate(s[m.key].actual) || "Not achieved"}</span> },
+          ]}
+        />
+      </Section>
       <Section title="Sub-system">
         <Property label="System">{s.system}</Property>
         <Property label="Stage">
@@ -91,42 +139,22 @@ export function SubsystemDetail({
           {s.tagsWithoutModel.length > 0 && <span className="text-[var(--pims-muted)]"> ({s.tagsWithoutModel.length} without a model object)</span>}
         </Property>
       </Section>
-      <Section title="Milestones" testId="milestones">
-        <TabTable
-          rows={[...MILESTONES]}
-          rowKey={(m) => m.key}
-          empty=""
-          columns={[
-            { header: "Milestone", width: "34%", cell: (m) => m.label },
-            { header: "Planned", cell: (m) => <span className="tabular">{formatDate(s[m.key].planned)}</span> },
-            {
-              header: "Forecast",
-              cell: (m) => (
-                <span className={`tabular ${m.key === "rfc" && s.rfcSlipDays && !s.rfc.actual ? "font-semibold text-[var(--pims-danger)]" : ""}`} data-testid={`forecast-${m.key}`}>
-                  {formatDate(s[m.key].forecast)}
-                  {m.key === "rfc" && s.rfcSlipDays && !s.rfc.actual ? ` (${s.rfcSlipDays} days late)` : ""}
+      <Section title="Certificates" testId="certificates">
+        {MILESTONES.map((m) => {
+          const c = certificates.find((x) => x.type === m.certificate)
+          return (
+            <Property key={m.key} label={m.certificate}>
+              {c ? (
+                <span className="flex flex-wrap items-center gap-x-2">
+                  {c.number} <Badge tone={c.status === "Issued" ? "ok" : "muted"}>{c.status}</Badge>
+                  {c.document && <DocumentLink number={c.document} onOpen={onOpenDocument} />}
                 </span>
-              ),
-            },
-            { header: "Actual", cell: (m) => <span className="tabular">{formatDate(s[m.key].actual) || "Not achieved"}</span> },
-            {
-              header: "Certificate",
-              width: "22%",
-              cell: (m) => {
-                const c = certificates.find((x) => x.type === m.certificate)
-                if (!c) return <span className="text-[var(--pims-muted)]">None</span>
-                return (
-                  <span className="flex flex-col">
-                    <span>
-                      {c.number} <Badge tone={c.status === "Issued" ? "ok" : "muted"}>{c.status}</Badge>
-                    </span>
-                    {c.document && <DocumentLink number={c.document} onOpen={onOpenDocument} />}
-                  </span>
-                )
-              },
-            },
-          ]}
-        />
+              ) : (
+                <span className="text-[var(--pims-muted)]">None</span>
+              )}
+            </Property>
+          )
+        })}
       </Section>
       <Section title="Completion records" testId="subsystem-counts">
         <Property label="A check sheets complete">

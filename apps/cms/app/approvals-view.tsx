@@ -37,6 +37,37 @@ export function ApprovalsView({
     </button>
   )
 
+  /** One column grid for the queue and the decided list, so the two read as one table. */
+  const columns = [
+    { header: "ITR No", width: "24%", cell: itrCell },
+    { header: "Title", cell: (c: CmsChange) => c.title },
+    { header: "Result", width: "8%", cell: (c: CmsChange) => c.result },
+    { header: "Submitted", width: "21%", cell: (c: CmsChange) => `${c.submittedBy}, ${formatTime(c.submittedAt)}` },
+    {
+      header: "Decision",
+      width: "23%",
+      cell: (c: CmsChange) =>
+        c.status === "pending" ? (
+          <span className="flex gap-2">
+            <button type="button" data-testid={`approve-${c.itrId}`} onClick={() => decide(c, "approve")} className="h-7 rounded-[3px] bg-[var(--pims-ok)] px-2.5 text-white">
+              Approve
+            </button>
+            <button type="button" data-testid={`reject-${c.itrId}`} onClick={() => decide(c, "reject")} className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 text-white">
+              Reject
+            </button>
+          </span>
+        ) : (
+          <span className="flex flex-col items-start gap-0.5">
+            <Badge tone={c.status === "approved" ? "ok" : "danger"}>{c.status === "approved" ? "Approved" : "Rejected"}</Badge>
+            <span className="text-[12px] text-[var(--pims-muted)]">
+              {c.decidedBy ?? ""}
+              {c.decidedAt ? `, ${formatTime(c.decidedAt)}` : ""}
+            </span>
+          </span>
+        ),
+    },
+  ]
+
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-auto" aria-label="Approvals" data-testid="approvals-view">
       {!canApprove && <p className="px-3 pb-2 text-[var(--pims-muted)]">You can view the queue. Approving needs the approver role.</p>}
@@ -48,45 +79,9 @@ export function ApprovalsView({
         </div>
       )}
       <h2 className="bg-[var(--pims-band)] px-3 py-1.5 text-[14px] font-semibold">Completions waiting for approval</h2>
-      <TabTable
-        testId="pending-approvals"
-        rows={approvals?.pending ?? []}
-        rowKey={(c) => c._id}
-        empty={approvals ? "No completion is waiting for approval." : "Loading…"}
-        columns={[
-          { header: "ITR No", width: "24%", cell: itrCell },
-          { header: "Title", cell: (c) => c.title },
-          { header: "Result", width: "8%", cell: (c) => c.result },
-          { header: "Submitted", width: "22%", cell: (c) => `${c.submittedBy}, ${formatTime(c.submittedAt)}` },
-          {
-            header: "Decision",
-            width: "18%",
-            cell: (c) => (
-              <span className="flex gap-2">
-                <button type="button" data-testid={`approve-${c.itrId}`} onClick={() => decide(c, "approve")} className="h-7 rounded-[3px] bg-[var(--pims-ok)] px-2.5 text-white">
-                  Approve
-                </button>
-                <button type="button" data-testid={`reject-${c.itrId}`} onClick={() => decide(c, "reject")} className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 text-white">
-                  Reject
-                </button>
-              </span>
-            ),
-          },
-        ]}
-      />
+      <TabTable testId="pending-approvals" rows={approvals?.pending ?? []} rowKey={(c) => c._id} empty={approvals ? "No completion is waiting for approval." : "Loading…"} columns={columns} />
       <h2 className="mt-4 bg-[var(--pims-band)] px-3 py-1.5 text-[14px] font-semibold">Recently decided</h2>
-      <TabTable
-        rows={approvals?.decided ?? []}
-        rowKey={(c) => c._id}
-        empty="Nothing decided yet."
-        columns={[
-          { header: "ITR No", width: "24%", cell: itrCell },
-          { header: "Result", width: "8%", cell: (c) => c.result },
-          { header: "Decision", width: "12%", cell: (c) => <Badge tone={c.status === "approved" ? "ok" : "danger"}>{c.status === "approved" ? "Approved" : "Rejected"}</Badge> },
-          { header: "By", width: "24%", cell: (c) => `${c.decidedBy ?? ""}, ${c.decidedAt ? formatTime(c.decidedAt) : ""}` },
-          { header: "Submitted by", cell: (c) => c.submittedBy },
-        ]}
-      />
+      <TabTable rows={approvals?.decided ?? []} rowKey={(c) => c._id} empty="Nothing decided yet." columns={columns} />
     </section>
   )
 }

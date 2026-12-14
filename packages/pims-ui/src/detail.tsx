@@ -96,7 +96,8 @@ export function Property({
         {label}
         {required ? <span className="text-[var(--pims-danger)]">*</span> : null}
       </dt>
-      <dd className="min-w-0 border-l border-[var(--pims-border)] px-3 py-1 text-[13px]">{children}</dd>
+      {/* Stretched to the row so the divider runs full height even with no value; content stays centred. */}
+      <dd className="min-w-0 self-stretch content-center border-l border-[var(--pims-border)] px-3 py-1 text-[13px]">{children}</dd>
     </div>
   )
 }

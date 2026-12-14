@@ -8,10 +8,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ApprovalsView } from "@/app/approvals-view"
 import { ChecksheetDetail } from "@/app/checksheet-detail"
-import { CHECKSHEET_COLUMNS, PUNCH_COLUMNS, StageMark, SUBSYSTEM_COLUMNS } from "@/app/columns"
+import { CHECKSHEET_COLUMNS, PUNCH_COLUMNS, SUBSYSTEM_COLUMNS } from "@/app/columns"
 import { PunchDetail, RaisePunch } from "@/app/punch-detail"
+import { rfcLate, ScopeSummary, tallyOf } from "@/app/scope-summary"
 import { SubsystemDetail } from "@/app/subsystem-detail"
 import { getJson } from "@/lib/fetch"
+import { formatDate } from "@/lib/format"
 import { outstanding, scopeForSystem, tally, type Initial, type Scope, type Selected, type View } from "@/lib/scope"
 
 const SIGNIN_MESSAGE = "capitcalc-cms.signin-code"
@@ -49,7 +51,7 @@ export function CmsApp({
   const [filters, setFilters] = useState<Record<View, Filters>>({ systems: {}, checksheets: {}, punch: {}, approvals: {} })
   const [approvals, setApprovals] = useState<CmsApprovals | null>(null)
   const [note, setNote] = useState<{ tone: "info" | "ok"; text: string } | null>(null)
-  const [link, setLink] = useState<string | null>(null)
+  const [link, setLink] = useState<{ url: string; says: string } | null>(null)
   const [scrollRequest, setScrollRequest] = useState(0)
   const signedIn = session.state === "signed-in"
   const pendingTarget = useRef<SelectionTarget | Initial | null>(initial)
@@ -223,6 +225,25 @@ export function CmsApp({
     contextTag.current = tag
     broadcast({ kind: "tag", id: TagId.parse(tag) })
   }
+  /** UC1 steps 1 and 2: a system picked here shows its sub-systems by stage here and in the 3D model. */
+  function chooseSystem(name: string) {
+    setNote(null)
+    setLink(null)
+    setFilters((f) => ({ ...f, systems: {} }))
+    choose(null)
+    if (!name) {
+      if (scopeRef.current?.kind === "system") {
+        scopeRef.current = null
+        setScope(null)
+      }
+      return
+    }
+    scopeRef.current = { kind: "system", id: name }
+    setScope(scopeRef.current)
+    setRecords(null)
+    contextTag.current = null
+    broadcast({ kind: "system", id: SystemId.parse(name) })
+  }
   /** UC1: a sub-system picked here colours by completion stage in the 3D model. */
   function shareSubsystem(code: string) {
     contextTag.current = null
@@ -248,17 +269,36 @@ export function CmsApp({
     if ((next === "checksheets" || next === "punch") && scope && scope.kind !== "system" && !records) void reloadRecords(scope)
   }
 
-  /** The CMS's own link to what is on screen: a check sheet, a punch item, a tag or a sub-system. No token. */
+  /** The CMS's own link to what is on screen, and what it opens (RFP 3.2 step 5). No token. */
   function copyLink() {
-    const path =
-      selected?.kind === "itr" || selected?.kind === "punch"
-        ? `/${selected.kind}/${encodeURIComponent(selected.id)}`
-        : scope && scope.kind !== "system"
-          ? `/${scope.kind}/${encodeURIComponent(scope.id)}`
-          : "/"
+    const item = selected?.kind === "itr" || selected?.kind === "punch" ? selected : null
+    const path = item ? `/${item.kind}/${encodeURIComponent(item.id)}` : scope && scope.kind !== "system" ? `/${scope.kind}/${encodeURIComponent(scope.id)}` : "/"
     const url = `${window.location.origin}${path}`
-    setLink(url)
+    setLink({ url, says: linkSays(item) })
     void navigator.clipboard?.writeText(url).catch(() => {})
+  }
+  /** One sentence for the person the link is sent to: which records, what they wait for, what they hold up. */
+  function linkSays(item: Selected | null): string {
+    const sub = currentSubsystem
+    const rfc = sub?.rfc.forecast && !sub.rfc.actual ? `RFC forecast ${formatDate(sub.rfc.forecast)}${sub && rfcLate(sub) ? `, ${rfcLate(sub)} days late` : ", on plan"}` : null
+    if (item?.kind === "itr" && detail?.kind === "itr") {
+      const c = detail.data.checksheet
+      return [`Opens ${c.itrId} (${c.status === "Blocked" ? `blocked${c.awaitingDocument ? `, awaiting ${c.awaitingDocument}` : ""}` : c.status.toLowerCase()})`, c.type === "B" ? rfc : null].filter(Boolean).join("; ") + "."
+    }
+    if (item) return `Opens ${item.id}.`
+    if (!scope || scope.kind === "system" || !records) return scopeLabel ? `Opens the CMS on ${scopeLabel}.` : "Opens the CMS."
+    const open = records.checksheets.filter(outstanding)
+    const blocked = open.filter((c) => c.status === "Blocked")
+    const awaiting = [...new Set(blocked.map((c) => c.awaitingDocument).filter(Boolean))]
+    return (
+      [
+        `Opens ${scopeLabel}'s ${open.length} outstanding check sheets`,
+        blocked.length ? `${blocked.length} blocked${awaiting.length ? `, awaiting ${awaiting.join(", ")}` : ""}` : null,
+        rfc,
+      ]
+        .filter(Boolean)
+        .join("; ") + "."
+    )
   }
 
   // ---- what the grid shows -----------------------------------------------------------------------
@@ -268,12 +308,26 @@ export function CmsApp({
   )
   const checksheetRows = useMemo(() => (records?.checksheets ?? []).filter((c) => includeCompleted || outstanding(c)), [records, includeCompleted])
   const punchRows = useMemo(() => (records?.punch ?? []).filter((p) => includeCompleted || p.status === "Open"), [records, includeCompleted])
-  const counts = records ? tally(records.checksheets, records.punch) : null
+  const counts = records && scope?.kind === "tag" ? tally(records.checksheets, records.punch) : null
   const currentSubsystem = overview?.subsystems.find((s) => s.subsystem === (selected?.kind === "subsystem" ? selected.id : scope?.kind === "subsystem" ? scope.id : records?.checksheets[0]?.subsystem))
 
   const scopeLabel = scope ? (scope.kind === "tag" ? `Tag ${scope.id}` : scope.kind === "subsystem" ? `Sub-system ${scope.id}` : `System ${scope.id}`) : null
   const crumb = VIEWS.find(([v]) => v === view)![1]
   const needsScope = (view === "checksheets" || view === "punch") && (!scope || scope.kind === "system")
+  const systems = useMemo(() => {
+    const by = new Map<string, number>()
+    for (const s of overview?.subsystems ?? []) by.set(s.system, (by.get(s.system) ?? 0) + (rfcLate(s) ? 1 : 0))
+    return [...by].sort(([a], [b]) => a.localeCompare(b))
+  }, [overview])
+  /** The strip above the records: the tag's own counts, or the sub-system's or system's from the overview. */
+  const summary = (() => {
+    if (!scope || view === "approvals" || !overview) return null
+    if (scope.kind === "tag")
+      return counts ? <ScopeSummary testId="tag-summary" tag={scope.id} subsystems={currentSubsystem ? [currentSubsystem] : []} counts={counts} /> : null
+    const inScope = overview.subsystems.filter((s) => (scope.kind === "system" ? s.system === scope.id : s.subsystem === scope.id))
+    const pending = scope.kind === "subsystem" && records ? tally(records.checksheets, records.punch).pending : undefined
+    return <ScopeSummary testId="scope-summary" system={scope.kind === "system" ? scope.id : undefined} subsystems={inScope} counts={{ ...tallyOf(inScope), pending }} />
+  })()
 
   const detailPane = (() => {
     if (raising) {
@@ -322,7 +376,7 @@ export function CmsApp({
         />
       )
     }
-    return <div className="p-4 text-[var(--pims-muted)]">Select a sub-system, check sheet or punch item to see its details.</div>
+    return null
   })()
 
   return (
@@ -353,12 +407,29 @@ export function CmsApp({
                 Include {view === "punch" ? "closed" : "completed"}
               </label>
             )}
+            {view === "systems" && (
+              <select
+                aria-label="System"
+                data-testid="system-select"
+                value={scope?.kind === "system" ? scope.id : ""}
+                onChange={(e) => chooseSystem(e.target.value)}
+                className="h-7 max-w-[300px] rounded-[3px] border border-[var(--pims-accent)] bg-white px-1.5 text-[13px] text-[var(--pims-accent)] outline-none hover:bg-[var(--pims-hover)] focus-visible:ring-2 focus-visible:ring-[var(--pims-accent)]/40"
+              >
+                <option value="">All systems</option>
+                {systems.map(([name, behind]) => (
+                  <option key={name} value={name}>
+                    {name}
+                    {behind ? ` · ${behind} late for RFC` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
             {view === "punch" && scope?.kind === "tag" && (
               <ToolButton testId="raise-punch-button" onClick={() => setRaising(scope.id)}>
                 + Punch
               </ToolButton>
             )}
-            {scopeLabel && (
+            {scopeLabel && !(view === "systems" && scope?.kind === "system") && (
               <span className="flex min-w-0 shrink! items-center gap-1 rounded-[3px] bg-[var(--pims-band)] px-2 py-0.5 text-[12px]" data-testid="scope">
                 <span className="truncate" data-testid="scope-label">{scopeLabel}</span>
                 <button
@@ -383,9 +454,14 @@ export function CmsApp({
             </button>
           </div>
           {link && (
-            <div className="flex items-center gap-2 px-3 pb-2 text-[12.5px]">
-              <span className="text-[var(--pims-muted)]">Link copied. Whoever opens it signs in to the CMS themselves.</span>
-              <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="h-6 min-w-0 flex-1 rounded-[2px] border border-[var(--pims-border)] px-1.5" data-testid="cms-link" aria-label="Link" />
+            <div className="flex flex-col gap-1 px-3 pb-2 text-[12.5px]">
+              <span className="flex items-center gap-2">
+                <span className="shrink-0 text-[var(--pims-muted)]">Link copied</span>
+                <input readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} className="h-6 min-w-0 flex-1 rounded-[2px] border border-[var(--pims-border)] px-1.5" data-testid="cms-link" aria-label="Link" />
+              </span>
+              <span data-testid="cms-link-summary">
+                {link.says} <span className="text-[var(--pims-muted)]">Whoever opens it signs in to the CMS themselves.</span>
+              </span>
             </div>
           )}
           {note && (
@@ -395,33 +471,7 @@ export function CmsApp({
               </Notice>
             </div>
           )}
-          {counts && scope?.kind === "tag" && view !== "approvals" && view !== "systems" && (
-            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-y border-[var(--pims-border)] bg-[#fafbfc] px-3 py-1.5 text-[12.5px] tabular" data-testid="tag-summary" data-tag={scope.id}>
-              {currentSubsystem && (
-                <span>
-                  <StageMark stage={`${currentSubsystem.subsystem} ${currentSubsystem.stage}`} colour={currentSubsystem.colour} />
-                </span>
-              )}
-              <span>
-                A check sheets <b data-testid="summary-a">{counts.aComplete} / {counts.aTotal}</b>
-              </span>
-              <span>
-                B check sheets <b data-testid="summary-b">{counts.bComplete} / {counts.bTotal}</b>
-              </span>
-              <span className={counts.blocked ? "text-[var(--pims-danger)]" : ""}>
-                Blocked <b data-testid="summary-blocked">{counts.blocked}</b>
-              </span>
-              <span>
-                Pending approval <b data-testid="summary-pending">{counts.pending}</b>
-              </span>
-              <span>
-                Open punch A / B{" "}
-                <b data-testid="summary-punch">
-                  {counts.punchAOpen} / {counts.punchBOpen}
-                </b>
-              </span>
-            </div>
-          )}
+          {summary}
           {view === "approvals" ? (
             <ApprovalsView
               approvals={approvals}
@@ -431,7 +481,7 @@ export function CmsApp({
             />
           ) : (
             <div className="flex min-h-0 flex-1">
-              <section className="flex min-w-0 basis-[58%] flex-col" aria-label="Completion records">
+              <section className={`flex min-w-0 flex-col ${detailPane ? "basis-[58%]" : "flex-1"}`} aria-label="Completion records">
                 {view === "systems" ? (
                   <Grid
                     label="Sub-systems"
@@ -498,9 +548,11 @@ export function CmsApp({
                 )}
               </section>
               <SideRail />
-              <section className="flex min-w-0 flex-1 flex-col" aria-label="Details">
-                {detailPane}
-              </section>
+              {detailPane && (
+                <section className="flex min-w-0 flex-1 flex-col" aria-label="Details">
+                  {detailPane}
+                </section>
+              )}
             </div>
           )}
         </>

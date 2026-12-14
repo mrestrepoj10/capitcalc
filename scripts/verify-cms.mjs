@@ -127,6 +127,20 @@ try {
       await Promise.all(["a", "b", "blocked", "pending", "punch"].map(async (k) => [k, ((await cms.getByTestId(`summary-${k}`).textContent()) ?? "").trim()]))
     )
   const gridIds = (cms, grid) => cms.getByTestId(grid).locator("[data-row-key]").evaluateAll((rows) => rows.map((r) => r.dataset.rowKey))
+  /** On screen without scrolling: inside the frame's viewport and not clipped by any scrolling or clipping ancestor. */
+  const onScreen = (loc) =>
+    loc.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      if (!r.width || !r.height) return false
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const s = getComputedStyle(p)
+        if (s.overflowX === "visible" && s.overflowY === "visible") continue
+        const c = p.getBoundingClientRect()
+        if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) return false
+      }
+      return r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5
+    })
+  const whole = (loc) => loc.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
 
   // ---- the engineer: UC0 panels first, then the UC1 preset ------------------------------------
   const engineer = await shellWindow("engineer")
@@ -152,8 +166,45 @@ try {
   await engineer.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
   await engineer.shot("01-uc1-signed-in.png")
 
-  // ---- UC1 steps 2 to 4: the pump module behind for RFC, two B check sheets wait for the vendor ----
+  // ---- UC1 steps 1 and 2: the engineer picks the system in the CMS; its sub-systems colour by stage and the one behind for RFC stands out ----
   const cms = engineer.cms
+  const SYSTEM = "21 Liquid Pumping"
+  await cms.getByTestId("subsystem-grid").waitFor()
+  const before = { detailOpen: await cms.locator('section[aria-label="Details"]').count(), bHeader: await onScreen(cms.getByRole("columnheader", { name: "B ITRs" })) }
+  await engineer.markLog()
+  await cms.getByTestId("system-select").selectOption(SYSTEM)
+  await engineer.waitNew("context.ack from twin")
+  await engineer.twin.locator(`[data-testid="overlay-legend"][data-scope="${SYSTEM}"]`).waitFor({ timeout: 60_000 }).catch(() => {})
+  await engineer.page.waitForTimeout(2000)
+  {
+    const lines = await engineer.newLines()
+    const sent = lines.find((l) => l.includes("context.select from cms")) ?? ""
+    const ack = lines.find((l) => l.includes("context.ack from twin")) ?? ""
+    const listed = await gridIds(cms, "subsystem-grid")
+    const late = cms.locator('[data-row-key="21-01"] [data-testid="rfc-forecast"]')
+    const lateText = (await late.innerText()).replace(/\s+/g, " ").trim()
+    const onPlan = (await cms.locator('[data-row-key="21-02"] [data-testid="rfc-forecast"]').getAttribute("data-late")) ?? ""
+    const behind = (await cms.getByTestId("summary-behind").innerText()).replace(/\s+/g, " ").trim()
+    const legend = await engineer.twin.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, objects: Number(r.dataset.objects) })).filter((r) => r.objects))
+    const shown = {
+      detailOpen: await cms.locator('section[aria-label="Details"]').count(),
+      lateOnScreen: await onScreen(late),
+      bHeaderOnScreen: await onScreen(cms.getByRole("columnheader", { name: "B ITRs" })),
+    }
+    await engineer.shot("02s-system-21-in-cms-and-model.png")
+    await engineer.cmsShot("02t-system-21.png")
+    check(
+      "uc1-system",
+      `the CMS's own System picker selects ${SYSTEM}: it sends context.select of kind system, the 3D model acks it and colours both its sub-systems by stage (two stages in the legend); the CMS lists 21-01 and 21-02 with the details pane folded away so every count column shows, 21-01's RFC forecast reads 14 days late on screen, 21-02's is on plan, and the summary names 21-01 as the one behind for RFC`,
+      before.detailOpen === 0 && before.bHeader &&
+        sent.includes('"kind":"system"') && sent.includes(SYSTEM) && ack.includes('"handled":true') && legend.length === 2 &&
+        JSON.stringify(listed) === JSON.stringify(["21-01", "21-02"]) && shown.detailOpen === 0 && shown.bHeaderOnScreen && shown.lateOnScreen &&
+        lateText.includes("14.02.2027") && lateText.includes("+14 d") && onPlan === "false" && /behind for RFC/i.test(behind) && behind.includes("21-01") && behind.includes("14 days"),
+      { before, sent, ack, legend, listed, lateText, onPlan, behind, shown }
+    )
+  }
+
+  // ---- UC1 steps 2 to 4: the pump module behind for RFC, two B check sheets wait for the vendor ----
   await cms.getByTestId("filter-subsystem").fill("21-01")
   await engineer.markLog()
   await cms.locator('[data-row-key="21-01"]').click()
@@ -189,6 +240,23 @@ try {
   const rfcForecast = (await cms.getByTestId("forecast-rfc").textContent()).trim()
   const hold = (await cms.getByTestId("vendor-hold").textContent()).trim()
   await engineer.cmsShot("02-subsystem-21-01.png")
+  {
+    // With the system still in scope the strip names the late sub-system; with one sub-system it gives its RFC.
+    const strip = cms.locator('[data-testid="summary-rfc"], [data-testid="summary-behind"]').first()
+    const seen = {
+      stripRfc: (await strip.innerText()).replace(/\s+/g, " ").trim(),
+      stripOnScreen: await onScreen(strip),
+      detailRfcOnScreen: await onScreen(cms.getByTestId("subsystem-rfc")),
+      detailRfc: (await cms.getByTestId("subsystem-rfc").innerText()).trim(),
+      titleWhole: await whole(cms.getByTestId("subsystem-title")),
+    }
+    check(
+      "uc1-rfc-in-view",
+      "with sub-system 21-01 open in the CMS, its RFC lateness is on screen without scrolling, in the summary above the grid and under the detail's title, and the title is whole",
+      seen.stripRfc.includes("14 days late") && seen.stripOnScreen && seen.detailRfcOnScreen && seen.detailRfc.includes("14.02.2027, 14 days late") && seen.titleWhole,
+      seen
+    )
+  }
   await cms.getByTestId("open-subsystem-checksheets").click()
   await cms.getByTestId("filter-tag").fill(MOTOR)
   await cms.locator(`[data-row-key="ITR-${MOTOR}-B01"]`).waitFor()
@@ -206,6 +274,33 @@ try {
   await engineer.page.waitForTimeout(600)
   await engineer.shot("03-uc1-blocked-b-checksheets.png")
   await engineer.cmsShot("04-cms-blocked-detail.png")
+  {
+    const detail = cms.getByTestId("checksheet-detail")
+    const emptyCells = await detail.locator("dd").evaluateAll((dds) =>
+      dds.filter((dd) => !dd.textContent.trim()).map((dd) => ({ dd: Math.round(dd.getBoundingClientRect().height), row: Math.round(dd.parentElement.getBoundingClientRect().height) }))
+    )
+    const seen = {
+      stripOnScreen: await onScreen(cms.getByTestId("summary-rfc")),
+      milestoneOnScreen: await onScreen(cms.getByTestId("checksheet-rfc")),
+      titleWhole: await whole(cms.getByTestId("detail-subtitle")),
+      // The Title cell's text ends inside the grid's visible width, not under the detail pane.
+      gridTitlesWhole: await cms.getByTestId("checksheet-grid").locator(`[data-row-key="ITR-${MOTOR}-B01"], [data-row-key="ITR-${MOTOR}-B02"]`).locator('[role="cell"]:nth-child(4)').evaluateAll((cells) =>
+        cells.map((c) => {
+          const range = document.createRange()
+          range.selectNodeContents(c)
+          return range.getBoundingClientRect().right <= c.closest('[role="table"]').getBoundingClientRect().right && c.scrollWidth <= c.clientWidth + 1
+        })
+      ),
+      emptyCells,
+    }
+    check(
+      "uc1-blocked-in-view",
+      `the blocked ${MOTOR} B01 shows its RFC impact on screen (summary and the milestone it counts toward), its title whole in the detail header and the two blocked titles whole in the grid, and an empty value's divider runs the full row height`,
+      seen.stripOnScreen && seen.milestoneOnScreen && seen.titleWhole && seen.gridTitlesWhole.length === 2 && seen.gridTitlesWhole.every(Boolean) &&
+        seen.emptyCells.length > 0 && seen.emptyCells.every((c) => Math.abs(c.dd - c.row) <= 1),
+      seen
+    )
+  }
   check(
     "uc1-story",
     `sub-system 21-01 is late for RFC (forecast 14.02.2027, 14 days late) under a vendor hold; ${MOTOR} has two blocked B check sheets awaiting ${VENDOR_DOC}`,
@@ -327,6 +422,12 @@ try {
   const approveStatus = (await decided).status()
   await approver.cms.getByTestId("decision-result").filter({ hasText: "approved" }).waitFor()
   await approver.cmsShot("10-approver-approved.png")
+  {
+    const edges = await approver.cms.getByTestId("approvals-view").locator("table").evaluateAll((tables) =>
+      tables.map((t) => [...t.querySelectorAll("th")].map((th) => `${th.textContent}@${Math.round(th.getBoundingClientRect().left)}`))
+    )
+    check("approvals-grid", "the approvals queue and the recently decided list share one column grid: the same headers at the same positions", edges.length === 2 && JSON.stringify(edges[0]) === JSON.stringify(edges[1]), { edges })
+  }
   // The engineer's window follows the CMS's log on its own.
   await cms.getByTestId("view-checksheets").click()
   await cms.getByTestId("include-completed").check()
@@ -399,6 +500,18 @@ try {
     JSON.stringify(params) === JSON.stringify([["uc", "uc1"], ["tag", MOTOR]]) && needles().every((n) => !link.includes(n)) &&
       restored.useCase === "uc1" && restored.pill.includes(MOTOR) && restored.addressBar === `${SHELL}/` && restored.cmsBeforeSignIn === "Signed out" && restored.cmsScope === `Tag ${MOTOR}` && restored.cmsBlocked === "2",
     { link, params, restored }
+  )
+
+  // RFP 3.2 step 5: the CMS's own link to the outstanding items says what they wait for and what they delay.
+  await recipient.cms.getByTestId("copy-link").click()
+  const tagLink = await recipient.cms.getByTestId("cms-link").inputValue()
+  const tagLinkSays = (await recipient.cms.getByTestId("cms-link-summary").innerText()).replace(/\s+/g, " ").trim()
+  await recipient.cmsShot("14b-cms-link-outstanding.png")
+  check(
+    "cms-link-outstanding",
+    `the CMS's own link on ${MOTOR} opens its outstanding check sheets and says so: the two blocked ones, the awaited ${VENDOR_DOC}, and the RFC forecast 14 days late`,
+    tagLink === `${CMS}/tag/${MOTOR}` && tagLinkSays.includes("2 blocked") && tagLinkSays.includes(VENDOR_DOC) && tagLinkSays.includes("14 days late"),
+    { tagLink, tagLinkSays }
   )
 
   // The CMS's own deep link to a check sheet, for the recipient's CMS.

@@ -70,36 +70,12 @@ export function ChecksheetDetail({
           </Notice>
         </div>
       )}
-      <Section title="Check sheet">
-        <Property label="ITR No">{c.itrId}</Property>
-        <Property label="Title">{c.title}</Property>
-        <Property label="Type">{c.type === "A" ? "A, construction (mechanical completion)" : "B, pre-commissioning"}</Property>
-        <Property label="Form">{c.form}</Property>
-        <Property label="Discipline">{c.discipline}</Property>
-        <Property label="Tag No">
-          <TagLink tag={c.tag} onOpen={onOpenTag} />
-        </Property>
-        <Property label="Sub-system">
-          {s.subsystem} {s.name}
-        </Property>
-        <Property label="Status" testId="checksheet-status">
-          <ChecksheetStatus row={{ ...c, pending }} />
-        </Property>
-        <Property label="Planned">
-          <span className="tabular">{formatDate(c.planned)}</span>
-        </Property>
-        <Property label="Completed">
-          <span className="tabular">{formatDate(c.completed)}</span>
-        </Property>
-        <Property label="Result">{c.result ?? (c.completed ? "Not recorded in the CMS" : "")}</Property>
-        <Property label="Completed by">{c.completedBy ?? ""}</Property>
-      </Section>
       <Section title={`Milestone it counts toward: ${milestone.label}`} testId="milestone-impact">
         <Property label="Planned">
           <span className="tabular">{formatDate(milestone.dates.planned)}</span>
         </Property>
         <Property label="Forecast">
-          <span className={`tabular ${c.type === "B" && s.rfcSlipDays ? "font-semibold text-[var(--pims-danger)]" : ""}`}>
+          <span className={`tabular ${c.type === "B" && s.rfcSlipDays && !s.rfc.actual ? "font-semibold text-[var(--pims-danger)]" : ""}`} data-testid="checksheet-rfc">
             {formatDate(milestone.dates.forecast)}
             {c.type === "B" && s.rfcSlipDays && !s.rfc.actual ? ` (${s.rfcSlipDays} days late)` : ""}
           </span>
@@ -153,6 +129,30 @@ export function ChecksheetDetail({
           <p className="px-3 py-2 text-[var(--pims-muted)]">{c.status === "Blocked" ? "Blocked check sheets cannot be completed until the hold is cleared." : "Complete."}</p>
         )}
       </Section>
+      <Section title="Check sheet">
+        <Property label="ITR No">{c.itrId}</Property>
+        <Property label="Title">{c.title}</Property>
+        <Property label="Type">{c.type === "A" ? "A, construction (mechanical completion)" : "B, pre-commissioning"}</Property>
+        <Property label="Form">{c.form}</Property>
+        <Property label="Discipline">{c.discipline}</Property>
+        <Property label="Tag No">
+          <TagLink tag={c.tag} onOpen={onOpenTag} />
+        </Property>
+        <Property label="Sub-system">
+          {s.subsystem} {s.name}
+        </Property>
+        <Property label="Status" testId="checksheet-status">
+          <ChecksheetStatus row={{ ...c, pending }} />
+        </Property>
+        <Property label="Planned">
+          <span className="tabular">{formatDate(c.planned)}</span>
+        </Property>
+        <Property label="Completed">
+          <span className="tabular">{formatDate(c.completed)}</span>
+        </Property>
+        <Property label="Result">{c.result ?? (c.completed ? "Not recorded in the CMS" : "")}</Property>
+        <Property label="Completed by">{c.completedBy ?? ""}</Property>
+      </Section>
     </div>
   )
 
@@ -173,11 +173,13 @@ export function ChecksheetDetail({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="checksheet-detail" data-itr={c.itrId}>
-      <div className="flex h-11 shrink-0 items-center gap-3 border-b border-[var(--pims-border)] px-3">
-        <h2 className="shrink-0 text-[17px] font-semibold" data-testid="detail-title">
+      <div className="flex shrink-0 flex-col border-b border-[var(--pims-border)] px-3 py-1.5">
+        <h2 className="text-[17px] font-semibold" data-testid="detail-title">
           {c.itrId}
         </h2>
-        <span className="truncate text-[var(--pims-muted)]">{c.title}</span>
+        <span className="text-[var(--pims-muted)]" data-testid="detail-subtitle">
+          {c.title}
+        </span>
       </div>
       <DetailTabs
         label="Check sheet"

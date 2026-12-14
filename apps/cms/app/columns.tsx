@@ -22,45 +22,47 @@ export function ChecksheetStatus({ row, testId }: { row: Pick<CmsChecksheetRow, 
 
 const ratio = (done: number, total: number) => (total ? `${done} / ${total}` : "–")
 
+/** RFC forecast with its slip beside it, so the sub-system behind for RFC reads from the grid (RFP 3.2 step 2). */
+function RfcForecast({ s }: { s: CmsSubsystem }) {
+  if (s.rfc.actual)
+    return (
+      <span className="tabular text-[var(--pims-muted)]" title="Actual" data-testid="rfc-forecast" data-late="false">
+        {formatDate(s.rfc.actual)} A
+      </span>
+    )
+  const late = s.rfcSlipDays ?? 0
+  return (
+    <span className="tabular" data-testid="rfc-forecast" data-late={late > 0}>
+      {formatDate(s.rfc.forecast)}
+      {late > 0 && <b className="ml-1.5 font-semibold text-[var(--pims-danger)]" title={`${late} days late`}>+{late} d</b>}
+    </span>
+  )
+}
+
 export const SUBSYSTEM_COLUMNS: Column<CmsSubsystem>[] = [
-  { key: "subsystem", header: "Sub-system", width: 92, text: (s) => s.subsystem, link: true },
-  { key: "name", header: "Name", width: 190, text: (s) => s.name },
-  { key: "stage", header: "Stage", width: 150, text: (s) => s.stage, render: (s) => <StageMark stage={s.stage} colour={s.colour} /> },
-  { key: "a", header: "A ITRs", width: 82, text: (s) => ratio(s.counts.itrAComplete, s.counts.itrATotal), render: (s) => <span className="tabular">{ratio(s.counts.itrAComplete, s.counts.itrATotal)}</span> },
-  { key: "b", header: "B ITRs", width: 82, text: (s) => ratio(s.counts.itrBComplete, s.counts.itrBTotal), render: (s) => <span className="tabular">{ratio(s.counts.itrBComplete, s.counts.itrBTotal)}</span> },
+  { key: "subsystem", header: "Sub-system", width: 94, text: (s) => s.subsystem, link: true },
+  { key: "name", header: "Name", width: 156, text: (s) => s.name },
+  { key: "stage", header: "Stage", width: 148, text: (s) => s.stage, render: (s) => <StageMark stage={s.stage} colour={s.colour} /> },
+  { key: "rfcForecast", header: "RFC forecast", width: 124, text: (s) => formatDate(s.rfc.actual ?? s.rfc.forecast), render: (s) => <RfcForecast s={s} /> },
+  { key: "a", header: "A ITRs", width: 76, text: (s) => ratio(s.counts.itrAComplete, s.counts.itrATotal), render: (s) => <span className="tabular">{ratio(s.counts.itrAComplete, s.counts.itrATotal)}</span> },
+  { key: "b", header: "B ITRs", width: 76, text: (s) => ratio(s.counts.itrBComplete, s.counts.itrBTotal), render: (s) => <span className="tabular">{ratio(s.counts.itrBComplete, s.counts.itrBTotal)}</span> },
   {
     key: "blocked",
     header: "Blocked",
-    width: 74,
+    width: 70,
     text: (s) => String(s.counts.itrBlocked),
     render: (s) => <span className={`tabular ${s.counts.itrBlocked ? "font-semibold text-[var(--pims-danger)]" : "text-[var(--pims-muted)]"}`}>{s.counts.itrBlocked}</span>,
   },
   { key: "punch", header: "Punch A / B", width: 90, text: (s) => `${s.counts.punchAOpen} / ${s.counts.punchBOpen}`, render: (s) => <span className="tabular">{s.counts.punchAOpen} / {s.counts.punchBOpen}</span> },
   { key: "rfcPlanned", header: "RFC planned", width: 92, text: (s) => formatDate(s.rfc.planned), render: (s) => <span className="tabular">{formatDate(s.rfc.planned)}</span> },
-  {
-    key: "rfcForecast",
-    header: "RFC forecast",
-    width: 92,
-    text: (s) => formatDate(s.rfc.actual ?? s.rfc.forecast),
-    render: (s) =>
-      s.rfc.actual ? (
-        <span className="tabular text-[var(--pims-muted)]" title="Actual">
-          {formatDate(s.rfc.actual)} A
-        </span>
-      ) : (
-        <span className={`tabular ${s.rfcSlipDays ? "font-semibold text-[var(--pims-danger)]" : ""}`} title={s.rfcSlipDays ? `${s.rfcSlipDays} days late` : undefined}>
-          {formatDate(s.rfc.forecast)}
-        </span>
-      ),
-  },
   { key: "system", header: "System", width: 170, text: (s) => s.system },
 ]
 
 export const CHECKSHEET_COLUMNS: Column<CmsChecksheetRow>[] = [
-  { key: "itrId", header: "ITR No", width: 186, text: (c) => c.itrId, link: true },
-  { key: "status", header: "Status", width: 130, text: (c) => (c.pending ? "Pending approval" : c.status), render: (c) => <ChecksheetStatus row={c} testId={`grid-pending-${c.itrId}`} /> },
-  { key: "type", header: "Type", width: 54, text: (c) => c.type },
-  { key: "title", header: "Title", width: 230, text: (c) => c.title },
+  { key: "itrId", header: "ITR No", width: 172, text: (c) => c.itrId, link: true },
+  { key: "status", header: "Status", width: 128, text: (c) => (c.pending ? "Pending approval" : c.status), render: (c) => <ChecksheetStatus row={c} testId={`grid-pending-${c.itrId}`} /> },
+  { key: "title", header: "Title", width: 250, text: (c) => c.title },
+  { key: "type", header: "Type", width: 46, text: (c) => c.type },
   { key: "planned", header: "Planned", width: 86, text: (c) => formatDate(c.planned), render: (c) => <span className="tabular">{formatDate(c.planned)}</span> },
   { key: "completed", header: "Completed", width: 86, text: (c) => formatDate(c.completed), render: (c) => <span className="tabular">{formatDate(c.completed)}</span> },
   { key: "tag", header: "Tag No", width: 124, text: (c) => c.tag },
