@@ -12,7 +12,7 @@ export async function RegisterPage({ initial }: { initial: SelectionTarget | nul
   const rows = session.state === "signed-in" ? await register.backend.query(api.register.list, {}) : null
   const fetchSite = (await headers()).get("sec-fetch-site") ?? "none"
   return (
-    <main className="h-svh" data-sec-fetch-site={fetchSite}>
+    <main className="h-svh overflow-clip" data-sec-fetch-site={fetchSite}>
       <RegisterApp shellOrigin={process.env.SHELL_ORIGIN ?? null} initialSession={session} initialRows={rows} initialSelection={initial} />
     </main>
   )

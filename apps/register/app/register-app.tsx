@@ -1,7 +1,7 @@
 "use client"
 
 import type { RegisterApprovals, RegisterDetail, RegisterRow } from "@capitcalc/backend/types"
-import { DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
 import {
   Badge,
   Grid,
@@ -79,7 +79,11 @@ export function RegisterApp({
   const [view, setView] = useState<"register" | "approvals">("register")
   const [approvals, setApprovals] = useState<RegisterApprovals | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  /** The attribute of the selected object the shared context is about (RFP 3.4). */
+  const [attributeFocus, setAttributeFocus] = useState<string | null>(null)
   const pendingSelection = useRef<SelectionTarget | null>(initialSelection)
+  /** The context this panel last showed; a new session opens on it again. */
+  const held = useRef<SelectionTarget | null>(initialSelection)
   const signedIn = session.state === "signed-in"
 
   const status: PanelStatus = {
@@ -118,7 +122,9 @@ export function RegisterApp({
 
   /** Select from a context message or a deep link: the record is chosen, never broadcast back. */
   const applySelection = useCallback(
-    (target: SelectionTarget, list: RegisterRow[]): SelectResult => {
+    (target: SelectionTarget, list: RegisterRow[], attribute: string | null = null): SelectResult => {
+      held.current = target
+      setAttributeFocus(target.kind === "tag" ? attribute : null)
       if (target.kind === "tag") {
         const match = list.find((r) => r.tag === target.id)
         if (!match) {
@@ -157,18 +163,20 @@ export function RegisterApp({
     title: "Asset Register",
     shellOrigin,
     status,
-    onSelect: (target) => {
+    onSelect: (target, selection) => {
       if (!signedIn) {
-        pendingSelection.current = target
+        pendingSelection.current = held.current = target
         return { handled: false, reason: "not signed in to the Asset Register; selection kept for after sign-in" }
       }
-      return applySelection(target, rows)
+      return applySelection(target, rows, selection.attribute ?? null)
     },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
     setSession(next)
     if (next.state === "signed-out") {
+      // The shell still holds the context: whoever signs in next opens on it.
+      pendingSelection.current = held.current
       setRows([])
       select(null)
       setApprovals(null)
@@ -215,6 +223,8 @@ export function RegisterApp({
   }
 
   function selectRow(row: RegisterRow) {
+    held.current = { kind: "tag", id: TagId.parse(row.tag) }
+    setAttributeFocus(null)
     select(row.objectId)
     setNote(null)
     broadcast({ kind: "tag", id: TagId.parse(row.tag) })
@@ -228,7 +238,9 @@ export function RegisterApp({
     setFilters({})
     select(row.objectId)
     setScrollRequest((n) => n + 1)
-    broadcast({ kind: "tag", id: TagId.parse(tag) })
+    setAttributeFocus(null)
+    held.current = { kind: "tag", id: TagId.parse(tag) }
+    broadcast(held.current)
   }
 
   const gridRows = useMemo(
@@ -266,12 +278,15 @@ export function RegisterApp({
         />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <section className="flex min-w-0 basis-[46%] flex-col" aria-label="Object register">
-            <div className="flex h-12 shrink-0 items-center gap-3 px-3">
-              <h1 className="text-[22px] font-normal tracking-tight">
+          <section className={`@container flex min-w-0 flex-col ${selected ? "basis-[46%]" : "flex-1"}`} aria-label="Object register">
+            <div className="flex h-12 shrink-0 items-center gap-3 overflow-clip px-3">
+              <h1 className="text-[22px] font-normal tracking-tight whitespace-nowrap @max-md:text-[18px]">
                 Object Register <span className="text-[14px]">&#9662;</span>
               </h1>
-              <ToolButton>Tasks &#9662;</ToolButton>
+              {/* At the narrowest widths the title and the approvals count keep one line; Tasks gives way first. */}
+              <span className="contents @max-sm:hidden">
+                <ToolButton>Tasks &#9662;</ToolButton>
+              </span>
               <ToolButton active={false} testId="open-approvals" onClick={openApprovals}>
                 Approvals{pendingCount ? ` (${pendingCount})` : ""}
               </ToolButton>
@@ -303,21 +318,28 @@ export function RegisterApp({
             />
           </section>
           <SideRail />
-          <section className="flex min-w-0 flex-1 flex-col" aria-label="Object details">
-            {detail && detail.object.objectId === selected ? (
-              <ObjectDetail
-                key={detail.object.objectId}
-                detail={detail}
-                rows={rows}
-                onChanged={refreshAll}
-                onOpenTag={openTag}
-                onOpenDocument={(number) => broadcast({ kind: "document", id: DocumentId.parse(number) })}
-                onReload={refreshAll}
-              />
-            ) : (
-              <div className="p-4 text-[var(--pims-muted)]">{selected ? "Loading…" : "Select an object to see its details."}</div>
-            )}
-          </section>
+          {selected && (
+            <section className="flex min-w-0 flex-1 flex-col" aria-label="Object details">
+              {detail && detail.object.objectId === selected ? (
+                <ObjectDetail
+                  key={detail.object.objectId}
+                  detail={detail}
+                  rows={rows}
+                  onChanged={refreshAll}
+                  onOpenTag={openTag}
+                  onOpenDocument={(number) => broadcast({ kind: "document", id: DocumentId.parse(number) })}
+                  onReload={refreshAll}
+                  focus={attributeFocus}
+                  onFocusAttribute={(key) => {
+                    setAttributeFocus(key)
+                    broadcast({ kind: "tag", id: TagId.parse(detail.object.tag) }, undefined, AttributeKey.parse(key))
+                  }}
+                />
+              ) : (
+                <div className="p-4 text-[var(--pims-muted)]">Loading…</div>
+              )}
+            </section>
+          )}
         </div>
       )}
     </div>

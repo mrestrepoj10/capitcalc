@@ -72,6 +72,9 @@ Results of `verify:spike` (8 checks) and `verify:uc0` (11 checks) against the pr
 - Falkor Surface stays dark: left nav, central tag search, KPI cards, 3D pins.
 - Fidelity: high for Asset Register and DMS, medium for Primavera, CMS and P&ID, light for Falkor and ECL.
 - References: `/home/exedev/projects/chevron-rfp/ui-references/`.
+- **iPIMS framing.** A framed iPIMS app never scrolls its own document: grids and tab panes scroll themselves, the root clips. With nothing selected the empty details pane collapses and the list takes the width. A server's answer to a submit (200 or 403) stands under the attribute it was for. The register and the DMS reapply the context they showed when a new session signs in.
+- **Attribute in context (RFP 3.4).** `context.select` may carry an attribute key beside its target. The register sends it when an engineering attribute row is picked and marks the row it receives; the DMS marks that value on the preview in the context yellow with an ink hairline, drawn at least 16 px tall and scrolled into view, its list giving way (a button brings it back). The 3D card and the findings panel can send it too.
+- **Previews.** `pnpm seed:build` previews every document the demo stories open (`demo-stories.json`): the documents a story names, and the datasheet and drawn P&ID of each tag it names. A vendor manual or data book gets a cover page with the equipment it covers. Other types without a page generator say "Preview not generated".
 
 ## Shell features
 

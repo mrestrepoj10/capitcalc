@@ -24,9 +24,9 @@ export function TopBar({
   const hydrated = useHydrated()
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 bg-[var(--pims-bar)] px-3 text-[15px] text-[var(--pims-bar-text)]">
-      <Menu className="size-4" aria-hidden />
-      <PanelLeft className="size-4" aria-hidden />
-      <Home className="size-4" aria-hidden />
+      <Menu className="size-4 shrink-0" aria-hidden />
+      <PanelLeft className="size-4 shrink-0" aria-hidden />
+      <Home className="size-4 shrink-0" aria-hidden />
       <nav aria-label="Breadcrumb" className="min-w-0 truncate" data-testid="breadcrumb">
         {context} : {module}
         {crumb ? <span className="opacity-90"> &rsaquo; {crumb}</span> : null}
@@ -80,7 +80,7 @@ export function SideRail() {
     ["Group By Folders", <FolderTree key="g" className="size-3.5" />],
   ]
   return (
-    <div className="flex w-7 shrink-0 flex-col items-center gap-5 border-x border-[var(--pims-border)] bg-[var(--pims-rail)] py-3 text-[12px] text-[var(--pims-accent)]" aria-hidden>
+    <div className="flex w-7 shrink-0 flex-col items-center gap-5 overflow-clip border-x border-[var(--pims-border)] bg-[var(--pims-rail)] py-3 text-[12px] text-[var(--pims-accent)]" aria-hidden>
       <span className="text-[13px]">&laquo;</span>
       {items.map(([label, icon]) => (
         <span key={label} className="flex flex-col items-center gap-1">
@@ -109,7 +109,7 @@ export function ToolButton({
       onClick={onClick}
       data-testid={testId}
       aria-pressed={active}
-      className={`h-7 rounded-[3px] border px-2.5 text-[13px] transition-colors ${
+      className={`h-7 shrink-0 rounded-[3px] border px-2.5 text-[13px] whitespace-nowrap transition-colors ${
         active
           ? "border-[var(--pims-accent)] bg-[var(--pims-accent)] text-white"
           : "border-[var(--pims-accent)] bg-white text-[var(--pims-accent)] hover:bg-[var(--pims-hover)]"

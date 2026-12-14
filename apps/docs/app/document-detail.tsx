@@ -3,7 +3,7 @@
 import type { DocsDetail } from "@capitcalc/backend/types"
 import { Badge, DetailTabs, TabTable } from "@capitcalc/pims-ui"
 import { FileText, Menu } from "lucide-react"
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
 import { formatDate } from "@/lib/format"
 
@@ -29,7 +29,7 @@ export function DocumentDetail({
       </div>
       <div className="flex shrink-0 items-start justify-between gap-3 px-3 pt-2 pb-2">
         <div className="min-w-0">
-          <h2 className="truncate text-[18px] font-semibold" data-testid="document-title">
+          <h2 className="line-clamp-2 text-[18px] leading-snug font-semibold" data-testid="document-title">
             {doc.title}
           </h2>
           <div className="text-[15px] font-semibold" data-testid="document-number">
@@ -110,42 +110,86 @@ export function DocumentDetail({
   )
 }
 
-/** The page images with an optional outline around one recorded value box. */
+/** On-screen height, in px, the value in context is drawn at: readable from a seat. */
+const LEGIBLE_BOX_PX = 16
+
+/**
+ * The page images, fitted to the pane's width. With a value in context (`highlight`), the page
+ * is drawn at least large enough to read that value, and the pane scrolls to it, the value
+ * marked as a highlighter would on paper.
+ */
 function PreviewPages({ number, revision, preview, highlight }: { number: string; revision: string; preview: Preview; highlight: string | null }) {
   const marked = highlight ? preview.fields.filter((f) => f.key === highlight) : []
+  const root = useRef<HTMLDivElement>(null)
+  const mark = useRef<HTMLSpanElement>(null)
+  const [paneWidth, setPaneWidth] = useState<number | null>(null)
+
+  useLayoutEffect(() => {
+    const scroller = root.current?.closest<HTMLElement>('[role="tabpanel"]')
+    if (!scroller) return
+    const measure = () => setPaneWidth(scroller.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [])
+
+  const first = marked[0]
+  const scale = (page: Preview["pages"][number]) => {
+    const fit = paneWidth ? Math.max(paneWidth - 32, 120) / page.width : 1
+    return first && first.page === page.page ? Math.max(fit, LEGIBLE_BOX_PX / first.box.height) : fit
+  }
+
+  // Scroll the pane, never the framed document, so the value sits in view with its label to its left.
+  const zoom = first ? scale(preview.pages.find((p) => p.page === first.page) ?? preview.pages[0]!) : null
+  useLayoutEffect(() => {
+    const scroller = root.current?.closest<HTMLElement>('[role="tabpanel"]')
+    if (!scroller || !mark.current || !paneWidth) return
+    const view = scroller.getBoundingClientRect()
+    const at = mark.current.getBoundingClientRect()
+    scroller.scrollTop += at.top - view.top - view.height / 3
+    scroller.scrollLeft += Math.max(0, at.right - view.left - view.width * 0.85)
+  }, [highlight, zoom, paneWidth])
+
   return (
-    <div className="flex min-h-full flex-col bg-[#3b3f45]">
-      <div className="flex h-10 shrink-0 items-center gap-3 bg-[#1f2226] px-3 text-[13px] text-[#c9ced4]">
-        <Menu className="size-4" aria-hidden />
-        <FileText className="size-4" aria-hidden />
-        <span>
+    <div ref={root} className="flex min-h-full w-max min-w-full flex-col bg-[#3b3f45]" data-zoom={zoom ? zoom.toFixed(2) : undefined}>
+      <div className="sticky top-0 left-0 z-10 flex h-10 w-[var(--pane)] shrink-0 items-center gap-3 overflow-clip bg-[#1f2226] px-3 text-[13px] whitespace-nowrap text-[#c9ced4]" style={{ ["--pane" as string]: paneWidth ? `${paneWidth}px` : "100%" }}>
+        <Menu className="size-4 shrink-0" aria-hidden />
+        <FileText className="size-4 shrink-0" aria-hidden />
+        <span className="min-w-0 truncate">
           {number}.pdf <span className="text-[#8b939c]">rev {revision}</span>
         </span>
-        <span className="ml-auto tabular">{preview.pages.length} page{preview.pages.length > 1 ? "s" : ""}</span>
+        <span className="ml-auto tabular">
+          {preview.pages.length} page{preview.pages.length > 1 ? "s" : ""}
+        </span>
       </div>
       <div className="flex flex-col items-center gap-4 p-4">
-        {preview.pages.map((page) => (
-          <div key={page.page} className="relative w-full max-w-[900px] bg-white shadow-md" data-testid={`preview-page-${page.page}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- session-checked route, not a static asset */}
-            <img src={`/api/preview/${encodeURIComponent(number)}/${page.page}`} alt={`${number} page ${page.page}`} width={page.width} height={page.height} className="block h-auto w-full" />
-            {marked
-              .filter((f) => f.page === page.page)
-              .map((f) => (
-                <span
-                  key={`${f.key}-${f.box.x}`}
-                  data-testid={`highlight-${f.key}`}
-                  title={`${f.label}: ${f.text}`}
-                  className="pointer-events-none absolute rounded-[2px] outline-2 outline-offset-2 outline-[#e0701b]"
-                  style={{
-                    left: `${(f.box.x / page.width) * 100}%`,
-                    top: `${(f.box.y / page.height) * 100}%`,
-                    width: `${(f.box.width / page.width) * 100}%`,
-                    height: `${(f.box.height / page.height) * 100}%`,
-                  }}
-                />
-              ))}
-          </div>
-        ))}
+        {preview.pages.map((page) => {
+          const k = scale(page)
+          return (
+            <div key={page.page} className="relative bg-white shadow-md" style={{ width: Math.round(page.width * k) }} data-testid={`preview-page-${page.page}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- session-checked route, not a static asset */}
+              <img src={`/api/preview/${encodeURIComponent(number)}/${page.page}`} alt={`${number} page ${page.page}`} width={page.width} height={page.height} className="block h-auto w-full max-w-none" />
+              {marked
+                .filter((f) => f.page === page.page)
+                .map((f) => (
+                  <span
+                    key={`${f.key}-${f.box.x}`}
+                    ref={f === first ? mark : undefined}
+                    data-testid={`highlight-${f.key}`}
+                    title={`${f.label}: ${f.text}`}
+                    className="pointer-events-none absolute rounded-[2px] bg-[#ffe600]/55 mix-blend-multiply shadow-[0_0_0_1px_#1a1a1a] transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0"
+                    style={{
+                      left: `calc(${(f.box.x / page.width) * 100}% - 3px)`,
+                      top: `calc(${(f.box.y / page.height) * 100}% - 2px)`,
+                      width: `calc(${(f.box.width / page.width) * 100}% + 6px)`,
+                      height: `calc(${(f.box.height / page.height) * 100}% + 4px)`,
+                    }}
+                  />
+                ))}
+            </div>
+          )
+        })}
       </div>
     </div>
   )

@@ -10,7 +10,7 @@ export async function DocsPage({ initial, highlight }: { initial: SelectionTarge
   const session = await sessionView("docs")
   const rows = session.state === "signed-in" ? await docs.backend.query(api.docs.list, {}) : null
   return (
-    <main className="h-svh">
+    <main className="h-svh overflow-clip">
       <DocsApp
         shellOrigin={process.env.SHELL_ORIGIN ?? null}
         initialSession={session}

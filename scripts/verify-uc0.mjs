@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Drives RFP 3.1 steps 3 to 7 through the two iPIMS source apps framed by the shell, in
-// Chromium, and checks each outcome against the real apps and their backend.
+// Chromium, and checks each outcome against the real apps and their backend. Also the iPIMS
+// pieces other use cases lean on: the attribute in context (RFP 3.4), a sub-system's
+// documents (RFP 3.2), previews for the documents the demo stories open, and a framed app
+// that keeps its own app bar in view and its context across a change of session.
 //
 //   node scripts/verify-uc0.mjs           resets the register to its seed, starts shell, register
 //                                         and docs dev servers, runs, stops them
@@ -35,6 +38,8 @@ const { shell: SHELL, register: REGISTER, docs: DOCS } = ORIGINS
 const TAG = "SCS-P-2101A"
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const ATTR = "discharge_pressure_barg"
+/** Documents the tour lands on: the no-model tag, UC1's motor and its awaited vendor manual, UC4's tie-in. */
+const STORY_DOCUMENTS = ["JIC-SCS-IC-DS-PT1191A", "JIC-SCS-EL-DS-PM2101A", "JIC-NKS-VM-2101", "JIC-TIE-SU-DS-PLET4162", "JIC-SCS-ME-DS-K1101B"]
 const evidence = evidenceDir("uc0-apps")
 mkdirSync(evidence, { recursive: true })
 
@@ -199,17 +204,91 @@ try {
   const refusedStatus = (await refused).status()
   await reviewer.register.getByTestId("submit-result").waitFor()
   const refusal = await reviewer.register.getByTestId("submit-result").textContent()
+  // The answer stands at the field: edit mode left, the stored value back, both in view.
+  const atField = await reviewer.register.getByTestId(`attr-${ATTR}`).getByTestId("submit-result").count()
+  const stillEditing = await reviewer.register.getByTestId(`edit-${ATTR}`).count()
+  const storedAfter = (await reviewer.register.getByTestId(`value-${ATTR}`).textContent()).trim()
+  const inView = await reviewer.register.getByTestId("submit-result").evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return r.top >= 0 && r.bottom <= innerHeight
+  })
   const direct = await reviewer.frame("register").evaluate(async (tag) => {
     const objects = await (await fetch("/api/objects", { credentials: "include" })).json()
     const objectId = objects.find((o) => o.tag === tag).objectId
     const r = await fetch("/api/changes", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ objectId, attribute: "discharge_pressure_barg", value: "130" }) })
     return { status: r.status, body: await r.json() }
   }, TAG)
-  check("reviewer-403", "the reviewer's submit is refused with 403 by the server, through the UI and a direct call", refusedStatus === 403 && direct.status === 403 && /read-only/.test(refusal), {
-    viaUi: { status: refusedStatus, shown: refusal },
+  check("reviewer-403", "the reviewer's submit is refused with 403 by the server, through the UI and a direct call; the UI shows it at the field, out of edit mode, with the stored value", refusedStatus === 403 && direct.status === 403 && /read-only/.test(refusal) && /403/.test(refusal) && atField === 1 && stillEditing === 0 && storedAfter === "125 barg" && inView, {
+    viaUi: { status: refusedStatus, shown: refusal, atField: atField === 1, editModeLeft: stillEditing === 0, storedAfter, inView },
     directFetch: direct,
   })
   await reviewer.shot("08-reviewer-403.png")
+
+  // ---- RFP 3.4: the attribute in context, picked in the register, pointed at in the DMS ----
+  await engineer.register.getByTestId("tab-details").click()
+  await engineer.register.getByTestId(`attr-${ATTR}`).locator("dt").click()
+  const mark = engineer.docs.getByTestId(`highlight-${ATTR}`)
+  await mark.waitFor({ timeout: 15_000 })
+  await engineer.page.waitForTimeout(800) // the pane scrolls to the value once the page is laid out
+  const markBox = await mark.boundingBox()
+  const docsFrameBox = await engineer.page.locator(`iframe[src^="${DOCS}"]`).boundingBox()
+  const markCrop = join(evidence, "15-dms-value-in-context.png")
+  await engineer.page.screenshot({ path: markCrop, clip: { x: markBox.x + 3, y: markBox.y + 2, width: markBox.width - 6, height: markBox.height - 4 } }) // the recorded box, inside the hairline
+  const markUp = join(evidence, "15-dms-value-in-context-x4.png")
+  execFileSync("convert", [markCrop, "-resize", "400%", markUp])
+  const markOcr = execFileSync("tesseract", [markUp, "-", "--psm", "7"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()
+  const marked = await engineer.register.getByTestId(`attr-${ATTR}`).getAttribute("data-marked")
+  const listHidden = await engineer.docs.getByTestId("toggle-list").getAttribute("aria-pressed")
+  log = await engineer.log()
+  const carried = log.some((l) => l.includes("context.select from register") && l.includes(`"attribute":"${ATTR}"`))
+  const markInFrame = markBox.y >= docsFrameBox.y && markBox.y + markBox.height <= docsFrameBox.y + docsFrameBox.height && markBox.x >= docsFrameBox.x && markBox.x + markBox.width <= docsFrameBox.x + docsFrameBox.width
+  check("attribute-context", "picking discharge pressure in the register carries the attribute; the DMS marks the datasheet's value in view, at least 16 px tall, and it reads 125 (OCR)", marked === "true" && carried && listHidden === "true" && markInFrame && markBox.height >= 16 && markOcr === "125", {
+    registerRowMarked: marked,
+    messageCarriesAttribute: carried,
+    dmsListGivesWay: listHidden,
+    mark: { ...markBox, inDmsFrame: markInFrame },
+    ocr: markOcr,
+  })
+  await engineer.shot("14-attribute-in-context.png")
+
+  // ---- a change of session keeps the context the shell holds -------------------------
+  for (const [app, persona, visible] of [
+    ["register", "Package engineer", () => engineer.register.getByTestId("detail-tag").filter({ hasText: TAG })],
+    ["docs", "Package engineer", () => engineer.docs.getByTestId("document-number").filter({ hasText: DATASHEET })],
+  ]) {
+    await engineer[app].getByRole("button", { name: "Sign out" }).click()
+    await engineer[app].getByTestId("signed-out-notice").waitFor()
+    await engineer.signIn(app, persona)
+  }
+  const kept = {
+    register: await engineer.register.getByTestId("detail-tag").filter({ hasText: TAG }).waitFor({ timeout: 15_000 }).then(() => true, () => false),
+    docs: await engineer.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 15_000 }).then(() => true, () => false),
+  }
+  check("session-keeps-context", "after each app signs out and in again, the register shows the tag and the DMS its datasheet: a handled ack still holds", kept.register && kept.docs, kept)
+
+  // ---- RFP 3.2: a sub-system's documents (the CMS sends sub-systems; sent here as the contract carries it) ----
+  await engineer.frame("register").evaluate(() => {
+    const payload = { target: { kind: "system", id: "21-01" }, origin: "register" }
+    window.parent.postMessage({ protocol: "capitcalc.context", v: 1, id: crypto.randomUUID(), ts: Date.now(), from: "register", topic: "context.select", payload }, "*")
+  })
+  await engineer.docs.getByTestId("group-context").filter({ hasText: "21-01" }).waitFor({ timeout: 15_000 })
+  const groupRows = await engineer.docs.locator("[data-row-key]").count()
+  const groupSelected = await engineer.docs.locator('[role="row"][aria-selected="true"]').count()
+  const expectedGroup = await engineer.frame("docs").evaluate(async () => (await (await fetch("/api/documents", { credentials: "include" })).json()).filter((d) => d.subsystem.startsWith("21-01 ")).length)
+  check("subsystem-documents", "a sub-system selection lists the sub-system's documents in the DMS and chooses none", groupRows === expectedGroup && groupRows > 0 && groupSelected === 0, { rows: groupRows, expected: expectedGroup, selected: groupSelected })
+  await engineer.shot("16-dms-subsystem.png")
+
+  // ---- previews for the documents the demo stories open --------------------------------
+  const previews = await engineer.frame("docs").evaluate(async (numbers) => {
+    const out = {}
+    for (const n of numbers) {
+      const detail = await (await fetch(`/api/documents/${n}`, { credentials: "include" })).json()
+      const img = detail.preview ? await fetch(`/api/preview/${n}/1`, { credentials: "include" }) : null
+      out[n] = { preview: Boolean(detail.preview), image: img ? `${img.status} ${img.headers.get("content-type")}` : null }
+    }
+    return out
+  }, STORY_DOCUMENTS)
+  check("story-previews", "every document the tour lands on has a generated preview, served as an image", Object.values(previews).every((p) => p.preview && p.image === "200 image/png"), previews)
 
   // ---- step 5: the datasheet shows 125 at its recorded box ------------------------
   const preview = await engineer.frame("docs").evaluate(async (number) => {
@@ -256,6 +335,19 @@ try {
   await topSignIn(`${REGISTER}/tag/${TAG}`, "Package engineer")
   await top.getByTestId("detail-tag").filter({ hasText: TAG }).waitFor()
   await top.screenshot({ path: join(evidence, "11-register-full.png") })
+  // At a UC0 panel's size, the selected row scrolls into view inside the grid, never the app itself.
+  await top.setViewportSize({ width: 960, height: 550 })
+  await top.goto(`${REGISTER}/tag/SCS-PT-2102A`)
+  await top.getByTestId("detail-tag").filter({ hasText: "SCS-PT-2102A" }).waitFor()
+  await top.waitForTimeout(500)
+  const framing = await top.evaluate(() => {
+    const row = document.querySelector('[role="row"][aria-selected="true"]').getBoundingClientRect()
+    const grid = document.querySelector('[data-testid="object-grid"] [role="table"]').getBoundingClientRect()
+    return { documentScrollTop: document.scrollingElement.scrollTop, appBarTop: document.querySelector("header").getBoundingClientRect().top, rowInGrid: row.top >= grid.top && row.bottom <= grid.bottom }
+  })
+  await top.screenshot({ path: join(evidence, "17-register-panel-size.png") })
+  check("frame-scroll", "at a panel's size an outside selection scrolls the grid to the row and leaves the app bar in place", framing.documentScrollTop === 0 && framing.appBarTop === 0 && framing.rowInGrid, framing)
+  await top.setViewportSize({ width: 1600, height: 900 })
   await top.goto(`${REGISTER}/document/JIC-SCS-ME-DS-P2101B`)
   await top.getByTestId("detail-tag").filter({ hasText: "SCS-P-2101B" }).waitFor()
   await topSignIn(`${DOCS}/document/${DATASHEET}?highlight=${ATTR}`, "Package engineer")

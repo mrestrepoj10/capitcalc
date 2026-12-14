@@ -22,6 +22,9 @@
   --pims-pending-bg: #fff2df;
   --pims-ok: #2e9e48;
   --pims-danger: #c0392b;
+  /* The shared context mark inside a panel: the context yellow as a fill, held by an ink hairline. */
+  --pims-context: #ffe600;
+  --pims-context-edge: #1a1a1a;
 }
 
 .pims {

@@ -16,6 +16,7 @@ import {
   type SelectResult,
   type SessionView,
 } from "@capitcalc/pims-ui"
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { DocumentDetail } from "@/app/document-detail"
@@ -42,6 +43,9 @@ const COLUMNS: Column<DocsRow>[] = [
 ]
 
 type Scope = "latest" | "released"
+
+/** A document's sub-system ("21-01 Liquid Pump Module A") lies under a system or sub-system id ("21", "21-01"). */
+const under = (subsystem: string, id: string) => subsystem.startsWith(`${id} `) || subsystem.startsWith(`${id}-`)
 
 /** Within the documents the DMS indexes for a tag, the one to open first. */
 function primaryFor(docs: DocsRow[]): DocsRow {
@@ -70,7 +74,14 @@ export function DocsApp({
   const [tagContext, setTagContext] = useState<string | null>(null)
   const [scrollRequest, setScrollRequest] = useState(0)
   const [note, setNote] = useState<string | null>(null)
+  const [groupContext, setGroupContext] = useState<string | null>(null)
+  /** The attribute the shared context is about (RFP 3.4): its value is marked on the preview. */
+  const [focus, setFocus] = useState<string | null>(null)
+  /** The documents list gives the preview the panel's width, as Omega's layout toggle does. */
+  const [listHidden, setListHidden] = useState(false)
   const pendingSelection = useRef<SelectionTarget | null>(initialSelection)
+  /** The context this panel last showed; a new session opens on it again. */
+  const held = useRef<SelectionTarget | null>(initialSelection)
   const signedIn = session.state === "signed-in"
 
   const status: PanelStatus = {
@@ -86,7 +97,8 @@ export function DocsApp({
   }, [])
 
   const applySelection = useCallback(
-    (target: SelectionTarget, list: DocsRow[]): SelectResult => {
+    (target: SelectionTarget, list: DocsRow[], attribute: string | null = null): SelectResult => {
+      held.current = target
       if (target.kind === "tag") {
         const indexed = list.filter((d) => d.tags.includes(target.id))
         if (!indexed.length) {
@@ -95,6 +107,9 @@ export function DocsApp({
         }
         const doc = primaryFor(indexed)
         setTagContext(target.id)
+        setGroupContext(null)
+        setFocus(attribute)
+        setListHidden(Boolean(attribute))
         setFilters({})
         if (doc.docStatus !== "Released") setScope("latest")
         setNote(null)
@@ -108,7 +123,13 @@ export function DocsApp({
           setNote(`Document ${target.id} is not in the Document Register.`)
           return { handled: false, reason: `no document ${target.id}` }
         }
-        if (tagContext && !doc.tags.includes(tagContext)) setTagContext(null)
+        const sameTag = Boolean(tagContext && doc.tags.includes(tagContext))
+        if (!sameTag) setTagContext(null)
+        if (groupContext && !under(doc.subsystem, groupContext)) setGroupContext(null)
+        // A document opened on the tag in context keeps the attribute that context is about.
+        const next = attribute ?? (sameTag ? focus : null)
+        setFocus(next)
+        setListHidden(Boolean(next))
         if (!applyFilters([doc], COLUMNS, filters).length) setFilters({})
         if (doc.docStatus !== "Released") setScope("latest")
         setNote(null)
@@ -116,9 +137,24 @@ export function DocsApp({
         setScrollRequest((n) => n + 1)
         return { handled: true }
       }
+      if (target.kind === "system") {
+        // RFP 3.2: a system or sub-system opens its supporting documents, none chosen for the user.
+        if (!list.some((d) => under(d.subsystem, target.id))) {
+          setNote(`The Document Register holds no document for sub-system ${target.id}.`)
+          return { handled: false, reason: `no document for sub-system ${target.id}` }
+        }
+        setGroupContext(target.id)
+        setTagContext(null)
+        setFocus(null)
+        setListHidden(false)
+        setFilters({})
+        setNote(null)
+        void select(null)
+        return { handled: true }
+      }
       return { handled: false, reason: `the Document Register does not select by ${target.kind}` }
     },
-    [filters, tagContext, select]
+    [filters, tagContext, groupContext, focus, select]
   )
 
   const { broadcast } = usePanel({
@@ -126,17 +162,19 @@ export function DocsApp({
     title: "Document Register",
     shellOrigin,
     status,
-    onSelect: (target) => {
+    onSelect: (target, selection) => {
       if (!signedIn) {
-        pendingSelection.current = target
+        pendingSelection.current = held.current = target
         return { handled: false, reason: "not signed in to the Document Register; selection kept for after sign-in" }
       }
-      return applySelection(target, rows)
+      return applySelection(target, rows, selection.attribute ?? null)
     },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
     if (next.state === "signed-out") {
+      // The shell still holds the context: whoever signs in next opens on it.
+      pendingSelection.current = held.current
       setSession(next)
       setRows([])
       void select(null)
@@ -164,14 +202,16 @@ export function DocsApp({
   }, [signedIn, rows, applySelection])
 
   function selectRow(row: DocsRow) {
+    held.current = { kind: "document", id: DocumentId.parse(row.number) }
+    setFocus(null)
     setNote(null)
     void select(row.number)
     broadcast({ kind: "document", id: DocumentId.parse(row.number) })
   }
 
   const gridRows = useMemo(
-    () => rows.filter((r) => (scope === "released" ? r.docStatus === "Released" : true) && (!tagContext || r.tags.includes(tagContext))),
-    [rows, scope, tagContext]
+    () => rows.filter((r) => (scope === "released" ? r.docStatus === "Released" : true) && (!tagContext || r.tags.includes(tagContext)) && (!groupContext || under(r.subsystem, groupContext))),
+    [rows, scope, tagContext, groupContext]
   )
 
   return (
@@ -223,6 +263,24 @@ export function DocsApp({
                 </button>
               </span>
             )}
+            {groupContext && (
+              <span className="flex items-center gap-1 rounded-[3px] bg-[var(--pims-band)] px-2 py-0.5 text-[12.5px]" data-testid="group-context">
+                Sub-system {groupContext}
+                <button type="button" aria-label="Clear sub-system context" onClick={() => setGroupContext(null)} className="px-1">
+                  &times;
+                </button>
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label={listHidden ? "Show the documents list" : "Hide the documents list"}
+              aria-pressed={listHidden}
+              data-testid="toggle-list"
+              onClick={() => setListHidden((h) => !h)}
+              className="ml-auto grid size-7 place-items-center rounded-[3px] border border-[var(--pims-accent)] bg-white text-[var(--pims-accent)] transition-colors hover:bg-[var(--pims-hover)]"
+            >
+              {listHidden ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
+            </button>
           </div>
           {note && (
             <div className="px-3 pt-2">
@@ -230,7 +288,10 @@ export function DocsApp({
             </div>
           )}
           <div className="flex min-h-0 flex-1">
-            <section className="flex min-w-0 basis-[58%] flex-col border-r border-[var(--pims-border)]" aria-label="Documents">
+            <section
+              className={`min-w-0 flex-col border-r border-[var(--pims-border)] ${listHidden && selected ? "hidden" : "flex"} ${selected ? "basis-[58%]" : "flex-1"}`}
+              aria-label="Documents"
+            >
               <Grid
                 label="Documents"
                 testId="document-grid"
@@ -244,18 +305,20 @@ export function DocsApp({
                 scrollRequest={scrollRequest}
               />
             </section>
-            <section className="flex min-w-0 flex-1 flex-col" aria-label="Document details">
-              {detail && detail.document.number === selected ? (
-                <DocumentDetail
-                  key={detail.document.number}
-                  detail={detail}
-                  highlight={highlight}
-                  onOpenTag={(tag) => broadcast({ kind: "tag", id: TagId.parse(tag) })}
-                />
-              ) : (
-                <div className="p-4 text-[var(--pims-muted)]">{selected ? "Loading…" : "Select a document to preview it."}</div>
-              )}
-            </section>
+            {selected && (
+              <section className="flex min-w-0 flex-1 flex-col" aria-label="Document details">
+                {detail && detail.document.number === selected ? (
+                  <DocumentDetail
+                    key={detail.document.number}
+                    detail={detail}
+                    highlight={focus ?? highlight}
+                    onOpenTag={(tag) => broadcast({ kind: "tag", id: TagId.parse(tag) })}
+                  />
+                ) : (
+                  <div className="p-4 text-[var(--pims-muted)]">Loading…</div>
+                )}
+              </section>
+            )}
           </div>
         </div>
       )}

@@ -47,8 +47,13 @@ export function Grid<T>({
 
   useEffect(() => {
     if (!scrollRequest || !selected) return
-    const row = body.current?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(selected)}"]`)
-    row?.scrollIntoView({ block: "center" })
+    const container = body.current
+    const row = container?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(selected)}"]`)
+    if (!container || !row) return
+    // Scroll the grid alone: scrollIntoView would also scroll every ancestor, the framed document included.
+    const view = container.getBoundingClientRect()
+    const at = row.getBoundingClientRect()
+    container.scrollTop += at.top - view.top - (view.height - at.height) / 2
   }, [scrollRequest, selected])
 
   const template = `24px ${columns.map((c) => `${c.width}px`).join(" ")} minmax(0,1fr)`

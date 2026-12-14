@@ -7,7 +7,9 @@ import {
   type CommandResult,
   type MessageId,
   type PanelClient,
+  type AttributeKey,
   type PanelStatus,
+  type Selection,
   type SelectionTarget,
   type Shortcut,
 } from "@capitcalc/contract"
@@ -72,7 +74,8 @@ export function usePanel({
   kind?: "live" | "derived"
   shellOrigin: string | null
   status: PanelStatus
-  onSelect: (target: SelectionTarget) => SelectResult | Promise<SelectResult>
+  /** `selection` carries what the target came with, such as the attribute it is about. */
+  onSelect: (target: SelectionTarget, selection: Selection) => SelectResult | Promise<SelectResult>
 }) {
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
@@ -90,7 +93,7 @@ export function usePanel({
     client.current = c
     const stop = c.onMessage((envelope) => {
       if (envelope.topic === "context.select") {
-        void Promise.resolve(handler.current(envelope.payload.target)).then((result) =>
+        void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
         )
       } else if (envelope.topic === "shell.command") {
@@ -124,11 +127,12 @@ export function usePanel({
 
   /**
    * Tell the other panels what the user selected here. `resolvedFrom` is the app's own
-   * name for it when that differs from the shared id (a P&ID tag for a plant tag).
+   * name for it when that differs from the shared id (a P&ID tag for a plant tag);
+   * `attribute` is the attribute of the target the selection is about.
    */
   const broadcast = useCallback(
-    (target: SelectionTarget, resolvedFrom?: string) => {
-      client.current?.send("context.select", { target, origin: panelId, ...(resolvedFrom ? { resolvedFrom } : {}) })
+    (target: SelectionTarget, resolvedFrom?: string, attribute?: AttributeKey) => {
+      client.current?.send("context.select", { target, origin: panelId, ...(resolvedFrom ? { resolvedFrom } : {}), ...(attribute ? { attribute } : {}) })
     },
     [panelId]
   )

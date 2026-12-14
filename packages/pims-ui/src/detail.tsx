@@ -58,9 +58,40 @@ export function Section({ title, children, testId }: { title: string; children: 
   )
 }
 
-export function Property({ label, required, children, testId }: { label: string; required?: boolean; children: ReactNode; testId?: string }) {
+/**
+ * One label/value row. `marked` paints it as the attribute the shared context is about (the
+ * context yellow as a fill, held by an ink hairline); `onSelect` makes the row pickable.
+ */
+export function Property({
+  label,
+  required,
+  children,
+  testId,
+  marked,
+  onSelect,
+}: {
+  label: string
+  required?: boolean
+  children: ReactNode
+  testId?: string
+  marked?: boolean
+  onSelect?: () => void
+}) {
   return (
-    <div className="grid min-h-[30px] grid-cols-[minmax(160px,38%)_1fr] items-center border-t border-[var(--pims-border)] first:border-t-0" data-testid={testId}>
+    <div
+      className={`grid min-h-[30px] grid-cols-[minmax(160px,45%)_1fr] items-center border-t border-[var(--pims-border)] first:border-t-0 ${
+        marked ? "bg-[var(--pims-context)] shadow-[inset_0_0_0_1px_var(--pims-context-edge)]" : onSelect ? "hover:bg-[var(--pims-hover)]" : ""
+      }`}
+      data-testid={testId}
+      data-marked={marked || undefined}
+      onClick={
+        onSelect &&
+        ((e) => {
+          // The row's own controls (edit, submit) keep their clicks.
+          if (!(e.target as HTMLElement).closest("button, input, form, a")) onSelect()
+        })
+      }
+    >
       <dt className="px-6 text-[13px] text-[#3a4450]">
         {label}
         {required ? <span className="text-[var(--pims-danger)]">*</span> : null}

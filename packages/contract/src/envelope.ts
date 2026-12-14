@@ -77,9 +77,18 @@ export const SelectionTarget = z.discriminatedUnion("kind", [
 ])
 export type SelectionTarget = z.infer<typeof SelectionTarget>
 
+/** An attribute key as the class library names it (`discharge_pressure_barg`). */
+export const AttributeKey = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,63}$/)
+  .brand<"AttributeKey">()
+export type AttributeKey = z.infer<typeof AttributeKey>
+
 export const Selection = z.strictObject({
   target: SelectionTarget,
   resolvedFrom: z.string().trim().min(1).max(128).optional(),
+  /** RFP 3.4: the tag context supplemented by the attribute it is about, where one applies. */
+  attribute: AttributeKey.optional(),
   origin: PanelId,
 })
 export type Selection = z.infer<typeof Selection>

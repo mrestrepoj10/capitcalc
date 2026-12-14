@@ -3,13 +3,14 @@
 import type { RegisterDetail, RegisterRow } from "@capitcalc/backend/types"
 import { Badge, DetailTabs, Notice, Property, Section, TabTable } from "@capitcalc/pims-ui"
 import { ChevronLeft, ChevronRight, Pencil, RotateCw } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { postJson } from "@/lib/fetch"
 import { formatDate, formatTime, formatValue } from "@/lib/format"
 
 type Attribute = RegisterDetail["object"]["attributes"][number]
-type Result = { status: number; message: string } | null
+/** The server's answer to a submit, shown at the attribute it was for. */
+type Result = { attribute: string; status: number; message: string } | null
 
 export function ObjectDetail({
   detail,
@@ -18,6 +19,8 @@ export function ObjectDetail({
   onOpenTag,
   onOpenDocument,
   onReload,
+  focus,
+  onFocusAttribute,
 }: {
   detail: RegisterDetail
   rows: RegisterRow[]
@@ -25,6 +28,10 @@ export function ObjectDetail({
   onOpenTag: (tag: string) => void
   onOpenDocument: (number: string) => void
   onReload: () => Promise<void>
+  /** The attribute the shared context is about, if any. */
+  focus: string | null
+  /** The user picked an attribute row: it becomes part of the context. */
+  onFocusAttribute: (key: string) => void
 }) {
   const { object, activities, log, pending } = detail
   const [tab, setTab] = useState("details")
@@ -35,6 +42,18 @@ export function ObjectDetail({
   const [result, setResult] = useState<Result>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const pendingByKey = new Map(pending.map((c) => [c.attribute, c]))
+  const pane = useRef<HTMLDivElement>(null)
+
+  // Bring the attribute in context into view, or else the first required attribute that is
+  // blank (RFP 3.1 step 3). Only the tab's own scroll moves, never the framed document.
+  useEffect(() => {
+    const scroller = pane.current?.closest<HTMLElement>('[role="tabpanel"]')
+    const row = pane.current?.querySelector<HTMLElement>(focus ? `[data-testid="attr-${CSS.escape(focus)}"]` : "[data-blank-required]")
+    if (!scroller || !row) return
+    const view = scroller.getBoundingClientRect()
+    const at = row.getBoundingClientRect()
+    scroller.scrollTop += at.top - view.top - view.height / 3
+  }, [focus])
   const describe = (tag: string) => rows.find((r) => r.tag === tag)?.description ?? ""
 
   const shows = (label: string, value: string) =>
@@ -44,16 +63,15 @@ export function ObjectDetail({
     const res = await postJson<{ status: string }>("/api/changes", { objectId: object.objectId, attribute: attribute.key, value: draft })
     if (res.ok) {
       setEditing(null)
-      setResult({ status: res.status, message: `${attribute.label} ${draft.trim()}${attribute.unit ? ` ${attribute.unit}` : ""} submitted for approval. The value changes when an approver approves it.` })
+      setResult({ attribute: attribute.key, status: res.status, message: `Submitted for approval: ${draft.trim()}${attribute.unit ? ` ${attribute.unit}` : ""}. The value changes when an approver approves it.` })
       await onChanged()
+    } else if (res.status === 403) {
+      // Refused: back to the stored value, with the server's answer where the user is looking.
+      setEditing(null)
+      const stored = formatValue(attribute.value, attribute.unit) || "blank"
+      setResult({ attribute: attribute.key, status: res.status, message: `Refused by the Asset Register: ${res.error} (403). Stored value unchanged: ${stored}.` })
     } else {
-      setResult({
-        status: res.status,
-        message:
-          res.status === 403
-            ? `Refused by the Asset Register: ${res.error}. Nothing was submitted.`
-            : `Not submitted: ${res.error}.`,
-      })
+      setResult({ attribute: attribute.key, status: res.status, message: `Not submitted: ${res.error}.` })
     }
   }
 
@@ -74,7 +92,7 @@ export function ObjectDetail({
   ]
 
   const details = (
-    <div>
+    <div ref={pane}>
       <div className="flex h-11 items-center justify-between gap-3 bg-[var(--pims-band)] px-3">
         <input
           placeholder="Search..."
@@ -88,13 +106,6 @@ export function ObjectDetail({
           Hide blanks
         </label>
       </div>
-      {result && (
-        <div className="p-2">
-          <Notice tone={result.status === 200 ? "ok" : "error"} testId="submit-result">
-            <span data-status={result.status}>{result.message}</span>
-          </Notice>
-        </div>
-      )}
       <Section title="Details">
         {general.filter(([l, v]) => shows(l, v)).map(([label, value]) => (
           <Property key={label} label={label}>
@@ -108,10 +119,17 @@ export function ObjectDetail({
           .map((a) => {
             const change = pendingByKey.get(a.key)
             return (
-              <Property key={a.key} label={a.unit ? `${a.label} (${a.unit})` : a.label} required={a.required} testId={`attr-${a.key}`}>
+              <Property
+                key={a.key}
+                label={a.unit ? `${a.label} (${a.unit})` : a.label}
+                required={a.required}
+                testId={`attr-${a.key}`}
+                marked={focus === a.key}
+                onSelect={() => onFocusAttribute(a.key)}
+              >
                 {editing === a.key ? (
                   <form
-                    className="flex items-center gap-2"
+                    className="flex flex-wrap items-center gap-2"
                     onSubmit={(e) => {
                       e.preventDefault()
                       void submit(a)
@@ -126,18 +144,19 @@ export function ObjectDetail({
                       className="h-7 w-28 rounded-[2px] border border-[var(--pims-accent)] px-2 text-[13px] outline-none tabular"
                     />
                     <span className="text-[var(--pims-muted)]">{a.unit}</span>
-                    <button type="submit" className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 text-white" data-testid={`submit-${a.key}`}>
+                    <button type="submit" className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 whitespace-nowrap text-white" data-testid={`submit-${a.key}`}>
                       Submit for approval
                     </button>
-                    <button type="button" className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 text-white" onClick={() => setEditing(null)}>
+                    <button type="button" className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 whitespace-nowrap text-white" onClick={() => setEditing(null)}>
                       Cancel
                     </button>
                   </form>
                 ) : (
-                  <div className="flex min-h-6 items-center gap-2">
+                  <div className="flex min-h-6 items-center gap-2" data-blank-required={(a.required && a.value === null && !a.notApplicable) || undefined}>
                     <span className="tabular" data-testid={`value-${a.key}`}>
                       {formatValue(a.value, a.unit)}
                     </span>
+                    {a.required && a.value === null && !a.notApplicable && <span className="text-[var(--pims-muted)] italic">No value</span>}
                     {a.notApplicable && (
                       <Badge tone="muted">
                         N/A{a.notApplicable.confirmed ? ` confirmed by ${a.notApplicable.confirmedBy}` : ", not confirmed"}
@@ -163,6 +182,13 @@ export function ObjectDetail({
                         <Pencil className="size-3.5" />
                       </button>
                     )}
+                  </div>
+                )}
+                {result?.attribute === a.key && (
+                  <div className="mt-1 mb-0.5">
+                    <Notice tone={result.status === 200 ? "ok" : "error"} testId="submit-result">
+                      <span data-status={result.status}>{result.message}</span>
+                    </Notice>
                   </div>
                 )}
               </Property>
@@ -338,7 +364,7 @@ export function ObjectDetail({
 function HeaderField({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-[12.5px]">
-      <span>{label}</span>
+      <span className="truncate">{label}</span>
       <span className="flex h-8 items-center truncate rounded-[2px] border border-[var(--pims-border)] px-2 text-[13px]" data-testid={testId}>
         {value}
       </span>
