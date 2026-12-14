@@ -89,8 +89,8 @@ export const VENDOR_DOC = "JIC-NKS-VM-2101"
 export const SPOOL = "4102-I03"
 /** UC3: the pump whose register is blank while its datasheet and P&ID disagree. */
 export const PUMP_B = "SCS-P-2101B"
-/** UC4: the material held at vendor inspection. */
-export const MATERIAL = "TIE-PLET-4162"
+/** UC4: the pump package's replacement drive motor, held at its vendor inspection. */
+export const MATERIAL = "SCS-PM-2101R"
 
 export const GUIDE: readonly GuideUseCase[] = [
   {
@@ -204,7 +204,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         n: "2",
         quote: "Review the model colour-coded by sub-system completion beside the schedule, and identify a pump skid behind for Ready for Commissioning.",
         title: "Find the skid behind",
-        say: `The CMS names ${SUBSYSTEM} behind for RFC, its slip in red. Pick it: the model shows it at full colour, the system's other sub-systems muted.`,
+        say: `The CMS names the sub-systems behind for RFC, ${SUBSYSTEM} among them, each slip in red. Pick ${SUBSYSTEM}: the model shows it at full colour, the others muted.`,
         panels: ["cms", "twin", "schedule"],
         target: { panel: "cms", anchor: "rfc-behind" },
         at: { target: system(SYSTEM) },
@@ -518,9 +518,9 @@ export const GUIDE: readonly GuideUseCase[] = [
       {
         rfp: "3.5",
         n: "2",
-        quote: "Identify the late item scheduled for installation and select it to review procurement, fabrication, delivery and inspection status.",
-        title: "Select the late item",
-        say: `Pick ${MATERIAL} in the tracking panel's watch list. The register, the model and the DMS follow the tag.`,
+        quote: "Identify the pump package scheduled for installation and select its motor, behind plan, to review procurement, fabrication, delivery and inspection status.",
+        title: "Select the motor",
+        say: `Pick the replacement pump motor ${MATERIAL} in the tracking panel's watch list. The register, the model and the DMS follow the tag.`,
         panels: ["tracking", "register"],
         target: { panel: "tracking", anchor: "watch-list" },
         do: { kind: "select", at: { target: tag(MATERIAL) } },
@@ -529,9 +529,9 @@ export const GUIDE: readonly GuideUseCase[] = [
       {
         rfp: "3.5",
         n: "3",
-        quote: "Review its integrated history: fabrication complete, but the planned vendor inspection milestone not cleared, putting shipment and delivery at risk.",
-        title: "Its material history",
-        say: "Eight milestones, each with its source and as-of date: fabrication complete, vendor inspection held, shipment and delivery at risk.",
+        quote: "Review the motor's integrated history: fabrication complete, but the planned vendor inspection milestone not cleared, putting shipment and delivery at risk.",
+        title: "The motor's history",
+        say: "Eight milestones, each with its source and as-of date: fabrication complete, the vendor inspection held, shipment and delivery at risk.",
         panels: ["tracking"],
         target: { panel: "tracking", anchor: "milestones" },
         at: { target: tag(MATERIAL) },
@@ -574,7 +574,7 @@ export const GUIDE: readonly GuideUseCase[] = [
       {
         rfp: "3.5",
         n: "7",
-        quote: "Monitor the item through inspection release, shipment, site receipt, receiving inspection and installation.",
+        quote: "Monitor the motor through inspection release, shipment, site receipt, receiving inspection and installation.",
         title: "Monitor to installation",
         say: "",
         panels: [],
@@ -585,7 +585,7 @@ export const GUIDE: readonly GuideUseCase[] = [
       {
         rfp: "3.5",
         n: "8",
-        quote: "Confirm the constraint resolved and the item available for the planned installation.",
+        quote: "Confirm the constraint resolved and the motor available to support the planned installation.",
         title: "Confirm resolved",
         say: "",
         panels: [],
