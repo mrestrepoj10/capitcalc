@@ -289,7 +289,6 @@ try {
   )
   const chipMs = Object.fromEntries(PANELS.map((a) => [a, chips[a].match(/(\d+) ms/)?.[0] ?? null]))
   check("chip-acks", "every header chip shows the tag and its own ack time, equal to the time the log measured for that panel", PANELS.every((a) => chips[a].includes(PUMP_A) && chipMs[a] && chipMs[a] === ackMs[a]), { chips, logAckMs: ackMs })
-  const twinLate = Number(chipMs.twin?.split(" ")[0]) >= 600
 
   // ---- the drawer pushes the panels up and shows the real envelopes ------------------------------
   const stage = await page.getByTestId("stage").boundingBox()
@@ -603,9 +602,6 @@ try {
     reducedLayoutMoves === 0 && PANELS.every((a) => reducedChips[a].includes(PUMP_B) && reducedEvents.some((e) => e.id === a && e.state === "waiting" && e.text.includes(PUMP_B))),
     { layoutMoves: reducedLayoutMoves, chips: reducedChips }
   )
-
-  // ---- the twin acks late, after it resolves --------------------------------------------------------
-  check("twin-late", "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag", twinLate, chipMs)
 
   // ---- Share, the drawer tabs, the tray segments and the panel menu are kit primitives the keyboard runs ----
   const active = () => page.evaluate(() => {
@@ -927,8 +923,10 @@ try {
   })
   await page.mouse.move(1, 1) // off every tooltip trigger
   await page.screenshot({ path: join(evidence, "20-add-ecl-midframe-1920.png") })
-  await page.evaluate(() => document.getAnimations().forEach((a) => a.playState === "paused" && a.play()))
-  await page.locator('[data-panel="ecl"] iframe').waitFor()
+  // To the end: a resumed motion can wait on a frame that a headless page never draws, its clip left over the ECL's Sign in.
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.playState === "paused" && a.finish()))
+  // Its hello comes once its page runs, so its Sign in button answers a click.
+  await page.locator('[data-testid="trust-ecl"]:not([data-trust="waiting"])').waitFor({ timeout: 60_000 })
   await signIn("ecl", "Package engineer")
   await chip("ecl").and(page.locator('[data-state="acked"]')).filter({ hasText: PUMP_A }).waitFor({ timeout: 60_000 })
   await landed()

@@ -373,7 +373,7 @@ try {
       secs(added.sync) >= secs(added.manifest) &&
       secs(added.sync) * 1000 <= addWall + 50 &&
       scoreOnboarding.startsWith(added.sync.replace(" s", "")),
-    { removed, twinBox, pidBox, marks, othersHellos, othersHellosAfter, othersChipsAfter, reloadedCounts, replaced, replaceWallMs: replaceWall, added, addWallMs: addWall, scoreOnboarding }
+    { removed, twinGone, twinBox, pidBox, marks, othersHellos, othersHellosAfter, othersChips, othersChipsAfter, reloadedCounts, replaced, replaceWallMs: replaceWall, added, addWallMs: addWall, scoreOnboarding }
   )
   await page.getByTestId("drawer-score").click()
 
