@@ -177,10 +177,13 @@ try {
   const travelling = await page.evaluate(async () => {
     const seams = () => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]"))
     for (let i = 0; i < 30 && seams().length === 0; i++) await new Promise(requestAnimationFrame)
+    // Held at 150 ms into the growth. On a loaded machine a band whose neighbours acked at once may
+    // already have begun to settle: that settle is held at its start, when the band is still whole.
+    const settling = (a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0)
     const running = seams()
-    running.forEach((a) => (a.pause(), (a.currentTime = 150)))
+    running.forEach((a) => (a.pause(), (a.currentTime = settling(a) ? 0 : 150)))
     return {
-      count: running.length,
+      count: new Set(running.filter((a) => !settling(a)).map((a) => a.effect.target)).size,
       // Across the seam, each band's drawn thickness, and the colours it is drawn in.
       bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
         const band = s.firstElementChild
