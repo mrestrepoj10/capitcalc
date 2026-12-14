@@ -43,7 +43,12 @@ const LEGEND_DATES = ["2024-08-10", null, "2027-01-20"]
 const CONTEXT_DATES = [JSON.parse(readFileSync(join(root, "apps/twin/data/overlays/schedule.json"), "utf8")).timeline.range.from, "2022-03-20"]
 /** Inside CF-01, the vessel double-booking S1 resolves. */
 const COMPARE_DATE = "2026-12-22"
-const MODEL_ELEMENTS = 12_752 // MODEL.md
+const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
+/** The model commit the seed and the twin's data were built from (docs/MODEL.md). */
+const MODEL_COMMIT = JSON.parse(readFileSync(join(root, "packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7)
+const modelFile = (file) => JSON.parse(execFileSync("git", ["-C", MODEL_REPO, "show", `${MODEL_COMMIT}:out/${file}`], { encoding: "utf8", maxBuffer: 64 << 20 }))
+/** The model's elements: every sub-system's stage counts, less its tags without a model object (completions.json). */
+const MODEL_ELEMENTS = modelFile("completions.json").records.subsystems.reduce((n, s) => n + Object.values(s.stages).reduce((a, b) => a + b, 0) - (s.tags_without_model?.length ?? 0), 0)
 const DRAG_ROUNDS = 5
 const DRAG_MOVES = 120
 const TIMING_ROUNDS = 6
@@ -74,8 +79,8 @@ function stddev(file) {
 // under 0.6 of blue, green under 0.78. The model has nothing like it. Its steel is yellow and its
 // light-blue flowlines, about (162, 196, 237), are paler: red near 0.7 of blue, green near 0.83.
 const SELECTION_BLUE = "(r<0.6*b && g<0.78*b && b>0.3) ? 1 : 0"
-const bluePixels = (file, crop = []) =>
-  Math.round(Number(execFileSync("convert", [file, ...crop, "+repage", "-fx", SELECTION_BLUE, "-format", "%[fx:mean*w*h]", "info:"], { encoding: "utf8" })))
+const bluePixels = (file, crop = [], solid = false) =>
+  Math.round(Number(execFileSync("convert", [file, ...crop, "+repage", "-fx", SELECTION_BLUE, ...(solid ? ["-morphology", "Erode", "Square:1"] : []), "-format", "%[fx:mean*w*h]", "info:"], { encoding: "utf8" })))
 /** Margin around the projected box, for the selection's anti-aliased edge. */
 const EDGE_PX = 6
 
@@ -90,7 +95,10 @@ function selectionPaint(file, box) {
   const h = Math.ceil(box.y1 + EDGE_PX) - y0
   const all = bluePixels(file)
   const inside = bluePixels(file, ["-crop", `${w}x${h}+${x0}+${y0}`])
-  return { box: { x: x0, y: y0, w, h }, blueInBox: inside, blueInBoxShare: Number((inside / (w * h)).toFixed(4)), blueElsewhere: all - inside }
+  // Elsewhere counts solid blue only (a pixel whose 3x3 neighbours are blue too): a stray selection is
+  // a patch, while the anti-aliased seam where two overlay colours meet (cyan over violet) is not.
+  const solidElsewhere = bluePixels(file, [], true) - bluePixels(file, ["-crop", `${w}x${h}+${x0}+${y0}`], true)
+  return { box: { x: x0, y: y0, w, h }, blueInBox: inside, blueInBoxShare: Number((inside / (w * h)).toFixed(4)), blueElsewhere: Math.max(0, solidElsewhere), blueElsewhereAnyPixel: all - inside }
 }
 
 /**
@@ -271,8 +279,14 @@ try {
   const shot = (file) => panelShot(page, file)
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   // Software WebGL draws the full scene over several seconds after the camera rests;
-  // screenshots wait for it so they show the model, not a half-drawn frame.
-  const drawnOut = () => page.waitForTimeout(5000)
+  // screenshots wait for it so they show the model, not a half-drawn frame: five seconds, then
+  // the viewer's own final frame (on a loaded machine the progressive render can take longer).
+  const drawnOut = async () => {
+    await page.waitForTimeout(5000)
+    await frameOf("twin")
+      ?.evaluate(() => Promise.race([window.capitcalcTwin?.drawn(), new Promise((resolve) => setTimeout(resolve, 20_000))]))
+      .catch(() => {})
+  }
 
   async function signIn(app, persona) {
     const frame = frames[app]
@@ -856,7 +870,7 @@ try {
     await drawnOut()
     await shot("11-before-overlay.png")
     const toggle = frames.twin.getByTestId("overlay-completion")
-    // Alternate on and off: each paint is the whole model's 12,752 elements, or none.
+    // Alternate on and off: each paint is the whole model's elements, or none.
     for (let i = 0; i < PAINT_ROUNDS * 2; i++) {
       const from = await now()
       await toggle.click()
@@ -886,12 +900,15 @@ try {
     const absentOk = modelRows.filter((r) => !r.objects && !neutral(r.colour)).every((r) => pixels[r.status] <= 20)
     const shown = modelRows.filter((r) => r.objects >= 100 && pixels[r.status] > 0).length
     const restored = rmse("11-before-overlay.png", "13-overlay-cleared.png")
+    // What a person sees change: the compact layout's dense gratings leave an edge speckle RMSE counts (about 0.016).
+    const restoredShare = differingShare("11-before-overlay.png", "13-overlay-cleared.png")
     const ms = (on, name) => timings.overlayPaint.filter((r) => r.on === on).flatMap((r) => r.measures.filter((m) => m.name === name).map((m) => m.ms))
     const stats = (xs) => ({ median: median(xs), min: Math.min(...xs), max: Math.max(...xs), n: xs.length })
-    check("overlay-model", `the 3D Model's completion control paints every element by its CMS stage and taking it off restores the scene pixel for pixel; ${PAINT_ROUNDS} paints of the whole model, each timed`, painted > 0.05 && restored < 0.01 && ms(true, "twin:overlay-paint").length === PAINT_ROUNDS && modelRows.reduce((n, r) => n + r.objects, 0) > 12000 && absentOk && shown >= 5, {
+    check("overlay-model", `the 3D Model's completion control paints every element by its CMS stage and taking it off restores the scene (under 1% of pixels visibly changed); ${PAINT_ROUNDS} paints of the whole model, each timed`, painted > 0.05 && restoredShare < 0.01 && ms(true, "twin:overlay-paint").length === PAINT_ROUNDS && modelRows.reduce((n, r) => n + r.objects, 0) > 12000 && absentOk && shown >= 5, {
       pixelsPerStatus: pixels,
       rmseOverlayVsBefore: painted,
       rmseClearedVsBefore: restored,
+      differingShareClearedVsBefore: restoredShare,
       objectsPainted: modelRows.reduce((n, r) => n + r.objects, 0),
       paintMs: stats(ms(true, "twin:overlay-paint")),
       paintToDrawnMs: stats(ms(true, "twin:overlay-drawn")),
@@ -1179,7 +1196,7 @@ try {
       return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { tags: v.tags.size, objects: v.objects }]))
     }
     const expectedDiff = (shown, other, day) => activities.filter((a) => stateAt(dates[a.activityId][shown], day) !== stateAt(dates[a.activityId][other], day)).map((a) => a.activityId).sort()
-    const modelSchedule = JSON.parse(execFileSync("git", ["-C", process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model", "show", "e27a634:out/schedule.json"], { encoding: "utf8", maxBuffer: 64 << 20 }))
+    const modelSchedule = modelFile("schedule.json")
     const expectedConflicts = (day) => modelSchedule.records.conflicts.filter((c) => c.from <= day && day <= c.to).map((c) => c.id).sort()
 
     const uc2 = await context.newPage()

@@ -20,13 +20,12 @@ import { assertFree, devServers, evidenceDir, launchBrowser, ORIGINS, root, seed
 
 const { shell: SHELL, twin: TWIN, register: REGISTER, tracking: TRACKING, schedule: SCHEDULE } = ORIGINS
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
-const COMMIT = "e27a634" // the commit the APS model and the twin's data were built from (docs/MODEL.md)
+const COMMIT = JSON.parse(readFileSync(join(root, "packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7) // the model commit the seed and the twin's data were built from (docs/MODEL.md)
 const SPOOL = "4102-I03" // UC2 B: a rigid spool installation, in the vessel double-booking CF-01
 const JUMPER_TAG = "TIE-HVJ-5521" // UC2 B: the HV jumper 5502-I01 installs; S1 moves it
 const UPDATE = { actualStart: "2026-12-13", actualFinish: null, percentComplete: 5 }
 const LEGEND_DATES = ["2024-08-10", "2026-12-13", "2027-01-20"]
 const COMPARE_DATE = "2026-12-22" // inside CF-01
-const MODEL_ELEMENTS = 12_752 // MODEL.md
 const STRANGER = "http://127.0.0.10:3998"
 const evidence = evidenceDir("schedule")
 mkdirSync(evidence, { recursive: true })
@@ -39,6 +38,8 @@ function check(id, name, pass, detail) {
 
 // ---- the XER exports, read here with their own parser, not the seed's -------------------------------
 const show = (file) => execFileSync("git", ["-C", MODEL_REPO, "show", `${COMMIT}:out/${file}`], { encoding: "utf8", maxBuffer: 64 << 20 })
+/** The model's elements: every sub-system's stage counts, less its tags without a model object (completions.json). */
+const MODEL_ELEMENTS = JSON.parse(show("completions.json")).records.subsystems.reduce((n, s) => n + Object.values(s.stages).reduce((a, b) => a + b, 0) - (s.tags_without_model?.length ?? 0), 0)
 function xer(file) {
   const tables = {}
   let rows
