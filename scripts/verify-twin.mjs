@@ -399,48 +399,78 @@ try {
     const over = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0] ?? (box && { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 })
     await page.mouse.move(panel.x + over.x, panel.y + over.y)
     // The browser may split or merge notches (a cross-site frame's wheel goes through the browser's input
-    // routing), so each step is judged against the wheel deltas the frame received: the law is a distance
-    // scaled by 0.85 per 100 px of wheel in, its inverse out.
+    // routing), so each step is judged against the wheel events the frame received. The law: a mouse notch
+    // is one step, 0.85 in and its inverse out, whatever its pixels (100 in Chrome on Windows, 120 on
+    // Linux), as the browser counts it in whole 120s of wheelDelta; a touchpad's pixel deltas zoom in
+    // proportion, a step per 100 px.
     await frameOf("twin").evaluate(() => {
       window.__wheel = []
-      addEventListener("wheel", (e) => window.__wheel.push(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY), { capture: true })
+      addEventListener("wheel", (e) => window.__wheel.push({ px: e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY, ticks: -(e.wheelDeltaY ?? 0) / 120 }), { capture: true })
     })
+    const stepsOf = (events) => events.reduce((a, e) => a + (Number.isInteger(e.ticks) && e.ticks !== 0 && Math.abs(e.px / e.ticks) >= 50 ? e.ticks : e.px / 100), 0)
     const received = () => frameOf("twin").evaluate(() => window.__wheel.length)
     const distances = [metres(await cam()).cameraToTarget]
     const steps = []
     let seen = 0
-    for (const delta of [100, 100, 100, 100, -100, -100, -100, -100]) {
-      await page.mouse.wheel(0, delta)
-      // Until the frame has the notch and nothing more arrives.
+    /** Sends wheel input, waits until the frame has it and nothing more arrives, and judges the step against what arrived. */
+    async function wheelStep(send, label) {
+      const before = metres(await cam()).cameraToTarget
+      await send()
       for (let wait = 0, last = -1; wait < 40; wait++) {
         await page.waitForTimeout(150)
         const n = await received()
         if (n > seen && n === last) break
         last = n
       }
-      const deltas = await frameOf("twin").evaluate((from) => window.__wheel.slice(from), seen)
-      seen += deltas.length
+      const events = await frameOf("twin").evaluate((from) => window.__wheel.slice(from), seen)
+      seen += events.length
       const d = metres(await cam()).cameraToTarget
-      const sum = deltas.reduce((a, b) => a + b, 0)
-      steps.push({ sent: delta, received: sum, ratio: Number((d / distances.at(-1)).toFixed(3)), expected: Number(Math.pow(0.85, -sum / 100).toFixed(3)) })
+      const notches = stepsOf(events)
+      const step = { sent: label, events: events.length, px: events.reduce((a, e) => a + e.px, 0), notches: Number(notches.toFixed(3)), ratio: Number((d / before).toFixed(3)), expected: Number(Math.pow(0.85, -notches).toFixed(3)) }
+      steps.push(step)
       distances.push(d)
+      return step
+    }
+    const holds = (x) => x.events > 0 && Math.abs(x.ratio / x.expected - 1) <= 0.01
+    // Four notches out and four in, at the size of Chrome's on Windows; two out and two in at its size on Linux.
+    for (const delta of [100, 100, 100, 100, -100, -100, -100, -100, 120, 120, -120, -120]) await wheelStep(() => page.mouse.wheel(0, delta), delta)
+    const cdp = await context.newCDPSession(page)
+    // A touchpad: Chrome's own smooth scroll, many events of a few pixels, 60 px out then 60 px in.
+    const pad = []
+    for (const yDistance of [-60, 60]) {
+      pad.push(await wheelStep(() => cdp.send("Input.synthesizeScrollGesture", { x: Math.round(panel.x + over.x), y: Math.round(panel.y + over.y), yDistance, gestureSourceType: "mouse", speed: 400, preventFling: true }), `touchpad ${-yDistance} px`))
+    }
+    const proportional = pad.every((x) => x.events >= 3 && Math.abs(x.notches) < 1)
+    // Up against a surface: the camera 0.2 m in front of the point under the cursor (the pivot the last
+    // notch set), looking the same way. The step there scaled by 0.5 m over the distance, in or out: one
+    // notch moved the point looked at 2.5 times as far, and a closer surface further.
+    const near = []
+    const surface = await cam()
+    for (const delta of [100, -100]) {
+      await frameOf("twin").evaluate(({ c, m }) => {
+        const away = c.position.map((v, i) => v - c.pivot[i])
+        const length = Math.hypot(...away)
+        const position = c.pivot.map((v, i) => v + (away[i] / length) * m * c.metre)
+        window.capitcalcTwin.setCamera(position, c.target.map((v, i) => v + position[i] - c.position[i]))
+      }, { c: surface, m: 0.2 })
+      await page.waitForTimeout(500)
+      near.push(await wheelStep(() => page.mouse.wheel(0, delta), `${delta} at 0.2 m from the surface`))
     }
     const zoomVisible = await onScreen()
-    const lawHolds = steps.every((x) => x.received !== 0 && Math.abs(x.ratio / x.expected - 1) <= 0.01)
-    const outs = steps.slice(0, 4).map((x) => x.ratio)
-    const ins = steps.slice(4).map((x) => x.ratio)
-    const total = steps.reduce((a, x) => a + x.received, 0)
-    const back = Math.abs(distances.at(-1) / (distances[0] * Math.pow(0.85, -total / 100)) - 1) <= 0.02
+    const lawHolds = steps.every(holds)
+    const outs = steps.filter((x) => x.notches > 0).map((x) => x.ratio)
+    const ins = steps.filter((x) => x.notches < 0).map((x) => x.ratio)
+    const back = Math.abs(distances[8] / (distances[0] * Math.pow(0.85, -steps.slice(0, 8).reduce((a, x) => a + x.notches, 0))) - 1) <= 0.02
     await frames.twin.getByRole("button", { name: "Home view" }).click()
     await page.waitForTimeout(2000)
     const home = await cam()
     const homeVisible = await onScreen()
     const model = { x: Math.round((selected.model.max[0] - selected.model.min[0]) / selected.metre), y: Math.round((selected.model.max[1] - selected.model.min[1]) / selected.metre) }
     const base = metres(selected).cameraToTarget
-    check("navigation", `with ${PUMP_A} selected the pivot is the point the camera looks at; a 300 px orbit keeps the pump on screen at its distance; each wheel notch over it scales the camera's distance by 0.85 per 100 px of wheel the frame received (within 1%), out away and in toward it, four out and four in end where those deltas say, and the pump stays on screen; Home frames the station (pivot under 1 km away) though the model spans ${model.x} by ${model.y} m`, metres(selected).pivotToTarget <= 1 && metres(orbited).cameraToPivot <= 1.5 * base && orbitVisible && over && lawHolds && outs.every((r) => r > 1) && ins.every((r) => r < 1) && back && zoomVisible && metres(home).cameraToPivot < 1000 && homeVisible, {
+    check("navigation", `with ${PUMP_A} selected the pivot is the point the camera looks at; a 300 px orbit keeps the pump on screen at its distance; each mouse notch over it scales the camera's distance by exactly 0.85 in and 1/0.85 out (within 1%), at Chrome's 100 px and 120 px notch, and with the camera 0.2 m from the surface under the cursor; a touchpad's small deltas zoom in proportion, 0.85 per 100 px, never a notch per event; four out and four in end where they began, and the pump stays on screen; Home frames the station (pivot under 1 km away) though the model spans ${model.x} by ${model.y} m`, metres(selected).pivotToTarget <= 1 && metres(orbited).cameraToPivot <= 1.5 * base && orbitVisible && over && lawHolds && proportional && near.length === 2 && outs.every((r) => r > 1) && ins.every((r) => r < 1) && back && zoomVisible && metres(home).cameraToPivot < 1000 && homeVisible, {
       selected: metres(selected),
       orbited: { ...metres(orbited), pumpOnScreen: orbitVisible },
-      wheel: { distances, steps, pumpOnScreen: zoomVisible },
+      wheel: { distances, steps, touchpadProportional: proportional, pumpOnScreen: zoomVisible },
       home: { ...metres(home), pumpOnScreen: homeVisible },
       modelExtentMetres: model,
     })

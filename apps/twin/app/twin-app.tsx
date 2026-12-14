@@ -734,6 +734,7 @@ function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters
           return s.pointsOf(tag).map((p) => ({ x: rect.left + p.x, y: rect.top + p.y }))
         },
         camera: () => s.camera(),
+        setCamera: (position: number[], target: number[]) => s.setCamera(position, target),
         drawn: () => s.drawn(),
         boundsOf: (target: Parameters<Scene["boundsOf"]>[0]) => {
           const box = s.boundsOf(target)

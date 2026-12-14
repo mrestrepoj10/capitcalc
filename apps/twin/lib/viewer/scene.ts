@@ -133,6 +133,8 @@ export interface Scene {
   setOnScreen(on: boolean): void
   /** Where the camera is, looks and orbits, and the model's extent, in scene units. For the scripted checks of navigation. */
   camera(): { position: number[]; target: number[]; pivot: number[]; model: { min: number[]; max: number[] }; metre: number }
+  /** Puts the camera at `position` looking at `target` (scene units, the pivot there too), with no flight. For the scripted checks of navigation. */
+  setCamera(position: number[], target: number[]): void
   /** The target's bounding box on screen (a tag by its name), clipped to the panel. For the scripted checks of what the selection paints. */
   boundsOf(target: string | Target): { x0: number; y0: number; x1: number; y1: number } | null
   destroy(): void
@@ -707,6 +709,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const v = (p: THREE.Vector3) => [p.x, p.y, p.z]
       const box = model.getBoundingBox()
       return { position: v(nav.getPosition()), target: v(nav.getTarget()), pivot: v(nav.getPivotPoint()), model: { min: v(box.min), max: v(box.max) }, metre: unit }
+    },
+    setCamera(position, target) {
+      move++
+      const [p, t] = [position, target].map((x) => new THREE.Vector3(x[0], x[1], x[2]))
+      nav.setPivotPoint(t!)
+      nav.setView(p!, t!)
     },
     destroy() {
       move++
