@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T08:25:25.366Z",
+  "ranAt": "2026-12-14T15:34:38.111Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
-    "shell": "http://localhost:4500",
-    "register": "http://127.0.0.1:4601",
-    "docs": "http://127.0.0.2:4602",
-    "pid": "http://127.0.0.3:4603",
-    "twin": "http://127.0.0.4:4604",
-    "falkor": "http://127.0.0.5:4605",
-    "ecl": "http://127.0.0.6:4606",
-    "findings": "http://127.0.0.7:4607",
-    "cms": "http://127.0.0.8:4608",
-    "tracking": "http://127.0.0.9:4609",
-    "schedule": "http://127.0.0.10:4610"
+    "shell": "http://localhost:5300",
+    "register": "http://127.0.0.1:5401",
+    "docs": "http://127.0.0.2:5402",
+    "pid": "http://127.0.0.3:5403",
+    "twin": "http://127.0.0.4:5404",
+    "falkor": "http://127.0.0.5:5405",
+    "ecl": "http://127.0.0.6:5406",
+    "findings": "http://127.0.0.7:5407",
+    "cms": "http://127.0.0.8:5408",
+    "tracking": "http://127.0.0.9:5409",
+    "schedule": "http://127.0.0.10:5410"
   },
   "checks": [
     {
@@ -24,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "08:23:10.682 ◐ context.ack from tracking {\"selection\":\"1810629a-7387-4f17-a17a-6d78fe748700\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 762 ms",
-          "08:23:10.705 ◐ context.ack from schedule {\"selection\":\"1810629a-7387-4f17-a17a-6d78fe748700\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 785 ms"
+          "15:32:07.413 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 453 ms",
+          "15:32:07.866 ✓ context.ack from docs {\"selection\":\"1c1a00cf-6a23-40a4-8ccf-99a6bee29e11\",\"panel\":\"docs\",\"handled\":true} 453 ms"
         ]
       }
     },
@@ -36,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "08:23:14.413 ◐ context.ack from tracking {\"selection\":\"ff5dc3b1-8481-42e8-a996-004741d7fa7e\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 1836 ms",
-          "08:23:14.437 ◐ context.ack from schedule {\"selection\":\"ff5dc3b1-8481-42e8-a996-004741d7fa7e\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 1860 ms"
+          "15:32:12.860 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 2028 ms",
+          "15:32:14.888 ✓ context.ack from register {\"selection\":\"0f61ee23-dfd6-42d1-9ecc-e3ded93427c5\",\"panel\":\"register\",\"handled\":true} 2028 ms"
         ]
       }
     },
@@ -72,8 +72,8 @@
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "submitNoticeGoneOnceDecided": true,
         "logEntries": [
-          "14.12.2026 08:23ApproverApprovedDischarge pressure(blank)125 barg",
-          "14.12.2026 08:23Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "14.12.2026 15:32ApproverApprovedDischarge pressure(blank)125 barg",
+          "14.12.2026 15:32Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
@@ -108,7 +108,7 @@
         "dmsListGivesWay": "true",
         "mark": {
           "x": 1828.875,
-          "y": 941.296875,
+          "y": 585.296875,
           "width": 31.59375,
           "height": 21.0625,
           "inDmsFrame": true
@@ -142,15 +142,15 @@
       "detail": {
         "system": {
           "group": "System 21 Liquid Pumping",
-          "rows": 107,
+          "rows": 112,
           "selected": 0,
           "document": 0,
           "note": null
         },
-        "expected": 107,
+        "expected": 112,
         "absent": {
           "group": null,
-          "rows": 2496,
+          "rows": 2501,
           "selected": 0,
           "document": 0,
           "note": "The Document Register holds no document for system 99 No Such System."
@@ -174,7 +174,7 @@
           "preview": true,
           "image": "200 image/png"
         },
-        "JIC-TIE-SU-DS-PLET4162": {
+        "JIC-SCS-EL-DS-PM2101R": {
           "preview": true,
           "image": "200 image/png"
         },
@@ -235,8 +235,8 @@
       "name": "both apps send frame-ancestors with the shell origin only",
       "pass": true,
       "detail": {
-        "register": "frame-ancestors http://localhost:4500",
-        "docs": "frame-ancestors http://localhost:4500"
+        "register": "frame-ancestors http://localhost:5300",
+        "docs": "frame-ancestors http://localhost:5300"
       }
     },
     {
@@ -257,9 +257,9 @@
       "detail": {
         "secretsSearchedFor": 16,
         "searched": {
-          "messageLog": 209,
-          "urls": 1395,
-          "serverLog": 0
+          "messageLog": 52,
+          "urls": 880,
+          "serverLog": 296
         },
         "leaks": []
       }
