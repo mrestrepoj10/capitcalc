@@ -68,6 +68,7 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
     <div
       role="status"
       data-testid="banner"
+      data-scene-avoid
       className="pop-in pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-pop)]"
     >
       <span className="size-1.5 shrink-0 rounded-full bg-[var(--warn)]" aria-hidden />
@@ -86,6 +87,7 @@ export function FocusChip({ focus, status, raised, onGoTo }: { focus: Focus; sta
       // Beside the model toolbar where the panel is wide enough, else above it, so the toolbar never cuts the GlobalId (shot 05).
       className={cn("pop-in absolute left-3 max-w-[calc(100%-300px)] rounded-md px-3 py-2 font-mono min-[1000px]:max-w-[calc(50%-234px)]", raised ? "bottom-[150px]" : "bottom-14 min-[1000px]:bottom-3", chrome)}
       data-testid="focus-chip"
+      data-scene-avoid
       data-guide="focus"
       data-activity={focus.kind === "activity" ? focus.activity : undefined}
     >
@@ -705,6 +707,7 @@ export function OverlayLegend({
       )}
       aria-label={`${OVERLAYS[overlay.id].title} legend`}
       data-testid="overlay-legend"
+      data-scene-avoid
       data-overlay={overlay.id}
       data-scope={scope.kind === "model" ? "model" : scope.kind === "system" ? (scope.picked?.code ?? scope.system) : scope.subsystem}
       data-system={scope.kind === "system" ? scope.system : undefined}
@@ -827,51 +830,133 @@ export function writeMarks(legend: HTMLElement | null, tally: Record<MarkKind, n
   }
 }
 
-export interface SceneLabel {
+/** A label pinned to a point in the scene. */
+export type SceneLabel = {
   id: string
   /** Scene coordinates of the point the label stands on. */
   at: [number, number, number]
-  title: string
-  note: string
-  tone: "conflict" | "assumption" | "differs"
-  struck: boolean
-}
+} & (
+  | { tone: "conflict" | "assumption" | "differs"; title: string; note: string; struck: boolean }
+  | {
+      /** What the late-material overlay flags in one place (RFP 3.5 step 1). */
+      tone: "material"
+      /** The group's name, or its tag when it is the only one. */
+      title: string
+      /** Its tags per status word, worst first, each in its status's colour. */
+      counts: { status: string; word: string; tags: number; colour: string }[]
+      /** What a click selects: its only tag, else its worst. */
+      tag: string
+      /** The context's tag is among its tags: placed first, so nearest its point, and marked. */
+      lead: boolean
+      /** What its tags are, on hover. */
+      hint: string
+    }
+)
+
+type Box = { x0: number; y0: number; x1: number; y1: number }
+const overlaps = (a: Box, b: Box, gap: number) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap
+/** Pixels kept between a label and what it clears; between it and the panel's edge; from its point up to it. */
+const GAP = 3
+const MARGIN = 6
+const RISE = 14
 
 /**
- * Labels pinned to points in the scene: a derived conflict where its work is, and each temporary
- * work's volume, never as model data. They follow the camera through transforms, outside React.
+ * Labels pinned to points in the scene: a derived conflict where its work is, each temporary work's
+ * volume (never as model data), the late or at-risk material in one place. They follow the camera
+ * through transforms, outside React. A label stands above its point; one that would cover a label
+ * already placed or the viewer's chrome (marked `data-scene-avoid`) takes the smallest step that
+ * clears it inside the panel, and a leader joins it to its point. One with no room left is hidden.
  */
-export function SceneLabels({ scene, labels }: { scene: Scene; labels: SceneLabel[] }) {
-  const refs = useRef(new Map<string, HTMLDivElement>())
+export function SceneLabels({ scene, labels, onPick }: { scene: Scene; labels: SceneLabel[]; onPick?: (tag: string) => void }) {
+  const root = useRef<HTMLDivElement>(null)
+  const refs = useRef(new Map<string, HTMLElement>())
+  const leaders = useRef(new Map<string, SVGGElement>())
   useLayoutEffect(() => {
-    // Each label stands on its point; one that would cover another already placed lifts above it.
     const place = () => {
-      const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
+      const area = root.current
+      if (!area) return
+      const frame = area.getBoundingClientRect()
+      const width = area.clientWidth
+      const height = area.clientHeight
+      const chrome: Box[] = [...area.ownerDocument.querySelectorAll<HTMLElement>("[data-scene-avoid]")]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width && r.height)
+        .map((r) => ({ x0: r.left - frame.left, y0: r.top - frame.top, x1: r.right - frame.left, y1: r.bottom - frame.top }))
+      const placed: Box[] = []
+      const lead = (l: SceneLabel) => Number(l.tone === "material" && l.lead)
       const shown = labels
-        .map((l) => ({ el: refs.current.get(l.id), p: scene.project(l.at) }))
-        .filter((x): x is { el: HTMLDivElement; p: ReturnType<Scene["project"]> } => Boolean(x.el))
-        .sort((a, b) => b.p.y - a.p.y)
-      for (const { el, p } of shown) {
+        .map((l) => ({ l, el: refs.current.get(l.id), leader: leaders.current.get(l.id), p: scene.project(l.at) }))
+        .filter((x): x is typeof x & { el: HTMLElement } => Boolean(x.el))
+        // The context's first, so it stays nearest its point; then from the bottom of the view up.
+        .sort((a, b) => lead(b.l) - lead(a.l) || b.p.y - a.p.y)
+      for (const { el, leader, p } of shown) {
         const w = el.offsetWidth
         const h = el.offsetHeight
-        let y = p.y
-        const box = () => ({ x0: p.x - w / 2, x1: p.x + w / 2, y0: y - h, y1: y })
-        for (let guard = 0; guard < labels.length; guard++) {
-          const b = box()
-          const hit = placed.find((q) => b.x0 < q.x1 && q.x0 < b.x1 && b.y0 < q.y1 && q.y0 < b.y1)
-          if (!hit) break
-          y = hit.y0 - 2
+        const inView = p.visible && p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height
+        let x = Math.min(Math.max(p.x - w / 2, MARGIN), width - MARGIN - w)
+        let y = p.y - RISE - h
+        let clear = false
+        for (let guard = 0; inView && guard < 4 * (labels.length + chrome.length); guard++) {
+          const box = { x0: x, y0: y, x1: x + w, y1: y + h }
+          const hit = [...chrome, ...placed].find((q) => overlaps(box, q, GAP))
+          if (!hit) {
+            clear = box.y0 >= MARGIN
+            break
+          }
+          // The smallest step that clears it inside the panel; below its point costs double.
+          const steps = [
+            { x, y: hit.y0 - GAP - h, cost: 1 },
+            { x: hit.x0 - GAP - w, y, cost: 1 },
+            { x: hit.x1 + GAP, y, cost: 1 },
+            { x, y: hit.y1 + GAP, cost: 2 },
+          ].filter((s) => s.x >= MARGIN && s.x + w <= width - MARGIN && s.y >= MARGIN && s.y + h <= height - MARGIN)
+          if (!steps.length) break
+          const cost = (s: (typeof steps)[number]) => Math.hypot(s.x - x, s.y - y) * s.cost
+          const best = steps.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+          x = best.x
+          y = best.y
         }
-        placed.push(box())
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
-        el.style.visibility = p.visible ? "visible" : "hidden"
+        el.style.visibility = clear ? "visible" : "hidden"
+        if (leader) leader.style.display = clear ? "" : "none"
+        if (!clear) continue
+        placed.push({ x0: x, y0: y, x1: x + w, y1: y + h })
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+        // The leader runs from the point to the nearest point of the label's box.
+        const [line, dot] = leader ? [...leader.children] : []
+        line?.setAttribute("x1", p.x.toFixed(1))
+        line?.setAttribute("y1", p.y.toFixed(1))
+        line?.setAttribute("x2", Math.min(Math.max(p.x, x + 3), x + w - 3).toFixed(1))
+        line?.setAttribute("y2", Math.min(Math.max(p.y, y), y + h).toFixed(1))
+        dot?.setAttribute("cx", p.x.toFixed(1))
+        dot?.setAttribute("cy", p.y.toFixed(1))
       }
     }
     place()
-    return scene.onCamera(place)
+    const resized = new ResizeObserver(place)
+    if (root.current) resized.observe(root.current)
+    const off = scene.onCamera(place)
+    return () => {
+      off()
+      resized.disconnect()
+    }
   }, [scene, labels])
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden data-testid="scene-labels">
+    <div ref={root} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="scene-labels">
+      <svg className="absolute inset-0 size-full" aria-hidden>
+        {labels.map((l) => (
+          <g
+            key={l.id}
+            ref={(el) => {
+              if (el) leaders.current.set(l.id, el)
+              else leaders.current.delete(l.id)
+            }}
+            style={{ display: "none" }}
+          >
+            <line stroke="rgb(255 255 255 / 0.6)" strokeWidth={1} />
+            <circle r={2} fill={l.tone === "material" ? l.counts[0]!.colour : "rgb(255 255 255 / 0.8)"} />
+          </g>
+        ))}
+      </svg>
       {labels.map((l) => (
         <div
           key={l.id}
@@ -879,19 +964,61 @@ export function SceneLabels({ scene, labels }: { scene: Scene; labels: SceneLabe
             if (el) refs.current.set(l.id, el)
             else refs.current.delete(l.id)
           }}
-          className="absolute top-0 left-0 flex flex-col items-center"
+          className={cn("absolute top-0 left-0", l.tone === "material" && l.lead && "z-10")}
+          style={{ visibility: "hidden" }}
           data-testid="scene-label"
           data-label={l.id}
           data-tone={l.tone}
-          data-struck={l.struck}
+          {...(l.tone === "material"
+            ? { "data-tag": l.tag, "data-lead": l.lead, "data-counts": JSON.stringify(tagsByStatus(l.counts)) }
+            : { "data-struck": l.struck, "aria-hidden": true })}
         >
-          <div className={cn("rounded px-1.5 py-0.5 text-[11px] leading-tight whitespace-nowrap", chrome, l.tone === "conflict" ? "border border-[#f4f4f4]/70" : l.tone === "differs" ? "border border-[#36e0b0]/80" : "border border-dashed border-white/40")}>
-            <span className={cn(l.tone !== "assumption" && "font-mono", l.struck && "line-through decoration-white/70")}>{l.title}</span>
-            <span className="ml-1 text-[10px] text-white/55">· {l.note}</span>
-          </div>
-          <span className="h-3 w-px bg-white/60" />
+          {l.tone === "material" ? (
+            <MaterialLabel label={l} onPick={onPick} />
+          ) : (
+            <div className={cn("rounded px-1.5 py-0.5 text-[11px] leading-tight whitespace-nowrap", chrome, l.tone === "conflict" ? "border border-[#f4f4f4]/70" : l.tone === "differs" ? "border border-[#36e0b0]/80" : "border border-dashed border-white/40")}>
+              <span className={cn(l.tone !== "assumption" && "font-mono", l.struck && "line-through decoration-white/70")}>{l.title}</span>
+              <span className="ml-1 text-[10px] text-white/55">· {l.note}</span>
+            </div>
+          )}
         </div>
       ))}
     </div>
+  )
+}
+
+/** A material label's tags per overlay status ("on hold" counts as at risk), as the legend counts them: for the scripted checks. */
+const tagsByStatus = (counts: { status: string; tags: number }[]) => counts.reduce<Record<string, number>>((n, c) => ({ ...n, [c.status]: (n[c.status] ?? 0) + c.tags }), {})
+
+/**
+ * The late or at-risk material in one place: its name (or its one tag) and its tags per status in the
+ * overlay's colours, edged in its worst. The context's is ringed in the context yellow, the scene's
+ * mark for the context. A click selects its tag in every panel; it eases in from below, as a popover.
+ */
+function MaterialLabel({ label, onPick }: { label: Extract<SceneLabel, { tone: "material" }>; onPick?: (tag: string) => void }) {
+  const single = label.counts.length === 1 && label.counts[0]!.tags === 1
+  return (
+    <button
+      type="button"
+      onClick={() => onPick?.(label.tag)}
+      {...keyboardPress}
+      title={label.hint}
+      aria-label={`${label.title}: ${label.counts.map((c) => `${c.tags} ${c.word}`).join(", ")}. Select ${label.tag}`}
+      className={cn(
+        "pop-in pointer-events-auto flex origin-bottom items-center gap-1.5 rounded border px-1.5 py-0.5 text-[11px] leading-tight whitespace-nowrap hover:bg-[rgb(40_42_46/0.94)]",
+        chrome,
+        press,
+        label.lead && "outline-2 outline-offset-1 outline-[var(--ctx)]"
+      )}
+      style={{ borderColor: label.counts[0]!.colour }}
+    >
+      <span className={cn(single && "font-mono", label.lead ? "font-medium text-[var(--ctx)]" : "text-white")}>{label.title}</span>
+      {label.counts.map((c) => (
+        <span key={c.word} className="flex items-center gap-1 text-[10.5px] text-white/75 tabular-nums">
+          <span className="size-1.5 rounded-full" style={{ background: c.colour }} aria-hidden />
+          {single ? c.word : `${c.tags} ${c.word}`}
+        </span>
+      ))}
+    </button>
   )
 }

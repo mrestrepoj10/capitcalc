@@ -280,7 +280,7 @@ export function Scrubber({
   const conflicts = when.version === "baseline" ? [] : timeline.conflicts
 
   return (
-    <div className={cn("pop-in absolute right-[296px] bottom-14 left-3 rounded-lg px-3 pt-2 pb-2.5", chrome)} data-testid="scrubber-panel" role="group" aria-label="4D schedule timeline">
+    <div className={cn("pop-in absolute right-[296px] bottom-14 left-3 rounded-lg px-3 pt-2 pb-2.5", chrome)} data-testid="scrubber-panel" data-scene-avoid role="group" aria-label="4D schedule timeline">
       <div className="flex items-center gap-2">
         <div className="flex rounded-md bg-white/8 p-0.5" role="group" aria-label="Schedule version">
           {VERSION_KEYS.map((key) => {

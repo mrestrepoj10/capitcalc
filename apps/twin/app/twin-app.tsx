@@ -2,7 +2,7 @@
 
 import { ActivityId, AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget, type View } from "@capitcalc/contract"
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { Banner, ContextCard, FocusChip, MarkRows, ModelBrowser, OverlayLegend, Picker, SceneLabels, SearchBox, SignedOut, Toolbar, writeMarks, writeTally, type Focus, type SceneLabel, type ShownOverlay } from "@/app/overlays"
 import { ScheduleReview, Scrubber, type FramePaint } from "@/app/scrubber"
@@ -558,6 +558,13 @@ export function TwinApp({
     if (ready) ready.volumes(data && drawn ? conflictDrawing(ready, data, drawn, version).volumes : [])
   }, [ready, data, drawn, version])
 
+  // RFP 3.5 step 1: over the whole model, what the overlay flags is labelled where it is, so the
+  // whole-field view says what each flagged cluster is, not only where; the context's is marked.
+  const contextTag = focus?.kind === "tag" ? (focus.shownFor ?? focus.tag) : focus?.kind === "subsystem" ? focus.shownFor : null
+  const flagged = overlay?.scope.kind === "model" && overlay.data.groups ? overlay.data : null
+  const flaggedLabels = useMemo(() => (ready && flagged ? materialLabels(ready, flagged, contextTag) : []), [ready, flagged, contextTag])
+  const sceneLabels = flaggedLabels.length ? [...labels, ...flaggedLabels] : labels
+
   /** A conflict opened in the review: drawn in the model, and the camera frames its work. */
   function reviewConflict(id: string, since: number) {
     setConflictPick(id)
@@ -635,6 +642,7 @@ export function TwinApp({
                 aria-expanded={open === "browser"}
                 className="pointer-events-auto flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
                 data-testid="model-browser-button"
+                data-scene-avoid
               >
                 <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
                   <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" fill="none" />
@@ -643,7 +651,7 @@ export function TwinApp({
               </button>
               {/* The layout is not to scale between structures; the viewer says so wherever it is open. */}
               {model && (
-                <p className="min-w-0 rounded-md bg-[var(--scene-chrome)] px-2 py-1 text-[11px] leading-tight text-white/70 backdrop-blur" data-testid="model-layout">
+                <p className="min-w-0 rounded-md bg-[var(--scene-chrome)] px-2 py-1 text-[11px] leading-tight text-white/70 backdrop-blur" data-testid="model-layout" data-scene-avoid>
                   <span className="text-white/85">{model.layout.name}</span> · {model.layout.note}
                 </p>
               )}
@@ -652,6 +660,8 @@ export function TwinApp({
           {open === "browser" && model && <ModelBrowser model={model} active={view} onPick={goTo} onClose={() => setOpen(null)} />}
           {load.state === "loading" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/70">Loading the model…</p>}
           {load.state === "error" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/80">{load.message}</p>}
+          {/* Under the viewer's chrome: a label keeps clear of it, and a leader passes beneath it. */}
+          {ready && sceneLabels.length > 0 && <SceneLabels scene={ready} labels={sceneLabels} onPick={(tag) => select(tag, readViewerPrefs().zoomToSelection)} />}
           {focus && <FocusChip focus={focus} status={focusStatus} raised={Boolean(timeline)} onGoTo={prefs.zoomToSelection ? null : flyToFocus} />}
           {timeline && (
             <Scrubber
@@ -694,7 +704,6 @@ export function TwinApp({
               )}
             </OverlayLegend>
           )}
-          {timeline && ready && labels.length > 0 && <SceneLabels scene={ready} labels={labels} />}
           {picker && <Picker alias={picker.alias} tags={picker.tags} onPick={(tag) => select(tag, true)} onClose={() => setPicker(null)} />}
           {open === "search" && <SearchBox onPick={(tag) => select(tag, true)} onClose={() => setOpen(null)} />}
           <Toolbar
@@ -862,6 +871,37 @@ function conflictDrawing(scene: Scene, t: Timeline, drawn: string, version: Vers
       ...works.map(({ work, box }) => ({ id: work.id, at: top(box), title: work.name, note: "demonstration assumption", tone: "assumption" as const, struck: false })),
     ],
   }
+}
+
+/**
+ * One label per group the overlay flags, at the top of its objects: the group's name (its tag when it
+ * is the only one), its tags per status word in the overlay's colours, worst first. A click selects
+ * its first tag, the worst. Counted from the overlay's own data, as the legend is.
+ */
+function materialLabels(scene: Scene, data: OverlayData, context: string | null): SceneLabel[] {
+  const colour = new Map(data.statuses.map((s) => [s.key, s.colour ?? "#ffffff"]))
+  return (data.groups ?? []).flatMap((g) => {
+    const box = scene.boxOf({ tags: g.tags.map((t) => t.tag) })
+    if (!box) return []
+    const counts: Extract<SceneLabel, { tone: "material" }>["counts"] = []
+    for (const t of g.tags) {
+      const row = counts.find((c) => c.word === t.word)
+      if (row) row.tags++
+      else counts.push({ status: t.status, word: t.word, tags: 1, colour: colour.get(t.status)! })
+    }
+    return [
+      {
+        id: `material-${g.id}`,
+        at: top(box),
+        tone: "material" as const,
+        title: g.tags.length === 1 ? g.tags[0]!.tag : g.name,
+        counts,
+        tag: g.tags[0]!.tag,
+        lead: g.tags.some((t) => t.tag === context),
+        hint: [`${g.id.includes("-") ? "Sub-system" : "System"} ${g.id} ${g.name}`, ...g.tags.map((t) => `${t.tag}, ${t.word}: ${t.description}`)].join("\n"),
+      },
+    ]
+  })
 }
 
 /** At most this many differing activities are labelled at their work; the review lists them all. */
