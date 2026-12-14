@@ -83,6 +83,7 @@ export function Stage({
   load,
   view,
   chips,
+  spot,
   persona,
   signInFailures,
   tree,
@@ -105,6 +106,8 @@ export function Stage({
   view: ContextView
   /** Each panel's acknowledgement of the context. */
   chips: ReadonlyMap<string, Chip>
+  /** The guide's spotlight: these panels lit, the rest dimmed (never hidden); null when no guide runs. */
+  spot: ReadonlySet<string> | null
   /** The persona the top bar names; a header names its own only where it differs. */
   persona: string | null
   signInFailures: ReadonlyMap<string, string>
@@ -321,6 +324,7 @@ export function Stage({
       data-stacked={stacked || undefined}
       data-dragging={dragging || undefined}
       data-use-case={useCase.id}
+      data-guided={spot ? "" : undefined}
       data-testid="stage"
       aria-label={`UC${useCase.n} ${useCase.name}`}
     >
@@ -347,6 +351,8 @@ export function Stage({
             data-hidden={hidden || undefined}
             data-leaving={gone}
             data-awaiting={hiddenBodies.includes(panel.id) || undefined}
+            data-spot={spot?.has(panel.id) || undefined}
+            data-dim={(spot && !spot.has(panel.id)) || undefined}
             aria-hidden={hidden || !!gone || undefined}
             inert={hidden || !!gone}
             aria-label={panel.title}

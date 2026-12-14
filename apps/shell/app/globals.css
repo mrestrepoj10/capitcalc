@@ -171,7 +171,8 @@ kbd {
 .shell {
   height: 100svh;
   display: grid;
-  grid-template-rows: var(--h-top) minmax(0, 1fr) auto;
+  /* The top bar, the guide's step bar (empty when no guide runs), the stage, the drawer. */
+  grid-template-rows: var(--h-top) auto minmax(0, 1fr) auto;
   min-height: 0;
 }
 .top {
@@ -2160,7 +2161,7 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
 /* ---------- narrow screens ---------- */
 @media (max-width: 760px) {
   .shell {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
   }
   .top {
     flex-wrap: wrap;
@@ -2291,5 +2292,532 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   }
   .pressable:active {
     transform: none;
+  }
+}
+
+/* ---------- guided demo: the top bar's button, the drawer, the intro card, the step bar, the
+   spotlight, the beacon and its callout. Transform and opacity only, under 300 ms; transitions
+   (not keyframes) for whatever can be interrupted; a reduced-motion path for each. ---------- */
+.guide-btn {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--h-control);
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .guide-btn:hover {
+    background: var(--muted);
+  }
+}
+.guide-btn[aria-expanded="true"] {
+  border-color: var(--foreground);
+}
+.guide-btn i {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+
+/* The drawer: from the right, over the stage, 240 ms in on the drawer curve, 180 ms out. */
+.gdrawer {
+  position: fixed;
+  z-index: 38;
+  top: calc(var(--h-top) + var(--h-steps, 0px));
+  right: 0;
+  bottom: var(--h-bar);
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  transform: translateX(calc(100% + 16px));
+  visibility: hidden;
+  transition:
+    transform 180ms var(--ease-out),
+    visibility 0s linear 180ms;
+}
+.gdrawer[data-open] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 240ms var(--ease-drawer),
+    visibility 0s;
+}
+.gdrawer:focus {
+  outline: none;
+}
+.gdrawer-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 40px;
+  padding: 12px 8px 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.gdrawer-head b {
+  font-size: var(--t-13);
+  font-weight: 600;
+}
+.gdrawer-sub {
+  font-size: var(--t-12);
+  color: var(--muted-foreground);
+}
+.gdrawer-head .icon-btn {
+  align-self: center;
+  margin-top: -12px;
+}
+.gdrawer-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guc {
+  padding: 10px 12px 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.guc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.guc-n {
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+}
+.guc[data-active] .guc-n {
+  color: var(--foreground);
+}
+.guc-title {
+  font-weight: 600;
+}
+.guc-rfp,
+.guc-count {
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.gsteps {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gstep {
+  display: grid;
+  grid-template-columns: 16px 52px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  padding: 4px 0;
+  font-size: var(--t-12);
+  line-height: 1.4;
+}
+.gtick {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--card);
+}
+.gstep[data-done] .gtick {
+  background: var(--foreground);
+  box-shadow: none;
+}
+.gnum {
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+  padding-top: 1px;
+  white-space: nowrap;
+}
+.gquote {
+  text-align: left;
+  color: var(--muted-foreground);
+}
+button.gquote {
+  border-radius: var(--r-xs);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.gquote:hover {
+    color: var(--foreground);
+  }
+}
+.gstep[data-current] .gquote {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.gstep[data-built="no"] .gquote {
+  color: var(--faint-foreground);
+}
+.gnot {
+  font-style: normal;
+  white-space: nowrap;
+  font-size: var(--t-11);
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  border: 1px dashed var(--border-strong);
+  color: var(--muted-foreground);
+}
+
+/* Buttons the guide's own surfaces share. */
+.gbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.gbtn.strong {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--card);
+}
+.gbtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gbtn:not(.strong):not(:disabled):hover {
+    background: var(--muted);
+  }
+}
+
+/* The intro card: centred, 240 ms ease-out from 0.96 with opacity; its buttons 40 ms apart. */
+.gintro-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: rgb(247 247 248 / 0.55);
+  transition: opacity 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.gintro {
+  width: min(460px, calc(100vw - 32px));
+  padding: 20px 22px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-pop);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.gintro-eyebrow {
+  margin: 0;
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.gintro h2 {
+  margin: 4px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.gintro-outcome {
+  margin: 0;
+  font-size: var(--t-13);
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.gintro-meta {
+  margin: 10px 0 0;
+  font-size: var(--t-12);
+  color: var(--muted-foreground);
+}
+.gintro-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.gintro-actions .gbtn {
+  height: 30px;
+  padding: 0 14px;
+  transition:
+    opacity 200ms var(--ease-out) 40ms,
+    transform 200ms var(--ease-out) 40ms;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.gintro-actions .gbtn + .gbtn {
+  transition-delay: 80ms;
+}
+.gintro-actions .gbtn:active {
+  transform: scale(0.97);
+  transition-delay: 0ms;
+}
+
+/* The step bar: under the top bar, one segment per step, the current one wider. */
+.stepbar-slot {
+  min-width: 0;
+}
+.stepbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--t-12);
+  white-space: nowrap;
+}
+.sb-uc {
+  font-size: var(--t-11);
+  font-weight: 600;
+}
+.sb-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  text-align: left;
+  max-width: 420px;
+}
+.sb-text .num {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.stepbar .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sb-segs {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 120px;
+  margin: 0 8px;
+}
+.sb-seg {
+  flex: 1 1 0;
+  height: 20px;
+  display: grid;
+  align-items: center;
+}
+.sb-seg[data-current] {
+  flex-grow: 3;
+}
+.sb-seg i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--muted-2);
+  transition: background-color 120ms ease;
+}
+.sb-seg[data-done] i {
+  background: var(--faint-foreground);
+}
+.sb-seg[data-current] i {
+  background: var(--foreground);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sb-seg:hover i {
+    background: var(--muted-foreground);
+  }
+  .sb-seg[data-current]:hover i {
+    background: var(--foreground);
+  }
+}
+.stepbar[data-finished] .sb-text {
+  color: var(--muted-foreground);
+}
+
+/* The spotlight: the step's panels get an ink edge on the header; the rest fade to 55% and stay
+   usable; hovering one lifts it back. A source panel is never hidden or collapsed. */
+.stage[data-guided] .panel > .phead,
+.stage[data-guided] .panel > .frame {
+  transition: opacity 200ms var(--ease-out);
+}
+.panel[data-dim] > .phead,
+.panel[data-dim] > .frame {
+  opacity: 0.55;
+}
+@media (hover: hover) and (pointer: fine) {
+  .panel[data-dim]:hover > .phead,
+  .panel[data-dim]:hover > .frame {
+    opacity: 1;
+  }
+}
+.panel[data-spot] > .phead {
+  box-shadow: inset 0 2px 0 var(--foreground);
+}
+
+/* The beacon: ink, two rings, never the selection's yellow. The inner ring breathes and the outer
+   ripples until the control is used; reduced motion keeps a still ring. It never takes a click. */
+.guide-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+}
+.beacon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.beacon:not([data-at]),
+.beacon[data-hidden] {
+  visibility: hidden;
+}
+.beacon .ring {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.beacon .inner {
+  box-shadow:
+    inset 0 0 0 2.5px var(--foreground),
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    inset 0 0 0 4.5px rgb(255 255 255 / 0.9);
+  animation: beacon-breathe 1600ms ease-in-out infinite;
+}
+.beacon .outer {
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
+  opacity: 0;
+  animation: beacon-ripple 1600ms var(--ease-out) infinite;
+}
+.beacon[data-used] .inner,
+.beacon[data-used] .outer {
+  animation: none;
+}
+@keyframes beacon-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.8);
+  }
+}
+@keyframes beacon-ripple {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.3);
+  }
+}
+
+/* The callout: at most 280 px, beside the beacon; it enters from the beacon's side once the beacon
+   has landed (0.97 and opacity, 180 ms ease-out) and leaves at once (120 ms). */
+.callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 280px;
+  pointer-events: none;
+}
+.callout[data-open] {
+  pointer-events: auto;
+}
+.callout-card {
+  padding: 10px 12px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: scale(0.97);
+  transform-origin: left center;
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.callout[data-side="left"] .callout-card {
+  transform-origin: right center;
+}
+.callout[data-side="below"] .callout-card {
+  transform-origin: 24px top;
+}
+.callout[data-open] .callout-card {
+  opacity: 1;
+  transform: none;
+  transition-duration: 180ms;
+}
+.callout-rfp {
+  margin: 0;
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.callout-signin {
+  margin: 6px 0 0;
+  font-size: var(--t-12);
+  color: var(--warn);
+}
+.callout-say {
+  margin: 4px 0 10px;
+  font-size: var(--t-13);
+  line-height: 1.45;
+}
+.callout-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon .inner,
+  .beacon .outer {
+    animation: none;
+  }
+  .gdrawer,
+  .gdrawer[data-open] {
+    transition: visibility 0s;
+  }
+  .gintro,
+  .gintro-actions .gbtn {
+    transition-property: opacity;
+    @starting-style {
+      transform: none;
+    }
+  }
+  .callout-card,
+  .callout[data-open] .callout-card {
+    transform: none;
+    transition-property: opacity;
   }
 }

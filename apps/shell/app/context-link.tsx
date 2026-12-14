@@ -89,7 +89,7 @@ export function linkTarget(useCase: UseCase, { current, recent }: Pills): Select
 }
 
 /** The header button: copies the link to the use case's context and names what it carries. */
-export function ShareContext({ uc, pills }: { uc: UseCaseId; pills: Pills }) {
+export function ShareContext({ uc, pills, onOpen }: { uc: UseCaseId; pills: Pills; onOpen?: () => void }) {
   const [href, setHref] = useState("")
   const [copied, setCopied] = useState(false)
 
@@ -101,6 +101,7 @@ export function ShareContext({ uc, pills }: { uc: UseCaseId; pills: Pills }) {
     <Popover
       onOpenChange={(open) => {
         if (!open) return
+        onOpen?.()
         const next = contextHref(window.location.href, uc, target)
         setHref(next)
         setCopied(false)
@@ -110,7 +111,7 @@ export function ShareContext({ uc, pills }: { uc: UseCaseId; pills: Pills }) {
         )
       }}
     >
-      <PopoverTrigger className={`${styles.button} pressable`} data-testid="context-link-button">
+      <PopoverTrigger className={`${styles.button} pressable`} data-testid="context-link-button" data-guide="share">
         <Link2 size={14} aria-hidden />
         Share context
       </PopoverTrigger>

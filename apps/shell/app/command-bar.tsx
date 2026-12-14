@@ -98,7 +98,7 @@ export function CommandBar({
 
 
   return (
-    <div className="cmdwrap" data-testid="command-bar">
+    <div className="cmdwrap" data-testid="command-bar" data-guide="command-bar">
       <div
         className="cmd"
         onMouseDown={(e) => {

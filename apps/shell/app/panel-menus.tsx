@@ -79,7 +79,7 @@ export function AddPanel({
 }) {
   const none = candidates.length === 0 && !onReset
   const trigger = (
-    <MenuTrigger className="btn-top pressable" disabled={none} focusableWhenDisabled data-testid="add-panel">
+    <MenuTrigger className="btn-top pressable" disabled={none} focusableWhenDisabled data-testid="add-panel" data-guide="add-panel">
       <Plus size={14} aria-hidden />
       Panel
     </MenuTrigger>

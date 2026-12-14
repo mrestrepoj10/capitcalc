@@ -1,11 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
 import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PanelState, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
+import { GuideButton, GuideDrawer, GuideLayer, IntroCard, StepBar, useGuide, type GuideHost } from "@/app/guide"
 import { AddPanel } from "@/app/panel-menus"
 import { PersonaSwitcher, SettingsButton } from "@/app/sign-in-controls"
 import { Stage, type LayoutMotion } from "@/app/stage"
@@ -480,12 +481,43 @@ export function Workspace({
   const topPersona = settings.quick.on && settings.quick.active ? PERSONAS.find((p) => p.key === settings.quick.persona)!.label : null
   const signInFailures = new Map([...quickResults].flatMap(([id, r]) => (r && !r.ok ? [[id, r.reason] as const] : [])))
 
+  // ---- the guided demo: it acts only through the shell's own actions ----
+  const [shareOpened, setShareOpened] = useState(0)
+  const guideHost: GuideHost = {
+    uc,
+    showUseCase: switchTo,
+    context: view.sync ? { target: view.sync.target, ...(view.sync.selection.attribute ? { attribute: view.sync.selection.attribute } : {}) } : null,
+    select: (at) => broker.select({ target: at.target, ...(at.attribute ? { attribute: at.attribute } : {}) }).id,
+    topPersona: settings.quick.on && settings.quick.active ? settings.quick.persona : null,
+    switchPersona: switchEveryone,
+    sessionOf: (id) => {
+      const s = states.get(id)
+      return s?.phase === "connected" && s.status?.auth.state === "signed-in" ? s.status.auth.persona.displayName : null
+    },
+    addPanel: (id) => stageActions.add(id),
+    broker,
+    log: snapshot.log,
+    states,
+    frames,
+    allowlist,
+    shareOpened,
+  }
+  const guide = useGuide(guideHost)
+  const guideOn = !!guide.run && !guide.run.finished
+  /** Escape: the intro card, then the guide's list, then the callout. */
+  const guideEscape = () => {
+    if (guide.intro) guide.closeIntro()
+    else if (guide.drawer) guide.setDrawer(false)
+    else if (guideOn) guide.hideCallout()
+  }
+
   // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
   const inputRef = useRef<HTMLInputElement>(null)
   function runShortcut(shortcut: Shortcut["shortcut"]) {
     if (shortcut === "presenter-tray") onTray(!trayOpen)
     else if (shortcut === "command-bar") inputRef.current?.focus()
+    else if (shortcut === "escape") guideEscape()
     else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
   }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -498,7 +530,12 @@ export function Workspace({
     if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, [contenteditable]")) return
     // Escape in an open list (the tray's persona pickers) closes the list, not the tray.
     if (e.key === "Escape" && trayOpen && !t?.closest(OPEN_LIST)) onTray(false)
-    else if (e.key === "/") {
+    else if (e.key === "Escape" && !t?.closest(OPEN_LIST)) guideEscape()
+    // The guide's arrows, while focus is in the shell and not in a control that uses them.
+    else if (guideOn && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !t?.closest(`.tray, .gdrawer, ${OPEN_LIST}, [role="tablist"], [role="radiogroup"], [role="slider"], [role="separator"]`)) {
+      e.preventDefault()
+      guide.go({ kind: e.key === "ArrowRight" ? "next" : "back" })
+    } else if (e.key === "/") {
       e.preventDefault()
       runShortcut("command-bar")
     } else if (/^[1-5]$/.test(e.key) && !t?.closest(".tray")) {
@@ -540,7 +577,7 @@ export function Workspace({
   )
   const stageOrder = (tree ? leaves(tree) : []).flatMap((id) => allowlist.filter((p) => p.id === id))
   return (
-    <div className="shell">
+    <div className="shell" style={{ "--h-steps": guide.run ? "33px" : "0px" } as CSSProperties}>
       <header className="top">
         {/* Three clicks on the mark open the presenter tray: the pointer's hidden way in. */}
         <div className="brand" onClick={(e) => e.detail === 3 && onTray(!trayOpen)}>
@@ -564,11 +601,15 @@ export function Workspace({
           onDrop={(pill) => setPills((p) => drop(p, pill))}
           syncRow={<SyncRow panels={stageOrder} chips={chips} />}
         />
+        <GuideButton guide={guide} />
         {settings.quick.on && <PersonaSwitcher persona={settings.quick.persona} onChange={switchEveryone} />}
         <AddPanel candidates={offStage} states={states} useCase={useCase} onAdd={stageActions.add} onReset={sameTree(tree, presets[uc]) ? null : stageActions.reset} />
-        <ShareContext uc={uc} pills={pills} />
+        <ShareContext uc={uc} pills={pills} onOpen={() => setShareOpened((n) => n + 1)} />
         <SettingsButton mode={settings.quick.on ? "ready" : "required"} onMode={setSignInMode} />
       </header>
+      <div className="stepbar-slot">
+        <StepBar guide={guide} />
+      </div>
       <Stage
         allowlist={allowlist}
         mounted={mounted}
@@ -578,6 +619,7 @@ export function Workspace({
         load={load}
         view={view}
         chips={chips}
+        spot={guide.view.spot}
         persona={topPersona}
         signInFailures={signInFailures}
         tree={tree}
@@ -602,6 +644,9 @@ export function Workspace({
         registry={{ visible, useCase, onboardings, changes }}
       />
       <Toasts />
+      <GuideLayer guide={guide} frames={frames} />
+      <GuideDrawer guide={guide} />
+      <IntroCard guide={guide} panelsOf={(id) => (trees[id] ? leaves(trees[id]!).length : 0)} />
       {trayOpen && (
         <Tray
           onClose={() => onTray(false)}
