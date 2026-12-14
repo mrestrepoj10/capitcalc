@@ -66,6 +66,7 @@ export function CommandBar({
   onCommit,
   onPick,
   onDrop,
+  syncRow,
 }: {
   inputRef: RefObject<HTMLInputElement | null>
   index: TagIndex | null
@@ -75,6 +76,8 @@ export function CommandBar({
   onCommit: (hit: Hit | null, text: string) => void
   onPick: (pill: Pill) => void
   onDrop: (pill: Pill) => void
+  /** Beside the context pill: each panel's acknowledgement of it. */
+  syncRow?: ReactNode
 }) {
   const [text, setText] = useState("")
   const [focused, setFocused] = useState(false)
@@ -118,6 +121,7 @@ export function CommandBar({
             </Tip>
           </span>
         )}
+        {syncRow}
         <div className="cmd-field">
           <div className="cmd-mirror" aria-hidden>
             {result.kind === "one" ? <mark>{text}</mark> : result.kind === "many" ? <mark className="many">{text}</mark> : text}

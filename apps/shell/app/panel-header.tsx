@@ -90,36 +90,28 @@ function Trust({ id, state, health }: { id: string; state: PanelState | undefine
   )
 }
 
-function SyncChip({ id, chip }: { id: string; chip: Chip }) {
-  const tag = chip.state === "idle" ? "no context" : chip.id
-  const lat =
-    chip.state === "origin"
-      ? "from here"
-      : chip.state === "acked" || chip.state === "not-shown"
-        ? `${chip.ms} ms`
-        : chip.state === "held"
-          ? "held"
-          : chip.state === "waiting"
-            ? "…"
-            : ""
+/**
+ * The panel's own sync state, quiet: a small grey dot, and a word only when something is wrong.
+ * The sync row in the top bar is the signal; the dot here says which panel is behind.
+ */
+function SyncState({ id, chip, word }: { id: string; chip: Chip; word: string | null }) {
   const title =
     chip.state === "idle"
       ? "No shared context yet"
       : chip.state === "origin"
-        ? "This panel made the selection"
+        ? `This panel made the selection: ${chip.id}`
         : chip.state === "acked"
-          ? `Acknowledged ${chip.ms} ms after the broadcast`
+          ? `${chip.id} acknowledged ${chip.ms} ms after the broadcast`
           : chip.state === "not-shown"
-            ? `Acknowledged in ${chip.ms} ms, not shown as asked: ${chip.reason}`
+            ? `${chip.id} acknowledged in ${chip.ms} ms, not shown as asked: ${chip.reason}`
             : chip.state === "held"
-              ? "The panel is not signed in; the shell holds the context for it"
-              : "Waiting for the panel's acknowledgement"
+              ? `The panel is not signed in or not answering; the shell holds ${chip.id} for it`
+              : `Waiting for the panel's acknowledgement of ${chip.id}`
   return (
     <Tip label={title}>
-      <button type="button" className="pctx" data-testid={`sync-chip-${id}`} data-state={chip.state}>
+      <button type="button" className="psync" data-testid={`panel-sync-${id}`} data-state={chip.state} data-word={word ?? undefined}>
         <i />
-        <span className="tagtxt">{tag}</span>
-        <span className="lat num">{lat}</span>
+        {word && <span className="word">{word}</span>}
       </button>
     </Tip>
   )
@@ -132,6 +124,8 @@ export function PanelHeader({
   health,
   actions,
   states,
+  persona,
+  signInFailed,
 }: {
   panel: PanelEntry
   state: PanelState | undefined
@@ -139,23 +133,38 @@ export function PanelHeader({
   health: Health
   actions: PanelActions
   states: ReadonlyMap<string, PanelState | undefined>
+  /** The persona the top bar signs every panel in as (Ready sign-in), or null when each app asks for its own. */
+  persona: string | null
+  /** Why this panel's last quick sign-in failed, if it did. */
+  signInFailed?: string
 }) {
   const auth = health.kind === "offline" ? { key: "refused", label: "Unreachable", initials: "!", title: health.why } : authOf(state)
+  // Under Ready sign-in the top bar names the persona; a header names it only where it differs.
+  const quiet = persona !== null && (auth.key === "waiting" || (auth.key === "signed-in" && auth.label === persona))
+  const word = signInFailed ? "failed" : chip.state === "not-shown" ? "not shown" : persona !== null && auth.key === "signed-out" ? "signed out" : null
+  const hideWho = quiet || (persona !== null && auth.key === "signed-out")
   return (
     <header className="phead">
       <span className="ptitle">{panel.title}</span>
       <Trust id={panel.id} state={state} health={health} />
-      <SyncChip id={panel.id} chip={chip} />
+      <SyncState id={panel.id} chip={chip} word={word} />
       <span className="grow" />
-      <Tip label={auth.title}>
-        <button type="button" className="who" data-testid={`panel-status-${panel.id}`} data-auth={auth.key}>
-          {auth.initials !== "" && <span className="av">{auth.initials}</span>}
-          <span className="name">
-            {auth.key === "signed-in" && <span className="sr-only">Signed in as </span>}
-            {auth.label}
-          </span>
-        </button>
-      </Tip>
+      {hideWho ? (
+        // Said once, in the top bar; kept here for screen readers.
+        <span className="sr-only" data-testid={`panel-status-${panel.id}`} data-auth={auth.key} data-quiet>
+          {auth.key === "signed-in" ? `Signed in as ${auth.label}` : auth.label}
+        </span>
+      ) : (
+        <Tip label={signInFailed ? `Quick sign-in failed: ${signInFailed}` : auth.title}>
+          <button type="button" className="who" data-testid={`panel-status-${panel.id}`} data-auth={auth.key}>
+            {auth.initials !== "" && <span className="av">{auth.initials}</span>}
+            <span className="name">
+              {auth.key === "signed-in" && <span className="sr-only">Signed in as </span>}
+              {auth.label}
+            </span>
+          </button>
+        </Tip>
+      )}
       <PanelMenu panel={panel} actions={actions} states={states} />
     </header>
   )

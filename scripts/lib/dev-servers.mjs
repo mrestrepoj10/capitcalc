@@ -46,18 +46,40 @@ const block3pc = browserName === "chromium" && process.env.VERIFY_BLOCK_3PC === 
 export const thirdPartyCookiesBlocked = browserName !== "chromium" || block3pc
 const label = block3pc ? "chromium-3pc-blocked" : browserName
 
-/** `channel: "chromium"` (Chrome, not the headless shell, which hides cross-frame timing) applies to Chromium only. */
-export async function launchBrowser({ channel, ...options } = {}) {
+/**
+ * The shell's sign-in mode for a browser context: "ready" (the shell's default, every panel
+ * signed in on load) or "required" (each app's own sign-in window). Set before the shell loads,
+ * once: a mode the run changes later in the shell's settings is kept.
+ */
+export async function signInMode(context, mode) {
+  await context.addInitScript(
+    ([shell, value]) => {
+      if (location.origin !== shell || window.top !== window) return
+      try {
+        if (!localStorage.getItem("capitcalc.signin")) localStorage.setItem("capitcalc.signin", value)
+      } catch {}
+    },
+    [ORIGINS.shell, mode]
+  )
+}
+
+/**
+ * `channel: "chromium"` (Chrome, not the headless shell, which hides cross-frame timing) applies to
+ * Chromium only. Each context opens the shell in `signIn` mode: "required" unless asked, because
+ * the verifiers written before Ready sign-in drive each app's own sign-in window.
+ */
+export async function launchBrowser({ channel, signIn = "required", ...options } = {}) {
   // Playwright's Firefox ships with cookieBehavior 0; 5 is Firefox's own default, Total Cookie Protection.
   const firefoxUserPrefs = browserName === "firefox" ? { "network.cookie.cookieBehavior": 5 } : undefined
   const browser = await playwright[browserName].launch({ ...options, firefoxUserPrefs, ...(browserName === "chromium" && channel ? { channel } : {}) })
-  if (!block3pc) return browser
   // Chromium has no launch flag that still blocks them (156 ignores --test-third-party-cookie-phaseout).
   // DevTools' third-party cookie restriction does, per page and its frames, with the exemption
   // heuristics (a popup flow among them) off. Every page a context opens gets it before it loads.
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (contextOptions) => {
     const context = await newContext(contextOptions)
+    await signInMode(context, signIn)
+    if (!block3pc) return context
     const newPage = context.newPage.bind(context)
     context.newPage = async () => {
       const page = await newPage()

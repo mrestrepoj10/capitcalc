@@ -1,10 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 
 import { Workspace, type PanelEntry } from "@/app/workspace"
 import { clearStoredTrees } from "@/lib/registry"
-import { DEFAULT_SETTINGS, type ShellSettings } from "@/lib/settings"
+import { DEFAULT_SETTINGS, readSignInMode, settingsFor, type ShellSettings } from "@/lib/settings"
+
+const noSubscription = () => () => {}
 
 /**
  * Holds what outlives a reset: the presenter's settings and whether the tray is open. A reset
@@ -13,6 +15,13 @@ import { DEFAULT_SETTINGS, type ShellSettings } from "@/lib/settings"
  */
 export function Shell({ allowlist }: { allowlist: PanelEntry[] }) {
   const [settings, setSettings] = useState<ShellSettings>(DEFAULT_SETTINGS)
+  // The sign-in mode this browser keeps, read before any frame loads (frames load after mount).
+  const kept = useSyncExternalStore(noSubscription, readSignInMode, () => null)
+  const [read, setRead] = useState(false)
+  if (!read && kept !== null) {
+    setRead(true)
+    setSettings(settingsFor(kept))
+  }
   const [trayOpen, setTrayOpen] = useState(false)
   const [resetId, setResetId] = useState(0)
   return (

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Drives the presenter tray's quick sign-in in Chromium (VERIFY_BLOCK_3PC=1 blocks third-party
-// cookies) with every built panel: off by default; on, one "Sign in all as" signs every panel in
-// with no window, each app minting and redeeming its own one-time code from inside its own frame
-// and setting its own HttpOnly, Secure, SameSite=None cookie partitioned under the shell; each app
-// opened top-level stays signed out; a per-app override signs one app in as another persona and
-// that app's server still refuses the reviewer's write; a panel added while the mode is on signs
-// itself in; the message log and scorecard show each app's own session event; "Sign out all" ends
-// every session through each app's own server; and no message, URL, console or server-log line
-// carries a code or a session value.
+// Drives Ready sign-in (quick sign-in) in Chrome (VERIFY_BLOCK_3PC=1 blocks third-party cookies)
+// with every built panel: on first load every panel is signed in as Package engineer with no
+// window, each app minting and redeeming its own one-time code from inside its own frame and
+// setting its own HttpOnly, Secure, SameSite=None cookie partitioned under the shell; the top
+// bar names the persona once and no header repeats it; the top bar's switcher signs every panel
+// in again as another persona; each app opened top-level stays signed out; a per-app override
+// signs one app in as another persona, its header alone names it, and that app's server still
+// refuses the reviewer's write; a panel added later signs itself in; the message log and
+// scorecard show each app's own session event; "Sign out all" ends every session through each
+// app's own server; Required (the ⚙ setting, kept in the browser) brings back each app's own
+// sign-in window; and no message, URL, console or server-log line carries a code or a session value.
 //
 //   node scripts/verify-quick-signin.mjs           resets the register to its seed, starts every app, runs, stops them
 //   node scripts/verify-quick-signin.mjs --reuse   uses servers already running on the origins below
@@ -60,7 +62,7 @@ let inbox = []
 let messageLog = []
 try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
-  browser = await launchBrowser({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
+  browser = await launchBrowser({ channel: "chromium", signIn: "ready", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   await context.addInitScript((shell) => {
     if (location.origin !== shell || window.top !== window) return
@@ -123,27 +125,57 @@ try {
   const frameSessions = (apps) => Promise.all(apps.map(async (a) => [a, await frameOf(a).evaluate(async () => (await (await fetch("/api/session", { credentials: "include" })).json()).state)]))
   const quickRows = () => page.getByTestId("persona-sessions").locator("li").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, e.dataset.quick ?? null])))
 
-  // ---- off by default: the tray shows the native popup persona switch ---------------------------------
-  await Promise.all(LOADED.map((a) => status(a).and(page.locator('[data-auth="signed-out"]')).waitFor({ state: "attached", timeout: 90_000 })))
+  // ---- Ready by default: every panel signs itself in on load, inside its frame, with no window ---------
+  const loaded = Date.now()
+  await signedInAs(LOADED, "Package engineer")
+  const readyMs = Date.now() - loaded
+  await page.getByTestId("persona-switcher").waitFor()
+  const topBar = (await page.getByTestId("persona-switcher").innerText()).replace(/\s+/g, " ").trim()
+  // A header names a persona only where it differs from the top bar's: none does now.
+  const visiblePersonas = () =>
+    page.locator('[data-testid^="panel-status-"]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.testid.slice(13), e.getBoundingClientRect().width > 2 && !e.dataset.quiet ? e.textContent.trim() : null])))
+  const quietAtLoad = await visiblePersonas()
+  const loadCodes = codeCalls.filter((c) => LOADED.includes(c.app))
+  await shot("00-ready-on-load-1920.png")
   await openTray()
-  const switchOff = (await page.getByTestId("quick-switch").getAttribute("aria-checked")) === "false"
-  const popupControls = await page.getByTestId("persona-package-engineer").isVisible()
-  const quickHidden = (await page.getByTestId("quick-controls").count()) === 0
-  check("off-by-default", "on load quick sign-in is off: the tray shows the native popup persona switch and no quick controls", switchOff && popupControls && quickHidden, { switchOff, popupControls, quickHidden })
-
-  // ---- a panel taken out now joins later, while the mode is on ----------------------------------------
+  const switchOn = (await page.getByTestId("quick-switch").getAttribute("aria-checked")) === "true"
   await closeTray()
+  check(
+    "ready-on-load",
+    "on first load (Ready, the default) every panel is signed in as Package engineer with no window: each app's own frame asked its own server for a one-time code and redeemed it there; the top bar reads 'PE Package engineer, demo sign-in'; the tray's quick sign-in is on",
+    popups.length === 0 &&
+      LOADED.every((a) => loadCodes.some((c) => c.app === a && c.framed && c.topUrl.startsWith(SHELL))) &&
+      loadCodes.every((c) => c.framed) &&
+      /^PE\s+Package engineer\s+demo sign-in$/.test(topBar) &&
+      switchOn,
+    { readyMs, topBar, windows: popups.length, codeCalls: loadCodes.map((c) => `${c.app} framed=${c.framed}`) }
+  )
+  check("persona-once", "with every panel signed in as the top bar's persona, no panel header shows a persona", Object.values(quietAtLoad).every((v) => v === null), quietAtLoad)
+
+  // ---- a panel taken out now joins later and signs itself in ----------------------------------------
   await page.getByTestId(`panel-menu-${LATE}`).click()
   await page.getByTestId(`remove-${LATE}`).click()
   await page.locator(`[data-panel="${LATE}"]`).waitFor({ state: "detached" })
   const early = LOADED.filter((a) => a !== LATE)
 
-  // ---- on: one click signs every panel in, each inside its own frame through its own server ----------
+  // ---- the top bar's switcher signs every panel in again as another persona -----------------------------
+  const switched = Date.now()
+  await pick("persona-switcher", "approver")
+  await signedInAs(early, "Approver")
+  const switchMs = Date.now() - switched
+  const topApprover = (await page.getByTestId("persona-switcher").innerText()).replace(/\s+/g, " ").trim()
+  const quietApprover = await visiblePersonas()
+  await shot("01-switcher-approver-1920.png")
+  check(
+    "switcher",
+    "picking Approver in the top bar signs every panel in again as Approver with no window, each through its own server; the top bar names Approver and no header repeats it",
+    popups.length === 0 && /^A\s+Approver\s+demo sign-in$/.test(topApprover) && Object.values(quietApprover).every((v) => v === null),
+    { switchMs, topApprover, quietApprover }
+  )
+
+  // ---- the tray's controls stay: one click signs every panel in as the persona picked there ------------
   await openTray()
-  await page.getByTestId("quick-switch").click()
   await page.getByTestId("quick-controls").waitFor()
-  const segmentedGone = (await page.getByTestId("persona-package-engineer").count()) === 0
-  await shot("01-tray-quick-on-1920.png")
   // Escape in the persona list closes the list, not the tray.
   await page.getByTestId("quick-persona").click()
   await page.getByTestId("quick-persona-approver").waitFor()
@@ -152,6 +184,7 @@ try {
   await page.keyboard.press("Escape")
   await page.getByTestId("quick-persona-approver").waitFor({ state: "hidden" })
   const escapeKeepsTray = await tray.isVisible()
+  await pick("quick-persona", "package-engineer")
   const clicked = Date.now()
   await page.getByTestId("quick-sign-in-all").click()
   await signedInAs(early, "Package engineer")
@@ -164,15 +197,15 @@ try {
   const framedCodes = codeCalls.filter((c) => early.includes(c.app))
   check(
     "sign-in-all",
-    "one click on Sign in all as Package engineer signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
-    segmentedGone &&
-      escapeKeepsTray &&
+    "the tray's Sign in all as Package engineer still signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
+    escapeKeepsTray &&
       windows === 0 &&
       early.every((a) => framedCodes.some((c) => c.app === a && c.framed && c.topUrl.startsWith(SHELL))) &&
       framedCodes.every((c) => c.framed) &&
       early.every((a) => rows[a] === "signed-in"),
-    { escapeKeepsTray, windowsOpened: windows, allInMs, codeCalls: framedCodes.map((c) => `${c.app} framed=${c.framed}`), rows }
+    { escapeKeepsTray, windowsOpened: windows, allInMs, codeCalls: framedCodes.length, rows }
   )
+  await closeTray()
   await page.waitForTimeout(800)
   await shot("02-quick-signed-in-1920.png")
 
@@ -219,7 +252,7 @@ try {
   await signedInAs([LATE], "Package engineer")
   await collectCookies()
   const lateCode = codeCalls.filter((c) => c.app === LATE)
-  check("joins-signed-in", `${LATE} added to the workspace while quick sign-in is on signs itself in as Package engineer through its own server, with no window`, popups.length - pagesBefore === 0 && lateCode.length >= 1 && lateCode.every((c) => c.framed), { lateCode, windows: popups.length - pagesBefore })
+  check("joins-signed-in", `${LATE} added to the workspace under Ready sign-in signs itself in as Package engineer through its own server, with no window`, popups.length - pagesBefore === 0 && lateCode.length >= 1 && lateCode.every((c) => c.framed), { lateCode, windows: popups.length - pagesBefore })
 
   // ---- per-app override: the register as Approver, then Project reviewer, whose write its server refuses --
   await openTray()
@@ -243,7 +276,14 @@ try {
   const reviewerStatus = (await response).status()
   await f.register.getByTestId("submit-result").waitFor()
   const refusal = await f.register.getByTestId("submit-result").innerText()
+  const differs = await visiblePersonas()
   await shot("05-override-reviewer-403-1920.png")
+  check(
+    "persona-differs",
+    "the register alone names its persona in its header (Project reviewer, the reviewer refusal); every other header, signed in as the top bar's Package engineer, shows none",
+    /Project reviewer/.test(differs.register ?? "") && Object.entries(differs).filter(([a]) => a !== "register").every(([, v]) => v === null),
+    differs
+  )
   check(
     "override",
     "a per-app override signs only the register in, as Approver and then Project reviewer, through its own server; the other panels stay Package engineer; the register's server refuses the reviewer's submit with 403",
@@ -279,24 +319,58 @@ try {
   for (const a of PANELS) for (const c of await context.cookies(ORIGINS[a])) if (c.name.endsWith("_session") && c.value) cookiesLeft.push(a)
   await page.waitForTimeout(500)
   const ended = (await page.evaluate(() => window.__inbox)).filter((m) => m.includes('"command.result"') && m.includes("session ended by the app's own server"))
+  await closeTray()
   await shot("07-sign-out-all-1920.png")
-  // Nothing signs back in: a frame that loads again stays signed out.
-  await page.reload()
-  await signedOut(LOADED)
-  const reloaded = Object.fromEntries(await frameSessions(["register", "docs"]))
   check(
     "sign-out-all",
-    "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, no session cookie is left, and after a reload nothing signs back in",
-    LOADED.every((a) => after[a] === "signed-out") && cookiesLeft.length === 0 && ended.length >= LOADED.length && reloaded.register === "signed-out" && reloaded.docs === "signed-out",
-    { after, cookiesLeft, endedResults: ended.length, reloaded }
+    "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, and no session cookie is left",
+    LOADED.every((a) => after[a] === "signed-out") && cookiesLeft.length === 0 && ended.length >= LOADED.length,
+    { after, cookiesLeft, endedResults: ended.length }
   )
 
-  // ---- mode off: back to the native popup switch ------------------------------------------------------------
+  // ---- Required: each app asks for its own sign-in in its own window again, kept in this browser ----------
+  await page.getByTestId("settings-button").click()
+  await page.getByTestId("signin-required").click()
+  await page.keyboard.press("Escape")
+  await page.reload()
+  await page.locator(".split").first().waitFor()
+  await signedOut(LOADED)
+  await page.waitForTimeout(3000) // nothing signs itself in
+  const reloaded = Object.fromEntries(await frameSessions(["register", "docs"]))
+  const switcherGone = (await page.getByTestId("persona-switcher").count()) === 0
+  const named = await visiblePersonas()
+  const registerButton = f.register.getByRole("button", { name: "Sign in" }).and(f.register.locator(":enabled"))
+  await registerButton.waitFor({ timeout: 60_000 })
+  const popupOpened = page.waitForEvent("popup", { timeout: 15_000 })
+  await registerButton.click()
+  const signInWindow = await popupOpened
+  const windowUrl = signInWindow.url()
+  await signInWindow.getByRole("button", { name: "Package engineer" }).and(signInWindow.locator(":enabled")).click()
+  await signedInAs(["register"], "Package engineer")
+  const registerNamed = (await visiblePersonas()).register
+  await shot("08-required-own-window-1920.png")
+  const keptMode = await page.evaluate(() => localStorage.getItem("capitcalc.signin"))
+  check(
+    "required-popups",
+    "Required (the ⚙ setting) is kept in the browser: after a reload no panel signs itself in, the top bar has no persona switcher, each header names its own session, and the register's Sign in opens its own sign-in window on its own origin, which signs that panel in",
+    keptMode === "required" &&
+      reloaded.register === "signed-out" &&
+      reloaded.docs === "signed-out" &&
+      switcherGone &&
+      Object.values(named).every((v) => v !== null) &&
+      windowUrl.startsWith(`${ORIGINS.register}/signin`) &&
+      /Package engineer/.test(registerNamed ?? ""),
+    { keptMode, reloaded, switcherGone, named, windowUrl, registerNamed }
+  )
+
+  // ---- back to Ready: every panel signs itself in again ---------------------------------------------------
   await openTray()
-  if ((await page.getByTestId("quick-switch").getAttribute("aria-checked")) === "true") await page.getByTestId("quick-switch").click()
-  const offAgain = (await page.getByTestId("persona-package-engineer").isVisible()) && (await page.getByTestId("quick-controls").count()) === 0
-  check("off-again", "turning quick sign-in off brings back the native popup persona switch", offAgain, { offAgain })
+  if ((await page.getByTestId("quick-switch").getAttribute("aria-checked")) === "false") await page.getByTestId("quick-switch").click()
+  await page.getByTestId("quick-controls").waitFor()
   await closeTray()
+  await signedInAs(LOADED, "Package engineer")
+  const readyAgain = (await page.evaluate(() => localStorage.getItem("capitcalc.signin"))) === "ready"
+  check("ready-again", "turning quick sign-in on in the tray is Ready again: every panel signs itself in as the top bar's persona, and the browser keeps Ready", readyAgain, { readyAgain })
 
   // ---- nothing secret anywhere the shell, a URL, a console or a server log reaches ---------------------------
   inbox = [...inbox, ...(await page.evaluate(() => window.__inbox))]

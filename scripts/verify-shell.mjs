@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Drives the workspace shell (apps/shell) with every built UC0 panel, in Chromium with
-// software WebGL, at the demo size 1920x1080: the tag command bar, the sync chips, the use-case
+// software WebGL, at the demo size 1920x1080: the tag command bar, the sync row, the use-case
 // switcher, the stage controls (+ Panel, each header's ⋯), the drawer and its message log.
 // Proves how the movers behave together (Emil review pass 1): the drawer moves alone, a layout
-// change never scales a panel, the chips go hollow on a broadcast and fill in the real ack order,
+// change never scales a panel, the sync row's dots go hollow on a broadcast and fill in the real ack order,
 // a panel is added, removed, replaced and restored on the stage without reloading any other, a
 // picked pill stays where it is, the kit primitives answer the keyboard, a focused panel forwards
 // the shell's keys, and what was removed is gone. Takes the evidence screenshots at 1920, 1440
@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, deployed, devServers, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, devServers, ORIGINS, root, waitUp, signInMode } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -61,6 +61,7 @@ try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  await signInMode(context, "required") // each panel signs in through its own window below
   context.on("request", (r) => urls.push(r.url()))
   context.on("response", async (r) => {
     if (!r.url().startsWith(SHELL)) return
@@ -74,7 +75,7 @@ try {
   await page.locator(".split").first().waitFor()
   const f = Object.fromEntries([...PANELS, "ecl", "tracking"].map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const input = page.getByTestId("command-input")
-  const chip = (app) => page.getByTestId(`sync-chip-${app}`)
+  const chip = (app) => page.getByTestId(`sync-dot-${app}`)
   const shot = async (file) => {
     await page.mouse.move(1, 1) // off every tooltip trigger
     await page.screenshot({ path: join(evidence, file), timeout: 90_000 })
@@ -88,12 +89,12 @@ try {
     page.evaluate(() => {
       window.__chips = []
       const t0 = performance.now()
-      const note = (el) => window.__chips.push({ t: performance.now() - t0, id: el.dataset.testid.slice(10), state: el.dataset.state, text: el.textContent })
+      const note = (el) => window.__chips.push({ t: performance.now() - t0, id: el.dataset.testid.slice(9), state: el.dataset.state, text: el.textContent })
       window.__chipObserver?.disconnect()
       window.__chipObserver = new MutationObserver((records) => {
-        for (const el of new Set(records.map((r) => (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest('[data-testid^="sync-chip-"]')).filter(Boolean))) note(el)
+        for (const el of new Set(records.map((r) => (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest('[data-testid^="sync-dot-"]')).filter(Boolean))) note(el)
       })
-      window.__chipObserver.observe(document.querySelector('[data-testid="stage"]'), { subtree: true, attributes: true, attributeFilter: ["data-state"], characterData: true, childList: true })
+      window.__chipObserver.observe(document.querySelector('[data-testid="sync-row"]'), { subtree: true, attributes: true, attributeFilter: ["data-state"], characterData: true, childList: true })
     })
   const chipHistory = () => page.evaluate(() => (window.__chipObserver.disconnect(), window.__chips))
 
@@ -194,9 +195,9 @@ try {
   await broadcast(PUMP_A)
   // The header row as the first chips fill. A shot takes long on a loaded machine, so the hollow
   // state is proven by the recorded chip changes, not by this picture.
-  await page.locator('[data-testid^="sync-chip-"][data-state="acked"]').first().waitFor({ timeout: 45_000 })
-  await page.screenshot({ path: join(evidence, "02b-sync-chips-filling-closeup.png"), clip: { x: 0, y: 48, width: 1920, height: 36 }, animations: "disabled" })
-  const midSync = await page.locator('[data-testid^="sync-chip-"]').evaluateAll((els) => els.map((e) => `${e.dataset.testid.slice(10)}:${e.dataset.state}`))
+  await page.locator('[data-testid^="sync-dot-"][data-state="acked"]').first().waitFor({ timeout: 45_000 })
+  await page.screenshot({ path: join(evidence, "02b-sync-row-filling-closeup.png"), clip: { x: 0, y: 0, width: 1920, height: 48 }, animations: "disabled" })
+  const midSync = await page.locator('[data-testid^="sync-dot-"]').evaluateAll((els) => els.map((e) => `${e.dataset.testid.slice(9)}:${e.dataset.state}`))
   const chips = await allAcked(PUMP_A)
   await shot("02-sync-chips-filled-1920.png")
   const chipEvents = await chipHistory()
@@ -223,28 +224,32 @@ try {
   const inLogOrder = ackOrder.every((a, i) => i === 0 || filledAt[ackOrder[i - 1]] <= filledAt[a])
   check(
     "chips-ack-order",
-    "on Enter every chip turns hollow with the new tag and '…', then fills with its own ms when its panel acks: they fill in the order the log received the acks, and no seam band or other element moves",
+    "on Enter every dot of the sync row turns hollow for the new tag, then fills when its panel acks: they fill in the order the log received the acks, and no seam band or other element moves",
     PANELS.every((a) => hollowFirst[a] && filledAt[a] !== null) && ackOrder.length === PANELS.length && inLogOrder && midSync.some((c) => c.endsWith(":acked")) && seams === (await page.locator(".split").count()) && (await page.locator("[data-seam], .seam").count()) === 0,
     { ackOrder, fillOrder, filledAt: Object.fromEntries(Object.entries(filledAt).map(([a, t]) => [a, Math.round(t)])), hollowFirst, midSync }
   )
   // Hollow and filled read apart from the back of a room: an ink ring on white against a yellow fill; only colour and opacity change, in 120 ms.
   const looks = await page.evaluate(async () => {
-    const chip = document.querySelector('[data-testid="sync-chip-register"]')
-    const fill = (el) => getComputedStyle(el, "::before")
-    const acked = { fill: fill(chip).backgroundColor, opacity: fill(chip).opacity, color: getComputedStyle(chip).color }
-    chip.dataset.state = "waiting" // as it is between a broadcast and its ack, read once its 120 ms change is over
+    const dot = document.querySelector('[data-testid="sync-dot-register"]')
+    const ring = dot.querySelector("i")
+    const fill = () => getComputedStyle(ring, "::after")
+    const acked = { fill: fill().backgroundColor, opacity: fill().opacity, color: getComputedStyle(dot).color }
+    dot.dataset.state = "waiting" // as it is between a broadcast and its ack, read once its 120 ms change is over
     await new Promise((r) => setTimeout(r, 300))
-    const waiting = { opacity: fill(chip).opacity, ring: getComputedStyle(chip).boxShadow, color: getComputedStyle(chip).color }
-    chip.dataset.state = "acked"
-    const style = getComputedStyle(chip)
-    return { acked, waiting, transition: { chip: `${style.transitionProperty} ${style.transitionDuration}`, fill: `${fill(chip).transitionProperty} ${fill(chip).transitionDuration}` } }
+    const waiting = { opacity: fill().opacity, ring: getComputedStyle(ring).boxShadow, color: getComputedStyle(dot).color }
+    dot.dataset.state = "acked"
+    const style = getComputedStyle(dot)
+    return { acked, waiting, transition: { chip: `${style.transitionProperty} ${style.transitionDuration}`, fill: `${fill().transitionProperty} ${fill().transitionDuration}` } }
   })
   check(
     "chips-legible",
-    "a waiting chip is hollow (no fill, a 1.5 px ink ring, ink text); an acked chip is filled yellow; the change is colour and opacity only, 120 ms",
-    looks.waiting.opacity === "0" && /rgb\(11, 11, 12\) 0px 0px 0px 1\.5px inset/.test(looks.waiting.ring) && looks.waiting.color === "rgb(11, 11, 12)" && looks.acked.opacity === "1" && looks.acked.fill === "rgb(255, 230, 0)" && /^color 0\.12s$/.test(looks.transition.chip) && /^opacity 0\.12s$/.test(looks.transition.fill),
+    "a waiting dot in the sync row is hollow (no fill, a 2 px ink ring, ink text); an acked dot is filled yellow; the change is colour and opacity only, 120 ms",
+    looks.waiting.opacity === "0" && /rgb\(11, 11, 12\) 0px 0px 0px 2px inset/.test(looks.waiting.ring) && looks.waiting.color === "rgb(11, 11, 12)" && looks.acked.opacity === "1" && looks.acked.fill === "rgb(255, 230, 0)" && /^color 0\.12s$/.test(looks.transition.chip) && /^opacity 0\.12s$/.test(looks.transition.fill),
     looks
   )
+  // The headers lost their chips: each keeps a small grey dot, and no header shows the tag.
+  const headers = await page.locator(".phead").evaluateAll((els) => els.filter((h) => !h.closest("[data-hidden]")).map((h) => ({ dot: !!h.querySelector('[data-testid^="panel-sync-"]'), tag: h.innerText.includes("SCS-P-2101A") })))
+  check("quiet-headers", "no panel header carries a yellow chip or the tag; each keeps a small sync dot", headers.length === PANELS.length && headers.every((h) => h.dot && !h.tag) && (await page.locator(".phead .pctx").count()) === 0, headers)
 
   // ---- the drawer is the only mover: it slides over the stage, which makes room once it lands ----
   await page.mouse.move(1, 1)
@@ -433,7 +438,7 @@ try {
       const input = document.querySelector('[data-testid="command-input"]').getBoundingClientRect()
       const group = document.querySelector('[data-testid="recent-pills"]')
       const pills = [...document.querySelectorAll('[data-testid="pill"]')].map((e) => ({ text: e.querySelector(".v")?.textContent, active: e.hasAttribute("data-active"), recent: !!e.closest('[data-testid="recent-pills"]'), x: Math.round(e.getBoundingClientRect().x * 10) / 10, right: Math.round(e.getBoundingClientRect().right * 10) / 10, fill: getComputedStyle(e).backgroundColor }))
-      return { inputX: input.x, groupX: group?.getBoundingClientRect().x ?? null, clipped: !!group && group.scrollWidth > group.clientWidth + 1, label: group?.querySelector(".recent-label")?.textContent ?? null, pills }
+      return { inputX: input.x, groupX: group?.getBoundingClientRect().x ?? null, clipped: !!group && (group.scrollWidth > group.clientWidth + 1 || [...group.querySelectorAll('[data-testid="pill"]')].some((p) => p.getBoundingClientRect().top > group.getBoundingClientRect().top + 4)), label: group?.querySelector(".recent-label")?.textContent ?? null, pills }
     })
   const barBefore = await bar()
   const slotB = barBefore.pills.find((p) => p.recent && p.text === PUMP_B)

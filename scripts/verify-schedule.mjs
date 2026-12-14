@@ -362,7 +362,7 @@ try {
     await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
     await page.keyboard.press("Enter")
   }
-  const chip = page.getByTestId("sync-chip-schedule")
+  const chip = page.getByTestId("sync-dot-schedule")
   const ackOf = async (tag) => {
     await broadcast(tag)
     await chip.and(page.locator('[data-state="acked"]')).filter({ hasText: tag }).waitFor({ timeout: 45_000 })

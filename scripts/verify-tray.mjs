@@ -95,7 +95,7 @@ try {
   const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const frameOf = (app) => page.frames().find((fr) => fr.url().startsWith(ORIGINS[app]))
   const tray = page.getByTestId("tray")
-  const chip = (app) => page.getByTestId(`sync-chip-${app}`)
+  const chip = (app) => page.getByTestId(`sync-dot-${app}`)
   const shot = (file) => page.screenshot({ path: join(evidence, file) })
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   const status = (app) => page.getByTestId(`panel-status-${app}`)

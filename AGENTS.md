@@ -22,7 +22,7 @@ All engineering data comes from the synthetic JIC model in `/home/exedev/project
 
 ### 4. Bold means precise
 
-Light theme. Dense, quiet surfaces in the manner of Vercel, Stripe, Linear, Cursor and Devin (references in `/home/exedev/projects/chevron-rfp/design/`). Boldness lives in three signature moments only: the sync chips filling with the selection colour in the order the panels acknowledge it, the tag command bar where typed tags become pills, and the motion when a use-case layout changes. Follow Emil Kowalski's rules for every interaction (the `emil:*` skills). Animate `transform` and `opacity` only, keep UI motion under 300 ms, give every animation a `prefers-reduced-motion` path, and use `tabular-nums` for changing numbers.
+Light theme. Dense, quiet surfaces in the manner of Vercel, Stripe, Linear, Cursor and Devin (references in `/home/exedev/projects/chevron-rfp/design/`). Boldness lives in three signature moments only: the sync row (one dot per panel beside the context pill) filling with the selection colour in the order the panels acknowledge it, the tag command bar where typed tags become pills, and the motion when a use-case layout changes. Follow Emil Kowalski's rules for every interaction (the `emil:*` skills). Animate `transform` and `opacity` only, keep UI motion under 300 ms, give every animation a `prefers-reduced-motion` path, and use `tabular-nums` for changing numbers.
 
 The framed source apps look like the real products they stand in for (layouts in `/home/exedev/projects/chevron-rfp/ui-references/`), not like the shell. Never copy a vendor logo or exact icon set.
 

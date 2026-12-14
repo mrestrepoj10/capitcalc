@@ -177,7 +177,7 @@ kbd {
 .top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   padding: 0 12px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
@@ -287,9 +287,10 @@ html[data-input="key"] .uc-active {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  /* Room for the context pill, the field and the Recent group side by side at 1920. */
-  max-width: 900px;
+  /* Room for the context pill, its sync row, the field and the Recent group side by side at 1920. */
+  max-width: 1040px;
   margin: 0 auto;
+  container: cmd / inline-size;
 }
 .cmd {
   display: flex;
@@ -438,6 +439,9 @@ html[data-input="key"] .uc-active {
   min-width: 0;
   flex: 0 1 auto;
   overflow: hidden;
+  /* A pill that does not fit whole wraps onto a hidden line: the bar never shows half a pill. */
+  flex-wrap: wrap;
+  height: 26px;
   padding-left: 8px;
   border-left: 1px solid var(--border);
 }
@@ -730,86 +734,187 @@ html[data-input="key"] .pop {
   color: var(--bad);
 }
 
-/* Sync chip: what this panel is on, and how long its acknowledgement took. On a broadcast every
-   chip but the origin's turns hollow (an ink ring, the tag, "…"); each fills yellow with its ms
-   when its own ack arrives, so the order they fill in is the real ack order. Only the fill's
-   opacity and the text colour change, in 120 ms; nothing moves. */
-.pctx {
-  position: relative;
-  isolation: isolate;
-  transition: color 120ms ease;
+/* The panel's own sync state: a small grey dot, and a word only when something is wrong. The
+   top bar's sync row carries the signal; this says which panel is behind. */
+.psync {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-sm);
-  font: 500 var(--t-12) / 1 var(--font-mono);
-  color: var(--faint-foreground);
-  min-width: 0;
+  padding: 0 2px;
+  font-size: var(--t-12);
+  color: var(--warn);
 }
-.pctx::before {
+.psync i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.psync[data-state="idle"] i {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.psync[data-state="waiting"] i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--faint-foreground);
+}
+.psync[data-state="acked"] i,
+.psync[data-state="origin"] i {
+  background: var(--faint-foreground);
+}
+.psync[data-word] i {
+  background: var(--warn);
+  box-shadow: none;
+}
+
+/* Sync row: one dot per panel on the stage, beside the context pill. On a broadcast every dot but
+   the origin's turns hollow (an ink ring on white); each fills yellow when its own ack arrives,
+   so the order they fill in is the real ack order. Only the fill's opacity and the text colour
+   change, in 120 ms; nothing moves. */
+.sync-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 2px;
+}
+.sdot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 5px 0 4px;
+  border-radius: var(--r-sm);
+  font: 500 var(--t-11) / 1 var(--font-mono);
+  color: var(--faint-foreground);
+  transition: color 120ms ease;
+}
+.sdot i {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.sdot i::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
   border-radius: inherit;
   background: var(--ctx);
   box-shadow: inset 0 0 0 1px var(--ctx-edge);
   opacity: 0;
   transition: opacity 120ms ease;
 }
-.pctx i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--border-strong);
-  flex: none;
+.sdot[data-state="waiting"] {
+  color: var(--foreground);
 }
-.pctx .tagtxt {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.sdot[data-state="waiting"] i {
+  box-shadow: inset 0 0 0 2px var(--foreground);
 }
-.pctx .lat {
-  font-weight: 400;
-  min-width: 7ch;
-  text-align: right;
+.sdot[data-state="acked"],
+.sdot[data-state="origin"] {
+  color: var(--foreground);
 }
-.pctx[data-state="acked"],
-.pctx[data-state="origin"] {
-  color: var(--ctx-foreground);
-}
-.pctx[data-state="acked"]::before,
-.pctx[data-state="origin"]::before {
+.sdot[data-state="acked"] i::after,
+.sdot[data-state="origin"] i::after {
   opacity: 1;
 }
-.pctx[data-state="acked"] i,
-.pctx[data-state="origin"] i {
-  background: var(--ctx-foreground);
+/* The origin is filled and ringed in ink: it made the selection. */
+.sdot[data-state="origin"] i::after {
+  box-shadow: inset 0 0 0 2px var(--foreground);
 }
-.pctx[data-state="acked"] .lat,
-.pctx[data-state="origin"] .lat {
-  color: rgb(11 11 12 / 0.68);
-}
-/* Hollow: an ink ring on white, so waiting and acked tell apart from the back of a room. */
-.pctx[data-state="waiting"] {
-  color: var(--foreground);
-  box-shadow: inset 0 0 0 1.5px var(--foreground);
-}
-.pctx[data-state="waiting"] i {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--foreground);
-}
-.pctx[data-state="held"],
-.pctx[data-state="not-shown"] {
+.sdot[data-state="held"],
+.sdot[data-state="not-shown"] {
   color: var(--warn);
+}
+.sdot[data-state="held"] i {
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+.sdot[data-state="not-shown"] i {
   background: var(--warn-tint);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
 }
-.pctx[data-state="held"] i,
-.pctx[data-state="not-shown"] i {
-  background: var(--warn);
+@media (hover: hover) and (pointer: fine) {
+  .sdot:hover {
+    background: var(--muted);
+  }
 }
+/* A narrow bar keeps the dots and gives up their labels (each dot's tip still names its panel). */
+@container cmd (max-width: 700px) {
+  .sdot .short {
+    display: none;
+  }
+  .sdot {
+    padding: 0 3px;
+  }
+}
+
+/* The top bar's persona: who every panel is signed in as under Ready sign-in. */
+.persona-switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--h-control);
+  padding: 0 8px 0 5px;
+  border-radius: var(--r-md);
+  font-size: var(--t-12);
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .persona-switch:hover {
+    background: var(--muted);
+  }
+}
+.persona-switch .av {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted-2);
+  font: 600 9px/20px var(--font-sans);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.persona-switch .name {
+  font-weight: 500;
+}
+.persona-switch svg {
+  color: var(--faint-foreground);
+}
+.persona-switch .who-text {
+  display: grid;
+  text-align: left;
+  line-height: 1.15;
+}
+.persona-switch .note {
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+}
+.settings-btn {
+  flex: none;
+  width: var(--h-control);
+  height: var(--h-control);
+}
+.settings-pop {
+  width: 300px;
+  padding: 8px 10px 10px;
+}
+.settings-title {
+  margin: 0 0 8px;
+  font-size: var(--t-12);
+  font-weight: 600;
+}
+.settings-note {
+  margin: 8px 0 0;
+  font-size: var(--t-12);
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
 /* The persona is never cut: the trust badge's source version gives way first (it ellipsises),
    then the container queries below drop words. */
 .who {
@@ -859,7 +964,7 @@ html[data-input="key"] .pop {
 .who[data-auth="refused"] .name {
   color: var(--bad);
 }
-/* As a panel narrows, the header gives up words in this order; the tag and its ack time stay. */
+/* As a panel narrows, the header gives up words in this order; the sync dot and its word stay. */
 @container panel (max-width: 720px) {
   .trust .version {
     display: none;
@@ -877,11 +982,6 @@ html[data-input="key"] .pop {
   }
   .trust {
     padding: 0 6px;
-  }
-}
-@container panel (max-width: 380px) {
-  .pctx .lat {
-    display: none;
   }
 }
 .frame {
@@ -2018,7 +2118,7 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
 }
 
 /* Tooltips (UI SDK). A status that explains itself is a button, so the keyboard reaches its tip too. */
-:is(.trust, .pctx, .who, .tipped)[data-slot="tooltip-trigger"] {
+:is(.trust, .psync, .sdot, .who, .tipped)[data-slot="tooltip-trigger"] {
   cursor: default;
   text-align: left;
 }

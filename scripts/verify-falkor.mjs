@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, waitUp, signInMode } from "./lib/dev-servers.mjs"
 import { headerLayout, injectWorstCase } from "./lib/falkor-header.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, falkor: FALKOR } = ORIGINS
@@ -50,6 +50,7 @@ try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 2200, height: 2500 } })
+  await signInMode(context, "required") // the panels sign in through their own windows below
   context.on("request", (r) => {
     urls.push(r.url())
     if (r.url().endsWith("/api/auth/exchange")) secrets.codes.push(JSON.parse(r.postData() ?? "{}").code)

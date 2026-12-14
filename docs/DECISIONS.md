@@ -70,6 +70,17 @@ A presenter mode for after the native sign-in has been shown, so the presenter d
   - A panel whose window the browser blocked keeps its session until Continue opens its window.
 - **Sessions.** 8 hours (`SESSION_TTL_MS`), unchanged. A quick sign-in as another persona ends the previous session with the app's server before minting a new one; one as the same persona keeps it.
 
+### Ready sign-in by default (2026-12-14; supersedes "off by default" above and "personas switch only in the presenter tray" in Design direction A)
+
+First-time evaluators met a wall of sign-in buttons. The user settled it (Q1b, Q7): the workspace opens signed in, through the same quick sign-in path, so nothing about who issues a session changes.
+
+- **Ready (default).** On first load the shell quick-signs every panel in as Package engineer: each app's own `/api/auth/code` then `/api/auth/exchange`, inside its frame, accepted only from the shell origin. No bypass; the mechanism, the cookie and who may ask are as above.
+- **One persona switcher.** The top bar reads "PE Package engineer ▾ · demo sign-in". Changing it signs every panel in again as that persona (a per-app override from the tray gives way).
+- **⚙ beside Share context.** One setting, Sign-in: Ready or Required. Required ends every session through each app's own server and brings back each app's own sign-in window; the top bar then has no switcher and each header names its own session. Ready signs every panel in again. The choice is kept in that browser (`localStorage` `capitcalc.signin`). The tray's Quick sign-in switch is the same setting.
+- **A persona only where it differs.** Under Ready, a panel header names a persona only when that panel's session differs from the top bar's (the register as Project reviewer for the refusal) or when it is signed out. The persona stays in the header for screen readers.
+- **The tray stays.** Sign in all as, the per-app override, Sign out all and the popup switch (under Required) are unchanged.
+- **Verifiers.** A verifier opens the shell in Required unless it asks for Ready (`launchBrowser({ signIn: "ready" })`, `signInMode(context, mode)` in `scripts/lib/dev-servers.mjs`): those written before this drive each app's own sign-in window. `verify:quick-signin` runs Ready: ready-on-load, persona-once, switcher, persona-differs, required-popups, ready-again.
+
 ## Panels (Q42)
 
 | Kind | Panels |
@@ -128,6 +139,7 @@ A presenter mode for after the native sign-in has been shown, so the presenter d
 - **3D selection colour.** The selected element in the 3D Model uses the viewer's default blue selection, not the context yellow, because the model's steel is yellow. The yellow context mark stays on the panel chrome (header chip, tag label). Approved by the user 2026-12-13. At the UC0 size the pump is small and the bright steel in front of it still competed with the blue, so a selection also dims the rest of the scene lightly (a 35% blend toward the background) until it is cleared.
 - **Bold.** Three signature moments only (see AGENTS.md). Bold means nailing the UX. (Q40)
 - **Sync signal (2026-12-14; supersedes the seam travel band, its 300/450 ms tray setting and the travel parts of Design direction A and Emil pass 1).** No element travels on a sync. On a broadcast every header chip but the origin's turns hollow: an ink ring on white, the tag and "…". When that panel's own context.ack arrives its chip fills yellow with its ms, a 120 ms colour and opacity change with no movement. The order the chips fill in is the real ack order, and that is the signal. Hollow and filled are told apart from the back of a room.
+- **Sync row (2026-12-14, Q1; supersedes the header chips of the sync signal).** Every header repeated a yellow chip with the tag. The signal now lives once, beside the context pill in the top bar: a dot per panel on the stage, in the stage's order, each with the panel's short tag (REG, DMS, P&ID, 3D, FS, ECL, VAL, CMS, MAT, P6; the tags give way below an 880 px bar). On a broadcast every dot but the origin's goes hollow (a 2 px ink ring), then fills yellow when that panel's own context.ack arrives, a 120 ms colour and opacity change, so the order they fill in is the real ack order. The origin's dot is filled and ringed in ink. Each dot's tip gives the panel and its ms. A panel header keeps a small grey state dot (hollow while waiting) and a word only when something is wrong: "not shown" (acked handled false), "signed out", "failed" (its quick sign-in). The scorecard and the message log keep every number.
 - **Loop.** Fable design agents with the `emil:*` skills produce static HTML mockups, UC0 preset first, checked against `/home/exedev/projects/chevron-rfp/design/mobbin-references.md` and the UI SDK references (ui-sdk.dev, /sink, highlight-input, ui-sdk-demos). At most three passes, then the operator picks. The approved mockup binds the build. (Q39)
 
 ## Naming and visibility

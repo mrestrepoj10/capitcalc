@@ -22,7 +22,7 @@ export const PERSONAS: ReadonlyArray<{ key: PersonaKey; label: string }> = [
   { key: "approver", label: "Approver" },
   { key: "planner", label: "Planner" },
 ]
-const initials = (label: string) =>
+export const initials = (label: string) =>
   label
     .split(" ")
     .map((w) => w[0]!.toUpperCase())

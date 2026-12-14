@@ -81,7 +81,7 @@ const f = Object.fromEntries(Object.keys(PRODUCTION).filter((a) => a !== "shell"
 const panel = (app) => page.locator(`section.panel[data-panel="${app}"]`)
 const tray = page.getByTestId("tray")
 const input = page.getByTestId("command-input")
-const chip = (app) => page.getByTestId(`sync-chip-${app}`)
+const chip = (app) => page.getByTestId(`sync-dot-${app}`)
 
 /** Panel and drawer motion has finished; `ms` more for the frames (the 3D model draws for seconds in software WebGL). */
 async function settle(ms = 800) {

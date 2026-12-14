@@ -13,7 +13,7 @@ import { createServer } from "node:http"
 import { join } from "node:path"
 import { chromium } from "playwright"
 
-import { assertFree, devServers, localOrigin, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, devServers, localOrigin, ORIGINS, root, waitUp, signInMode } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, ecl: ECL } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -55,6 +55,7 @@ try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
   browser = await chromium.launch()
   const context = await browser.newContext({ viewport: { width: 2200, height: 1820 } })
+  await signInMode(context, "required") // the panels sign in through their own windows below
   context.on("request", (r) => {
     urls.push(r.url())
     if (r.url().endsWith("/api/auth/exchange")) secrets.codes.push(JSON.parse(r.postData() ?? "{}").code)
@@ -243,7 +244,7 @@ try {
 
   // ---- the context reaches the ECL before its sign-in (tour shot 35): the chip says what it shows ----
   {
-    const eclChip = page.getByTestId("sync-chip-ecl")
+    const eclChip = page.getByTestId("sync-dot-ecl")
     /** A change on the stage: + Panel for add-ecl, the ECL's own ⋯ for remove-ecl. */
     const stage = async (item) => {
       await page.getByTestId(item === "add-ecl" ? "add-panel" : "panel-menu-ecl").click()

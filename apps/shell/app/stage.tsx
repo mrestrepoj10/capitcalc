@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 
 import { PanelHeader } from "@/app/panel-header"
 import type { PanelEntry } from "@/app/workspace"
-import { chipFor, type ContextView } from "@/lib/context"
+import type { Chip, ContextView } from "@/lib/context"
 import { frameScale, leaves, place, resize, STACK_BELOW, stack, type LayoutNode, type Rect, type Seam, type UseCase } from "@/lib/layout"
 import type { Health, Presence } from "@/lib/presence"
 
@@ -82,6 +82,9 @@ export function Stage({
   presence,
   load,
   view,
+  chips,
+  persona,
+  signInFailures,
   tree,
   useCase,
   motion,
@@ -100,6 +103,11 @@ export function Stage({
   /** Starts a frame loading once the broker listens, so its hello is never lost. */
   load: (id: string, frame: HTMLIFrameElement) => void
   view: ContextView
+  /** Each panel's acknowledgement of the context. */
+  chips: ReadonlyMap<string, Chip>
+  /** The persona the top bar names; a header names its own only where it differs. */
+  persona: string | null
+  signInFailures: ReadonlyMap<string, string>
   tree: LayoutNode | null
   useCase: UseCase
   motion: LayoutMotion
@@ -351,7 +359,9 @@ export function Stage({
             <PanelHeader
               panel={panel}
               state={state}
-              chip={chipFor(panel.id, view, state, here?.since, offline)}
+              chip={chips.get(panel.id) ?? { state: "idle" }}
+              persona={persona}
+              signInFailed={signInFailures.get(panel.id)}
               health={health.get(panel.id) ?? { kind: "ok" }}
               actions={{ useCase, offStage, lastOnStage: onStage < 2, onRemove: () => onRemove(panel.id), onReplace: (incoming) => onReplace(panel.id, incoming) }}
               states={states}

@@ -7,21 +7,25 @@ import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { AddPanel } from "@/app/panel-menus"
+import { PersonaSwitcher, SettingsButton } from "@/app/sign-in-controls"
 import { Stage, type LayoutMotion } from "@/app/stage"
+import { SyncRow } from "@/app/sync-row"
 import { Switcher } from "@/app/switcher"
-import { OPEN_LIST, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
+import { OPEN_LIST, PERSONAS, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
 import { toast, Toasts } from "@/components/ui/toast"
-import { contextView } from "@/lib/context"
+import { chipFor, contextView, type Chip } from "@/lib/context"
 import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
 import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
 import { addLeaf, presetTrees, readStoredTrees, removeLeaf, replaceLeaf, sameTree, storedTrees, storeTrees, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
-import { quickPersona, type QuickSignIn, type ShellSettings } from "@/lib/settings"
+import { quickPersona, storeSignInMode, type QuickSignIn, type ShellSettings, type SignInMode } from "@/lib/settings"
 
 export interface PanelEntry {
   id: string
   title: string
+  /** A few letters for the panel's dot in the sync row ("REG", "3D"). */
+  short: string
   origin: string
   /** The narrowest width the app's own layout holds at; a narrower slot scales the frame. */
   minWidth: number
@@ -431,11 +435,32 @@ export function Workspace({
     const sent = ids.map((id) => [id, broker.send("shell.command", { command: "sign-in", persona: quickPersona(quick, id) }, [PanelId.parse(id)]).id] as const)
     setQuickSent((m) => new Map([...m, ...sent]))
   }
+  /**
+   * Ready signs every panel in as the top bar's persona, each through its own server in its frame;
+   * Required ends every session through each app's own server, so each app shows its own sign-in.
+   */
+  const setSignInMode = (mode: SignInMode) => {
+    storeSignInMode(mode)
+    if (mode === "ready") {
+      const next = { ...settings.quick, on: true, active: true }
+      setQuick(next)
+      quickSignIn(panels.map((p) => p.id).filter(takesCommands), next)
+      return
+    }
+    const ids = panels.map((p) => p.id).filter(takesCommands)
+    if (ids.length) broker.send("shell.command", { command: "sign-out" }, ids.map((id) => PanelId.parse(id)))
+    setPersonaRun(null)
+    setQuickSent(new Map())
+    setQuick({ ...settings.quick, on: false, active: false })
+  }
+  /** The top bar's switcher: every panel signs in again as this persona; a per-app override gives way. */
+  const switchEveryone = (persona: PersonaKey) => {
+    const next = { ...settings.quick, persona, overrides: {}, active: true }
+    setQuick(next)
+    quickSignIn(panels.map((p) => p.id).filter(takesCommands), next)
+  }
   const quickControls: QuickControls = {
-    toggle: (on) => {
-      setQuick({ ...settings.quick, on, active: on && settings.quick.active })
-      if (!on) setQuickSent(new Map())
-    },
+    toggle: (on) => setSignInMode(on ? "ready" : "required"),
     persona: (persona) => setQuick({ ...settings.quick, persona }),
     signInAll: () => {
       const next = { ...settings.quick, active: true }
@@ -451,6 +476,9 @@ export function Workspace({
     },
   }
   const quickResults = new Map([...quickSent].map(([id, request]) => [id, results.get(request) ?? null]))
+  /** The persona the top bar names, while every panel is signed in as it by default. */
+  const topPersona = settings.quick.on && settings.quick.active ? PERSONAS.find((p) => p.key === settings.quick.persona)!.label : null
+  const signInFailures = new Map([...quickResults].flatMap(([id, r]) => (r && !r.ok ? [[id, r.reason] as const] : [])))
 
   // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
@@ -504,6 +532,13 @@ export function Workspace({
   const tree = trees[uc]
   const visible = new Set(tree ? leaves(tree) : [])
   const offStage = allowlist.filter((p) => !visible.has(p.id))
+  const chips = new Map<string, Chip>(
+    panels.map((p) => {
+      const here = presence.get(p.id)
+      return [p.id, chipFor(p.id, view, states.get(p.id), here?.since, here?.link === "offline")]
+    })
+  )
+  const stageOrder = (tree ? leaves(tree) : []).flatMap((id) => allowlist.filter((p) => p.id === id))
   return (
     <div className="shell">
       <header className="top">
@@ -527,9 +562,12 @@ export function Workspace({
           onCommit={commit}
           onPick={(pill) => pill.target && select(pill.target, pill.via)}
           onDrop={(pill) => setPills((p) => drop(p, pill))}
+          syncRow={<SyncRow panels={stageOrder} chips={chips} />}
         />
+        {settings.quick.on && <PersonaSwitcher persona={settings.quick.persona} onChange={switchEveryone} />}
         <AddPanel candidates={offStage} states={states} useCase={useCase} onAdd={stageActions.add} onReset={sameTree(tree, presets[uc]) ? null : stageActions.reset} />
         <ShareContext uc={uc} pills={pills} />
+        <SettingsButton mode={settings.quick.on ? "ready" : "required"} onMode={setSignInMode} />
       </header>
       <Stage
         allowlist={allowlist}
@@ -539,6 +577,9 @@ export function Workspace({
         presence={presence}
         load={load}
         view={view}
+        chips={chips}
+        persona={topPersona}
+        signInFailures={signInFailures}
         tree={tree}
         useCase={useCase}
         motion={motion}
