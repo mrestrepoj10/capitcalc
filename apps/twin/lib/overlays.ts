@@ -18,12 +18,17 @@ export interface OverlaySpec {
   icon: LucideIcon
   /** A context.select of a system turns this overlay on for that system (the first overlay in the table that says so). */
   scopedBySystem: boolean
+  /**
+   * Turned on over the whole model, the camera frames the elements it gives a status of their own: the few
+   * it flags, spread over the field, which the view it was turned on from mostly left out of frame.
+   */
+  framesFlagged: boolean
 }
 
 export const OVERLAYS = {
-  completion: { title: "Completion status", rfp: "3.2", icon: ListChecks, scopedBySystem: true },
-  materials: { title: "Late or at-risk material", rfp: "3.5", icon: Truck, scopedBySystem: false },
-  schedule: { title: "4D schedule", rfp: "3.3", icon: GanttChart, scopedBySystem: false },
+  completion: { title: "Completion status", rfp: "3.2", icon: ListChecks, scopedBySystem: true, framesFlagged: false },
+  materials: { title: "Late or at-risk material", rfp: "3.5", icon: Truck, scopedBySystem: false, framesFlagged: true },
+  schedule: { title: "4D schedule", rfp: "3.3", icon: GanttChart, scopedBySystem: false, framesFlagged: false },
 } as const satisfies Record<string, OverlaySpec>
 
 export type OverlayId = keyof typeof OVERLAYS

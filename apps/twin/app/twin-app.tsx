@@ -497,7 +497,15 @@ export function TwinApp({
     if (overlay?.id === id) {
       if (focus?.kind === "group") setFocus(null)
       void showOverlay(null, { kind: "model" })
-    } else void showOverlay(id, { kind: "model" })
+      return
+    }
+    const since = performance.now()
+    void showOverlay(id, { kind: "model" }).then(async (failed) => {
+      if (failed || !OVERLAYS[id].framesFlagged) return
+      // What it flags, as a system selection frames its scope; the selection stays.
+      const data = await loadOverlay(id)
+      if (data && ready && shown.current?.id === id) void ready.fit({ tags: Object.keys(data.byTag), subsystems: Object.keys(data.bySubsystem) }, { since, reducedMotion: reducedMotion() })
+    })
   }
 
   // The chip names the focused tag's or activity's status while an overlay is shown: the colour is never alone.

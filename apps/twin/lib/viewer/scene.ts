@@ -13,6 +13,14 @@ const CAMERA_MS = 600
 const DIM = [0.16, 0.17, 0.18, 0.35] as const
 /** Camera distance over the distance at which the target's bounding sphere just fills the view. */
 const ROOM = { object: 2.5, group: 1.25 } as const
+/**
+ * How a flight frames its target: an object or a group by its bounding sphere, with ROOM; a field-wide
+ * spread (what an overlay flags) by its box, every corner of each object's box in view with FIELD_MARGIN, because a sphere
+ * around a few small objects hundreds of metres apart leaves them a few pixels each.
+ */
+type Room = keyof typeof ROOM | "field"
+/** Camera distance over the distance at which every corner of a field-wide spread's objects is just in view. */
+const FIELD_MARGIN = 1.1
 /** The lowest a group is seen from, in radians above the horizon. */
 const GROUP_ELEVATION = (55 * Math.PI) / 180
 /** One wheel notch in brings the camera to this share of its distance to the point under the cursor; out, the inverse. */
@@ -26,10 +34,11 @@ const NOTCH_MIN_PIXELS = 50
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
-/** Elements by sub-system and by work pack. */
+/** Elements by sub-system, by work pack and by tag. */
 export interface Group {
   subsystems?: readonly string[]
   workPacks?: readonly string[]
+  tags?: readonly string[]
 }
 export interface WorldBox {
   min: [number, number, number]
@@ -107,6 +116,8 @@ export interface Scene {
   workPackNodes(workPack: string): number
   /** Shows the elements of these sub-systems and work packs without selecting them, and flies to them unless `fly` is false. */
   frame(group: Group, options: { fly: boolean; since: number; reducedMotion: boolean }): Motion
+  /** Flies to frame a group's elements spread over the field, as close as keeps every one in view, leaving the selection, and what Ghost others keeps solid, as they are. */
+  fit(group: Group, options: { since: number; reducedMotion: boolean }): Motion
   /**
    * Ghosts everything but what was last shown (the selection, else the group framed) while on; nothing
    * when nothing is shown. It only adds ghosts: an overlay's stay.
@@ -322,15 +333,14 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
    * object, so the engineer sees what it sits in (ROOM.object), and little around a group, so its
    * members fill the panel (ROOM.group).
    */
-  function framing(dbIds: number[], room: number) {
+  function framing(dbIds: number[], room: Room) {
     const box = boxOf(dbIds)
     if (box.isEmpty()) return null
     const center = box.getCenter(new THREE.Vector3())
-    const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
     const back = nav.getPosition().clone().sub(nav.getTarget()).normalize()
     // A group lies spread on the seabed or across a deck: seen from at least GROUP_ELEVATION above
     // it, keeping the heading, its members do not hide behind each other.
-    if (room === ROOM.group && back.z < Math.sin(GROUP_ELEVATION)) {
+    if (room !== "object" && back.z < Math.sin(GROUP_ELEVATION)) {
       const flat = Math.hypot(back.x, back.y) || 1
       const k = Math.cos(GROUP_ELEVATION) / flat
       back.set(back.x * k, back.y * k, Math.sin(GROUP_ELEVATION))
@@ -338,8 +348,29 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const width = viewer.container.clientWidth || 1
     const height = viewer.container.clientHeight || 1
     const vertical = (nav.getVerticalFov() * Math.PI) / 180
-    const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
-    const distance = (radius / Math.sin(fov / 2)) * room
+    let distance: number
+    if (room === "field") {
+      // Each corner in view: no further from the line of sight than the half-angles allow at its depth.
+      const tanV = Math.tan(vertical / 2)
+      const tanH = tanV * (width / height)
+      const right = new THREE.Vector3().crossVectors(back, new THREE.Vector3(0, 0, 1)).normalize()
+      const up = new THREE.Vector3().crossVectors(right, back)
+      distance = 0
+      // The corners of each object's own box: the box around them all has corners where nothing is.
+      for (const dbId of dbIds) {
+        const own = boxOf([dbId])
+        if (own.isEmpty()) continue
+        for (let i = 0; i < 8; i++) {
+          const q = new THREE.Vector3(i & 1 ? own.max.x : own.min.x, i & 2 ? own.max.y : own.min.y, i & 4 ? own.max.z : own.min.z).sub(center)
+          distance = Math.max(distance, q.dot(back) + Math.abs(q.dot(right)) / tanH, q.dot(back) + Math.abs(q.dot(up)) / tanV)
+        }
+      }
+      distance *= FIELD_MARGIN
+    } else {
+      const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
+      const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
+      distance = (radius / Math.sin(fov / 2)) * ROOM[room]
+    }
     return { position: center.clone().add(back.multiplyScalar(distance)), target: center, box }
   }
 
@@ -665,7 +696,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   element.addEventListener("contextmenu", onMenu)
 
   /** After a selection: the frame that draws it, then the flight to frame these objects (none: no flight). */
-  function travel(dbIds: number[], since: number, reducedMotion: boolean, room: number = ROOM.group): Motion {
+  function travel(dbIds: number[], since: number, reducedMotion: boolean, room: Room = "group"): Motion {
     const turn = dbIds.length ? move + 1 : move
     const drawnAt = drawn()
     const settled = drawnAt.then(async (highlighted) => {
@@ -715,10 +746,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const surfaceBetween = (position: THREE.Vector3, box: THREE.Box3) => seaLevel !== null && (position.z > seaLevel ? box.min.z < seaLevel : box.max.z > seaLevel)
 
   let overlayScene: unknown = null
-  const groupDbIds = ({ subsystems = [], workPacks = [] }: Group) => {
+  const groupDbIds = ({ subsystems = [], workPacks = [], tags = [] }: Group) => {
     const within = new Set(subsystems)
     const packs = new Set(workPacks)
-    return elementRows.filter((e) => within.has(e.subsystem) || (e.workPack !== null && packs.has(e.workPack))).map((e) => e.dbId)
+    const tagged = new Set(tags)
+    return elementRows.filter((e) => within.has(e.subsystem) || (e.workPack !== null && packs.has(e.workPack)) || (e.tag !== null && tagged.has(e.tag))).map((e) => e.dbId)
   }
 
   const dbIdsOf = (target: Target) => {
@@ -744,7 +776,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     show(target, { fly, since, reducedMotion }) {
       const dbIds = dbIdsOf(target)
       select(dbIds)
-      return travel(fly ? dbIds : [], since, reducedMotion, target.kind === "tag" ? ROOM.object : ROOM.group)
+      return travel(fly ? dbIds : [], since, reducedMotion, target.kind === "tag" ? "object" : "group")
     },
     clear() {
       select([])
@@ -762,6 +794,9 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const dbIds = groupDbIds(group)
       select([], dbIds)
       return travel(fly ? dbIds : [], since, reducedMotion)
+    },
+    fit(group, { since, reducedMotion }) {
+      return travel(groupDbIds(group), since, reducedMotion, "field")
     },
     setGhostOthers(on) {
       if (on === ghostOthers) return
