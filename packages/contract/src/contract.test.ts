@@ -232,6 +232,24 @@ describe("broker", () => {
   })
 })
 
+describe("shell view", () => {
+  it("parses the use case and stage a panel is shown, refuses any other field, and reaches only subscribers", () => {
+    const view = createEnvelope(SHELL_ID, "shell.view", { useCase: "uc2", onStage: false })
+    expect(parseEnvelope(JSON.parse(JSON.stringify(view)))).toEqual({ ok: true, envelope: view })
+    for (const payload of [{ useCase: "uc5", onStage: true }, { useCase: "uc0" }, { useCase: "uc0", onStage: true, layout: "x" }])
+      expect(parseEnvelope({ ...view, payload })).toMatchObject({ ok: false, refusal: { code: "invalid" } })
+
+    const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER, { subscribes: ["context.select", "shell.view"] })))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    const sent = broker.send("shell.view", { useCase: "uc1", onStage: true })
+    expect(register.received).toEqual([{ message: sent, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([])
+    fromRegister(createEnvelope(REGISTER, "shell.view", { useCase: "uc0", onStage: true }))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER, reason: expect.stringContaining("only by the shell") })
+  })
+})
+
 describe("shell commands", () => {
   const withCommands = (id: PanelId) => manifest(id, { subscribes: ["context.select", "shell.command"] })
 

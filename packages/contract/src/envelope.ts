@@ -32,6 +32,7 @@ export const Topic = z.enum([
   "shell.command",
   "command.result",
   "shell.shortcut",
+  "shell.view",
 ])
 export type Topic = z.infer<typeof Topic>
 
@@ -159,6 +160,17 @@ export const Shortcut = z.strictObject({
 })
 export type Shortcut = z.infer<typeof Shortcut>
 
+/**
+ * What the shell shows a panel: the use case on screen and whether the panel is on its stage.
+ * Sent to a panel that subscribes when it joins and whenever either changes. A panel off the
+ * stage is framed but hidden, so the browser draws none of its frames until it is back.
+ */
+export const View = z.strictObject({
+  useCase: z.enum(["uc0", "uc1", "uc2", "uc3", "uc4"]),
+  onStage: z.boolean(),
+})
+export type View = z.infer<typeof View>
+
 const header = {
   protocol: z.literal(PROTOCOL),
   v: z.literal(CONTRACT_VERSION),
@@ -175,6 +187,7 @@ export const Envelope = z.discriminatedUnion("topic", [
   z.strictObject({ ...header, topic: z.literal("shell.command"), payload: Command }),
   z.strictObject({ ...header, topic: z.literal("command.result"), payload: CommandResult }),
   z.strictObject({ ...header, topic: z.literal("shell.shortcut"), payload: Shortcut }),
+  z.strictObject({ ...header, topic: z.literal("shell.view"), payload: View }),
 ])
 export type Envelope = z.infer<typeof Envelope>
 export type PayloadOf<T extends Topic> = Extract<Envelope, { topic: T }>["payload"]

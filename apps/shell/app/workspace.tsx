@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
+import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PanelState, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
@@ -287,6 +287,25 @@ export function Workspace({
 
   useRestoreContext({ snapshot, onUseCase: show, onSelect: select })
 
+  // ---- the view: a panel that subscribes hears the use case on screen and whether it is on the stage ----
+  const viewSent = useRef(new Map<string, string>())
+  const onStage = trees[uc] ? leaves(trees[uc]!) : []
+  /** Once per load of the panel and once per change of what it is shown. */
+  const sendView = (id: string, since: number, state: PanelState | undefined) => {
+    if (state?.phase !== "connected" || !state.manifest.subscribes.includes("shell.view")) return
+    const shown = { useCase: uc, onStage: onStage.includes(id) }
+    const key = `${since}:${shown.useCase}:${shown.onStage}`
+    if (viewSent.current.get(id) === key) return
+    viewSent.current.set(id, key)
+    broker.send("shell.view", shown, [PanelId.parse(id)])
+  }
+  useEffect(() => {
+    for (const panel of panels) {
+      const p = presence.get(panel.id)
+      if (p) sendView(panel.id, p.since, states.get(panel.id))
+    }
+  })
+
   // ---- a panel that (re)joins: the held context is delivered to it, and a reset asks it back to its seed ----
   const greeted = useRef(new Set<string>())
   const [resetSent, setResetSent] = useState<Map<string, { request: MessageId }>>(new Map())
@@ -314,6 +333,8 @@ export function Workspace({
       }
       // Quick sign-in is on and signed in: a panel that joins or loads again signs itself in the same way.
       if (settings.quick.on && settings.quick.active && state.manifest.subscribes.includes("shell.command")) quickSignIn([panel.id], settings.quick)
+      // What it is shown before the context, so a panel off the stage knows before it applies it.
+      sendView(panel.id, p.since, state)
       if (current && current.origin !== panel.id && state.manifest.subscribes.includes("context.select")) {
         const envelope = broker.send("context.select", current.selection, [id])
         setRedelivered((s) => new Set(s).add(envelope.id))

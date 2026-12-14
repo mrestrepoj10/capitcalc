@@ -12,6 +12,7 @@ import {
   type Selection,
   type SelectionTarget,
   type Shortcut,
+  type View,
 } from "@capitcalc/contract"
 import { useCallback, useEffect, useRef } from "react"
 
@@ -75,6 +76,7 @@ export function usePanel({
   shellOrigin,
   status,
   onSelect,
+  onView,
 }: {
   id: string
   title: string
@@ -83,14 +85,19 @@ export function usePanel({
   status: PanelStatus
   /** `selection` carries what the target came with, such as the attribute it is about. */
   onSelect: (target: SelectionTarget, selection: Selection) => SelectResult | Promise<SelectResult>
+  /** Given, the panel subscribes to shell.view: the use case on screen and whether it is on the stage. */
+  onView?: (view: View) => void
 }) {
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
   const handler = useRef(onSelect)
+  const viewHandler = useRef(onView)
+  const hearsView = Boolean(onView)
   const signedIn = useRef(status.auth.state === "signed-in")
   const latestStatus = useRef(status)
   useEffect(() => {
     handler.current = onSelect
+    viewHandler.current = onView
     signedIn.current = status.auth.state === "signed-in"
     latestStatus.current = status
   })
@@ -98,13 +105,15 @@ export function usePanel({
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command"], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
     client.current = c
     const stop = c.onMessage((envelope) => {
       if (envelope.topic === "context.select") {
         void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
         )
+      } else if (envelope.topic === "shell.view") {
+        viewHandler.current?.(envelope.payload)
       } else if (envelope.topic === "shell.command" && envelope.payload.command === "report-status") {
         c.send("panel.status", latestStatus.current)
         c.send("command.result", { request: envelope.id as MessageId, panel: panelId, ok: true, changed: false, detail: "status sent again" })
@@ -130,7 +139,7 @@ export function usePanel({
       removeEventListener("keydown", onKey, true)
       client.current = null
     }
-  }, [shellOrigin, panelId, title, kind])
+  }, [shellOrigin, panelId, title, kind, hearsView])
 
   const statusJson = JSON.stringify(status)
   useEffect(() => {
