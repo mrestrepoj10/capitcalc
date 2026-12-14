@@ -43,8 +43,11 @@ export const miss = ({ current, recent }: Pills, pill: Pill): Pills => ({ curren
 
 export const drop = ({ current, recent }: Pills, pill: Pill): Pills => ({ current, recent: recent.filter((p) => p !== pill) })
 
-/** The pill's kind label. The contract has one kind for a system and a sub-system; the id tells them apart (21, 21-01). */
+/**
+ * The pill's kind label. The contract has one kind for a system and a sub-system; the id tells
+ * them apart: a sub-system is NN-NN (21-01), a system its number or name (21, 21 Liquid Pumping).
+ */
 export function kindLabel(target: SelectionTarget | null): string {
   if (!target) return "no match"
-  return target.kind === "system" && target.id.includes("-") ? "sub-system" : target.kind
+  return target.kind === "system" && /^\d+-\d+\b/.test(target.id) ? "sub-system" : target.kind
 }

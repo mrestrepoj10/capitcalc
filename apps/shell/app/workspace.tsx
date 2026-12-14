@@ -224,7 +224,7 @@ export function Workspace({
   const sync = view.sync
   useEffect(() => {
     if (!sync) return
-    setPills((p) => advance(p, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.resolvedFrom }))
+    setPills((p) => advance(p, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.selection.resolvedFrom }))
   }, [sync])
 
   useRestoreContext({ snapshot, onUseCase: setUc, onSelect: select })
@@ -255,7 +255,7 @@ export function Workspace({
         } else setResetSkipped((s) => new Set(s).add(panel.id))
       }
       if (current && current.origin !== panel.id && state.manifest.subscribes.includes("context.select")) {
-        const envelope = broker.send("context.select", { target: current.target, origin: current.origin, ...(current.resolvedFrom ? { resolvedFrom: current.resolvedFrom } : {}) }, [id])
+        const envelope = broker.send("context.select", current.selection, [id])
         setRedelivered((s) => new Set(s).add(envelope.id))
       }
     }

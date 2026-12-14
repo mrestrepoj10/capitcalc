@@ -1,14 +1,15 @@
 // The shared context, derived from the broker's log and nothing else: the latest relayed
 // context.select is the context, and each panel's context.ack for it is that panel's
 // acknowledgement, timed at the shell from relay to ack.
-import type { Envelope, LogEntry, MessageId, PanelId, PanelState, SelectionTarget } from "@capitcalc/contract"
+import type { Envelope, LogEntry, MessageId, PanelId, PanelState, Selection, SelectionTarget } from "@capitcalc/contract"
 
 export interface Sync {
   id: MessageId
   at: number
   target: SelectionTarget
-  resolvedFrom?: string
   origin: PanelId
+  /** The payload as relayed, every field kept, so a panel that rejoins is sent the same context. */
+  selection: Selection
   to: readonly PanelId[]
 }
 
@@ -64,7 +65,7 @@ export function contextView(log: ReadonlyArray<LogEntry>, redelivered: ReadonlyS
   if (!latest) return { sync: null, acks: new Map(), latencies }
   const p = latest.envelope.payload
   return {
-    sync: { id: latest.envelope.id, at: latest.at, target: p.target, resolvedFrom: p.resolvedFrom, origin: p.origin, to: latest.to },
+    sync: { id: latest.envelope.id, at: latest.at, target: p.target, origin: p.origin, selection: p, to: latest.to },
     acks: selects.get(latest.envelope.id)!.acks,
     latencies,
   }

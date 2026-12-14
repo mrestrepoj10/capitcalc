@@ -215,7 +215,11 @@ export function Stage({
         // Narrows across the seam (its own axis stays full length), unless motion is reduced.
         const across = band.vertical ? "scaleX" : "scaleY"
         const along = band.vertical ? "scaleY(1)" : "scaleX(1)"
-        const keyframes = reduced() ? { opacity: [1, 0] } : { opacity: [1, 0], transform: [`${along} ${across}(1)`, `${along} ${across}(${SETTLED})`] }
+        const still = reduced()
+        const keyframes = still ? { opacity: [1, 0] } : { opacity: [1, 0], transform: [`${along} ${across}(1)`, `${along} ${across}(${SETTLED})`] }
+        // When and how the band let go, for the verifier (a settle lasts 180 ms; a busy machine may not sample it).
+        band.el.dataset.settledAt = String(performance.now())
+        band.el.dataset.settle = still ? "fade" : "narrow"
         band.el
           .animate(keyframes, { duration: SETTLE_MS, easing: EASE_OUT, fill: "forwards" })
           .finished.then(() => band.el.getAnimations().forEach((a) => a.cancel()))
@@ -255,6 +259,8 @@ export function Stage({
       const opacity = Number(now.opacity)
       const scale = now.transform !== "none" ? new DOMMatrixReadOnly(now.transform)[vertical ? "d" : "a"] : 0
       band.getAnimations().forEach((a) => a.cancel())
+      delete band.dataset.settledAt
+      delete band.dataset.settle
       if (opacity === 0) band.style.transformOrigin = vertical ? `50% ${near * 100}%` : `${near * 100}% 50%`
       const grow = still
         ? band.animate({ opacity: [opacity, 1] }, { duration: 150, easing: EASE_OUT, fill: "both" })

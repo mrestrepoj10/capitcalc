@@ -118,6 +118,7 @@ try {
       const probe = (0, eval)(`(${src})`)
       window.__frames = []
       const t0 = performance.now()
+      window.__t0 = t0
       window.__sampling = setInterval(() => window.__frames.push({ t: Math.round(performance.now() - t0), ...probe() }), 25)
     }, probe.toString())
     await run()
@@ -471,8 +472,9 @@ try {
         const band = s.firstElementChild
         const anims = band.getAnimations()
         const fading = anims.some((a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0))
-        const narrows = anims.some((a) => a.effect.getKeyframes().some((k) => /scale[XY]\(0\.11/.test(k.transform ?? "")))
-        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && Number(getComputedStyle(band).opacity) > 0.999, fading, narrows, idle: anims.length === 0 }
+        // The stage stamps when a band lets go and how, so a short settle a busy machine never samples still counts.
+        const settledAt = band.dataset.settledAt ? Math.round(Number(band.dataset.settledAt) - window.__t0) : null
+        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && settledAt === null && Number(getComputedStyle(band).opacity) > 0.999, fading: fading || settledAt !== null, settledAt, narrows: band.dataset.settle === "narrow", idle: anims.length === 0 }
       }),
       chips: Object.fromEntries([...document.querySelectorAll('[data-testid^="sync-chip-"]')].map((c) => [c.dataset.testid.slice(10), `${c.dataset.state}:${c.textContent}`])),
     }),
@@ -496,7 +498,7 @@ try {
     const lastAck = neighbours.every((n) => ackAt[n] !== null) ? Math.max(...neighbours.map((n) => ackAt[n])) : Infinity
     const release = Math.min(lastAck, (syncAt ?? 0) + CAP)
     const shownAt = travelFrames.find((fr) => fr.bands[i].shown)?.t ?? null
-    const fadeAt = travelFrames.find((fr) => fr.bands[i].fading)?.t ?? null
+    const fadeAt = travelFrames.find((fr) => fr.bands[i].settledAt !== null)?.bands[i].settledAt ?? travelFrames.find((fr) => fr.bands[i].fading)?.t ?? null
     const holding = travelFrames.filter((fr) => shownAt !== null && fr.t >= shownAt && fr.t < release - 50)
     const shownWhileWaiting = holding.every((fr) => fr.bands[i].shown)
     const gone = travelFrames.at(-1).bands[i].idle
@@ -520,6 +522,11 @@ try {
   )
 
   // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move, sync mid-travel ----
+  // Pump B back among the recent pills, so the travel below can be interrupted by picking it.
+  await broadcast(PUMP_B)
+  await allAcked(PUMP_B)
+  await broadcast(PUMP_A)
+  await allAcked(PUMP_A)
   await page.evaluate(([a, b]) => ((window.__pumpA = a), (window.__pumpB = b)), [PUMP_A, PUMP_B])
   const interrupted = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -833,6 +840,34 @@ try {
     removed
   )
 
+  // ---- a panel that rejoins is sent the held context whole: the attribute too (RFP 3.4) ------------
+  const ATTR = "discharge_pressure_barg"
+  await broadcast(PUMP_A)
+  await allAcked(PUMP_A)
+  await f.register.getByTestId("tab-details").click()
+  await f.register.getByTestId(`attr-${ATTR}`).locator("dt").click()
+  await f.docs.getByTestId(`highlight-${ATTR}`).waitFor({ timeout: 30_000 })
+  const picked = (await log()).filter((l) => l.includes("context.select from register")).at(-1) ?? ""
+  await page.evaluate(() => document.querySelectorAll('[data-testid="message-log"] li').forEach((li) => (li.dataset.old = "1")))
+  const fresh = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="message-log"] li')].filter((li) => !li.dataset.old).map((li) => li.textContent))
+  await page.locator(".brand").click()
+  await page.keyboard.press("Control+Shift+Period")
+  await page.getByTestId("tray").waitFor()
+  await page.getByTestId("link-docs-offline").click()
+  await page.getByTestId("offline-docs").waitFor()
+  await page.getByTestId("link-docs-live").click()
+  await page.keyboard.press("Escape")
+  await page.getByTestId("tray").waitFor({ state: "detached" })
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => !li.dataset.old && li.textContent.includes("context.select from shell to docs")), null, { timeout: 90_000 })
+  const resent = (await fresh()).find((l) => l.includes("context.select from shell to docs")) ?? ""
+  const markedAgain = await f.docs.getByTestId(`highlight-${ATTR}`).waitFor({ timeout: 60_000 }).then(() => true, () => false)
+  check(
+    "rejoin-attribute",
+    `the register picks ${PUMP_A}'s discharge pressure (context with attribute ${ATTR}); the DMS goes offline and comes back, and the shell re-sends it the held context whole, attribute included, so the DMS marks the value again`,
+    picked.includes(`"attribute":"${ATTR}"`) && resent.includes(`"attribute":"${ATTR}"`) && resent.includes(`"id":"${PUMP_A}"`) && markedAgain,
+    { picked, resent, markedAgain }
+  )
+
   // ---- UC2 gives every panel its floor at 1920: no app wraps or is cut; at 1440 they scale, intact ----
   await page.locator(".brand").click()
   await page.keyboard.press("3")
@@ -896,6 +931,18 @@ try {
   await page.waitForTimeout(1500)
   await shot("13-uc0-390-scrolled.png")
   await page.setViewportSize({ width: 1920, height: 1080 })
+
+  // ---- a sub-system pill says sub-system: the contract's one system kind, told apart by its id --------
+  const systemPills = {}
+  for (const id of ["21-01", "21 Liquid Pumping"]) {
+    const opened = await context.newPage()
+    await opened.goto(`${SHELL}/?uc=uc1&system=${encodeURIComponent(id)}`)
+    const pill = opened.locator('[data-testid="pill"][data-active]')
+    await pill.filter({ hasText: id }).waitFor({ timeout: 60_000 })
+    systemPills[id] = (await pill.innerText()).replace(/\s+/g, " ")
+    await opened.close()
+  }
+  check("system-pill", "a context of kind system reads 'sub-system 21-01' for a sub-system and 'system 21 Liquid Pumping' for the whole system (shot 18)", systemPills["21-01"] === "sub-system 21-01" && systemPills["21 Liquid Pumping"] === "system 21 Liquid Pumping", systemPills)
 
   // ---- the shell's key never reaches the browser -------------------------------------------------------
   messageLog = await log()
