@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { modelDir, repoRoot } from "./load.ts"
-import type { BackboneLink, BackboneUnmatched, CmsChecksheet, CmsPunch, CmsSubsystem, DocsDocument, DocsPreview, PidDrawing, PidItem, RegisterObject, ScheduleActivity, ScheduleVersionDates } from "./seed.ts"
+import type { BackboneLink, BackboneUnmatched, CmsChecksheet, CmsPunch, CmsSubsystem, DocsDocument, DocsPreview, PidDrawing, PidDrop, PidItem, RegisterObject, ScheduleActivity, ScheduleVersionDates } from "./seed.ts"
 import { finishOf, startOf } from "./xer.ts"
 
 const data = join(repoRoot, "packages/seed/data")
@@ -124,6 +124,20 @@ describe("P&ID database", () => {
     expect(value("SCS-P-2101B", "discharge_pressure_barg")).toBe(110)
     expect(value("SCS-E-3102", "design_pressure_barg")).toBe(250)
     expect(value("SCS-P-2101A", "discharge_pressure_barg")).toBe(125)
+  })
+
+  it("stages the engineering company's correction of the UC3 story as drop 2: the P&ID's 110 barg becomes the datasheet's 125", () => {
+    const sheets = rows<DocsDocument>("docs", "docs_documents")
+    expect(rows<PidDrop>("pid", "pid_drops")).toEqual([
+      {
+        drop: 2,
+        status: "staged",
+        appliedAt: null,
+        originator: "Engineering contractor",
+        changes: [{ tag: "SCS-P-2101B", drawing: "JIC-SCS-PR-PID-2102", key: "discharge_pressure_barg", label: "Discharge pressure", unit: "barg", from: 110, to: 125, basis: { document: "JIC-SCS-ME-DS-P2101B", revision: "C3" } }],
+      },
+    ])
+    expect(sheets.find((d) => d.number === "JIC-SCS-ME-DS-P2101B")?.revision).toBe("C3")
   })
 
   it("the pump module drawings are generated with a hotspot for every tag on them", () => {

@@ -238,6 +238,32 @@ export const reset = mutation({
   },
 })
 
+/**
+ * What the register publishes to the validation run (apps/findings): the current value of every
+ * attribute an approved change touched, how many approvals that is, and the latest. Only the
+ * findings server calls it, with its own key; it reads nothing else of the register.
+ */
+export const sourceExport = query({
+  args: serverArgs,
+  handler: async (ctx, { key }) => {
+    await requireServer("findings", key)
+    const approved = (
+      await ctx.db
+        .query("register_changes")
+        .withIndex("by_status", (q) => q.eq("status", "approved"))
+        .collect()
+    ).sort((a, b) => (a.decidedAt ?? 0) - (b.decidedAt ?? 0))
+    const touched = new Map(approved.map((c) => [`${c.objectId}/${c.attribute}`, c]))
+    const values = []
+    for (const c of touched.values()) {
+      const object = await objectById(ctx, c.objectId)
+      const value = object.attributes.find((a) => a.key === c.attribute)?.value
+      if (value !== undefined) values.push({ objectId: c.objectId, key: c.attribute, value })
+    }
+    return { approved: approved.length, latestAt: approved.at(-1)?.decidedAt ?? null, values }
+  },
+})
+
 /** Changes whenever the register changes; the app polls it to refresh open windows. */
 export const version = query({
   args: sessionArgs,

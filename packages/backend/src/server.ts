@@ -105,6 +105,15 @@ export function appBackend(app: AppName) {
       }
     },
 
+    /** A read this app's server makes on its own authority, with its key and no session. */
+    async systemQuery<F extends FunctionReference<"query">>(ref: F, args: Omit<FunctionArgs<F>, "key">): Promise<FunctionReturnType<F>> {
+      try {
+        return await client().query(ref, { ...args, key: key() } as FunctionArgs<F>)
+      } catch (error) {
+        throw asBackendError(error)
+      }
+    },
+
     async query<F extends FunctionReference<"query">>(ref: F, args: Scoped<F>): Promise<FunctionReturnType<F>> {
       try {
         return await client().query(ref, { ...args, ...(await scoped()) } as FunctionArgs<F>)

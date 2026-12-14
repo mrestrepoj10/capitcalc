@@ -10,6 +10,8 @@ import type {
   TagDocumentLinks,
   TagIndex,
 } from "./model.ts"
+import { z } from "zod"
+
 import { TEMPLATES } from "./pid-drawing.ts"
 import type {
   BackboneLink,
@@ -17,6 +19,7 @@ import type {
   BackboneUnmatched,
   DocsDocument,
   PidDrawing,
+  PidDrop,
   PidItem,
   RegisterActivity,
   RegisterAttribute,
@@ -299,6 +302,44 @@ export function buildPid(input: {
     return { row, svg: sheet?.svg ?? null }
   })
   return { items, drawings }
+}
+
+/** What a UC3 story names about its defect: the attribute in question and which source differs from the deliverable of record. */
+const StoryDefect = z.looseObject({
+  use_case: z.literal("UC3"),
+  tag: z.string(),
+  facts: z.looseObject({
+    defect: z.looseObject({ differing_source: z.string(), authoritative_source: z.string() }),
+    ecl_requirement: z.looseObject({ key: z.string() }),
+  }),
+})
+
+/**
+ * The staged drop 2 (see PidDrop): for every UC3 story whose P&ID value differs from the
+ * datasheet the class library makes the deliverable of record, the datasheet's value of the
+ * attribute on the item. Fails when the story's tag is not on a P&ID or has no datasheet value.
+ */
+export function buildPidDrops(input: { stories: unknown[]; pidTags: PidTagRecord[]; datasheets: DatasheetRecord[]; documents: DocumentRecord[]; defs: Map<string, AttributeDef> }): PidDrop[] {
+  const pid = new Map(input.pidTags.map((p) => [p.tag, p]))
+  const sheets = new Map(input.datasheets.map((d) => [d.tag, d]))
+  const dms = new Map(input.documents.map((d) => [d.number, d]))
+  const changes = input.stories.flatMap((raw) => {
+    const story = StoryDefect.safeParse(raw)
+    if (!story.success) return []
+    const { tag, facts } = story.data
+    if (facts.defect.differing_source !== "pid" || facts.defect.authoritative_source !== "datasheet") return []
+    const key = facts.ecl_requirement.key
+    const item = pid.get(tag)
+    const sheet = sheets.get(tag)
+    const to = sheet?.values[key]
+    if (!item || !(key in item.data) || !sheet || to === undefined || to === null) throw new Error(`UC3 story ${tag}: no P&ID value or datasheet value of ${key} to correct`)
+    const def = defOf(input.defs, key, `${item.drawing} ${tag}`)
+    return [{ tag, drawing: item.drawing, key, label: def.label, unit: def.unit, from: item.data[key]!, to, basis: { document: sheet.document, revision: sheet.revision } }]
+  })
+  if (!changes.length) return []
+  const originators = [...new Set(changes.map((c) => dms.get(c.drawing)?.originator ?? null))]
+  if (originators.length !== 1 || originators[0] === null) throw new Error(`the corrected P&IDs have no single originator: ${originators.join(", ")}`)
+  return [{ drop: 2, status: "staged", appliedAt: null, originator: originators[0], changes }]
 }
 
 // ---- backbone --------------------------------------------------------------

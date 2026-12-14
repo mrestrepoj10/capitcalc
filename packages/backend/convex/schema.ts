@@ -232,6 +232,84 @@ export default defineSchema({
     connections: v.array(v.array(v.string())),
   }).index("by_number", ["number"]),
 
+  /**
+   * A data drop from the engineering company that owns the P&ID database. The seed stages drop 2,
+   * its correction of a UC3 story's value; applying it (a presenter's demo event standing in for
+   * the owner's delivery) writes each change into pid_items. Reset puts every `from` back.
+   */
+  pid_drops: defineTable({
+    drop: v.number(),
+    status: v.union(v.literal("staged"), v.literal("applied")),
+    appliedAt: nullable(v.number()),
+    originator: v.string(),
+    changes: v.array(
+      v.object({
+        tag: v.string(),
+        drawing: v.string(),
+        key: v.string(),
+        label: v.string(),
+        unit: nullable(v.string()),
+        from: value,
+        to: value,
+        basis: v.object({ document: v.string(), revision: v.string() }),
+      })
+    ),
+  }).index("by_drop", ["drop"]),
+
+  /**
+   * A discrepancy reported to the owner of a source the panel cannot correct (RFP 3.4 step 6): the
+   * P&ID database's engineering company, with the tag, the validated value and unit and the
+   * datasheet revision behind it. Stored only; nothing is sent outside the demo.
+   */
+  findings_notifications: defineTable({
+    findingId: v.string(),
+    tag: v.string(),
+    attribute: v.string(),
+    label: v.string(),
+    unit: nullable(v.string()),
+    /** The validated value, from the approved review. */
+    value,
+    basis: v.object({ document: v.string(), revision: v.string() }),
+    /** What the P&ID holds, as the run read it. */
+    pid: v.object({ drawing: v.string(), revision: nullable(v.string()), value }),
+    to: v.string(),
+    request: v.string(),
+    sentBy: v.string(),
+    sentByName: v.string(),
+    at: v.number(),
+  })
+    .index("by_finding", ["findingId"])
+    .index("by_at", ["at"]),
+
+  /**
+   * An on-demand validation run after a source change (the seed's nightly run is run 1 and is not
+   * stored). `sources` is what the run read from each source's export: with the seed's inputs it
+   * reproduces the run. `resolved` and `raised` compare it with the run before it.
+   */
+  findings_runs: defineTable({
+    number: v.number(),
+    at: v.number(),
+    by: v.string(),
+    byName: v.string(),
+    sources: v.object({
+      register: v.object({ version: v.string(), values: v.array(v.object({ objectId: v.string(), key: v.string(), value })) }),
+      pid: v.object({ version: v.string(), values: v.array(v.object({ tag: v.string(), key: v.string(), value })) }),
+    }),
+    findings: v.number(),
+    resolved: v.array(
+      v.object({
+        findingId: v.string(),
+        tag: v.string(),
+        title: v.string(),
+        label: nullable(v.string()),
+        unit: nullable(v.string()),
+        before: v.array(v.object({ system: v.string(), record: nullable(v.string()), revision: nullable(v.string()), value })),
+        after: v.array(v.object({ system: v.string(), record: nullable(v.string()), revision: nullable(v.string()), value })),
+      })
+    ),
+    raised: v.array(v.string()),
+  }).index("by_number", ["number"]),
+
   /** A proposed validated value for a validation finding, and the decision on it (UC3, derived panel). */
   findings_reviews: defineTable({
     findingId: v.string(),

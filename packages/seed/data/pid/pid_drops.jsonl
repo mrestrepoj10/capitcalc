@@ -1,0 +1,1 @@
+{"drop":2,"status":"staged","appliedAt":null,"originator":"Engineering contractor","changes":[{"tag":"SCS-P-2101B","drawing":"JIC-SCS-PR-PID-2102","key":"discharge_pressure_barg","label":"Discharge pressure","unit":"barg","from":110,"to":125,"basis":{"document":"JIC-SCS-ME-DS-P2101B","revision":"C3"}}]}

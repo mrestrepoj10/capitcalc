@@ -140,6 +140,31 @@ export interface PidDrawing {
   connections: Array<[string, string]>
 }
 
+/**
+ * A data drop from the engineering company that owns the P&ID database. The seed holds the
+ * export it was built from as drop 1, and stages drop 2: the correction a UC3 story asks the
+ * owner for (RFP 3.4 steps 6 and 7), each value taken from the deliverable of record. The demo
+ * applies it to simulate the owner's correction arriving; until then it changes nothing.
+ */
+export interface PidDrop {
+  drop: number
+  status: "staged" | "applied"
+  appliedAt: number | null
+  /** Who issues the P&ID database: the drawing's originator in the document register. */
+  originator: string
+  changes: Array<{
+    tag: string
+    drawing: string
+    key: string
+    label: string
+    unit: string | null
+    from: AttributeValue
+    to: AttributeValue
+    /** The deliverable the corrected value comes from. */
+    basis: { document: string; revision: string }
+  }>
+}
+
 // ---- backbone (relationship index) -----------------------------------------
 
 export type BackboneProvenance = "provided" | "inferred"
@@ -527,9 +552,9 @@ export const TABLES = {
   register: ["register_objects", "register_activities", "register_changes", "register_log"],
   docs: ["docs_documents", "docs_previews"],
   backbone: ["backbone_tags", "backbone_links", "backbone_unmatched"],
-  pid: ["pid_items", "pid_drawings"],
+  pid: ["pid_items", "pid_drawings", "pid_drops"],
   cms: ["cms_statuses", "cms_subsystems", "cms_checksheets", "cms_punch", "cms_certificates", "cms_changes", "cms_log"],
-  findings: ["findings_reviews"],
+  findings: ["findings_reviews", "findings_notifications", "findings_runs"],
   tracking: ["tracking_escalations"],
   schedule: ["schedule_projects", "schedule_wbs", "schedule_activities", "schedule_versions", "schedule_tags", "schedule_log"],
 } as const

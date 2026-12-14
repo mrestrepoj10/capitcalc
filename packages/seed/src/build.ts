@@ -4,7 +4,7 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 import { buildCms } from "./cms.ts"
-import { attributeDefs, buildBackbone, buildDocs, buildPid, buildRegister } from "./derive.ts"
+import { attributeDefs, buildBackbone, buildDocs, buildPid, buildPidDrops, buildRegister } from "./derive.ts"
 import { buildFeeds } from "./feeds.ts"
 import { loadModel, repoRoot } from "./load.ts"
 import { gridOf } from "./pid-drawing.ts"
@@ -44,6 +44,13 @@ const pid = buildPid({
   register: r["asset-register.json"],
   defs: attributeDefs(r["ecl.json"], r["data-dictionary.json"]),
 })
+const pidDrops = buildPidDrops({
+  stories: r["demo-stories.json"],
+  pidTags: r["pid-tags.json"],
+  datasheets: r["datasheets.json"],
+  documents: r["document-register.json"],
+  defs: attributeDefs(r["ecl.json"], r["data-dictionary.json"]),
+})
 const backbone = buildBackbone({
   register: r["asset-register.json"],
   pidTags: r["pid-tags.json"],
@@ -79,6 +86,7 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   backbone_unmatched: backbone.unmatched,
   pid_items: pid.items,
   pid_drawings: pid.drawings.map((d) => d.row),
+  pid_drops: pidDrops,
   cms_statuses: cms.statuses,
   cms_subsystems: cms.subsystems,
   cms_checksheets: cms.checksheets,
@@ -87,6 +95,8 @@ const rows: Record<(typeof TABLES)[App][number], unknown[]> = {
   cms_changes: [],
   cms_log: [],
   findings_reviews: [],
+  findings_notifications: [],
+  findings_runs: [],
   tracking_escalations: [],
   schedule_projects: schedule.projects,
   schedule_wbs: schedule.wbs,
