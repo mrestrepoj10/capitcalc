@@ -616,18 +616,26 @@ export function TwinApp({
           {/* The banner sits beside the model browser button, over the canvas: neither moves the other (shot 13). */}
           <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-row-reverse items-start gap-2">
             {banner && <Banner text={banner} onDismiss={() => setBanner(null)} />}
-            <button
-              type="button"
-              onClick={() => setOpen(open === "browser" ? null : "browser")}
-              aria-expanded={open === "browser"}
-              className="pointer-events-auto mr-auto flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
-              data-testid="model-browser-button"
-            >
-              <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-                <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" fill="none" />
-              </svg>
-              Model browser
-            </button>
+            <div className="mr-auto flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOpen(open === "browser" ? null : "browser")}
+                aria-expanded={open === "browser"}
+                className="pointer-events-auto flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-[var(--scene-chrome)] px-2.5 text-[12px] text-white/90 backdrop-blur transition-colors hover:text-white active:scale-[0.97]"
+                data-testid="model-browser-button"
+              >
+                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+                  <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" fill="none" />
+                </svg>
+                Model browser
+              </button>
+              {/* The layout is not to scale between structures; the viewer says so wherever it is open. */}
+              {model && (
+                <p className="min-w-0 text-[11px] leading-tight text-white/65" data-testid="model-layout">
+                  <span className="text-white/85">{model.layout.name}</span> · {model.layout.note}
+                </p>
+              )}
+            </div>
           </div>
           {open === "browser" && model && <ModelBrowser model={model} active={view} onPick={goTo} onClose={() => setOpen(null)} />}
           {load.state === "loading" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/70">Loading the model…</p>}

@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Builds data/twin.json, what the twin's server serves about tags, from the JIC model's
-// out/ files at the commit the APS model was translated from (MODEL.md). Reads through
-// `git show`, so a newer working tree in jic-model never leaks into the twin. A P&ID
+// out/ files at the commit the seed was built from (packages/seed/data/meta.json), so the twin
+// tells the tag story every other panel tells. The APS model is the compact layout's translation
+// recorded at that commit (out/compact/aps), with the compact layout's viewpoints: structures at
+// true size, the distances between them and the water depth shortened. Its GlobalIds, tags and
+// property sets are the true-scale model's, so every join holds. Reads through `git show`, so a
+// newer working tree in jic-model never leaks into the twin. A P&ID
 // zone locator comes from the committed seed's backbone, where the P&ID generator placed
 // the tag; the tag list's own sheet and grid are placeholders and never shown.
 //
@@ -18,8 +22,10 @@ import { deriveMaterials, RISK_RULES } from "@capitcalc/seed/materials"
 import { finishOf, installsWorkPack, startOf } from "@capitcalc/seed/xer"
 
 const MODEL_REPO = process.env.JIC_MODEL_REPO ?? "/home/exedev/projects/chevron-rfp/jic-model"
-const COMMIT = "e27a634"
 const here = dirname(fileURLToPath(import.meta.url))
+/** The layout the viewer shows: out/<LAYOUT>/ holds its translation record and viewpoints. */
+const LAYOUT = "compact"
+const COMMIT = JSON.parse(readFileSync(join(here, "../../../packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7)
 const target = join(here, "../data/twin.json")
 
 const hashes = {}
@@ -36,9 +42,14 @@ const pidTags = read("pid-tags.json").records
 const ecl = read("ecl.json").records
 const materials = read("procurement.json").records.materials
 const tagIndex = read("tag-index.json").records.tags
-const viewpoints = read("viewpoints.json").records
+const viewpoints = read(`${LAYOUT}/viewpoints.json`).records
 const schedule = read("schedule.json")
-const translation = read("aps/translation.json")
+const translation = read(`${LAYOUT}/aps/translation.json`)
+// Said in the viewer's chrome, shortened from the layout's own caveat, which must still say it.
+const LAYOUT_LABEL = { name: "Compact layout", note: "structures true size, distances between them and water depth not to scale" }
+const caveat = viewpoints.find((v) => v.id === "field-overview")?.description ?? ""
+if (!/true size/.test(caveat) || !/distances between them and the water depth are not to scale/.test(caveat))
+  throw new Error(`the ${LAYOUT} layout's whole-model view no longer states its scale caveat: ${caveat}`)
 const seedLinks = readFileSync(join(here, "../../../packages/seed/data/backbone/backbone_links.jsonl"), "utf8")
 const gridByTag = new Map(
   seedLinks
@@ -154,8 +165,9 @@ const data = {
     urn: translation.urn,
     objectKey: translation.key,
     // The translation record was committed with the model it describes.
-    translatedAt: execFileSync("git", ["-C", MODEL_REPO, "log", "-1", "--format=%cI", COMMIT], { encoding: "utf8" }).trim(),
+    translatedAt: execFileSync("git", ["-C", MODEL_REPO, "log", "-1", "--format=%cI", COMMIT, "--", `out/${LAYOUT}/aps/translation.json`], { encoding: "utf8" }).trim(),
     files: hashes,
+    layout: LAYOUT_LABEL,
   },
   viewpoints: viewpoints.map((v) => ({
     id: v.id,
@@ -179,7 +191,7 @@ const seedRows = (file) =>
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line))
-const seedCommit = JSON.parse(readFileSync(join(here, "../../../packages/seed/data/meta.json"), "utf8")).model.commit.slice(0, 7)
+const seedCommit = COMMIT
 
 /** UC1 (RFP 3.2): the iPIMS CMS stage of every sub-system, and the tags whose own records conflict or are missing. */
 function buildCompletion() {

@@ -1,6 +1,6 @@
 {
  "id": "schedule",
- "source": "Primavera JIC-SYN, data date 2026-12-13; model version 0ba6787",
+ "source": "Primavera JIC-SYN, data date 2026-12-13; model version d365229",
  "statuses": [
   {
    "key": "not-started",
@@ -12900,6 +12900,174 @@
      ]
     }
    },
+   "2103-ENG": {
+    "name": "Detailed engineering: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2026-02-02",
+      "2026-02-27"
+     ],
+     "current": [
+      "2026-02-02",
+      "2026-02-27"
+     ],
+     "S1": [
+      "2026-02-02",
+      "2026-02-27"
+     ]
+    }
+   },
+   "2103-PO": {
+    "name": "Place purchase order: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2026-03-02",
+      "2026-03-13"
+     ],
+     "current": [
+      "2026-03-02",
+      "2026-03-13"
+     ],
+     "S1": [
+      "2026-03-02",
+      "2026-03-13"
+     ]
+    }
+   },
+   "2103-FAB": {
+    "name": "Fabrication: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2026-03-16",
+      "2026-10-09"
+     ],
+     "current": [
+      "2026-03-16",
+      "2026-10-09"
+     ],
+     "S1": [
+      "2026-03-16",
+      "2026-10-09"
+     ]
+    }
+   },
+   "2103-FAT": {
+    "name": "Factory acceptance test: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2026-10-12",
+      "2026-10-23"
+     ],
+     "current": [
+      "2026-10-12",
+      "2027-01-15"
+     ],
+     "S1": [
+      "2026-10-12",
+      "2027-01-15"
+     ]
+    }
+   },
+   "2103-SHP": {
+    "name": "Load-out and transport: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2026-10-26",
+      "2026-11-13"
+     ],
+     "current": [
+      "2027-01-18",
+      "2027-02-05"
+     ],
+     "S1": [
+      "2027-01-18",
+      "2027-02-05"
+     ]
+    }
+   },
+   "2103-I01": {
+    "name": "Change out into liquid pump module B: SCS-PM-2101R Liquid pump B replacement drive motor, in transport frame",
+    "scope": "work_pack",
+    "workPack": "21-03/main",
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2027-01-04",
+      "2027-01-06"
+     ],
+     "current": [
+      "2027-02-06",
+      "2027-02-08"
+     ],
+     "S1": [
+      "2027-02-06",
+      "2027-02-08"
+     ]
+    }
+   },
+   "2103-MC": {
+    "name": "Mechanical completion: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2027-01-07",
+      "2027-01-16"
+     ],
+     "current": [
+      "2027-02-09",
+      "2027-02-18"
+     ],
+     "S1": [
+      "2027-02-09",
+      "2027-02-18"
+     ]
+    }
+   },
+   "2103-RFSU": {
+    "name": "Ready for start-up: Liquid Pump Replacement Motor",
+    "scope": "subsystem",
+    "workPack": null,
+    "subsystem": "21-03",
+    "critical": false,
+    "dates": {
+     "baseline": [
+      "2027-01-16",
+      "2027-01-16"
+     ],
+     "current": [
+      "2027-02-18",
+      "2027-02-18"
+     ],
+     "S1": [
+      "2027-02-18",
+      "2027-02-18"
+     ]
+    }
+   },
    "M-PILES": {
     "name": "Suction piles installed",
     "scope": "project",
@@ -13219,7 +13387,8 @@
    "65-06/main": "6506-I01",
    "75-03/main": "7503-I01",
    "75-04/main": "7504-I01",
-   "81-06/main": "8106-I01"
+   "81-06/main": "8106-I01",
+   "21-03/main": "2103-I01"
   },
   "unmodelled": {
    "FCS-CTV-7192": "7102-I01",
@@ -13409,6 +13578,37 @@
      "TW-03",
      "TW-04"
     ]
+   },
+   {
+    "id": "CF-06",
+    "kind": "work_area_overlap",
+    "description": "Installation of 21-03 Liquid Pump Replacement Motor with CSV Ningaloo Venture overlaps live completion work of 4 other sub-systems on SCS",
+    "from": "2027-02-06",
+    "to": "2027-02-08",
+    "activities": [
+     "2103-I01",
+     "1103-PC",
+     "2101-PC",
+     "2102-PC",
+     "5501-PC"
+    ],
+    "subsystems": [
+     "21-03",
+     "11-03",
+     "21-01",
+     "21-02",
+     "55-01"
+    ],
+    "vessel": "CSV Ningaloo Venture",
+    "workAreas": [
+     "Compression station"
+    ],
+    "source": "Derived from Primavera dates, vessel and area codes",
+    "resolvedBy": null,
+    "temporaryWorks": [
+     "TW-05",
+     "TW-06"
+    ]
    }
   ],
   "temporaryWorks": {
@@ -13470,10 +13670,11 @@
      "5502-I03",
      "5502-I04",
      "5502-I05",
-     "5502-I06"
+     "5502-I06",
+     "2103-I01"
     ],
     "from": "2026-12-21",
-    "to": "2027-01-01",
+    "to": "2027-02-08",
     "basis": "Demonstration assumption: not in the model data",
     "note": "One construction vessel on DP above the station at a time"
    },
@@ -13490,10 +13691,11 @@
      "5502-I03",
      "5502-I04",
      "5502-I05",
-     "5502-I06"
+     "5502-I06",
+     "2103-I01"
     ],
     "from": "2026-12-02",
-    "to": "2027-01-27",
+    "to": "2027-02-08",
     "basis": "Demonstration assumption: not in the model data",
     "note": "Spools and jumper baskets wet-stored before tie-in"
    },

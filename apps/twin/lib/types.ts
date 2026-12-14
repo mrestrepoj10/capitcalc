@@ -60,10 +60,12 @@ export interface ModelInfo {
   /** The CMS's systems and their sub-systems: how a system selection is scoped. */
   systems: SystemGroup[]
   urn: string
-  /** The translated object, e.g. jic-synthetic-20261213a. */
+  /** The translated object, e.g. jic-synthetic-compact-20261214b. */
   version: string
   commit: string
   /** When the model was translated, ms since epoch: the freshness of this derived view. */
   translatedAt: number
   viewpoints: Viewpoint[]
+  /** The layout translated and what it does to scale, said in the viewer's chrome. */
+  layout: { name: string; note: string }
 }

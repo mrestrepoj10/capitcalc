@@ -8,7 +8,7 @@ import type { Lookup, ModelInfo, SearchHit, TagRecord } from "@/lib/types"
 
 type Outside = { result: string; system: string | null; subsystem: string | null; pidDrawing: string | null }
 interface TwinData {
-  source: { commit: string; urn: string; objectKey: string; translatedAt: string }
+  source: { commit: string; urn: string; objectKey: string; translatedAt: string; layout: ModelInfo["layout"] }
   viewpoints: ModelInfo["viewpoints"]
   tags: Record<string, TagRecord>
   outside: Record<string, Outside>
@@ -16,8 +16,8 @@ interface TwinData {
   systems: SystemGroup[]
 }
 
-// data/twin.json is built by scripts/build-data.mjs from the JIC model at the commit the
-// APS model was translated from. Read on the server only; the page gets one tag at a time.
+// data/twin.json is built by scripts/build-data.mjs from the JIC model at the seed's commit,
+// with the APS translation of the layout it names. Read on the server only; the page gets one tag at a time.
 const data = JSON.parse(readFileSync(join(process.cwd(), "data/twin.json"), "utf8")) as TwinData
 const { tags, outside, aliases } = data
 
@@ -27,6 +27,7 @@ export function modelInfo(): ModelInfo {
     version: data.source.objectKey.replace(/\.ifc$/, ""),
     commit: data.source.commit,
     translatedAt: Date.parse(data.source.translatedAt),
+    layout: data.source.layout,
     viewpoints: data.viewpoints,
     systems: data.systems,
   }

@@ -1,6 +1,6 @@
 {
  "id": "completion",
- "source": "iPIMS CMS, model version 0ba6787",
+ "source": "iPIMS CMS, model version d365229",
  "statuses": [
   {
    "key": "Not installed",
@@ -123,7 +123,8 @@
   "65-06": "Ready for start-up",
   "75-03": "Ready for start-up",
   "75-04": "Ready for start-up",
-  "81-06": "Ready for start-up"
+  "81-06": "Ready for start-up",
+  "21-03": "Not installed"
  },
  "byTag": {
   "SCS-HV-1107A": "Conflicting records",
