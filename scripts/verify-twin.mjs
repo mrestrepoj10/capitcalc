@@ -1465,16 +1465,25 @@ try {
 
     // Play, and its reduced-motion path: a week a step on a timer, no thumb transition, no pop.
     const knob = twin.getByTestId("scrub-thumb")
+    // Every day the readout shows while playing, recorded in the frame as it changes: polling it from here
+    // under a loaded machine missed steps and read a week's step as 14 or 21 days.
     async function play(ms) {
+      await twinFrame().evaluate(() => {
+        const read = () => document.querySelector('[data-testid="scrub-date"]')?.dataset.day
+        window.__played = [read()]
+        window.__playObserver = new MutationObserver(() => {
+          const d = read()
+          if (d && window.__played.at(-1) !== d) window.__played.push(d)
+        })
+        window.__playObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-day"] })
+      })
       await twin.getByTestId("scrub-play").click()
-      const days = []
-      const until = Date.now() + ms
-      while (Date.now() < until) {
-        const d = await readDay()
-        if (days.at(-1) !== d) days.push(d)
-        await uc2.waitForTimeout(40)
-      }
+      await uc2.waitForTimeout(ms)
       await twin.getByTestId("scrub-play").click()
+      const days = await twinFrame().evaluate(() => {
+        window.__playObserver.disconnect()
+        return window.__played
+      })
       const steps = days.slice(1).map((d, i) => (Date.parse(d) - Date.parse(days[i])) / 86_400_000)
       return { days: days.length, steps }
     }
