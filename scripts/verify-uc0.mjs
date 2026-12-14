@@ -38,8 +38,8 @@ const { shell: SHELL, register: REGISTER, docs: DOCS } = ORIGINS
 const TAG = "SCS-P-2101A"
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const ATTR = "discharge_pressure_barg"
-/** Documents the tour lands on: the no-model tag, UC1's motor and its awaited vendor manual, UC4's tie-in. */
-const STORY_DOCUMENTS = ["JIC-SCS-IC-DS-PT1191A", "JIC-SCS-EL-DS-PM2101A", "JIC-NKS-VM-2101", "JIC-TIE-SU-DS-PLET4162", "JIC-SCS-ME-DS-K1101B"]
+/** Documents the tour lands on: the no-model tag, UC1's motor and its awaited vendor manual, UC4's replacement motor. */
+const STORY_DOCUMENTS = ["JIC-SCS-IC-DS-PT1191A", "JIC-SCS-EL-DS-PM2101A", "JIC-NKS-VM-2101", "JIC-SCS-EL-DS-PM2101R", "JIC-SCS-ME-DS-K1101B"]
 const evidence = evidenceDir("uc0-apps")
 mkdirSync(evidence, { recursive: true })
 

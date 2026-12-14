@@ -49,7 +49,7 @@ const FOUR_D_DATES = ["2024-08-10", "2026-12-13", "2027-01-20"]
 const COMPARE_DATE = "2026-12-22" // inside CF-01, which S1 resolves
 const FINDING = `R-04/${PUMP_B}/${ATTR}` // UC3: register blank, datasheet 125, P&ID 110
 const VALIDATED = "125"
-const MATERIAL = "TIE-PLET-4162" // UC4: fabrication complete, vendor inspection held
+const MATERIAL = "SCS-PM-2101R" // UC4: the replacement pump motor, fabrication complete, vendor inspection held
 const MITIGATION = "accelerate-vendor-action"
 const PERSONA = { engineer: ["package-engineer", "Package engineer"], reviewer: ["project-reviewer", "Project reviewer"], approver: ["approver", "Approver"], planner: ["planner", "Planner"] }
 const SECTION = { shell: "Shell", uc0: "UC0 Connected project data (RFP 3.1)", uc1: "UC1 Systems completion (RFP 3.2)", uc2: "UC2 Critical path, 4D (RFP 3.3)", uc3: "UC3 Data validation (RFP 3.4)", uc4: "UC4 Material tracking (RFP 3.5)" }
@@ -625,13 +625,17 @@ try {
     await drawn()
   })
   await setup("materials overlay off", () => f.twin.getByTestId("overlay-close").click())
-  await moment(60, "uc4", "late-item-synced", `${MATERIAL} chosen in the watch list: the register, the 3D model and the DMS follow the tag; tracking opens its material history.`, "RFP 3.5 step 2", async () => {
+  await moment(60, "uc4", "late-item-synced", `${MATERIAL}, the replacement drive motor for liquid pump B, chosen in the watch list: the register, the 3D model and the DMS follow the tag; tracking opens its material history.`, "RFP 3.5 step 2", async (_take, note) => {
     await openFromWatch(MATERIAL)
     await f.register.getByTestId("detail-tag").filter({ hasText: MATERIAL }).waitFor({ timeout: 30_000 })
-    await f.twin.getByTestId("focus-tag").filter({ hasText: MATERIAL }).waitFor({ timeout: 60_000 })
+    // A tag added to the model after the 3D model was translated has no object there; the twin says so.
+    const focused = f.twin.getByTestId("focus-tag").filter({ hasText: MATERIAL })
+    const banner = f.twin.getByTestId("banner").filter({ hasText: `${MATERIAL} has no model object` })
+    await focused.or(banner).waitFor({ timeout: 60_000 })
+    note((await banner.count()) ? `The 3D model reads: ${(await banner.innerText()).trim()}` : `The 3D model focuses ${MATERIAL}.`)
     await drawn()
   })
-  await moment(61, "uc4", "material-history", `Close-up: ${MATERIAL}'s eight milestones with source and as-of date: fabrication complete, vendor inspection held by an outstanding vendor action, shipment and delivery at risk; clearance outstanding and the installation activity.`, "RFP 3.5 steps 3 to 4", async () => {}, { target: "tracking" })
+  await moment(61, "uc4", "material-history", `Close-up: ${MATERIAL}'s eight milestones with source and as-of date: fabrication complete, vendor inspection held by an outstanding vendor action, shipment and delivery at risk; clearance outstanding with the open NCR, and the change-out activity it is needed for with its float.`, "RFP 3.5 steps 3 to 4", async () => {}, { target: "tracking" })
   await moment(62, "uc4", "escalated", `The coordinator escalates ${MATERIAL} from tracking: the tracking server records the escalation to procurement, expediting and engineering with the outstanding vendor action, the required-on-site date and the installation activity at risk.`, "RFP 3.5 step 5 (escalate the constraint)", async () => {
     await materialDetail().getByTestId("escalate").click()
     await materialDetail().getByTestId("escalation-message").filter({ hasText: "Escalated" }).waitFor({ timeout: 30_000 })

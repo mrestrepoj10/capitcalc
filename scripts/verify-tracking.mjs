@@ -18,7 +18,7 @@ import { join } from "node:path"
 import { assertFree, devServers, launchBrowser, localOrigin, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, twin: TWIN, register: REGISTER, docs: DOCS, tracking: TRACKING } = ORIGINS
-const STORY = "TIE-PLET-4162" // UC4 B: fabrication complete, vendor inspection held (RFP 3.5 steps 2 to 5)
+const STORY = "SCS-PM-2101R" // UC4 B: the replacement pump motor, fabrication complete, vendor inspection held (RFP 3.5 steps 2 to 6)
 const DRIVE = "FCS-VSD-6111C" // UC4 A: shipped, late for its need date
 const STRANGER = localOrigin("http://127.0.0.9:3998")
 const evidence = join(root, "docs/evidence/tracking")
@@ -38,6 +38,8 @@ const feed = (file) =>
     .map((l) => JSON.parse(l))
 const materials = feed("procurement_materials")
 const inspections = feed("procurement_inspections")
+const orders = feed("procurement_orders")
+const ncrs = feed("procurement_ncrs")
 const defs = feed("procurement_milestones")
 const feeds = Object.fromEntries(feed("feeds").map((f) => [f.feed, f.asOf]))
 const KEYS = defs.map((d) => d.key)
@@ -62,6 +64,11 @@ for (const m of materials) {
   if (s in seedCount) seedCount[s]++
 }
 const story = materials.find((m) => m.tag === STORY)
+const storyOrder = orders.find((o) => o.po === story.po)
+const storyHold = inspections.find((x) => x.heldTag === STORY)
+// The clearance requirements the seed holds for the story: its vendor data book, the held release note, its open NCRs.
+const storyRequirements = [storyOrder.vendorDataBook, storyHold.inspection, ...ncrs.filter((n) => n.tag === STORY && n.status === "Open").map((n) => n.ncr)]
+const storyDaysLate = Math.round((Date.parse(story.milestones.received.forecast) - Date.parse(story.requiredOnSite)) / 86_400_000)
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const fmt = (iso) => (iso ? `${Number(iso.slice(8))} ${months[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : "")
 const register = readFileSync(join(root, "packages/seed/data/register/register_objects.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
@@ -237,8 +244,12 @@ try {
   await markLog()
   await openFromWatch(STORY)
   await f.register.getByTestId("detail-tag").filter({ hasText: STORY }).waitFor({ timeout: 30_000 })
-  await f.twin.getByTestId("focus-tag").filter({ hasText: STORY }).waitFor({ timeout: 60_000 })
   for (const app of ["register", "twin", "docs"]) await waitNew(`context.ack from ${app}`)
+  // Whether the translated 3D model holds the story's object: a tag added to the model after its
+  // translation has none, and the twin must say so rather than focus something else.
+  const inModel = Boolean(await frameOf("twin").evaluate((t) => window.capitcalcTwin.boundsOf(t), STORY))
+  if (inModel) await f.twin.getByTestId("focus-tag").filter({ hasText: STORY }).waitFor({ timeout: 60_000 })
+  else await f.twin.getByTestId("banner").filter({ hasText: `${STORY} has no model object` }).waitFor({ timeout: 60_000 })
   const lines = await newLines()
   const sent = lines.find((l) => l.includes("context.select from tracking")) ?? ""
   const acks = Object.fromEntries(["register", "twin", "docs"].map((app) => [app, lines.find((l) => l.includes(`context.ack from ${app}`)) ?? ""]))
@@ -298,26 +309,32 @@ try {
   await panelShot("03-story-history.png")
   check(
     "story-chain",
-    `${STORY}'s eight milestones show the status, actual date, source and as-of date the seed gives (fabrication complete, vendor inspection held, the rest pending); it reads On hold under rule M-03 with the outstanding vendor action, required on site ${fmt(story.requiredOnSite)}, forecast ${fmt(story.milestones.received.forecast)} (+8 d), clearance outstanding with its data book, release note and NCR, and installation 4103-I01`,
+    `${STORY}'s eight milestones show the status, actual date, source and as-of date the seed gives (fabrication complete, vendor inspection held, the rest pending); it reads On hold under rule M-03 with the outstanding vendor action, required on site ${fmt(story.requiredOnSite)}, forecast ${fmt(story.milestones.received.forecast)} (+${storyDaysLate} d), clearance outstanding with ${storyRequirements.join(", ")}, and installation ${story.installationActivity}`,
     JSON.stringify(chain) === JSON.stringify(expected) &&
       facts.risk === "On hold" &&
       facts.reason.includes("M-03") &&
       facts.action === heldBy.outstandingVendorAction &&
       facts.ros === fmt(story.requiredOnSite) &&
-      facts.forecast === `${fmt(story.milestones.received.forecast)} +8 d` &&
+      facts.forecast === `${fmt(story.milestones.received.forecast)} +${storyDaysLate} d` &&
       facts.po === story.po &&
       facts.clearance === "Outstanding" &&
-      facts.requirements.length === 3 &&
-      ["JIC-TSS-VDB-4103", "IRN-4500013-1", "NCR-4500013-001"].every((id, i) => facts.requirements[i]?.includes(id)) &&
-      facts.installation.includes("4103-I01"),
+      facts.requirements.length === storyRequirements.length &&
+      storyRequirements.every((id, i) => facts.requirements[i]?.includes(id)) &&
+      facts.installation.includes(story.installationActivity),
     { chain, facts }
   )
   const registerVendorTag = register.find((o) => o.tag === STORY)?.vendorTag
   check(
     "sync-out",
-    `clicking ${STORY} sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it`,
-    sent.includes(`"id":"${STORY}"`) && acks.register.includes('"handled":true') && acks.twin.includes('"handled":true') && acks.docs.includes("context.ack") && registerVendorTag === story.vendorTag,
-    { sent, acks, registerVendorTag, feedVendorTag: story.vendorTag }
+    inModel
+      ? `clicking ${STORY} sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it`
+      : `clicking ${STORY} sends context.select for the tag; the register and the DMS ack it, the register opens the same tag, and the 3D model, whose translation has no object for it, acks handled false and says the tag has no model object`,
+    sent.includes(`"id":"${STORY}"`) &&
+      acks.register.includes('"handled":true') &&
+      (inModel ? acks.twin.includes('"handled":true') : acks.twin.includes('"handled":false') && acks.twin.includes("no 3D object")) &&
+      acks.docs.includes("context.ack") &&
+      registerVendorTag === story.vendorTag,
+    { sent, acks, inModel, registerVendorTag, feedVendorTag: story.vendorTag }
   )
 
   // ---- the 3D model's late / at-risk overlay paints what the same rules say ---------------------------
@@ -335,7 +352,7 @@ try {
   const lateColour = row("late")?.colour
   check(
     "overlay",
-    `the 3D model's "Late or at-risk material" overlay counts ${seedCount.late} late and ${seedCount["at-risk"]} at-risk tags, the counts recomputed here from the seed, names the feed's as-of date, and paints the late tie-in material around ${STORY} in its colour (pixels of that colour appear only with the overlay on)`,
+    `the 3D model's "Late or at-risk material" overlay counts ${seedCount.late} late and ${seedCount["at-risk"]} at-risk tags, the counts recomputed here from the seed, names the feed's as-of date, and paints the late material in its colour (pixels of that colour appear only with the overlay on)`,
     row("late")?.tags === seedCount.late && row("at-risk")?.tags === seedCount["at-risk"] && row("late").objects > 0 && legendSource.includes(`as of ${feeds.procurement}`) && seen[lateColour] > 200 && seen[lateColour] > 10 * (before[lateColour] + 1),
     { legendRows, pixels: { before, after: seen }, source: legendSource.slice(-120) }
   )
@@ -492,7 +509,7 @@ try {
   check(
     "reviewer-403",
     "the project reviewer sees the escalation, and the tracking server refuses both agreeing a mitigation and escalating with 403; the refusal shows in the panel",
-    raised && raised.constraint === heldBy.outstandingVendorAction && raised.requiredOnSite === story.requiredOnSite && raised.activity === "4103-I01" && reviewerAgree.status === 403 && reviewerEscalate.status === 403 && reviewerUi.startsWith("Refused"),
+    raised && raised.constraint === heldBy.outstandingVendorAction && raised.requiredOnSite === story.requiredOnSite && raised.activity === story.installationActivity && reviewerAgree.status === 403 && reviewerEscalate.status === 403 && reviewerUi.startsWith("Refused"),
     { raised: raised && { constraint: raised.constraint.slice(0, 60), ros: raised.requiredOnSite, activity: raised.activity, stakeholders: raised.stakeholders, by: raised.raisedByName }, reviewerUi, reviewerAgree, reviewerEscalate }
   )
 
@@ -544,7 +561,7 @@ try {
   const csp = {}
   for (const path of ["/", "/signin", "/api/summary", "/api/escalations"]) csp[path] = (await fetch(`${TRACKING}${path}`)).headers.get("content-security-policy")
   const anonymous = {}
-  for (const path of ["/api/summary", "/api/escalations", `/api/materials/${STORY}`, `/api/materials?po=PO-4500013`]) anonymous[path] = (await fetch(`${TRACKING}${path}`)).status
+  for (const path of ["/api/summary", "/api/escalations", `/api/materials/${STORY}`, `/api/materials?po=${story.po}`]) anonymous[path] = (await fetch(`${TRACKING}${path}`)).status
   const crossSite = (await fetch(`${TRACKING}/api/escalations`, { method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" }, body: JSON.stringify({ materialId: storyId }) })).status
   const stranger = await context.newPage()
   const refusals = []
