@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Drives the workspace shell (apps/shell) with every built UC0 panel, in Chromium with
-// software WebGL, at the demo size 1920x1080: the tag command bar, the sync chips, the seam
-// travel, the use-case switcher, the drawer and its message log. Proves how the three movers
-// behave together (Emil review pass 1): the drawer moves alone, a layout change never scales a
-// panel, each seam's band holds until its neighbours ack, a picked pill stays where it is, the
-// kit primitives answer the keyboard, a focused panel forwards the shell's keys, and what was
-// removed is gone. Takes the evidence screenshots at 1920, 1440 and 390 wide.
+// software WebGL, at the demo size 1920x1080: the tag command bar, the sync chips, the use-case
+// switcher, the stage controls (+ Panel, each header's ⋯), the drawer and its message log.
+// Proves how the movers behave together (Emil review pass 1): the drawer moves alone, a layout
+// change never scales a panel, the chips go hollow on a broadcast and fill in the real ack order,
+// a panel is added, removed, replaced and restored on the stage without reloading any other, a
+// picked pill stays where it is, the kit primitives answer the keyboard, a focused panel forwards
+// the shell's keys, and what was removed is gone. Takes the evidence screenshots at 1920, 1440
+// and 390 wide.
 //
-//   node scripts/verify-shell.mjs           starts shell, register, docs, pid, twin and falkor, runs, stops them
+//   node scripts/verify-shell.mjs           starts shell, register, docs, pid, twin, falkor, ecl, tracking and schedule, runs, stops them
 //   node scripts/verify-shell.mjs --reuse   uses servers already running on the origins below
 //
 // Writes screenshots and result.json to docs/evidence/shell/. Exits 1 if any check fails.
@@ -39,7 +41,8 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 500)}`)
 }
 
-const APPS = ["shell", ...PANELS, "tracking", "schedule"]
+// The ECL is on the allowlist and on no preset: the panel the stage controls add, replace and remove.
+const APPS = ["shell", ...PANELS, "ecl", "tracking", "schedule"]
 const servers = devServers(APPS)
 if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree(APPS.map((a) => ORIGINS[a]))
@@ -69,7 +72,7 @@ try {
   context.on("page", () => popupCount++)
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
-  const f = Object.fromEntries([...PANELS, "tracking"].map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
+  const f = Object.fromEntries([...PANELS, "ecl", "tracking"].map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const input = page.getByTestId("command-input")
   const chip = (app) => page.getByTestId(`sync-chip-${app}`)
   const shot = async (file) => {
@@ -77,7 +80,22 @@ try {
     await page.screenshot({ path: join(evidence, file), timeout: 90_000 })
   }
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
-  const seamAnimations = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]")).length)
+  /**
+   * Records every change of every header chip (state and text) with the time it happened, from a
+   * MutationObserver, so no change is missed between samples on a loaded machine.
+   */
+  const watchChips = () =>
+    page.evaluate(() => {
+      window.__chips = []
+      const t0 = performance.now()
+      const note = (el) => window.__chips.push({ t: performance.now() - t0, id: el.dataset.testid.slice(10), state: el.dataset.state, text: el.textContent })
+      window.__chipObserver?.disconnect()
+      window.__chipObserver = new MutationObserver((records) => {
+        for (const el of new Set(records.map((r) => (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest('[data-testid^="sync-chip-"]')).filter(Boolean))) note(el)
+      })
+      window.__chipObserver.observe(document.querySelector('[data-testid="stage"]'), { subtree: true, attributes: true, attributeFilter: ["data-state"], characterData: true, childList: true })
+    })
+  const chipHistory = () => page.evaluate(() => (window.__chipObserver.disconnect(), window.__chips))
 
   async function signIn(app, persona) {
     const fr = f[app]
@@ -172,31 +190,17 @@ try {
     window.__received = []
     addEventListener("message", (e) => window.__received.push(e.data))
   })
+  await watchChips()
   await broadcast(PUMP_A)
-  // Mid-travel: the seams run before the acknowledgements arrive. Held at 150 ms for the shot.
-  const travelling = await page.evaluate(async () => {
-    const seams = () => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]"))
-    for (let i = 0; i < 30 && seams().length === 0; i++) await new Promise(requestAnimationFrame)
-    // Held at 150 ms into the growth. On a loaded machine a band whose neighbours acked at once may
-    // already have begun to settle: that settle is held at its start, when the band is still whole.
-    const settling = (a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0)
-    const running = seams()
-    running.forEach((a) => (a.pause(), (a.currentTime = settling(a) ? 0 : 150)))
-    return {
-      count: new Set(running.filter((a) => !settling(a)).map((a) => a.effect.target)).size,
-      // Across the seam, each band's drawn thickness, and the colours it is drawn in.
-      bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
-        const band = s.firstElementChild
-        const r = band.getBoundingClientRect()
-        const style = getComputedStyle(band)
-        return { thick: Math.round((s.classList.contains("v") ? r.width : r.height) * 10) / 10, fill: style.backgroundColor, edge: style.boxShadow }
-      }),
-    }
-  })
-  await shot("02-sync-travel-midframe-1920.png")
-  await page.screenshot({ path: join(evidence, "02b-sync-travel-band-closeup.png"), clip: { x: 760, y: 420, width: 520, height: 320 } })
-  await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.matches?.("[data-seam]") && a.play()))
+  // The header row only, so each shot is quick: the chips gone hollow, then as the first ones fill.
+  const headerRow = { x: 0, y: 48, width: 1920, height: 36 }
+  await page.screenshot({ path: join(evidence, "02a-sync-chips-hollow-closeup.png"), clip: headerRow, animations: "disabled" })
+  await page.locator('[data-testid^="sync-chip-"][data-state="acked"]').first().waitFor({ timeout: 45_000 })
+  await page.screenshot({ path: join(evidence, "02b-sync-chips-filling-closeup.png"), clip: headerRow, animations: "disabled" })
+  const midSync = await page.locator('[data-testid^="sync-chip-"]').evaluateAll((els) => els.map((e) => `${e.dataset.testid.slice(10)}:${e.dataset.state}`))
   const chips = await allAcked(PUMP_A)
+  await shot("02-sync-chips-filled-1920.png")
+  const chipEvents = await chipHistory()
   await f.register.getByTestId("detail-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
   await f.docs.getByTestId("tag-context").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
   await f.pid.locator(`[data-testid="hotspot-${PUMP_A}"][data-context="true"]`).waitFor({ timeout: 20_000 })
@@ -211,12 +215,36 @@ try {
     select.includes(`to ${["register", "docs", "pid", "twin", "falkor"].join(", ")}`) && select.includes(`"id":"${PUMP_A}"`) && PANELS.every((a) => acks[a].includes('"handled":true')),
     { select, acks }
   )
-  check("travel", "the seam travel plays on Enter: one band per seam animates", travelling.count === seams, { seamAnimations: travelling.count, seams })
+  // Every chip went hollow (the new tag and "…") before it filled; the order they filled in is the
+  // order the log received the acks; no band or any other element stands in for them.
+  const ackOrder = lines.map((l) => /context\.ack from (\w+)/.exec(l)?.[1]).filter((a) => PANELS.includes(a))
+  const filledAt = Object.fromEntries(PANELS.map((a) => [a, chipEvents.find((e) => e.id === a && e.state === "acked" && e.text.includes(PUMP_A))?.t ?? null]))
+  const hollowFirst = Object.fromEntries(PANELS.map((a) => [a, chipEvents.some((e) => e.id === a && e.state === "waiting" && e.text.includes(PUMP_A) && e.text.includes("…") && e.t <= (filledAt[a] ?? -1))]))
+  const fillOrder = [...PANELS].sort((a, b) => filledAt[a] - filledAt[b])
+  const inLogOrder = ackOrder.every((a, i) => i === 0 || filledAt[ackOrder[i - 1]] <= filledAt[a])
   check(
-    "travel-bold",
-    "mid-travel each band is a 9 px yellow road between ink edges across its 1 px seam, not a hairline (shot 04: the travel must read on a projector)",
-    travelling.bands.length === seams && travelling.bands.every((b) => b.thick >= 8 && b.fill === "rgb(255, 230, 0)" && /rgb\(11, 11, 12\)/.test(b.edge)),
-    travelling.bands
+    "chips-ack-order",
+    "on Enter every chip turns hollow with the new tag and '…', then fills with its own ms when its panel acks: they fill in the order the log received the acks, and no seam band or other element moves",
+    PANELS.every((a) => hollowFirst[a] && filledAt[a] !== null) && ackOrder.length === PANELS.length && inLogOrder && midSync.some((c) => c.endsWith(":acked")) && seams === (await page.locator(".split").count()) && (await page.locator("[data-seam], .seam").count()) === 0,
+    { ackOrder, fillOrder, filledAt: Object.fromEntries(Object.entries(filledAt).map(([a, t]) => [a, Math.round(t)])), hollowFirst, midSync }
+  )
+  // Hollow and filled read apart from the back of a room: an ink ring on white against a yellow fill; only colour and opacity change, in 120 ms.
+  const looks = await page.evaluate(async () => {
+    const chip = document.querySelector('[data-testid="sync-chip-register"]')
+    const fill = (el) => getComputedStyle(el, "::before")
+    const acked = { fill: fill(chip).backgroundColor, opacity: fill(chip).opacity, color: getComputedStyle(chip).color }
+    chip.dataset.state = "waiting" // as it is between a broadcast and its ack, read once its 120 ms change is over
+    await new Promise((r) => setTimeout(r, 300))
+    const waiting = { opacity: fill(chip).opacity, ring: getComputedStyle(chip).boxShadow, color: getComputedStyle(chip).color }
+    chip.dataset.state = "acked"
+    const style = getComputedStyle(chip)
+    return { acked, waiting, transition: { chip: `${style.transitionProperty} ${style.transitionDuration}`, fill: `${fill(chip).transitionProperty} ${fill(chip).transitionDuration}` } }
+  })
+  check(
+    "chips-legible",
+    "a waiting chip is hollow (no fill, a 1.5 px ink ring, ink text); an acked chip is filled yellow; the change is colour and opacity only, 120 ms",
+    looks.waiting.opacity === "0" && /rgb\(11, 11, 12\) 0px 0px 0px 1\.5px inset/.test(looks.waiting.ring) && looks.waiting.color === "rgb(11, 11, 12)" && looks.acked.opacity === "1" && looks.acked.fill === "rgb(255, 230, 0)" && /^color 0\.12s$/.test(looks.transition.chip) && /^opacity 0\.12s$/.test(looks.transition.fill),
+    looks
   )
 
   // ---- the drawer is the only mover: it slides over the stage, which makes room once it lands ----
@@ -462,79 +490,9 @@ try {
     { uc1: shareUc1, uc0: shareUc0 }
   )
 
-  // ---- each seam's band holds until the panels on either side have acked (cap 1.5 s) --------------
-  const CAP = 1500
-  await type(PUMP_A)
-  await page.getByTestId("command-input").and(page.locator('[data-resolved="one"]')).waitFor()
-  // The growth is finished at once (as a machine fast enough to draw it would have it), so what is
-  // judged is the hold: when each band starts to fade, from the shell's own state, against when
-  // its neighbours acked. Frames on a loaded machine cannot then decide the outcome.
-  const travelFrames = await sample(
-    () => ({
-      bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
-        const band = s.firstElementChild
-        const anims = band.getAnimations()
-        const fading = anims.some((a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0))
-        // The stage stamps when a band lets go and how, so a short settle a busy machine never samples still counts.
-        const settledAt = band.dataset.settledAt ? Math.round(Number(band.dataset.settledAt) - window.__t0) : null
-        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && settledAt === null && Number(getComputedStyle(band).opacity) > 0.999, fading: fading || settledAt !== null, settledAt, narrows: band.dataset.settle === "narrow", idle: anims.length === 0 }
-      }),
-      chips: Object.fromEntries([...document.querySelectorAll('[data-testid^="sync-chip-"]')].map((c) => [c.dataset.testid.slice(10), `${c.dataset.state}:${c.textContent}`])),
-    }),
-    async () => {
-      await page.keyboard.press("Enter")
-      await page.waitForFunction(() => {
-        const bands = [...document.querySelectorAll(".stage > .split > [data-seam]")]
-        if (!bands.every((b) => b.getAnimations().length)) return false
-        bands.forEach((b) => b.getAnimations().forEach((a) => a.finish()))
-        return true
-      }, null, { polling: 10 })
-      await allAcked(PUMP_A)
-      await page.waitForTimeout(CAP + 800)
-    }
-  )
-  const acked = (chip) => /^(acked|origin|not-shown):/.test(chip ?? "") && chip.includes(PUMP_A)
-  const syncAt = travelFrames.find((fr) => Object.values(fr.chips).some((c) => c.includes(PUMP_A)))?.t ?? null
-  const seamsHeld = (travelFrames[0]?.bands ?? []).map(({ seam }, i) => {
-    const neighbours = seam.split(" ").filter(Boolean)
-    const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? null]))
-    // An ack lands between the last sample without it and the first with it; the band's settle is
-    // stamped exactly, so it is judged against the earlier bound.
-    const ackAfter = Object.fromEntries(neighbours.map((n) => [n, travelFrames[travelFrames.findIndex((fr) => acked(fr.chips[n])) - 1]?.t ?? null]))
-    const lastAck = neighbours.every((n) => ackAt[n] !== null) ? Math.max(...neighbours.map((n) => ackAt[n])) : Infinity
-    const lastAckAfter = neighbours.every((n) => ackAfter[n] !== null) ? Math.max(...neighbours.map((n) => ackAfter[n])) : lastAck
-    const release = Math.min(lastAck, (syncAt ?? 0) + CAP)
-    const shownAt = travelFrames.find((fr) => fr.bands[i].shown)?.t ?? null
-    const fadeAt = travelFrames.find((fr) => fr.bands[i].settledAt !== null)?.bands[i].settledAt ?? travelFrames.find((fr) => fr.bands[i].fading)?.t ?? null
-    const holding = travelFrames.filter((fr) => shownAt !== null && fr.t >= shownAt && fr.t < release - 50)
-    const shownWhileWaiting = holding.every((fr) => fr.bands[i].shown)
-    const gone = travelFrames.at(-1).bands[i].idle
-    const narrows = travelFrames.some((fr) => fr.bands[i].narrows)
-    return {
-      seam,
-      ackAt,
-      lastAck: Number.isFinite(lastAck) ? lastAck : null,
-      shownAt,
-      holdingSamples: holding.length,
-      fadeAt,
-      narrows,
-      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= Math.min(lastAckAfter, (syncAt ?? 0) + CAP) - 50 && gone && narrows,
-    }
-  })
-  check(
-    "travel-holds",
-    "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then narrows into its seam as it fades",
-    syncAt !== null && seamsHeld.length === 4 && seamsHeld.every((h) => h.pass) && seamsHeld.every((h) => h.holdingSamples > 0),
-    { samples: travelFrames.length, syncAt, capMs: CAP, seams: seamsHeld }
-  )
-
-  // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move, sync mid-travel ----
-  // Pump B back among the recent pills, so the travel below can be interrupted by picking it.
-  await broadcast(PUMP_B)
-  await allAcked(PUMP_B)
+  // ---- every mover turns around from where it is: drawer mid-slide, use case mid-move ----------------
   await broadcast(PUMP_A)
   await allAcked(PUMP_A)
-  await page.evaluate(([a, b]) => ((window.__pumpA = a), (window.__pumpB = b)), [PUMP_A, PUMP_B])
   const interrupted = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms))
     const until = async (ok) => {
@@ -614,72 +572,43 @@ try {
     await wait(800)
     document.querySelector('[data-uc="uc0"]').click()
     await wait(1200)
-    // The travel: a second context, picked from a pill, while the first one's bands are still growing.
-    const bandEls = [...document.querySelectorAll(".stage > .split > [data-seam]")]
-    const scaleOf = (band) => {
-      const style = getComputedStyle(band)
-      if (Number(style.opacity) === 0) return 0
-      const m = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
-      return band.parentElement.classList.contains("v") ? m.d : m.a
-    }
-    const firstScale = (band) => {
-      const t = band.getAnimations().at(-1)?.effect.getKeyframes()[0].transform ?? ""
-      return Number(/scale[XY]\(([\d.e-]+)\)/.exec(t)?.[1] ?? NaN)
-    }
-    const pick = (text) => [...document.querySelectorAll('[data-testid="pill"]')].find((p) => p.querySelector(".v")?.textContent === text)?.querySelector(".v").click()
-    pick(window.__pumpB)
-    await until(() => bandEls.every((b) => b.getAnimations().length))
-    pauseAt(bandEls, 120)
-    const growing = bandEls.map(scaleOf)
-    pick(window.__pumpA)
-    await wait(0)
-    const resumedAt = bandEls.map(firstScale)
-    await wait(2500)
-    return { drawer, jumps, travel: { growing, resumedAt } }
+    return { drawer, jumps }
   })
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
   await allAcked(PUMP_A)
-  const { growing, resumedAt } = interrupted.travel
-  const bandDrops = growing.map((v, i) => v - resumedAt[i])
   const d = interrupted.drawer
   check(
     "interrupt",
-    "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps; a second context mid-travel grows each band on from where it is, never from nothing",
+    "toggled mid-slide the drawer turns around from where it is and heads the other way; switched to UC2 mid-move no panel jumps",
     d.opening > 0 && d.opening < d.travel &&
       Math.abs(d.closingFrom - d.opening) < 1 && d.closing > d.closingFrom &&
       Math.abs(d.reopeningFrom - d.closing) < 1 && d.reopening < d.reopeningFrom &&
-      interrupted.jumps.length > 0 && interrupted.jumps.every((j) => j.by < 40) &&
-      growing.some((v) => v > 0.2 && v < 0.999) && resumedAt.every((v) => v > 0) && bandDrops.every((v) => v < 0.05),
-    { drawer: d, layoutJumpsPx: interrupted.jumps, travel: { scalesWhenSecondPicked: growing, secondStartsFrom: resumedAt, drops: bandDrops } }
+      interrupted.jumps.length > 0 && interrupted.jumps.every((j) => j.by < 40),
+    { drawer: d, layoutJumpsPx: interrupted.jumps }
   )
 
-  // ---- reduced motion skips the travel, and the state still changes --------------------------------
+  // ---- reduced motion: no panel travels, and the chips still go hollow and fill ---------------------
   await page.emulateMedia({ reducedMotion: "reduce" })
+  await watchChips()
   await broadcast(PUMP_B)
-  let reducedTravel = 0
-  let reducedBands = 0
-  for (let i = 0; i < 10; i++) {
-    reducedTravel = Math.max(reducedTravel, await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]") && a.effect.getKeyframes().some((k) => k.transform)).length))
-    reducedBands = Math.max(reducedBands, await seamAnimations())
-    await page.waitForTimeout(30)
-  }
   const reducedChips = await allAcked(PUMP_B)
+  const reducedEvents = await chipHistory()
   await page.locator('[data-uc="uc3"]').click()
   await page.waitForTimeout(40)
-  const reducedLayoutMoves = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel") && JSON.stringify(a.effect.getKeyframes()).includes("translate")).length)
+  const reducedLayoutMoves = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel") && /translate|inset/.test(JSON.stringify(a.effect.getKeyframes()))).length)
   await page.keyboard.press("1")
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  check("reduced-motion", "with prefers-reduced-motion no band travels or narrows (each seam's band only fades in, holds and fades out) and no panel travels, while every chip still takes the new tag", reducedTravel === 0 && reducedBands > 0 && reducedLayoutMoves === 0 && PANELS.every((a) => reducedChips[a].includes(PUMP_B)), {
-    seamTransformAnimations: reducedTravel,
-    seamFades: reducedBands,
-    layoutMoves: reducedLayoutMoves,
-    chips: reducedChips,
-  })
+  check(
+    "reduced-motion",
+    "with prefers-reduced-motion no panel travels or is clipped on a use-case change, and every chip still goes hollow and fills with the new tag (colour and opacity only)",
+    reducedLayoutMoves === 0 && PANELS.every((a) => reducedChips[a].includes(PUMP_B) && reducedEvents.some((e) => e.id === a && e.state === "waiting" && e.text.includes(PUMP_B))),
+    { layoutMoves: reducedLayoutMoves, chips: reducedChips }
+  )
 
   // ---- the twin acks late, after it resolves --------------------------------------------------------
   check("twin-late", "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag", twinLate, chipMs)
 
-  // ---- Share, the drawer tabs, the tray segments and Replace are kit primitives the keyboard runs ----
+  // ---- Share, the drawer tabs, the tray segments and the panel menu are kit primitives the keyboard runs ----
   const active = () => page.evaluate(() => {
     const el = document.activeElement
     return el ? `${el.tagName.toLowerCase()}${el.dataset.testid ? `#${el.dataset.testid}` : ""}${el.dataset.slot ? `[${el.dataset.slot}]` : ""}` : null
@@ -695,7 +624,7 @@ try {
   await page.getByTestId("context-link").waitFor({ state: "hidden" })
   kit.share.focusOnClose = await active()
   // Drawer tabs: a kit tablist; Enter opens the drawer on a tab, arrows switch tabs, Enter on the open tab closes it.
-  // UC3, where some panels are off stage, so Replace has panels to offer.
+  // UC3, where some panels are off stage, so the panel menu's Replace has panels to offer.
   await page.locator(".brand").click()
   await page.keyboard.press("4")
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
@@ -708,19 +637,20 @@ try {
   const tabsRight = await page.getByRole("tab", { selected: true }).getAttribute("data-testid")
   await page.keyboard.press("ArrowRight")
   await page.getByTestId("registry").waitFor()
-  // Replace: a kit menu; Enter opens it, arrows move, Escape closes it back to the trigger.
-  await page.getByTestId("replace-pid").focus()
+  const registryButtons = await page.getByTestId("registry").locator("button").count()
+  await page.getByTestId("drawer-registry").focus()
+  await page.keyboard.press("Enter")
+  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  // The panel menu: a kit menu; Enter opens it, arrows move, Escape closes it back to the trigger.
+  await page.getByTestId("panel-menu-pid").focus()
   await page.keyboard.press("Enter")
   await page.getByRole("menu").waitFor()
   const menuItems = await page.getByRole("menuitem").allInnerTexts()
   await page.keyboard.press("ArrowDown")
-  const highlighted = await page.locator('[data-slot="menu-item"][data-highlighted]').count()
+  const highlighted = await page.locator('[data-slot="menu-item"][data-highlighted], [data-slot="menu-sub-trigger"][data-highlighted]').count()
   await page.keyboard.press("Escape")
   await page.getByRole("menu").waitFor({ state: "detached" })
-  kit.replace = { trigger: await slot("replace-pid"), items: menuItems, highlighted, focusOnClose: await active() }
-  await page.getByTestId("drawer-registry").focus()
-  await page.keyboard.press("Enter")
-  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  kit.panelMenu = { trigger: await slot("panel-menu-pid"), label: await page.getByTestId("panel-menu-pid").getAttribute("aria-label"), items: menuItems.map((t) => t.trim()), highlighted, focusOnClose: await active(), registryButtons }
   kit.tabs = {
     list: await page.getByRole("tablist", { name: "Drawer" }).getAttribute("data-slot"),
     tab: await slot("drawer-log"),
@@ -729,26 +659,26 @@ try {
     arrowTo: tabsRight,
     closedByEnter: true,
   }
-  // Tray: kit segmented controls; arrows check the sync travel; on personas they move without switching.
+  // Tray: kit segmented controls; arrows check a source's link; on personas they move without switching.
   await page.getByTestId("command-input").focus()
   await page.keyboard.press("Control+Shift+Period")
   await page.getByTestId("tray").waitFor()
   const trayOrigins = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await page.getByTestId(`tray-origin-${a}`).innerText()])))
   check("tray-origins", "the presenter tray names each app's own origin under its session: five different sites (shot 01)", PANELS.every((a) => trayOrigins[a] === ORIGINS[a].replace(/^https?:\/\//, "")) && new Set(Object.values(trayOrigins)).size === PANELS.length, trayOrigins)
   const popupsBefore = popupCount
-  await page.getByTestId("travel-300").focus()
+  await page.getByTestId("link-falkor-live").focus()
   await page.keyboard.press("ArrowRight")
-  const travel450 = await page.getByTestId("travel-450").getAttribute("aria-checked")
+  const linkDegraded = await page.getByTestId("link-falkor-degraded").getAttribute("aria-checked")
   await page.keyboard.press("ArrowLeft")
-  const travel300 = await page.getByTestId("travel-300").getAttribute("aria-checked")
+  const linkLive = await page.getByTestId("link-falkor-live").getAttribute("aria-checked")
   await page.getByTestId("persona-package-engineer").focus()
   await page.keyboard.press("ArrowRight")
   await page.waitForTimeout(500)
   kit.tray = {
     group: await page.getByTestId("tray").locator('[data-slot="segmented-control"]').first().getAttribute("role"),
-    item: await slot("travel-300"),
-    travel450,
-    travel300,
+    item: await slot("link-falkor-live"),
+    linkDegraded,
+    linkLive,
     personaArrowPopups: popupCount - popupsBefore,
     howParagraphs: await page.locator(".tray-how").count(),
   }
@@ -759,7 +689,7 @@ try {
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
   check(
     "kit-keyboard",
-    "Share is a kit popover (Enter opens it with focus in the link, Escape returns focus to the button); the drawer tabs are a kit tablist (Enter opens, arrows switch, Enter on the open tab closes); Replace is a kit menu; the tray segments are kit radio groups whose arrows check the travel and never switch persona",
+    "Share is a kit popover (Enter opens it with focus in the link, Escape returns focus to the button); the drawer tabs are a kit tablist (Enter opens, arrows switch, Enter on the open tab closes); each panel's ⋯ is a kit menu (Replace with, Remove from UC3) and the registry drawer has no buttons left; the tray segments are kit radio groups whose arrows check a link and never switch persona",
     kit.share.trigger === "popover-trigger" &&
       kit.share.content === "popover-content" &&
       kit.share.focusOnOpen === "input#context-link-url" &&
@@ -770,14 +700,18 @@ try {
       kit.tabs.panels === 2 &&
       kit.tabs.openedOn === "drawer-log" &&
       kit.tabs.arrowTo === "drawer-score" &&
-      kit.replace.trigger === "menu-trigger" &&
-      kit.replace.items.length > 0 &&
-      kit.replace.highlighted === 1 &&
-      kit.replace.focusOnClose?.startsWith("button#replace-pid") &&
+      kit.panelMenu.trigger === "menu-trigger" &&
+      kit.panelMenu.label === "Panel actions, SmartPlant P&ID" &&
+      kit.panelMenu.items.length === 2 &&
+      kit.panelMenu.items[0].startsWith("Replace with") &&
+      kit.panelMenu.items[1] === "Remove from UC3" &&
+      kit.panelMenu.highlighted === 1 &&
+      kit.panelMenu.focusOnClose?.startsWith("button#panel-menu-pid") &&
+      kit.panelMenu.registryButtons === 0 &&
       kit.tray.group === "radiogroup" &&
       kit.tray.item === "segmented-control-item" &&
-      kit.tray.travel450 === "true" &&
-      kit.tray.travel300 === "true" &&
+      kit.tray.linkDegraded === "true" &&
+      kit.tray.linkLive === "true" &&
       kit.tray.personaArrowPopups === 0,
     kit
   )
@@ -873,6 +807,278 @@ try {
     `the register picks ${PUMP_A}'s discharge pressure (context with attribute ${ATTR}); the DMS goes offline and comes back, and the shell re-sends it the held context whole, attribute included, so the DMS marks the value again`,
     picked.includes(`"attribute":"${ATTR}"`) && resent.includes(`"attribute":"${ATTR}"`) && resent.includes(`"id":"${PUMP_A}"`) && markedAgain,
     { picked, resent, markedAgain }
+  )
+
+  // ---- the stage controls (RFP 2, 4: a panel added, removed or replaced without changes to other panels) ----
+  // Each change is made on the stage, with the pointer. The proof line in the drawer bar is checked
+  // against the broker's own log, and "0 of N other panels reloaded" against the frames themselves.
+  await broadcast(PUMP_A)
+  await allAcked(PUMP_A)
+  await page.mouse.move(1, 1)
+  const proofText = async () => (await page.getByTestId("change-proof").innerText()).replace(/\s+/g, " ")
+  const stageBoxes = () =>
+    page.locator(".panel:not([data-hidden]):not([data-leaving])").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(",")])))
+  const iframes = (app) => page.locator(`iframe[src^="${ORIGINS[app]}"]`).count()
+  const hellosFrom = async (app) => (await log()).filter((l) => l.includes(`panel.hello from ${app}`)).length
+  /** Marks each frame, so one that loads again comes back without its mark. */
+  const markFrames = (apps) => Promise.all(apps.map((a) => f[a].locator("body").evaluate((_, m) => (window.__stageMark = m), `mark-${a}`)))
+  const marksOf = async (apps) => Object.fromEntries(await Promise.all(apps.map(async (a) => [a, await f[a].locator("body").evaluate(() => window.__stageMark ?? null)])))
+  const ms = (clock) => {
+    const [h, m, sec] = clock.split(":")
+    return ((Number(h) * 60 + Number(m)) * 60 + Number(sec)) * 1000
+  }
+  /**
+   * The proof line's numbers, worked out again: the change's time from the registry's change log
+   * (clicking the line opens it), the joining panel's hello and first handled ack from the message log.
+   */
+  async function fromLog(app) {
+    await page.getByTestId("change-proof").click()
+    await page.getByTestId("registry").waitFor()
+    const opened = await page.getByRole("tab", { selected: true }).getAttribute("data-testid")
+    const at = ms((await page.getByTestId("registry-changes").locator("li").first().locator(".mono").innerText()).trim())
+    const rows = await log()
+    const t = (row) => ms(row.slice(0, 12))
+    const hello = rows.find((r) => r.includes(`panel.hello from ${app}`) && t(r) >= at)
+    const ack = rows.find((r) => r.includes(`context.ack from ${app}`) && r.includes('"handled":true') && t(r) >= at)
+    await page.getByTestId("drawer-registry").click()
+    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+    return { opened, manifest: hello ? `${((t(hello) - at) / 1000).toFixed(2)} s` : null, sync: ack ? `${((t(ack) - at) / 1000).toFixed(2)} s` : null }
+  }
+  const numbersOf = (proof) => ({ manifest: / manifest ([\d.]+ s)/.exec(proof)?.[1] ?? null, sync: / first sync ([\d.]+ s)/.exec(proof)?.[1] ?? null })
+  /** Waits for the joining panel's first sync to land: two decimals, not the ticking tenths. */
+  const landed = () => page.locator('[data-testid="proof-sync"][data-landed]').waitFor({ timeout: 120_000 })
+  const toastText = async () => (await page.getByTestId("toast").innerText()).replace(/\s+/g, " ").trim()
+
+  // 1. Replace the P&ID with the ECL from the P&ID's ⋯: the ECL loads into the P&ID's rect, its body
+  // shows on its own hello, the P&ID's frame leaves the DOM, and no other panel moves.
+  const others4 = ["falkor", "twin", "register", "docs"]
+  await markFrames(PANELS)
+  const before1 = await stageBoxes()
+  await page.getByTestId("panel-menu-pid").click()
+  await page.getByTestId("replace-pid").click()
+  await page.getByTestId("replace-pid-with-ecl").waitFor()
+  await page.screenshot({ path: join(evidence, "18-panel-menu-replace-1920.png") })
+  const replaceFrames = await sample(
+    () => ({ boxes: [...document.querySelectorAll(".panel:not([data-hidden]):not([data-leaving])")].map((e) => `${e.dataset.panel}@${[e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]}`), eclBody: document.querySelector('[data-panel="ecl"]')?.hasAttribute("data-awaiting") ?? null }),
+    async () => {
+      await page.getByTestId("replace-pid-with-ecl").click()
+      // The pointer rests on the toast, which holds it, however long the ECL takes to load.
+      await page.getByTestId("toast").hover()
+      await page.locator('[data-panel="pid"]').waitFor({ state: "detached" })
+      await page.locator('[data-panel="ecl"]:not([data-awaiting])').waitFor({ timeout: 60_000 })
+      await page.waitForTimeout(300)
+    }
+  )
+  const replaced = {
+    toast: await toastText(),
+    eclBox: (await stageBoxes()).ecl,
+    pidBox: before1.pid,
+    pidFrames: await iframes("pid"),
+    bodyWaitedForHello: replaceFrames.some((fr) => fr.eclBody === true),
+    othersMoved: others4.filter((a) => replaceFrames.some((fr) => !fr.boxes.includes(`${a}@${before1[a]}`))),
+    eclHellos: await hellosFrom("ecl"),
+  }
+  // 2. Undo: the P&ID loads again into the same rect, is sent the held context and acks it; the ECL's frame goes.
+  await page.getByTestId("toast-undo").click()
+  await page.locator('[data-panel="ecl"]').waitFor({ state: "detached" })
+  await chip("pid").and(page.locator('[data-state="acked"]')).filter({ hasText: PUMP_A }).waitFor({ timeout: 60_000 })
+  await landed()
+  const undoReplace = { proof: await proofText(), pidBox: (await stageBoxes()).pid, eclFrames: await iframes("ecl"), marks: await marksOf(others4) }
+  undoReplace.log = await fromLog("pid")
+  check(
+    "stage-replace",
+    "Replace with ▸ ECL on the P&ID's ⋯ puts the ECL in the P&ID's rect, its body shown on its own hello; the P&ID's frame leaves the DOM; no other panel moves; the toast offers Undo, which brings the P&ID back to the same rect, freshly loaded and acking the held context, and takes the ECL's frame away; the proof line's numbers are the broker log's and no other panel reloaded",
+    replaced.toast === "Replaced SmartPlant P&ID with ECL Undo" &&
+      replaced.eclBox === replaced.pidBox &&
+      replaced.pidFrames === 0 &&
+      replaced.bodyWaitedForHello &&
+      replaced.othersMoved.length === 0 &&
+      replaced.eclHellos >= 1 &&
+      undoReplace.pidBox === replaced.pidBox &&
+      undoReplace.eclFrames === 0 &&
+      undoReplace.proof.startsWith("Replaced ECL with SmartPlant P&ID · manifest ") &&
+      undoReplace.proof.endsWith("· 0 of 4 other panels reloaded") &&
+      numbersOf(undoReplace.proof).manifest === undoReplace.log.manifest &&
+      numbersOf(undoReplace.proof).sync === undoReplace.log.sync &&
+      undoReplace.log.opened === "drawer-registry" &&
+      others4.every((a) => undoReplace.marks[a] === `mark-${a}`),
+    { replaced, undoReplace, samples: replaceFrames.length }
+  )
+
+  // 3. + Panel, then ECL: it opens from the seam it shares with the panel that makes room (the
+  // largest, which alone changes size); the other panels keep their frames. Held mid-motion for the shot.
+  await markFrames(PANELS)
+  const hellosBefore = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await hellosFrom(a)])))
+  const before3 = await stageBoxes()
+  await page.getByTestId("add-panel").click()
+  await page.getByTestId("add-ecl").waitFor()
+  const addMenu = (await page.getByRole("menu").innerText()).replace(/\s+/g, " ")
+  await page.screenshot({ path: join(evidence, "19-add-panel-menu-1920.png") })
+  await page.getByTestId("add-ecl").click()
+  const entering = await page.evaluate(async () => {
+    const el = () => document.querySelector('[data-panel="ecl"]')
+    for (let i = 0; i < 200 && !el()?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
+    const anims = document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel"))
+    // A quarter in: the clip has opened about two thirds of the way from the seam.
+    anims.forEach((a) => ((a.currentTime = 50), a.pause()))
+    const kf = el()?.getAnimations()[0]?.effect
+    return { keyframes: kf?.getKeyframes().map((k) => ({ opacity: k.opacity, clipPath: k.clipPath })), duration: kf?.getTiming().duration, movers: anims.map((a) => a.effect.target.dataset.panel) }
+  })
+  await page.mouse.move(1, 1) // off every tooltip trigger
+  await page.screenshot({ path: join(evidence, "20-add-ecl-midframe-1920.png") })
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.playState === "paused" && a.play()))
+  await page.locator('[data-panel="ecl"] iframe').waitFor()
+  await signIn("ecl", "Package engineer")
+  await chip("ecl").and(page.locator('[data-state="acked"]')).filter({ hasText: PUMP_A }).waitFor({ timeout: 60_000 })
+  await landed()
+  await page.waitForTimeout(500)
+  const after3 = await stageBoxes()
+  const added = {
+    menu: addMenu,
+    entering,
+    proof: await proofText(),
+    log: null,
+    resized: Object.keys(before3).filter((a) => before3[a] !== after3[a]),
+    marks: await marksOf(PANELS),
+    hellosAfter: Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await hellosFrom(a)]))),
+  }
+  await shot("21-ecl-added-1920.png")
+  added.log = await fromLog("ecl")
+  check(
+    "stage-add",
+    "+ Panel lists the allowlisted panels not on stage with their origin; adding the ECL opens it from its shared seam (opacity and clip, 200 ms) while the panel that makes room alone changes size; the bar reads 'Added ECL · manifest … · first sync … · 0 of 5 other panels reloaded' with the broker log's numbers, and indeed no other frame reloaded (each keeps its mark, none said hello again)",
+    added.menu.includes("ECL") && added.menu.includes(ORIGINS.ecl.replace(/^https?:\/\//, "")) &&
+      added.entering.duration === 200 &&
+      Number(added.entering.keyframes?.[0]?.opacity) === 0 &&
+      /^inset\(/.test(added.entering.keyframes?.[0]?.clipPath ?? "") &&
+      added.resized.length === 1 &&
+      added.proof.startsWith("Added ECL · manifest ") &&
+      added.proof.endsWith("· 0 of 5 other panels reloaded") &&
+      numbersOf(added.proof).manifest === added.log.manifest &&
+      numbersOf(added.proof).sync === added.log.sync &&
+      PANELS.every((a) => added.marks[a] === `mark-${a}` && added.hellosAfter[a] === hellosBefore[a]),
+    added
+  )
+
+  // 4. Remove the ECL from its ⋯: it fades where it is (150 ms) while its neighbour closes the gap at
+  // the same time; its frame leaves the DOM. Held mid-fade for the shot.
+  const before4 = await stageBoxes()
+  await page.getByTestId("panel-menu-ecl").click()
+  await page.getByTestId("remove-ecl").click()
+  const leavingFrame = await page.evaluate(async () => {
+    for (let i = 0; i < 200 && !document.querySelector('[data-panel="ecl"][data-leaving]')?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
+    const anims = document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel"))
+    anims.forEach((a) => ((a.currentTime = 30), a.pause()))
+    const ghost = document.querySelector('[data-panel="ecl"]')
+    return {
+      ghostOpacity: Number(getComputedStyle(ghost).opacity),
+      ghostDuration: ghost.getAnimations()[0]?.effect.getTiming().duration,
+      neighboursMoving: anims.filter((a) => a.effect.target !== ghost && /translate|inset/.test(JSON.stringify(a.effect.getKeyframes()))).map((a) => a.effect.target.dataset.panel),
+    }
+  })
+  // The pointer rests on the toast, which holds it (and its Undo) however long the shot takes.
+  await page.getByTestId("toast").hover()
+  const removedMid = { ...leavingFrame, toast: await toastText() }
+  await page.screenshot({ path: join(evidence, "22-remove-ecl-midframe-1920.png") })
+  // 5. Undo mid-fade: the ECL turns back from where it is and loads again, in the very rect it had.
+  await page.getByTestId("toast-undo").click()
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.playState === "paused" && a.play()))
+  await chip("ecl").and(page.locator('[data-state="acked"]')).filter({ hasText: PUMP_A }).waitFor({ timeout: 60_000 })
+  await landed()
+  await page.waitForTimeout(500)
+  const restored = { proof: await proofText(), boxes: await stageBoxes(), log: await fromLog("ecl") }
+  // And removed for good: the toast left to time out.
+  await page.getByTestId("panel-menu-ecl").click()
+  await page.getByTestId("remove-ecl").click()
+  await page.locator('[data-panel="ecl"]').waitFor({ state: "detached" })
+  const gone = { eclFrames: await iframes("ecl"), proof: await proofText(), boxes: await stageBoxes() }
+  check(
+    "stage-remove-undo",
+    "Remove from UC0 on the ECL's ⋯ fades it in 150 ms while its neighbour is already moving into the gap; 'Removed ECL from UC0 · Undo'; Undo mid-fade brings it back to the exact rect it had (same slot and ratio), loaded again and acking, with the broker log's numbers; removed again, its iframe is gone from the DOM and the other five are back where they were",
+    removedMid.ghostDuration === 150 &&
+      removedMid.ghostOpacity > 0.05 && removedMid.ghostOpacity < 0.95 &&
+      removedMid.neighboursMoving.length > 0 &&
+      removedMid.toast === "Removed ECL from UC0 Undo" &&
+      restored.boxes.ecl === before4.ecl &&
+      PANELS.every((a) => restored.boxes[a] === before4[a]) &&
+      restored.proof.startsWith("Restored ECL to UC0 · manifest ") &&
+      restored.proof.endsWith("· 0 of 5 other panels reloaded") &&
+      numbersOf(restored.proof).manifest === restored.log.manifest &&
+      numbersOf(restored.proof).sync === restored.log.sync &&
+      gone.eclFrames === 0 &&
+      gone.proof === "Removed ECL from UC0 · 0 of 5 other panels reloaded" &&
+      PANELS.every((a) => gone.boxes[a] === before3[a]),
+    { removedMid, restored, gone }
+  )
+
+  // 6. Reduced motion: nothing travels or is clipped; the panel leaving and the one arriving only fade, 150 ms.
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.getByTestId("add-panel").click()
+  await page.getByTestId("add-ecl").click()
+  const reducedAdd = await page.evaluate(async () => {
+    for (let i = 0; i < 200 && !document.querySelector('[data-panel="ecl"]')?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
+    return document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel")).map((a) => ({ id: a.effect.target.dataset.panel, duration: a.effect.getTiming().duration, keys: Object.keys(a.effect.getKeyframes()[0]).filter((k) => !["offset", "easing", "composite", "computedOffset"].includes(k)) }))
+  })
+  await page.locator('[data-panel="ecl"] iframe').waitFor()
+  await page.waitForTimeout(800)
+  await page.getByTestId("panel-menu-ecl").click()
+  await page.getByTestId("remove-ecl").click()
+  const reducedRemove = await page.evaluate(async () => {
+    for (let i = 0; i < 200 && !document.querySelector('[data-panel="ecl"][data-leaving]')?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
+    return document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel")).map((a) => ({ id: a.effect.target.dataset.panel, duration: a.effect.getTiming().duration, moves: /translate|inset/.test(JSON.stringify(a.effect.getKeyframes())) }))
+  })
+  await page.locator('[data-panel="ecl"]').waitFor({ state: "detached" })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  check(
+    "stage-reduced-motion",
+    "with prefers-reduced-motion the arriving ECL only fades in (opacity, 150 ms) and the leaving one only fades out (150 ms); no panel is translated or clipped, the rest snap to their rects",
+    reducedAdd.length === 1 && reducedAdd[0].id === "ecl" && reducedAdd[0].duration === 150 && reducedAdd[0].keys.join() === "opacity" && reducedRemove.length > 0 && reducedRemove.every((a) => a.id === "ecl" && a.duration === 150 && !a.moves),
+    { reducedAdd, reducedRemove }
+  )
+
+  // 7. It survives a reload, for this use case only; Reset UC0 to preset brings the preset back, and that survives a reload too.
+  await page.getByTestId("add-panel").click()
+  await page.getByTestId("add-ecl").click()
+  await page.locator('[data-panel="ecl"] iframe').waitFor()
+  await page.waitForTimeout(800)
+  const changedBoxes = await stageBoxes()
+  const reopen = async () => {
+    const again = await context.newPage()
+    await again.goto(SHELL)
+    await again.locator(".split").first().waitFor()
+    await again.waitForTimeout(1500)
+    const out = {
+      stored: await again.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("capitcalc.layouts.v1") ?? "{}"))),
+      boxes: await again.locator(".panel:not([data-hidden])").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(",")]))),
+      eclFrames: await again.locator(`iframe[src^="${ORIGINS.ecl}"]`).count(),
+    }
+    await again.close()
+    return out
+  }
+  const reloaded = await reopen()
+  await page.getByTestId("add-panel").click()
+  const resetRow = await page.getByTestId("reset-layout").innerText()
+  await page.getByTestId("reset-layout").click()
+  await page.locator('[data-panel="ecl"]').waitFor({ state: "detached" })
+  await page.waitForTimeout(800)
+  const reset = { row: resetRow, boxes: await stageBoxes(), resetOffered: await page.getByTestId("add-panel").click().then(async () => (await page.getByTestId("reset-layout").count()) > 0) }
+  await page.keyboard.press("Escape")
+  const reloadedReset = await reopen()
+  const presetBoxes = Object.fromEntries(PANELS.map((a) => [a, [boxes[a].x, boxes[a].y - 48, boxes[a].width, boxes[a].height].map(Math.round).join(",")]))
+  check(
+    "stage-persist",
+    "the change applies to UC0 only and survives a reload (the reloaded workspace frames the ECL in the same rect); 'Reset UC0 to preset' restores the RFP preset, offered only while UC0 differs from it, and the preset survives a reload",
+    JSON.stringify(reloaded.stored) === '["uc0"]' &&
+      reloaded.boxes.ecl === changedBoxes.ecl &&
+      reloaded.eclFrames === 1 &&
+      resetRow.trim() === "Reset UC0 to preset" &&
+      PANELS.every((a) => reset.boxes[a] === presetBoxes[a]) &&
+      !reset.boxes.ecl &&
+      !reset.resetOffered &&
+      reloadedReset.stored.length === 0 &&
+      reloadedReset.eclFrames === 0 &&
+      PANELS.every((a) => reloadedReset.boxes[a] === presetBoxes[a]),
+    { changedBoxes, reloaded, reset, reloadedReset, presetBoxes }
   )
 
   // ---- UC2 gives every panel its floor at 1920: no app wraps or is cut; at 1440 they scale, intact ----

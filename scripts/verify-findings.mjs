@@ -31,7 +31,7 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 600)}`)
 }
 
-// The ECL is registered one click away, as in production, and joins the layout from the registry.
+// The ECL is registered one click away, as in production, and joins the layout from the stage (+ Panel).
 const APPS = ["shell", "register", "docs", "pid", "findings", "ecl"]
 const PANELS = [
   { id: "register", origin: REGISTER },
@@ -271,13 +271,10 @@ try {
     )
   }
 
-  // ---- the ECL joins from the registry with the held context (tour shot 35) ----
+  // ---- the ECL joins from the stage with the held context (tour shot 35) ----
   {
-    await page.getByTestId("drawer-registry").click()
-    await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+    await page.getByTestId("add-panel").click()
     await page.getByTestId("add-ecl").click()
-    await page.getByRole("button", { name: "Close the drawer" }).click()
-    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
     await signIn("ecl", "Package engineer")
     await f.ecl.getByTestId("context-attribute").waitFor({ timeout: 30_000 })
     await page.waitForTimeout(800) // the layout change
@@ -296,15 +293,12 @@ try {
     await page.screenshot({ path: join(evidence, "02b-uc3-ecl-joined.png") })
     check(
       "ecl-joins",
-      "the ECL added from the registry opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
+      "the ECL added from the stage opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
       eclMark === "Discharge pressure" && rowBox && eclBox && rowBox.y + rowBox.height <= eclBox.y + eclBox.height && Math.max(...eclRowLines) < 32 && fit.scroll <= fit.client + 1 && review && findingsBox && review.y + review.height <= findingsBox.y + findingsBox.height && !listSliver.sliver,
       { eclMark, eclRowHeights: [...new Set(eclRowLines.map(Math.round))], fit, listSliver }
     )
-    await page.getByTestId("drawer-registry").click()
-    await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+    await page.getByTestId("panel-menu-ecl").click()
     await page.getByTestId("remove-ecl").click()
-    await page.getByRole("button", { name: "Close the drawer" }).click()
-    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
     await page.waitForTimeout(800)
   }
 

@@ -6,7 +6,7 @@
 //   node scripts/verify-ecl.mjs           starts shell, register, docs, pid and ecl, runs, stops them
 //   node scripts/verify-ecl.mjs --reuse   uses servers already running on the origins below, starts the rest
 //
-// The frames run in the real shell, on its UC3 preset, with the ECL added from the panel registry.
+// The frames run in the real shell, on its UC3 preset, with the ECL added from the stage (+ Panel).
 // Writes screenshots and result.json to docs/evidence/ecl/. Exits 1 if any check fails.
 import { mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
@@ -64,15 +64,13 @@ try {
 
   // ---- the real shell, switched to UC3, where the ECL sits beside the register -------------
   await page.goto(SHELL)
-  await page.locator(`iframe[src^="${ECL}"]`).waitFor({ state: "attached", timeout: 20_000 })
+  await page.locator(".split").first().waitFor()
   await page.locator('[data-uc="uc3"]').click()
   await page.locator('[data-testid="stage"][data-use-case="uc3"]').waitFor()
-  // The ECL is one click away in UC3: add it from the panel registry, as the presenter does.
-  await page.getByTestId("drawer-registry").click()
-  await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+  // The ECL is one click away in UC3: + Panel, then ECL, as the presenter does.
+  await page.getByTestId("add-panel").click()
   await page.getByTestId("add-ecl").click()
-  await page.getByRole("button", { name: "Close the drawer" }).click()
-  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  await page.locator(`iframe[src^="${ECL}"]`).waitFor({ state: "attached", timeout: 20_000 })
   await page.waitForTimeout(800) // the layout change
   const f = Object.fromEntries(PANELS.map((p) => [p.id, page.frameLocator(`iframe[src^="${p.origin}"]`)]))
   const frameOf = (origin) => page.frames().find((fr) => fr.url().startsWith(origin))
@@ -246,12 +244,10 @@ try {
   // ---- the context reaches the ECL before its sign-in (tour shot 35): the chip says what it shows ----
   {
     const eclChip = page.getByTestId("sync-chip-ecl")
-    const registry = async (button) => {
-      await page.getByTestId("drawer-registry").click()
-      await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
-      await page.getByTestId(button).click()
-      await page.getByRole("button", { name: "Close the drawer" }).click()
-      await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+    /** A change on the stage: + Panel for add-ecl, the ECL's own ⋯ for remove-ecl. */
+    const stage = async (item) => {
+      await page.getByTestId(item === "add-ecl" ? "add-panel" : "panel-menu-ecl").click()
+      await page.getByTestId(item).click()
       await page.waitForTimeout(800) // the layout change
     }
     /** The chip settles once the ECL has acked; how it reads then, beside what the ECL shows. */
@@ -267,11 +263,11 @@ try {
     // Signed out and out of the workspace; the register then selects the tag the shell will hold.
     await f.ecl.getByRole("button", { name: "Sign out" }).click()
     await f.ecl.getByTestId("auth-state").filter({ hasText: "Signed out" }).waitFor()
-    await registry("remove-ecl")
+    await stage("remove-ecl")
     await openInRegister(PUMP_B)
     await markLog()
-    // Added from the registry, as the presenter does: it joins with the held context, then signs in.
-    await registry("add-ecl")
+    // Added from the stage, as the presenter does: it joins with the held context, then signs in.
+    await stage("add-ecl")
     await eclChip.and(page.locator('[data-state="held"]')).waitFor({ timeout: 30_000 })
     await page.screenshot({ path: join(evidence, "07-joins-signed-out.png") })
     await signIn("ecl", "Project reviewer")
@@ -287,7 +283,7 @@ try {
     await page.screenshot({ path: join(evidence, "09-persona-switch.png") })
     check(
       "ack-after-sign-in",
-      `the ECL added from the registry while signed out, with ${PUMP_B} held, opens it once signed in and the shell's chip for the ECL reads acked (handled true), not "not shown"; signed out and in again as another persona, it opens ${PUMP_B} again and the chip still reads acked`,
+      `the ECL added from the stage while signed out, with ${PUMP_B} held, opens it once signed in and the shell's chip for the ECL reads acked (handled true), not "not shown"; signed out and in again as another persona, it opens ${PUMP_B} again and the chip still reads acked`,
       joined.chip === "acked" && joined.shows === PUMP_B && joined.acks.at(-1)?.includes('"handled":true') && switched.chip === "acked" && switched.shows === PUMP_B,
       { joined, switched }
     )

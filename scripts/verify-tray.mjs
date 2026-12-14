@@ -5,8 +5,9 @@
 // server and in through its own window, and the register's server then answers the reviewer
 // with 403; reset returns every app to its seed through its own server, twice with the same
 // end state; an offline or degraded link shows in the trust badge and the scorecard from what
-// the shell measures; the registry removes, replaces and adds panels without touching the
-// others, timed by its stopwatch; and no sign-in code or session value reaches the shell.
+// the shell measures; the stage's controls remove, replace and add panels without touching the
+// others, timed by the registry's stopwatch, and reset returns the stage to its preset; and no
+// sign-in code or session value reaches the shell.
 //
 //   node scripts/verify-tray.mjs           resets the register to its seed, starts every app, runs, stops them
 //   node scripts/verify-tray.mjs --reuse   uses servers already running on the origins below
@@ -24,6 +25,8 @@ const TAG = "SCS-P-2101A"
 const ATTR = "discharge_pressure_barg"
 const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms", "tracking"]
 const UC0 = ["falkor", "twin", "pid", "register", "docs"]
+// The ECL is on no use case's preset: its frame loads only once a presenter puts it on a stage.
+const LOADED = PANELS.filter((a) => a !== "ecl")
 const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL", findings: "Validation findings", cms: "Completions", tracking: "Material tracking" }
 const SHORTCUT = "Control+Shift+Period"
 const evidence = evidenceDir("tray")
@@ -83,6 +86,9 @@ try {
   context.on("page", (p) => popups.push(p))
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
+  const stageBoxes = () => page.locator(".panel:not([data-hidden])").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(",")])))
+  const storedLayouts = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("capitcalc.layouts.v1") ?? "{}")))
+  const presetBoxes = await stageBoxes()
 
   const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const frameOf = (app) => page.frames().find((fr) => fr.url().startsWith(ORIGINS[app]))
@@ -116,7 +122,7 @@ try {
     await openTray()
     const before = popups.length
     await page.getByTestId(`persona-${key}`).click()
-    for (const app of PANELS) await status(app).filter({ hasText: `Signed in as ${persona}` }).waitFor({ state: "attached", timeout: 90_000 })
+    for (const app of LOADED) await status(app).filter({ hasText: `Signed in as ${persona}` }).waitFor({ state: "attached", timeout: 90_000 })
     return popups.slice(before)
   }
   async function broadcast(tag) {
@@ -157,7 +163,7 @@ try {
         const rows = [...document.querySelectorAll('[data-testid="reset-results"] li')]
         return rows.length === n && rows.every((r) => r.dataset.result !== "waiting")
       },
-      PANELS.length,
+      LOADED.length,
       { timeout: 120_000 }
     )
     return Object.fromEntries(await page.getByTestId("reset-results").locator("li").evaluateAll((els) => els.map((e) => [e.dataset.panel, { result: e.dataset.result, detail: e.querySelector(".detail")?.textContent }])))
@@ -195,7 +201,7 @@ try {
   check(
     "persona-sign-in",
     "from signed out, one tray click opens each app's own sign-in window on its own origin with only a persona hint; each closes itself and every panel reports Package engineer",
-    firstPopups.length === PANELS.length && PANELS.every((a) => popupUrls.some((u) => u === `${ORIGINS[a]}/signin?persona=package-engineer`)) && stillOpen === 0,
+    firstPopups.length === LOADED.length && LOADED.every((a) => popupUrls.some((u) => u === `${ORIGINS[a]}/signin?persona=package-engineer`)) && stillOpen === 0,
     { popupUrls, stillOpen }
   )
   await f.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
@@ -219,7 +225,7 @@ try {
   check(
     "persona-rights",
     "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
-    reviewerPopups.length === PANELS.length && signOuts.length === PANELS.length && reviewerStatus === 403 && /read-only/i.test(refusal) && engineerStatus === 200,
+    reviewerPopups.length === LOADED.length && signOuts.length === LOADED.length && reviewerStatus === 403 && /read-only/i.test(refusal) && engineerStatus === 200,
     { signOutResults: signOuts.length, reviewerStatus, refusal, engineerStatus }
   )
 
@@ -243,7 +249,7 @@ try {
   const pills = await page.getByTestId("pill").count()
   const useCase = await page.getByTestId("stage").getAttribute("data-use-case")
   const idle = await Promise.all(UC0.map((a) => chip(a).getAttribute("data-state")))
-  const signedInAfter = await Promise.all(PANELS.map((a) => status(a).textContent()))
+  const signedInAfter = await Promise.all(LOADED.map((a) => status(a).textContent()))
   check(
     "reset",
     "reset asks every app back to its seed through its own server: the register restores the approved 125 to blank and drops its change and log; the workspace returns to UC0 with no context; sessions stay; a second reset finds every app at seed and changes nothing",
@@ -252,7 +258,7 @@ try {
       afterFirst.value === null &&
       afterFirst.pending === 0 &&
       afterFirst.log === 0 &&
-      PANELS.every((a) => second[a]?.result === "unchanged") &&
+      LOADED.every((a) => second[a]?.result === "unchanged") &&
       JSON.stringify(afterSecond) === JSON.stringify(afterFirst) &&
       pills === 0 &&
       useCase === "uc0" &&
@@ -290,7 +296,7 @@ try {
   check(
     "chaos",
     "offline P&ID: its badge says Source down, its chip holds the tag, the broadcast skips it, the scorecard counts it out and says why; degraded DMS: its badge says Degraded and its measured ack carries the 1.2 s delay",
-    trust.pid === "offline" && trust.docs === "degraded" && pidChip === "held" && !selectTo.includes("pid") && docsMs >= 1200 && new RegExp(`^${PANELS.length - 1}\\s*of ${PANELS.length}`).test(scorePanels) && /1 source down/.test(scoreChaos) && /1 degraded/.test(scoreChaos) && rowHealth.pid === "offline" && rowHealth.docs === "degraded",
+    trust.pid === "offline" && trust.docs === "degraded" && pidChip === "held" && !selectTo.includes("pid") && docsMs >= 1200 && new RegExp(`^${LOADED.length - 1}\\s*of ${LOADED.length}`).test(scorePanels) && /1 source down/.test(scoreChaos) && /1 degraded/.test(scoreChaos) && rowHealth.pid === "offline" && rowHealth.docs === "degraded",
     { trust, pidChip, docsAckMs: docsMs, scorePanels, scoreChaos, rowHealth, selectTo }
   )
   await page.getByTestId("drawer-score").click()
@@ -302,19 +308,21 @@ try {
   const back = { trust: await page.getByTestId("trust-pid").getAttribute("data-trust"), chip: (await chip("pid").innerText()).replace(/\s+/g, " ") }
   check("chaos-recovers", "the P&ID's link back: its frame loads again and the workspace delivers the held context to it alone; its chip acks SCS-P-2101B", back.trust === "live" && back.chip.includes("SCS-P-2101B"), back)
 
-  // ---- the registry: remove, replace, add; nobody else is touched -------------------------------------------
+  // ---- the stage: remove, replace, add from the panels' own menus; nobody else is touched ---------------------
   const others = ["falkor", "register", "docs"]
   for (const a of others) await frameOf(a).evaluate((m) => (window.__mark = m), `mark-${a}`)
   const helloCount = async (a) => (await log()).filter((l) => l.includes(`panel.hello from ${a}`)).length
   const othersHellos = Object.fromEntries(await Promise.all(others.map(async (a) => [a, await helloCount(a)])))
   const othersChips = Object.fromEntries(await Promise.all(others.map(async (a) => [a, (await chip(a).innerText()).replace(/\s+/g, " ")])))
-  await page.getByTestId("drawer-registry").click()
+  await page.getByTestId("drawer-registry").click() // the stopwatch, open beside the stage
+  await page.getByTestId("panel-menu-pid").click()
   await page.getByTestId("remove-pid").click()
   await page.locator('[data-panel="pid"]').waitFor({ state: "detached" })
   await settled() // the layout settles before its boxes are read
   const removed = (await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))).sort()
   const twinBox = await page.locator('[data-panel="twin"]').boundingBox()
   let clicked = Date.now()
+  await page.getByTestId("panel-menu-twin").click()
   await page.getByTestId("replace-twin").click()
   await page.getByTestId("replace-twin-with-pid").click()
   await page.getByTestId("stopwatch-sync").filter({ hasText: / s$/ }).waitFor({ timeout: 60_000 })
@@ -325,6 +333,7 @@ try {
   const twinGone = (await page.locator('[data-panel="twin"]').count()) === 0
   await shot("06-registry-replace-1920.png")
   clicked = Date.now()
+  await page.getByTestId("add-panel").click()
   await page.getByTestId("add-twin").click()
   await page.getByTestId("stopwatch-total").filter({ hasText: /^\d/ }).waitFor({ timeout: 120_000 })
   await page.getByTestId("stopwatch-sync").filter({ hasText: / s$/ }).waitFor({ timeout: 120_000 })
@@ -348,7 +357,7 @@ try {
   await shot("09-scorecard-onboarding-1920.png")
   check(
     "registry",
-    "remove P&ID, replace 3D Model with P&ID (it takes the model's place), add 3D Model back: Falkor, register and DMS keep their frame (a mark set inside each survives), send no new hello and keep their chips; the stopwatch times each joining panel to its manifest and its first synced event, within the wall time measured here; the scorecard shows the last onboarding",
+    "from the stage: remove P&ID (its ⋯), replace 3D Model with P&ID (it takes the model's place), add 3D Model back (+ Panel): Falkor, register and DMS keep their frame (a mark set inside each survives), send no new hello and keep their chips; the stopwatch times each joining panel to its manifest and its first synced event, within the wall time measured here; the scorecard shows the last onboarding",
     !removed.includes("pid") &&
       twinGone &&
       Math.abs(pidBox.x - twinBox.x) < 2 &&
@@ -364,6 +373,23 @@ try {
     { removed, twinBox, pidBox, marks, othersHellos, othersHellosAfter, othersChipsAfter, reloadedCounts, replaced, replaceWallMs: replaceWall, added, addWallMs: addWall, scoreOnboarding }
   )
   await page.getByTestId("drawer-score").click()
+
+  // ---- reset returns the stage to its preset too: the layout the presenter changed is forgotten ---------------
+  // (The changes above end on UC0's preset: the 3D Model, added back, takes its preset place.)
+  await page.getByTestId("panel-menu-docs").click()
+  await page.getByTestId("remove-docs").click()
+  await page.locator('[data-panel="docs"]').waitFor({ state: "detached" })
+  const changedLayouts = await storedLayouts()
+  await resetAndWait()
+  await closeTray()
+  await settled()
+  const afterReset = { stored: await storedLayouts(), boxes: await stageBoxes() }
+  check(
+    "reset-stage",
+    "with the DMS taken off UC0 the use case is kept as changed (this browser stores it); the tray's reset brings UC0 back to its preset, every panel in its preset rect, and forgets the stored layout",
+    JSON.stringify(changedLayouts) === '["uc0"]' && afterReset.stored.length === 0 && Object.keys(afterReset.boxes).length === UC0.length && UC0.every((a) => afterReset.boxes[a] === presetBoxes[a]),
+    { changedLayouts, presetBoxes, afterReset }
+  )
 
   // ---- tray screenshots at both sizes ---------------------------------------------------------------------
   await openTray()
