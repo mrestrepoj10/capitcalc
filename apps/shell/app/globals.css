@@ -2303,9 +2303,9 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: var(--h-control);
-  padding: 0 10px;
+  padding: 0 9px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   background: var(--card);
