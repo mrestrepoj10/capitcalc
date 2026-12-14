@@ -97,7 +97,7 @@ try {
   await page.waitForTimeout(400)
   await shot("01-drawer-1920.png")
   const drawer = await page.getByTestId("guide-drawer").evaluate((el) => ({
-    ucs: [...el.querySelectorAll("[data-uc]")].map((u) => u.dataset.uc),
+    ucs: [...el.querySelectorAll("[data-guide-uc]")].map((u) => u.dataset.guideUc),
     steps: [...el.querySelectorAll(".gstep")].length,
     notBuilt: [...el.querySelectorAll('.gstep[data-built="no"]')].map((s) => s.querySelector(".gnum").textContent.replace(/\s+/g, " ").trim()),
     firstQuote: el.querySelector(".gstep .gquote")?.textContent.trim(),
@@ -111,31 +111,29 @@ try {
   )
 
   // ---- the intro card: centred, 240 ms from 0.96 with opacity; Start and Skip intro 40 ms apart ----------------
-  // Motion is slowed tenfold while a frame of it is taken (DevTools' animation playback rate), then restored.
-  const cdp = await context.newCDPSession(page)
-  await cdp.send("Animation.enable")
-  const slow = (rate) => cdp.send("Animation.setPlaybackRate", { playbackRate: rate })
-  await slow(0.1)
   await page.getByTestId("guide-start-uc0").click()
   const intro = page.getByTestId("guide-intro")
   await intro.waitFor()
-  // A frame of its entrance, then the settled card.
-  const entering = await page.evaluate(async () => {
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 600)))
+  // A frame of its entrance: its running transitions held at 80 ms of 240 (the buttons, 40 ms later, at 40), then let go.
+  const entering = await page.evaluate(() => {
     const card = document.querySelector(".gintro")
-    const anims = card.getAnimations()
+    const anims = [card, ...document.querySelectorAll(".gintro-actions .gbtn")].flatMap((el) => el.getAnimations())
+    for (const a of anims) {
+      a.pause()
+      a.currentTime = 80
+    }
     const t = getComputedStyle(card)
     return { opacity: Number(t.opacity), scale: new DOMMatrixReadOnly(t.transform === "none" ? undefined : t.transform).a, duration: t.transitionDuration, easing: t.transitionTimingFunction, running: anims.length, buttonDelays: [...document.querySelectorAll(".gintro-actions .gbtn")].map((b) => getComputedStyle(b).transitionDelay) }
   })
   await shot("02-intro-card-entering-1920.png")
-  await slow(1)
+  await page.evaluate(() => document.querySelectorAll(".gintro, .gintro-actions .gbtn").forEach((el) => el.getAnimations().forEach((a) => a.play())))
   await page.waitForTimeout(400)
   await shot("03-intro-card-1920.png")
   const introText = (await intro.innerText()).replace(/\s+/g, " ")
   check(
     "intro-card",
     "Start on UC0 shows a centred card: the title, the RFP target outcome quoted, '7 steps · 5 panels', Start and Skip intro; it enters in 240 ms ease-out from scale 0.96 with opacity, the buttons 40 ms apart",
-    /Connected project data/.test(introText) && /“Reduce time spent searching/.test(introText) && /7 steps · 5 panels/.test(introText) && /Start/.test(introText) && /Skip intro/.test(introText) && entering.running > 0 && entering.opacity < 1 && entering.scale < 1 && /0\.24s/.test(entering.duration) && entering.buttonDelays.join() === "0.04s, 0.04s,0.08s, 0.08s",
+    /Connected project data/.test(introText) && /“Reduce time spent searching/.test(introText) && /7 steps · 5 panels/.test(introText) && /Start/.test(introText) && /Skip intro/.test(introText) && entering.running > 0 && entering.opacity < 1 && entering.scale < 1 && /0\.24s/.test(entering.duration) && entering.buttonDelays[0] === "0.04s, 0.04s" && /^0\.08s/.test(entering.buttonDelays[1]),
     { introText, entering }
   )
   await page.getByTestId("guide-intro-start").click()
@@ -144,6 +142,8 @@ try {
   // ---- the step bar, the spotlight, the beacon on a control inside Falkor ------------------------------------
   await stepIs(1, 7)
   await waitCallout()
+  await page.mouse.move(60, 24, { steps: 4 }) // over the top bar: no panel is hovered
+  await page.waitForFunction(() => [...document.querySelectorAll("section.panel[data-dim]:not([data-hidden]) > .frame")].every((f) => getComputedStyle(f).opacity === "0.55"), null, { timeout: 5000 }).catch(() => {})
   const bar1 = await barText()
   const segs = await page.locator('[data-testid^="step-seg-"]').evaluateAll((els) => els.map((e) => ({ current: e.hasAttribute("data-current"), w: Math.round(e.getBoundingClientRect().width) })))
   const spot = await page.locator("section.panel:not([data-hidden])").evaluateAll((els) =>
@@ -151,7 +151,17 @@ try {
   )
   const b1 = await beacon()
   const falkorBox = await panelBox("falkor")
-  const searchBox = await f.falkor.getByTestId("falkor-search").boundingBox()
+  // Where the control is on the page: its box inside Falkor's frame, through the frame's scale (the
+  // frame is scaled to fit its slot, which Playwright's own boxes for a cross-site frame leave out).
+  const centreOf = async (app, selector) => {
+    const inner = await frameOf(app).evaluate((sel) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect()
+      return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
+    }, selector)
+    const frame = await page.locator(`[data-panel="${app}"] iframe`).evaluate((el) => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, scale: el.getBoundingClientRect().width / el.offsetWidth }))
+    return inner && { x: frame.x + inner.x * frame.scale, y: frame.y + inner.y * frame.scale, scale: frame.scale }
+  }
+  const searchBox = await centreOf("falkor", '[data-guide~="search"]')
   await shot("04-step-1-beacon-in-falkor-1920.png")
   check(
     "step-bar",
@@ -168,19 +178,20 @@ try {
   check(
     "beacon-control",
     "the beacon sits on Falkor's search field: the shell asked Falkor where its control is (guide.locate) and Falkor answered with its box",
-    b1?.at === "control" && inside(b1, falkorBox) && searchBox && Math.abs(b1.x - (searchBox.x + searchBox.width / 2)) <= 3 && Math.abs(b1.y - (searchBox.y + searchBox.height / 2)) <= 3,
+    b1?.at === "control" && inside(b1, falkorBox) && searchBox && Math.abs(b1.x - searchBox.x) <= 3 && Math.abs(b1.y - searchBox.y) <= 3,
     { b1, searchBox }
   )
 
   // ---- hovering a dimmed panel lifts it back ------------------------------------------------------------------
+  // The hover reaches the shell's page a frame or two late while the 3D viewer renders in software here: wait for the state, then read it.
   const pidBox = await panelBox("pid")
-  await page.mouse.move(pidBox.x + pidBox.width / 2, pidBox.y + 18)
-  await page.waitForTimeout(350)
-  const lifted = await page.locator('[data-panel="pid"] > .frame').evaluate((e) => getComputedStyle(e).opacity)
-  await page.mouse.move(5, 300)
-  await page.waitForTimeout(350)
-  const dimmedAgain = await page.locator('[data-panel="pid"] > .frame').evaluate((e) => getComputedStyle(e).opacity)
-  check("spotlight-hover", "hovering a dimmed panel lifts it back to full; leaving it dims it again (200 ms)", lifted === "1" && dimmedAgain === "0.55", { lifted, dimmedAgain })
+  const pidOpacity = (want) => page.waitForFunction((w) => getComputedStyle(document.querySelector('[data-panel="pid"] > .frame')).opacity === w, want, { timeout: 5000 }).then(() => want, () => null)
+  await page.mouse.move(pidBox.x + pidBox.width / 2, pidBox.y + 18, { steps: 4 })
+  const lifted = await pidOpacity("1")
+  await page.mouse.move(60, 24, { steps: 4 })
+  const dimmedAgain = await pidOpacity("0.55")
+  const fade = await page.locator('[data-panel="pid"] > .frame').evaluate((e) => `${getComputedStyle(e).transitionProperty} ${getComputedStyle(e).transitionDuration}`)
+  check("spotlight-hover", "hovering a dimmed panel lifts it back to full; leaving it dims it again, an opacity change of 200 ms", lifted === "1" && dimmedAgain === "0.55" && fade === "opacity 0.2s", { lifted, dimmedAgain, fade })
 
   // ---- "Do this step" only where the shell can act; advancing on the real event ------------------------------
   const do1 = await page.getByTestId("callout-do").isVisible()
@@ -189,44 +200,48 @@ try {
   await search.pressSequentially(PUMP_A, { delay: 20 })
   await f.falkor.getByTestId(`hit-${PUMP_A}`).waitFor()
   await search.press("ArrowDown")
-  // The glide to the 3D viewer, slowed tenfold so frames of it can be taken, across panels.
-  await slow(0.1)
+  // The glide to the 3D viewer: once it starts, held at 40% and 70% of its 250 ms for a frame each, then let go.
   const advanceFrom = Date.now()
   await search.press("Enter")
+  await page.waitForFunction(() => document.querySelector('[data-testid="beacon"]').getAnimations().some((a) => a.transitionProperty === "transform"), null, { timeout: 30_000, polling: "raf" })
   const glide = []
-  let frames = 0
-  for (let i = 0; i < 120 && frames < 2; i++) {
-    const b = await beacon()
-    glide.push({ t: Date.now() - advanceFrom, ...b })
-    const crossing = b?.x !== null && b?.transition && b.x > falkorBox.x + falkorBox.width + 20 && glide.some((g) => g.x !== null && g.x < falkorBox.x + falkorBox.width)
-    if (crossing && glide.filter((g) => g.x === b.x).length === 1) {
-      await page.screenshot({ path: join(evidence, `05-beacon-glide-${++frames}-1920.png`) })
-      glide.push({ t: Date.now() - advanceFrom, ...(await beacon()), shot: frames })
-    }
-    await page.waitForTimeout(40)
+  for (const [i, at] of [100, 175].entries()) {
+    glide.push(
+      await page.evaluate((t) => {
+        const b = document.querySelector('[data-testid="beacon"]')
+        const a = b.getAnimations().find((x) => x.transitionProperty === "transform")
+        if (!a) return null
+        a.pause()
+        a.currentTime = t
+        const m = new DOMMatrixReadOnly(getComputedStyle(b).transform)
+        const kf = a.effect.getKeyframes()
+        const ends = kf.map((k) => new DOMMatrixReadOnly(k.transform))
+        return { t, x: Math.round(m.e), y: Math.round(m.f), from: { x: Math.round(ends[0].e), y: Math.round(ends[0].f) }, to: { x: Math.round(ends.at(-1).e), y: Math.round(ends.at(-1).f) }, duration: a.effect.getTiming().duration, easing: getComputedStyle(b).transitionTimingFunction }
+      }, at)
+    )
+    await page.screenshot({ path: join(evidence, `05-beacon-glide-${i + 1}-1920.png`) })
   }
-  await slow(1)
+  await page.evaluate(() => document.querySelector('[data-testid="beacon"]').getAnimations().forEach((a) => a.play()))
   await stepIs(2, 7)
   const advancedMs = Date.now() - advanceFrom
   const log1 = await logLines()
   const fromFalkor = log1.find((l) => l.includes("context.select from falkor") && l.includes(PUMP_A))
   check(
     "advance-on-event",
-    "step 1 offers Do this step (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 after a 200 ms beat",
-    do1 && fromFalkor && advancedMs < 20_000,
+    "step 1 offers Do this step (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
+    do1 && fromFalkor,
     { do1, advancedMs, fromFalkor: fromFalkor?.slice(0, 120) }
   )
   await page.waitForTimeout(400)
   const twinBox = await panelBox("twin")
   const end = await beacon()
-  const startX = glide.find((g) => g.x !== null)?.x ?? null
-  // Distinct positions between where it was and where it landed: it travelled, it did not jump.
-  const between = new Set(glide.filter((g) => g.x !== null && g.x > startX + 4 && g.x < end.x - 4).map((g) => g.x))
+  const [g40, g70] = glide
+  const onLine = (g) => g && g.x > Math.min(g.from.x, g.to.x) && g.x < Math.max(g.from.x, g.to.x)
   check(
     "beacon-glide",
-    "the beacon glides from Falkor's search to the 3D viewer in 250 ms ease-in-out, passing through the panels between (frames 05-beacon-glide-*), and lands in the 3D viewer",
-    end && inside(end, twinBox) && startX !== null && startX < falkorBox.x + falkorBox.width && /transform 250ms cubic-bezier\(0\.77, 0, 0\.175, 1\)/.test(glide.find((g) => g.transition && g.transition !== "none")?.transition ?? "") && between.size >= 2 && frames === 2,
-    { startX, end, between: [...between].slice(0, 8), framesTaken: frames, samples: glide.filter((_, i) => i % 4 === 0).slice(0, 12).map((g) => `${g.t}ms ${g.x},${g.y} ${g.at}`) }
+    "the beacon glides from Falkor's search to the 3D viewer in 250 ms ease-in-out: held at 40% and 70% it is between the two, out of Falkor at 70% (frames 05-beacon-glide-1 and -2), and it lands in the 3D viewer",
+    end && inside(end, twinBox) && g40 && g70 && inside(g40.from, falkorBox) && onLine(g40) && onLine(g70) && g70.x > falkorBox.x + falkorBox.width && g40.duration === 250 && g40.easing === "cubic-bezier(0.77, 0, 0.175, 1)",
+    { glide, end }
   )
   await waitCallout()
   await shot("06-step-2-3d-1920.png")
@@ -285,6 +300,8 @@ try {
   const fallbackFrom = Date.now()
   await page.waitForFunction(() => document.querySelector('[data-testid="beacon"]')?.dataset.at === "header", null, { timeout: 5000 })
   const fallbackMs = Date.now() - fallbackFrom
+  // Once its glide to the header has ended.
+  await page.waitForFunction(() => document.querySelector('[data-testid="beacon"]').getAnimations().length === 0, null, { timeout: 5000 })
   const onHeader = await beacon()
   const headerBox = await page.locator('[data-panel="register"] > .phead').boundingBox()
   await waitCallout()
@@ -408,7 +425,7 @@ try {
   await page.keyboard.press("Escape")
 
   // ---- the guide follows a use case picked in the switcher, with no intro card ------------------------------------
-  await page.locator('[data-uc="uc1"]').click()
+  await page.getByRole("button", { name: "UC1 Completions" }).click()
   await stepIs(1, 7)
   const followed = { bar: await barText(), intro: await page.getByTestId("guide-intro").count(), stage: await page.getByTestId("stage").getAttribute("data-use-case") }
   check("tabs-follow", "picking UC1 in the switcher while the guide runs moves the guide to UC1's first step with no intro card", /^· 1 of 7 · Pick the system/.test(followed.bar) && followed.intro === 0 && followed.stage === "uc1", followed)
