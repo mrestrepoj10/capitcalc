@@ -398,26 +398,49 @@ try {
     const box = await boundsOf(PUMP_A)
     const over = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0] ?? (box && { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 })
     await page.mouse.move(panel.x + over.x, panel.y + over.y)
+    // The browser may split or merge notches (a cross-site frame's wheel goes through the browser's input
+    // routing), so each step is judged against the wheel deltas the frame received: the law is a distance
+    // scaled by 0.85 per 100 px of wheel in, its inverse out.
+    await frameOf("twin").evaluate(() => {
+      window.__wheel = []
+      addEventListener("wheel", (e) => window.__wheel.push(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY), { capture: true })
+    })
+    const received = () => frameOf("twin").evaluate(() => window.__wheel.length)
     const distances = [metres(await cam()).cameraToTarget]
+    const steps = []
+    let seen = 0
     for (const delta of [100, 100, 100, 100, -100, -100, -100, -100]) {
       await page.mouse.wheel(0, delta)
-      await page.waitForTimeout(300)
-      distances.push(metres(await cam()).cameraToTarget)
+      // Until the frame has the notch and nothing more arrives.
+      for (let wait = 0, last = -1; wait < 40; wait++) {
+        await page.waitForTimeout(150)
+        const n = await received()
+        if (n > seen && n === last) break
+        last = n
+      }
+      const deltas = await frameOf("twin").evaluate((from) => window.__wheel.slice(from), seen)
+      seen += deltas.length
+      const d = metres(await cam()).cameraToTarget
+      const sum = deltas.reduce((a, b) => a + b, 0)
+      steps.push({ sent: delta, received: sum, ratio: Number((d / distances.at(-1)).toFixed(3)), expected: Number(Math.pow(0.85, -sum / 100).toFixed(3)) })
+      distances.push(d)
     }
     const zoomVisible = await onScreen()
-    const ratios = distances.slice(1).map((d, i) => Number((d / distances[i]).toFixed(3)))
-    const [outs, ins] = [ratios.slice(0, 4), ratios.slice(4)]
-    const steady = (xs, lo, hi) => xs.every((r) => r >= lo && r <= hi) && Math.max(...xs) - Math.min(...xs) <= 0.02
+    const lawHolds = steps.every((x) => x.received !== 0 && Math.abs(x.ratio / x.expected - 1) <= 0.01)
+    const outs = steps.slice(0, 4).map((x) => x.ratio)
+    const ins = steps.slice(4).map((x) => x.ratio)
+    const total = steps.reduce((a, x) => a + x.received, 0)
+    const back = Math.abs(distances.at(-1) / (distances[0] * Math.pow(0.85, -total / 100)) - 1) <= 0.02
     await frames.twin.getByRole("button", { name: "Home view" }).click()
     await page.waitForTimeout(2000)
     const home = await cam()
     const homeVisible = await onScreen()
     const model = { x: Math.round((selected.model.max[0] - selected.model.min[0]) / selected.metre), y: Math.round((selected.model.max[1] - selected.model.min[1]) / selected.metre) }
     const base = metres(selected).cameraToTarget
-    check("navigation", `with ${PUMP_A} selected the pivot is the point the camera looks at; a 300 px orbit keeps the pump on screen at its distance; each wheel notch over it scales the camera's distance by one steady ratio out (1.1 to 1.25) and in (0.8 to 0.9), four out and four in return to the start, and the pump stays on screen; Home frames the station (pivot under 1 km away) though the model spans ${model.x} by ${model.y} m`, metres(selected).pivotToTarget <= 1 && metres(orbited).cameraToPivot <= 1.5 * base && orbitVisible && over && steady(outs, 1.1, 1.25) && steady(ins, 0.8, 0.9) && Math.abs(distances.at(-1) / distances[0] - 1) <= 0.03 && zoomVisible && metres(home).cameraToPivot < 1000 && homeVisible, {
+    check("navigation", `with ${PUMP_A} selected the pivot is the point the camera looks at; a 300 px orbit keeps the pump on screen at its distance; each wheel notch over it scales the camera's distance by 0.85 per 100 px of wheel the frame received (within 1%), out away and in toward it, four out and four in end where those deltas say, and the pump stays on screen; Home frames the station (pivot under 1 km away) though the model spans ${model.x} by ${model.y} m`, metres(selected).pivotToTarget <= 1 && metres(orbited).cameraToPivot <= 1.5 * base && orbitVisible && over && lawHolds && outs.every((r) => r > 1) && ins.every((r) => r < 1) && back && zoomVisible && metres(home).cameraToPivot < 1000 && homeVisible, {
       selected: metres(selected),
       orbited: { ...metres(orbited), pumpOnScreen: orbitVisible },
-      wheel: { distances, outRatios: outs, inRatios: ins, pumpOnScreen: zoomVisible },
+      wheel: { distances, steps, pumpOnScreen: zoomVisible },
       home: { ...metres(home), pumpOnScreen: homeVisible },
       modelExtentMetres: model,
     })
