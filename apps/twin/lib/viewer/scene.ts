@@ -11,6 +11,10 @@ import { buildTagMap, type TagMap, type TagRow } from "@/lib/viewer/tag-map"
 const CAMERA_MS = 600
 /** What a selection does to the rest of the scene: a light blend toward the background (rgb, amount). */
 const DIM = [0.16, 0.17, 0.18, 0.35] as const
+/** Camera distance over the distance at which the target's bounding sphere just fills the view. */
+const ROOM = { object: 2.5, group: 1.25 } as const
+/** The lowest a group is seen from, in radians above the horizon. */
+const GROUP_ELEVATION = (55 * Math.PI) / 180
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
@@ -25,6 +29,12 @@ export interface ShowTiming {
   completed: boolean
   /** Camera positions set on the way: 1 for a cut, one per frame of an eased move. */
   steps: number
+}
+
+/** A selection or framing under way: drawn first, then the camera comes to rest. */
+export interface Motion {
+  highlighted: Promise<void>
+  settled: Promise<ShowTiming>
 }
 
 export interface PaintTiming {
@@ -50,8 +60,12 @@ export interface Scene {
   objectsOf(tag: string): { globalIds: string[]; nodes: number } | null
   subsystemParent(subsystem: string): { kind: "tag"; tag: string } | { kind: "subsystem"; subsystem: string; nodes: number } | null
   tags(): string[]
-  /** Selects the target in the viewer's own selection colour, without isolating, and flies to it unless `fly` is false. */
-  show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Promise<ShowTiming>
+  /**
+   * Selects the target in the viewer's own selection colour, without isolating, and flies to it
+   * unless `fly` is false. `highlighted` settles on the first frame drawn with the selection (what a
+   * panel acks), `settled` when the camera is at rest.
+   */
+  show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Motion
   clear(): void
   /**
    * Draws elements by `colourOf`: tinted ("#rrggbb"), in their own material, or ghosted (faint,
@@ -70,7 +84,7 @@ export interface Scene {
   /** Elements that carry a work pack. */
   workPackNodes(workPack: string): number
   /** Flies to the elements of these sub-systems without selecting them. */
-  frame(subsystems: string[], options: { since: number; reducedMotion: boolean }): Promise<ShowTiming>
+  frame(subsystems: string[], options: { since: number; reducedMotion: boolean }): Motion
   /** The sub-system code of a tag's objects. */
   subsystemOf(tag: string): string | null
   viewpoint(view: Viewpoint, reducedMotion: boolean): void
@@ -80,8 +94,8 @@ export interface Scene {
    * at the first point the page in front of the panel leaves uncovered.
    */
   pointsOf(tag: string): Array<{ x: number; y: number }>
-  /** The tag's bounding box on screen, clipped to the panel. For the scripted checks of what the selection paints. */
-  boundsOf(tag: string): { x0: number; y0: number; x1: number; y1: number } | null
+  /** The target's bounding box on screen (a tag by its name), clipped to the panel. For the scripted checks of what the selection paints. */
+  boundsOf(target: string | Target): { x0: number; y0: number; x1: number; y1: number } | null
   destroy(): void
 }
 
@@ -97,7 +111,6 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const viewer = new Autodesk.Viewing.Viewer3D(element as HTMLDivElement)
   viewer.start()
   viewer.setBackgroundColor(74, 79, 85, 40, 43, 47)
-  void viewer.loadExtension("Autodesk.ViewCubeUi").catch(() => undefined)
 
   const geometry = new Promise<void>((resolve) =>
     viewer.addEventListener(Autodesk.Viewing.GEOMETRY_LOADED_EVENT, () => resolve(), { once: true })
@@ -209,19 +222,29 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     return box
   }
 
-  /** Keeps the direction the camera looks from and frames the box with a margin. */
-  function framing(dbIds: number[]) {
+  /**
+   * Keeps the direction the camera looks from and frames the box with a margin: room around one
+   * object, so the engineer sees what it sits in (ROOM.object), and little around a group, so its
+   * members fill the panel (ROOM.group).
+   */
+  function framing(dbIds: number[], room: number) {
     const box = boxOf(dbIds)
     if (box.isEmpty()) return null
     const center = box.getCenter(new THREE.Vector3())
     const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
     const back = nav.getPosition().clone().sub(nav.getTarget()).normalize()
+    // A group lies spread on the seabed or across a deck: seen from at least GROUP_ELEVATION above
+    // it, keeping the heading, its members do not hide behind each other.
+    if (room === ROOM.group && back.z < Math.sin(GROUP_ELEVATION)) {
+      const flat = Math.hypot(back.x, back.y) || 1
+      const k = Math.cos(GROUP_ELEVATION) / flat
+      back.set(back.x * k, back.y * k, Math.sin(GROUP_ELEVATION))
+    }
     const width = viewer.container.clientWidth || 1
     const height = viewer.container.clientHeight || 1
     const vertical = (nav.getVerticalFov() * Math.PI) / 180
     const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
-    // Room around the object, so the engineer sees what it sits in.
-    const distance = (radius / Math.sin(fov / 2)) * 2.5
+    const distance = (radius / Math.sin(fov / 2)) * room
     return { position: center.clone().add(back.multiplyScalar(distance)), target: center }
   }
 
@@ -418,6 +441,21 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   element.addEventListener("pointerup", onUp, true)
   element.addEventListener("contextmenu", onMenu)
 
+  /** After a selection: the frame that draws it, then the flight to frame these objects (none: no flight). */
+  function travel(dbIds: number[], since: number, reducedMotion: boolean, room: number = ROOM.group): Motion {
+    const turn = dbIds.length ? move + 1 : move
+    const drawnAt = drawn()
+    const settled = drawnAt.then(async (highlighted) => {
+      const at = (settledAt: number, completed: boolean, steps: number) => ({ highlighted: highlighted - since, settled: settledAt - since, completed, steps })
+      const destination = dbIds.length ? framing(dbIds, room) : null
+      if (!destination) return at(highlighted, true, 0)
+      if (!nav.getCamera().isPerspective) nav.toPerspective()
+      const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
+      return at(landed ? await drawn() : performance.now(), landed && turn === move, steps)
+    })
+    return { highlighted: drawnAt.then(() => undefined), settled }
+  }
+
   // ---- viewpoints -----------------------------------------------------------------------
   const names = new Map<string, number[]>()
   for (const dbId of all) {
@@ -448,18 +486,10 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       return { kind: "subsystem", subsystem, nodes: parent.dbIds.length }
     },
     tags: () => map.tags(),
-    async show(target, { fly, since, reducedMotion }) {
+    show(target, { fly, since, reducedMotion }) {
       const dbIds = dbIdsOf(target)
-      const turn = fly ? move + 1 : move
       select(dbIds)
-      const highlighted = await drawn()
-      if (!fly) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
-      const destination = framing(dbIds)
-      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
-      if (!nav.getCamera().isPerspective) nav.toPerspective()
-      const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
-      const settled = landed ? await drawn() : performance.now()
-      return { highlighted: highlighted - since, settled: settled - since, completed: landed && turn === move, steps }
+      return travel(fly ? dbIds : [], since, reducedMotion, target.kind === "tag" ? ROOM.object : ROOM.group)
     },
     clear() {
       select([])
@@ -473,18 +503,14 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     paintNow,
     workPackNodes: (workPack) => byWorkPack.get(workPack)?.length ?? 0,
-    async frame(subsystems, { since, reducedMotion }) {
+    frame(subsystems, { since, reducedMotion }) {
       const within = new Set(subsystems)
-      const dbIds = elementRows.filter((e) => within.has(e.subsystem)).map((e) => e.dbId)
-      const turn = move + 1
       select([])
-      const highlighted = await drawn()
-      const destination = framing(dbIds)
-      if (!destination) return { highlighted: highlighted - since, settled: highlighted - since, completed: true, steps: 0 }
-      if (!nav.getCamera().isPerspective) nav.toPerspective()
-      const { landed, steps } = await moveCamera(destination.position, destination.target, reducedMotion)
-      const settled = landed ? await drawn() : performance.now()
-      return { highlighted: highlighted - since, settled: settled - since, completed: landed && turn === move, steps }
+      return travel(
+        elementRows.filter((e) => within.has(e.subsystem)).map((e) => e.dbId),
+        since,
+        reducedMotion
+      )
     },
     subsystemOf: (tag) => subsystemByTag.get(tag) ?? null,
     viewpoint(view, reducedMotion) {
@@ -521,9 +547,9 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
         return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
       })
     },
-    boundsOf(tag) {
-      const dbIds = map.get(tag)?.dbIds
-      const box = dbIds && boxOf(dbIds)
+    boundsOf(target) {
+      const dbIds = dbIdsOf(typeof target === "string" ? { kind: "tag", tag: target } : target)
+      const box = dbIds.length ? boxOf(dbIds) : null
       if (!box || box.isEmpty()) return null
       const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
         viewer.worldToClient(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z))

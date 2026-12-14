@@ -100,8 +100,15 @@ export interface SystemGroup {
   subsystems: { code: string; name: string }[]
 }
 
-/** Where an overlay paints: the whole model, or one system's or sub-system's elements. */
-export type Scope = { kind: "model" } | { kind: "system"; system: string; subsystems: string[] } | { kind: "subsystem"; subsystem: string; name: string }
+/**
+ * Where an overlay paints: the whole model, or one system's or sub-system's elements. A system may
+ * have one sub-system picked (RFP 3.2 steps 1 and 2): every sub-system of the system is painted so
+ * they compare, the picked one at full colour and the rest muted.
+ */
+export type Scope =
+  | { kind: "model" }
+  | { kind: "system"; system: string; subsystems: string[]; picked?: { code: string; name: string } }
+  | { kind: "subsystem"; subsystem: string; name: string }
 
 export function scopeSubsystems(scope: Scope): Set<string> | null {
   return scope.kind === "model" ? null : new Set(scope.kind === "system" ? scope.subsystems : [scope.subsystem])
@@ -109,6 +116,7 @@ export function scopeSubsystems(scope: Scope): Set<string> | null {
 
 export function scopeLabel(scope: Scope): string {
   if (scope.kind === "model") return "Whole model"
+  if (scope.kind === "system" && scope.picked) return `Sub-system ${scope.picked.code} ${scope.picked.name}`
   if (scope.kind === "system") return `System ${scope.system}`
   return `Sub-system ${scope.subsystem} ${scope.name}`
 }
@@ -127,6 +135,36 @@ export function resolveScope(id: string, systems: SystemGroup[]): Scope | null {
   }
   const system = systems.find((s) => s.system.toLowerCase() === text.toLowerCase() || s.system.split(" ")[0] === text)
   return system ? { kind: "system", system: system.system, subsystems: system.subsystems.map((x) => x.code) } : null
+}
+
+/** A sub-system seen among its system's sub-systems; any other scope as it is. */
+export function withinSystem(scope: Scope, systems: SystemGroup[]): Scope {
+  if (scope.kind !== "subsystem") return scope
+  const system = systems.find((s) => s.subsystems.some((x) => x.code === scope.subsystem))
+  if (!system) return scope
+  return { kind: "system", system: system.system, subsystems: system.subsystems.map((x) => x.code), picked: { code: scope.subsystem, name: scope.name } }
+}
+
+/** What a scope frames: every sub-system it paints, so a picked one is seen beside the rest of its system. */
+export function framedSubsystems(scope: Scope): string[] {
+  return [...(scopeSubsystems(scope) ?? [])]
+}
+
+/** The background the muted sub-systems of a picked system fade toward: the scene's own grey. */
+const MUTE_TOWARD = [44, 47, 51] as const
+/** How far toward it: enough that the picked sub-system leads, little enough that every stage still reads. */
+const MUTE = 0.55
+const mutedCache = new Map<string, `#${string}`>()
+/** A tint faded toward the scene's background. */
+export function muted(hex: `#${string}`): `#${string}` {
+  let out = mutedCache.get(hex)
+  if (!out) {
+    const n = Number.parseInt(hex.slice(1), 16)
+    const mix = (c: number, i: number) => Math.round(c + (MUTE_TOWARD[i]! - c) * MUTE)
+    out = `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c, i) => mix(c, i).toString(16).padStart(2, "0")).join("")}`
+    mutedCache.set(hex, out)
+  }
+  return out
 }
 
 /** The status key of an element by a static overlay's data, or null for none. */
@@ -201,11 +239,13 @@ export function tally(status: StatusFn, scope: Scope, elements: readonly Element
 /** How each element is drawn: its status's paint in scope, the no-status row's without one, undefined outside the scope. */
 export function colourer(data: OverlayData, status: StatusFn, scope: Scope): (element: ElementRef) => Paint | undefined {
   const within = scopeSubsystems(scope)
+  const picked = scope.kind === "system" ? scope.picked?.code : undefined
   const paints = new Map(data.statuses.map((s) => [s.key, paintOf(s)]))
   const none = paintOf(noStatusOf(data))
   return (el) => {
     if (within && !within.has(el.subsystem)) return undefined
     const key = status(el)
-    return (key && paints.get(key)) || none
+    const paint = (key && paints.get(key)) || none
+    return picked && el.subsystem !== picked && paint.startsWith("#") ? muted(paint as `#${string}`) : paint
   }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { ActivityId, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { ActivityId, AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 
@@ -9,6 +9,7 @@ import { ScheduleReview, Scrubber, type FramePaint } from "@/app/scrubber"
 import { getJson } from "@/lib/fetch"
 import {
   colourer,
+  framedSubsystems,
   OVERLAYS,
   overlayIds,
   resolveScope,
@@ -16,6 +17,7 @@ import {
   statusFunction,
   tally,
   unmodelledRefs,
+  withinSystem,
   type OverlayData,
   type OverlayId,
   type Scope,
@@ -23,13 +25,15 @@ import {
 import { paintSignature, statusAt, type ScheduleVersion, type VersionKey, type When } from "@/lib/schedule"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
-import { createScene, type PaintTiming, type Scene } from "@/lib/viewer/scene"
+import { createScene, type Motion, type PaintTiming, type Scene } from "@/lib/viewer/scene"
 
 /** The view the model opens on and Home returns to: the station, where the UC0 pumps are. */
 const HOME_VIEW = "station"
 
 type Load = { state: "idle" } | { state: "loading" } | { state: "ready"; tags: number } | { state: "error"; message: string }
 type Card = { tag: string; x: number; y: number; record: TagRecord | null; error: string | null }
+/** What the model can show for the shared context. */
+type Shown = { kind: "tag" | "system" | "activity"; id: string }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const tagId = (tag: string) => TagId.parse(tag)
@@ -59,7 +63,11 @@ export function TwinApp({
   const slot = useRef<HTMLDivElement>(null)
   const scene = useRef<Promise<Scene | null> | null>(null)
   const turn = useRef(0)
-  const pending = useRef<{ kind: "tag" | "system" | "activity"; id: string } | null>(initialTag ? { kind: "tag", id: initialTag } : null)
+  const pending = useRef<Shown | null>(initialTag ? { kind: "tag", id: initialTag } : null)
+  /** The context the model last showed, shown again when a new session signs in. */
+  const last = useRef<Shown | null>(initialTag ? { kind: "tag", id: initialTag } : null)
+  /** Takes off an overlay a system context opened once the context moves outside that system (set below). */
+  const follow = useRef<(subsystem: string | null) => void>(() => {})
   const [overlay, setOverlay] = useState<ShownOverlay | null>(null)
   const overlayTurn = useRef(0)
   const overlayData = useRef(new Map<OverlayId, Promise<OverlayData | null>>())
@@ -107,11 +115,8 @@ export function TwinApp({
     const loaded = await scene.current
     if (!loaded) return { handled: false, reason: "the 3D model is not loaded" }
 
-    const show = async (target: Parameters<Scene["show"]>[0], record: string) => {
-      const timing = await loaded.show(target, { fly: options.fly, since, reducedMotion: reducedMotion() })
-      performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { tag: record } })
-      if (options.fly && timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { tag: record, steps: timing.steps } })
-    }
+    const show = (target: Parameters<Scene["show"]>[0], record: string) =>
+      shownBy(loaded.show(target, { fly: options.fly, since, reducedMotion: reducedMotion() }), since, { tag: record }, options.fly)
 
     // An alias with one tag stands for that tag; the register says the rest.
     let tag = text
@@ -130,6 +135,7 @@ export function TwinApp({
 
     if (!found) {
       if (!current()) return { handled: true }
+      follow.current(loaded.subsystemOf(tag))
       const objects = loaded.objectsOf(tag)!
       setBanner(null)
       setFocus({ kind: "tag", tag, globalIds: objects.globalIds, nodes: objects.nodes })
@@ -143,6 +149,7 @@ export function TwinApp({
     if (!current()) return { handled: false, reason: "a later selection replaced this one" }
     loaded.clear()
     setFocus(null)
+    follow.current(null)
     if (found.kind === "unknown") {
       setBanner(`No tag ${found.text} in the model or the register.`)
       return { handled: false, reason: `no tag ${found.text} in the model or the register` }
@@ -153,6 +160,7 @@ export function TwinApp({
       return { handled: false, reason: `${found.tag} has no model object; it is tagged only${where}` }
     }
     const record = found.record
+    follow.current(record.subsystem.split(" ")[0]!)
     const parent =
       record.parentTag && loaded.has(record.parentTag)
         ? ({ kind: "tag", tag: record.parentTag, via: "parent" } as const)
@@ -257,15 +265,15 @@ export function TwinApp({
         return { handled: false, reason: `no system or sub-system ${id} in the completions system` }
       }
       const shown = overlay && OVERLAYS[overlay.id].scopedBySystem ? overlay.id : overlayIds.find((o) => OVERLAYS[o].scopedBySystem)
+      // RFP 3.2 steps 1 and 2: a sub-system is coloured among its system's, so the one behind stands out against the rest.
+      const painted = withinSystem(scope, model.systems)
       setBanner(null)
-      setFocus({ kind: "group", scope })
+      setFocus({ kind: "group", scope: painted })
       if (shown) {
-        const failed = await showOverlay(shown, scope)
+        const failed = await showOverlay(shown, painted)
         if (failed) return { handled: false, reason: failed }
       }
-      const timing = await loaded.frame([...scopeSubsystems(scope)!], { since, reducedMotion: reducedMotion() })
-      performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { system: id } })
-      if (timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { system: id, steps: timing.steps } })
+      await shownBy(loaded.frame(framedSubsystems(painted), { since, reducedMotion: reducedMotion() }), since, { system: id })
       return { handled: true }
     },
     [model, overlay, showOverlay]
@@ -286,6 +294,7 @@ export function TwinApp({
       if (!data?.timeline) return { handled: false, reason: "the schedule could not be loaded" }
       if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
       const activity = data.timeline.activities[id]
+      follow.current(activity?.subsystem ?? null)
       if (!activity) {
         loaded.clear()
         setFocus(null)
@@ -298,10 +307,6 @@ export function TwinApp({
         setBanner(`${id} ${activity.name} is a project-level activity: no model object is linked to it.`)
         return { handled: false, reason: `${id} is a project-level activity; no model object is linked to it` }
       }
-      const measure = (timing: { highlighted: number; settled: number; completed: boolean; steps: number }) => {
-        performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail: { activity: id } })
-        if (timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { activity: id, steps: timing.steps } })
-      }
       if (activity.scope === "work_pack") {
         const nodes = loaded.workPackNodes(activity.workPack!)
         if (!nodes) {
@@ -312,7 +317,7 @@ export function TwinApp({
         }
         setBanner(null)
         setFocus({ kind: "activity", activity: id, name: activity.name, scope: "work_pack", nodes })
-        measure(await loaded.show({ kind: "workPack", workPack: activity.workPack! }, { fly: true, since, reducedMotion: reducedMotion() }))
+        await shownBy(loaded.show({ kind: "workPack", workPack: activity.workPack! }, { fly: true, since, reducedMotion: reducedMotion() }), since, { activity: id })
         return { handled: true }
       }
       const nodes = loaded.elements.filter((e) => e.subsystem === activity.subsystem).length
@@ -324,7 +329,7 @@ export function TwinApp({
       }
       setBanner(null)
       setFocus({ kind: "activity", activity: id, name: activity.name, scope: "subsystem", nodes })
-      measure(await loaded.frame([activity.subsystem!], { since, reducedMotion: reducedMotion() }))
+      await shownBy(loaded.frame([activity.subsystem!], { since, reducedMotion: reducedMotion() }), since, { activity: id })
       return { handled: true }
     },
     [loadOverlay]
@@ -339,6 +344,7 @@ export function TwinApp({
     onSelect: (target: SelectionTarget) => {
       const since = performance.now()
       if (target.kind !== "tag" && target.kind !== "system" && target.kind !== "activity") return { handled: false, reason: `the 3D model does not select by ${target.kind}` }
+      last.current = { kind: target.kind, id: target.id }
       if (!signedIn) {
         pending.current = { kind: target.kind, id: target.id }
         return { handled: false, reason: "not signed in to the 3D viewer; selection kept for after sign-in" }
@@ -353,6 +359,7 @@ export function TwinApp({
     (tag: string, fly: boolean) => {
       setCard(null)
       setOpen(null)
+      last.current = { kind: "tag", id: tag }
       void showTag(tag, { fly })
       broadcast({ kind: "tag", id: tagId(tag) })
     },
@@ -369,6 +376,8 @@ export function TwinApp({
       setCard(null)
       return
     }
+    // A new session shows the context the last one showed, as the register and the DMS do.
+    pending.current ??= last.current
     const res = await getJson<ModelInfo>("/api/model")
     if (res.ok) setModel(res.body)
   })
@@ -436,6 +445,13 @@ export function TwinApp({
     else void showTag(target.id, { fly: true })
   }, [load.state, showTag, showSystem, showActivity])
 
+  useEffect(() => {
+    follow.current = (subsystem) => {
+      const o = shown.current
+      if (o && o.scope.kind !== "model" && !(subsystem && scopeSubsystems(o.scope)!.has(subsystem))) void showOverlay(null, { kind: "model" })
+    }
+  })
+
   function toggleOverlay(id: OverlayId) {
     if (overlay?.id === id) {
       if (focus?.kind === "group") setFocus(null)
@@ -459,6 +475,7 @@ export function TwinApp({
   const selectActivity = useCallback(
     (id: string) => {
       setCard(null)
+      last.current = { kind: "activity", id }
       void showActivity(id, performance.now())
       broadcast({ kind: "activity", id: ActivityId.parse(id) })
     },
@@ -568,7 +585,7 @@ export function TwinApp({
               if (focus?.kind === "activity") void showActivity(focus.activity, performance.now())
               if (focus?.kind === "group") {
                 const since = performance.now()
-                void ready?.frame([...scopeSubsystems(focus.scope)!], { since, reducedMotion: reducedMotion() }).then((t) => {
+                void ready?.frame(framedSubsystems(focus.scope), { since, reducedMotion: reducedMotion() }).settled.then((t) => {
                   if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled, detail: { steps: t.steps } })
                 })
               }
@@ -581,14 +598,15 @@ export function TwinApp({
             <ContextCard
               card={card}
               onClose={() => setCard(null)}
-              onMakeContext={() => select(card.tag, false)}
+              onSelectEverywhere={() => select(card.tag, false)}
               onFly={() => {
                 setCard(null)
                 void showTag(card.tag, { fly: true })
               }}
-              onOpenDocument={(number) => {
+              onOpenDocument={(number, attribute) => {
                 setCard(null)
-                broadcast({ kind: "document", id: DocumentId.parse(number) })
+                // RFP 3.1 step 5: the attribute picked in the card travels with the datasheet, so the DMS marks its value.
+                broadcast({ kind: "document", id: DocumentId.parse(number) }, undefined, attribute ? AttributeKey.parse(attribute) : undefined)
               }}
             />
           )}
@@ -631,8 +649,8 @@ function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters
           const rect = element.getBoundingClientRect()
           return s.pointsOf(tag).map((p) => ({ x: rect.left + p.x, y: rect.top + p.y }))
         },
-        boundsOf: (tag: string) => {
-          const box = s.boundsOf(tag)
+        boundsOf: (target: Parameters<Scene["boundsOf"]>[0]) => {
+          const box = s.boundsOf(target)
           const rect = element.getBoundingClientRect()
           return box && { x0: rect.left + box.x0, y0: rect.top + box.y0, x1: rect.left + box.x1, y1: rect.top + box.y1 }
         },
@@ -656,6 +674,18 @@ function releaseScene(entry: Held) {
 
 function dispose(entry: Held) {
   void entry.loading.then((s) => s?.destroy())
+}
+
+/**
+ * Resolves once the selection is drawn, which is what the panel acks: the camera may still be on its
+ * way. Both times are measured from `since`, the settled one when the flight lands.
+ */
+function shownBy(motion: Motion, since: number, detail: Record<string, string>, flies = true): Promise<void> {
+  void motion.settled.then((timing) => {
+    performance.measure("twin:select-to-highlight", { start: since, duration: timing.highlighted, detail })
+    if (flies && timing.completed) performance.measure("twin:select-to-settled", { start: since, duration: timing.settled, detail: { ...detail, steps: timing.steps } })
+  })
+  return motion.highlighted
 }
 
 /** A paint's main-thread time and its time to the first frame drawn, for the scripted checks. */

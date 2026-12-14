@@ -27,6 +27,7 @@ const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const REGISTER_ONLY = "SCS-PT-1191A" // model_status no_model_object in the asset register
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
+const ATTRIBUTE = "discharge_pressure_barg" // blank in the register for SCS-P-2101A (RFP 3.1 steps 3 to 5)
 const AMBIGUOUS_ALIAS = "HV-4162" // P&ID tag of TIE-HV-4162 and SCMS-HV-4162
 const UNKNOWN = "XX-9999"
 const SUBSYSTEM = "21-01" // UC1: the liquid pump module, pre-commissioning, late for RFC
@@ -174,6 +175,31 @@ async function clickPoint(p, tag) {
   return null
 }
 
+/**
+ * Sends a context.select to `p`'s 3D Model panel as the shell does, and resolves with the twin's
+ * ack read off the wire and the ms it took, or a null ack after 30 s.
+ */
+function sendSelect(p, target) {
+  return p.evaluate(
+    async ({ target, twinOrigin }) => {
+      const frame = document.querySelector('[data-panel="twin"] iframe')
+      const id = `verify-${Math.random().toString(36).slice(2, 14)}`
+      const sent = performance.now()
+      const ack = new Promise((resolve) => {
+        const on = (e) => {
+          if (e.origin !== twinOrigin || e.data?.topic !== "context.ack" || e.data.payload?.selection !== id) return
+          removeEventListener("message", on)
+          resolve({ ack: e.data.payload, ms: Math.round(performance.now() - sent) })
+        }
+        addEventListener("message", on)
+      })
+      frame.contentWindow.postMessage({ protocol: "capitcalc.context", v: 1, id, ts: Date.now(), from: "shell", topic: "context.select", payload: { target, origin: "shell" } }, twinOrigin)
+      return Promise.race([ack, new Promise((r) => setTimeout(() => r({ ack: null, ms: null }), 30_000))])
+    },
+    { target, twinOrigin: TWIN }
+  )
+}
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null
@@ -308,6 +334,26 @@ try {
     registerDetail: await frames.register.getByTestId("detail-tag").textContent(),
   })
 
+  // ---- the ack says the model shows the selection; the camera's flight ends after it -----------
+  {
+    const from = await now()
+    const { ack, ms } = await sendSelect(page, { kind: "tag", id: PUMP_A })
+    let flight = []
+    for (let wait = 0; wait < 60 && !flight.some((m) => m.name === "twin:select-to-settled"); wait++) {
+      await page.waitForTimeout(250)
+      flight = (await measures(from)).filter((m) => m.tag === PUMP_A)
+    }
+    const highlight = flight.find((m) => m.name === "twin:select-to-highlight")?.ms
+    const settledMs = flight.find((m) => m.name === "twin:select-to-settled")?.ms
+    check("ack-on-highlight", `the 3D Model acks a selection once it is drawn highlighted, before its camera flight to ${PUMP_A} lands; the flight's end is measured on its own (twin:select-to-settled)`, ack?.handled === true && settledMs !== undefined && ms < settledMs, {
+      ackMs: ms,
+      selectToHighlightMs: highlight,
+      selectToSettledMs: settledMs,
+      ack,
+    })
+    await drawnOut()
+  }
+
   // ---- a register-only tag: parent shown with a banner, ack handled false -------------------
   await openTag(REGISTER_ONLY)
   await frames.twin.getByTestId("banner").waitFor({ timeout: 20_000 })
@@ -335,6 +381,35 @@ try {
   await page.waitForTimeout(400)
   await shot("05-context-card.png")
   const cardText = await card.innerText()
+  // RFP 3.1 step 4 in view: the documents by type show without scrolling the card, the card sits beside
+  // the pump it was opened on and clear of the model toolbar.
+  const cardBox = await card.boundingBox()
+  const bodyBox = await card.getByTestId("card-body").boundingBox()
+  const datasheetBox = await card.getByTestId(`card-document-${DATASHEET}`).boundingBox()
+  const toolbarBox = await frames.twin.getByRole("toolbar", { name: "Model tools" }).boundingBox()
+  const pumpCentre = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0]
+  const twinBox = await page.locator('[data-panel="twin"] iframe').boundingBox()
+  const pumpAt = pumpCentre && { x: twinBox.x + pumpCentre.x, y: twinBox.y + pumpCentre.y }
+  const inside = (p, b) => p && p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height
+  const cardLayout = {
+    documentsInView: datasheetBox.y + datasheetBox.height <= bodyBox.y + bodyBox.height,
+    pumpUncovered: Boolean(pumpAt) && !inside(pumpAt, cardBox),
+    clearOfToolbar: cardBox.y + cardBox.height <= toolbarBox.y,
+    order: ["Systems", "Documents by type", "Critical attributes"].map((t) => cardText.toUpperCase().indexOf(t.toUpperCase())),
+  }
+  check("card-layout", `the card opens beside ${PUMP_A}, not over it, above the model toolbar, with documents by type in view before critical attributes, aliases and vendor data`, cardLayout.documentsInView && cardLayout.pumpUncovered && cardLayout.clearOfToolbar && cardLayout.order.every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])), {
+    ...cardLayout,
+    card: cardBox,
+    pump: pumpAt,
+    toolbarTop: toolbarBox.y,
+  })
+  // RFP 3.2 step 3: the card names the tag's check sheets by type, as the CMS holds them, and opens them there.
+  {
+    const sheets = readFileSync(join(root, "packages/seed/data/cms/cms_checksheets.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((c) => c.tag === PUMP_A)
+    const want = ["B", "A"].map((t) => [t, sheets.filter((c) => c.type === t).length]).filter(([, n]) => n).map(([t, n]) => `${n} ${t}`).join(", ")
+    const row = (await card.getByTestId("card-checksheets").innerText()).replace(/\s+/g, " ").trim()
+    check("card-checksheets", `the card's check sheet row for ${PUMP_A} counts the CMS's check sheets by type (${want}) and opens them in iPIMS CMS`, row.includes(want) && row.includes("iPIMS CMS"), { row, seed: want })
+  }
 
   // The card's P&ID locator is the zone printed on the generated sheet around the pump's hotspot.
   {
@@ -352,11 +427,15 @@ try {
       hotspot: box,
     })
   }
+  const hint = await card.getByTestId(`card-document-${DATASHEET}`).getByTestId("card-document-hint").innerText()
   await card.getByTestId(`card-document-${DATASHEET}`).click()
   await frames.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 20_000 })
   messages = await log()
   const docSelect = messages.filter((l) => l.includes("context.select from twin")).at(-1) ?? ""
+  // RFP 3.1 step 5: the blank critical attribute travels with the datasheet and the DMS marks its value.
+  const marked = await frames.docs.getByTestId(`highlight-${ATTRIBUTE}`).waitFor({ timeout: 20_000 }).then(() => true, () => false)
   await page.screenshot({ path: join(evidence, "06-datasheet-in-dms.png") })
+  check("card-attribute", `the datasheet opened from the card carries the attribute blank in the register (${ATTRIBUTE}) with the context, and the DMS marks its value on the preview`, docSelect.includes(`"attribute":"${ATTRIBUTE}"`) && marked && /discharge pressure/i.test(hint), { message: docSelect, dmsMarked: marked, hint })
   check("context-card", `right-clicking ${PUMP_A} shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS`, ["Systems", "Drawings", "Critical attributes", "Vendor data", "Documents by type", "Datasheet", "blank in register"].every((s) => cardText.toLowerCase().includes(s.toLowerCase())) && docSelect.includes('"kind":"document"') && docSelect.includes(DATASHEET), {
     message: docSelect,
     dmsSelected: await frames.docs.getByTestId("document-number").textContent(),
@@ -432,6 +511,22 @@ try {
     settledMs: { median: median(rst.map((m) => m.ms)), min: Math.min(...rst.map((m) => m.ms)), max: Math.max(...rst.map((m) => m.ms)), n: rst.length },
     animatedMedianMs: median(st),
   })
+
+  // ---- a new session shows the context the last one showed (shot 24: a persona switch) ------------
+  {
+    const before = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
+    await frames.twin.getByRole("button", { name: "Account" }).click()
+    await frames.twin.getByRole("button", { name: "Sign out" }).click()
+    await frames.twin.getByTestId("signed-out").waitFor({ timeout: 30_000 })
+    await signIn("twin", "Project reviewer")
+    await frames.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+    const shownAgain = await frames.twin.getByTestId("focus-tag").filter({ hasText: before }).waitFor({ timeout: 60_000 }).then(() => true, () => false)
+    await drawnOut()
+    await shot("02b-session-reapplied.png")
+    const box = await boundsOf(before)
+    const paint = box && selectionPaint(join(evidence, "02b-session-reapplied.png"), box)
+    check("session-reapply", `signed out and in again, the 3D Model shows the context it showed before (${before}) selected, as the register and the DMS do`, shownAgain && paint?.blueInBox >= 100, { before, shownAgain, ...paint })
+  }
 
   // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
   const legendRows = (frame) =>
@@ -532,11 +627,19 @@ try {
     const overview = await uc1.frames().find((f) => f.url().startsWith(CMS)).evaluate(async () => (await (await fetch("/api/overview", { credentials: "include" })).json()))
     const stageOf = Object.fromEntries(rows.map((r) => [r.status, r]))
     const inScope = rows.filter((r) => r.objects || r.tags)
-    check("uc1-subsystem", `a context.select of sub-system ${SUBSYSTEM} (UC1 context link) colours its elements by CMS stage, frames it and acks handled; the rest of the model stays dimmed`, ack && chip.includes(SUBSYSTEM) && inScope.length === 1 && inScope[0].status === overview.subsystems.find((s) => s.subsystem === SUBSYSTEM).stage && settled.length > 0, {
+    // RFP 3.2 steps 1 and 2: the sub-system is coloured among its system's sub-systems, so the one behind stands out.
+    const system = twinData.systems.find((g) => g.subsystems.some((x) => x.code === SUBSYSTEM))
+    const siblings = overview.subsystems.filter((s) => system.subsystems.some((x) => x.code === s.subsystem))
+    const stage = overview.subsystems.find((s) => s.subsystem === SUBSYSTEM).stage
+    const stages = [...new Set(siblings.map((s) => s.stage))].sort()
+    const legendSystem = await legend.getAttribute("data-system")
+    check("uc1-subsystem", `a context.select of sub-system ${SUBSYSTEM} (UC1 context link) colours every sub-system of system ${system.system} by CMS stage (${siblings.map((s) => `${s.subsystem} ${s.stage}`).join(", ")}), frames them and acks handled; the legend lists only the stages present, each with its rule`, ack && chip.includes(SUBSYSTEM) && legendSystem === system.system && JSON.stringify(inScope.map((r) => r.status).sort()) === JSON.stringify(stages) && rows.length === inScope.length && (await twin.getByTestId("legend-rule").count()) === rows.length && settled.length > 0, {
       ack,
       chip,
+      legendSystem,
       legend: inScope,
-      cmsStage: overview.subsystems.find((s) => s.subsystem === SUBSYSTEM).stage,
+      cms: siblings.map((s) => ({ subsystem: s.subsystem, stage: s.stage })),
+      absentRow: await twin.getByTestId("legend-absent").innerText().catch(() => null),
       selectToSettledMs: settled,
     })
 
@@ -553,31 +656,34 @@ try {
     }
     const shown = (list) => Object.fromEntries(list.filter((r) => r.tags).map((r) => [r.status, r.tags]))
     const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
-    const want21 = expected(overview.subsystems.filter((s) => s.subsystem === SUBSYSTEM))
+    const wantSystem = expected(siblings)
     const wantAll = expected(overview.subsystems)
-    check("uc1-counts", `the legend's tags per stage equal the CMS's, for sub-system ${SUBSYSTEM} and for the whole model (${overview.subsystems.length} sub-systems, record issues and tags without a model object included)`, same(shown(rows), want21) && same(shown(modelRows), wantAll), {
-      [SUBSYSTEM]: { legend: shown(rows), cms: want21, objects: stageOf[inScope[0]?.status]?.objects },
+    check("uc1-counts", `the legend's tags per stage equal the CMS's, for system ${system.system} and for the whole model (${overview.subsystems.length} sub-systems, record issues and tags without a model object included)`, same(shown(rows), wantSystem) && same(shown(modelRows), wantAll), {
+      [system.system]: { legend: shown(rows), cms: wantSystem },
       wholeModel: { legend: shown(modelRows), cms: wantAll },
       unmodelled: await twin.getByTestId("overlay-unmodelled").count(),
     })
 
-    // Pixels: the scene (left of the legend) holds the legend's colour for the stage, and no other status colour.
+    // Pixels: left of the legend, the picked sub-system's stage at full colour, its siblings' muted toward
+    // the scene's grey (the twin's MUTE), and no other status colour.
+    const mute = (hex) => `#${[1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) + ([44, 47, 51][k] - parseInt(hex.slice(i, i + 2), 16)) * 0.55).toString(16).padStart(2, "0")).join("")}`
     const frameBox = await uc1.locator('[data-panel="twin"] iframe').boundingBox()
     const legendBox = await legend.boundingBox()
     const sceneCrop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
     const near = (file, hex, crop = sceneCrop) => chroma(join(evidence, file), [hex], crop)[hex]
-    const counted = chroma(join(evidence, "14-uc1-subsystem-21-01.png"), rows.map((r) => r.colour), sceneCrop)
-    const colours = Object.fromEntries(rows.map((r) => [r.status, counted[r.colour]]))
-    const stage = inScope[0]?.status
-    // A near-white or grey status matches every grey surface of the model, so only the chromatic ones are counted.
-    const others = rows.filter((r) => r.status !== stage && !neutral(r.colour)).reduce((n, r) => n + colours[r.status], 0)
+    const statusColours = Object.fromEntries(JSON.parse(readFileSync(join(root, "apps/twin/data/overlays/completion.json"), "utf8")).statuses.map((x) => [x.key, x.colour]))
+    const siblingStages = siblings.filter((s) => s.subsystem !== SUBSYSTEM).map((s) => s.stage).filter((k) => k !== stage)
+    const wanted = { full: statusColours[stage], muted: siblingStages.map((k) => mute(statusColours[k])) }
+    const others = Object.entries(statusColours).filter(([k, c]) => k !== stage && !neutral(c)).map(([, c]) => c)
+    const counted = chroma(join(evidence, "14-uc1-subsystem-21-01.png"), [wanted.full, ...wanted.muted, ...others], sceneCrop)
+    const otherPixels = others.reduce((n, c) => n + counted[c], 0)
+    const mutedPixels = wanted.muted.map((c) => counted[c])
     const swatch = await twin.locator(`[data-testid="legend-row"][data-status="${stage}"] span[aria-hidden]`).evaluate((el) => getComputedStyle(el).backgroundColor)
-    check("uc1-pixels", `the model's pixels match the legend: ${SUBSYSTEM} is drawn in the ${stage} swatch's colour (shaded), and no other chromatic status colour is on screen`, colours[stage] >= 2000 && others <= 0.01 * colours[stage] && swatch === `rgb(${[1, 3, 5].map((i) => parseInt(stageOf[stage].colour.slice(i, i + 2), 16)).join(", ")})`, {
-      pixelsPerStatus: colours,
-      otherChromatic: others,
-      notCounted: rows.filter((r) => neutral(r.colour)).map((r) => r.status),
+    check("uc1-pixels", `the model's pixels match the legend: ${SUBSYSTEM} in the ${stage} swatch's colour (shaded), its sibling sub-systems in their stage's colour muted toward the scene, and no status colour at full strength but ${stage}`, counted[wanted.full] >= 2000 && mutedPixels.every((n) => n >= 500) && otherPixels <= 0.01 * counted[wanted.full] && swatch === `rgb(${[1, 3, 5].map((i) => parseInt(statusColours[stage].slice(i, i + 2), 16)).join(", ")})`, {
+      picked: { stage, colour: wanted.full, pixels: counted[wanted.full] },
+      siblings: siblingStages.map((k, i) => ({ stage: k, muted: wanted.muted[i], pixels: mutedPixels[i] })),
+      otherChromatic: otherPixels,
       swatch,
-      legendColour: stageOf[stage]?.colour,
     })
 
     // Reduced motion: the Fit to the sub-system cuts, and the legend appears without its pop.
@@ -627,7 +733,21 @@ try {
       chipStatus: status,
     })
 
+    // The overlay follows the context: a tag outside system 21 takes off the colours a system selection put on (shots 36 and 37).
+    {
+      const OUTSIDE = "TIE-PLET-4162"
+      await twin.getByTestId("search-button").click()
+      await twin.getByTestId("search-input").fill(OUTSIDE)
+      await twin.getByRole("button", { name: new RegExp(`^${OUTSIDE}`) }).first().click()
+      await twin.getByTestId("focus-tag").filter({ hasText: OUTSIDE }).waitFor({ timeout: 20_000 })
+      const gone = await legend.waitFor({ state: "detached", timeout: 20_000 }).then(() => true, () => false)
+      check("uc1-follow", `the completion colours a system selection put on stay while the context is inside system ${system.system} (${PUMP_A}) and come off once it moves outside it (${OUTSIDE}), so no legend names a scope the context left`, status.includes(stage) && gone, { insideChip: status, legendGone: gone })
+    }
+
     // Clearing: the overlay's colours leave the model.
+    await twin.getByTestId("overlay-completion").click()
+    await legend.waitFor()
+    await uc1.waitForTimeout(3000)
     await twin.getByTestId("overlay-close").click()
     await legend.waitFor({ state: "detached" })
     await uc1.waitForTimeout(5000)
@@ -697,11 +817,16 @@ try {
     const chipText = await chip.innerText()
     const ack = (await uc2Log()).filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
     const blue = bluePixels(join(evidence, "20-uc2-activity-selected.png"))
-    check("uc2-activity-select", `a context.select of activity ${WORK_PACK_ACTIVITY} (UC2 context link) selects the ${workPack.link.modelObjects} objects of work pack ${workPack.workPack} in the viewer's blue, flies to them and acks handled; the chip names the activity`, ack.includes('"handled":true') && chipText.includes(WORK_PACK_ACTIVITY) && chipText.includes(workPack.name) && chipText.includes(`${workPack.link.modelObjects} objects`) && blue >= 100, {
+    // Framed so the selection reads (shot 26): the work pack's box on screen spans most of the panel.
+    const panel = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
+    const packBox = await twinFrame().evaluate((wp) => window.capitcalcTwin.boundsOf({ kind: "workPack", workPack: wp }), workPack.workPack)
+    const packSpan = packBox && Math.max((packBox.x1 - packBox.x0) / panel.width, (packBox.y1 - packBox.y0) / panel.height)
+    check("uc2-activity-select", `a context.select of activity ${WORK_PACK_ACTIVITY} (UC2 context link) selects the ${workPack.link.modelObjects} objects of work pack ${workPack.workPack} in the viewer's blue, flies to frame them (their box spans at least half the panel) and acks handled; the chip names the activity`, ack.includes('"handled":true') && chipText.includes(WORK_PACK_ACTIVITY) && chipText.includes(workPack.name) && chipText.includes(`${workPack.link.modelObjects} objects`) && blue >= 400 && packSpan >= 0.5, {
       ack,
       chip: chipText,
       seedModelObjects: workPack.link.modelObjects,
       selectionBluePixels: blue,
+      workPackSpan: packSpan && Number(packSpan.toFixed(2)),
     })
 
     // The other kinds of activity, sent as the shell sends a selection; the twin's own ack is read off the wire.

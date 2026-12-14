@@ -80,10 +80,3 @@ body {
     transform: none;
   }
 }
-
-/* The viewer's view cube, top right, clear of the panel's own chrome. */
-.adsk-viewing-viewer .viewcube-wrapper,
-#ViewerViewCube {
-  top: 8px !important;
-  right: 8px !important;
-}

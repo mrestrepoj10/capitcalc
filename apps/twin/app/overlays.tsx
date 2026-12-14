@@ -297,32 +297,61 @@ export function SearchBox({ onPick, onClose }: { onPick: (tag: string) => void; 
 const ALIAS_TYPE: Record<string, string> = { vendor_tag: "Vendor tag", pid_tag: "P&ID tag", legacy_tag: "Legacy tag", completions_tag: "Completions tag" }
 const STATUS_NOTE: Record<string, string> = { conflicting: "conflicting", duplicate: "duplicate", missing_in_register: "DMS only", unresolved: "not in DMS" }
 
+/** Room kept clear at the panel's foot for the model toolbar. */
+const TOOLBAR_CLEAR = 56
+const CARD_GAP = 12
+const CARD_WIDTH = { min: 272, max: 340 }
+
+/**
+ * The right-click card (RFP 3.1 step 4): the tag's systems and check sheets, documents by type and
+ * drawings first, then its critical attributes, aliases and vendor data. It opens beside the point
+ * clicked, on the side with more room, so the object stays in view, and scrolls inside the panel
+ * above the toolbar with its cut edge faded. A critical attribute picked here (the first blank one
+ * to begin with) travels with a datasheet opened from the card, so the DMS marks its value (step 5).
+ */
 export function ContextCard({
   card,
   onClose,
-  onMakeContext,
+  onSelectEverywhere,
   onFly,
   onOpenDocument,
 }: {
   card: { tag: string; x: number; y: number; record: TagRecord | null; error: string | null }
   onClose: () => void
-  onMakeContext: () => void
+  onSelectEverywhere: () => void
   onFly: () => void
-  onOpenDocument: (number: string) => void
+  onOpenDocument: (number: string, attribute: string | null) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null)
+  const body = useRef<HTMLDivElement>(null)
   const { record } = card
+  const [picked, setPicked] = useState<string | null>(null)
+  const attribute = picked ?? record?.critical?.attributes.find((a) => a.value === null)?.key ?? null
+  const attributeLabel = record?.critical?.attributes.find((a) => a.key === attribute)?.label ?? null
 
-  // Open at the pointer, kept inside the frame.
+  // Beside the point clicked, on the side with more room; never over the toolbar.
+  const { innerWidth: w, innerHeight: h } = typeof window === "undefined" ? { innerWidth: 0, innerHeight: 0 } : window
+  const toLeft = card.x > w / 2
+  const room = (toLeft ? card.x : w - card.x) - CARD_GAP - 8
+  const width = Math.max(CARD_WIDTH.min, Math.min(CARD_WIDTH.max, room))
+  const left = Math.max(8, Math.min(toLeft ? card.x - CARD_GAP - width : card.x + CARD_GAP, w - width - 8))
+  const maxHeight = Math.max(160, h - 8 - TOOLBAR_CLEAR)
+  const [top, setTop] = useState(Math.max(8, card.y - 24))
   useLayoutEffect(() => {
-    const el = ref.current
+    const height = ref.current?.offsetHeight ?? 0
+    setTop(Math.max(8, Math.min(card.y - 24, h - TOOLBAR_CLEAR - height)))
+  }, [card.y, h, record])
+
+  // The scroll edge fades while more of the card is below it.
+  const [more, setMore] = useState(false)
+  useLayoutEffect(() => {
+    const el = body.current
     if (!el) return
-    const { innerWidth: w, innerHeight: h } = window
-    const width = el.offsetWidth
-    const height = Math.min(el.offsetHeight, h - 16)
-    setPlace({ left: Math.max(8, Math.min(card.x + 4, w - width - 8)), top: Math.max(8, Math.min(card.y + 4, h - height - 8)) })
-  }, [card.x, card.y, record])
+    const update = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 2)
+    update()
+    el.addEventListener("scroll", update, { passive: true })
+    return () => el.removeEventListener("scroll", update)
+  }, [record, card.error])
 
   const close = useRef(onClose)
   useEffect(() => {
@@ -339,6 +368,7 @@ export function ContextCard({
 
   const groups = new Map<string, TagRecord["documents"]>()
   for (const d of record?.documents ?? []) groups.set(d.type, [...(groups.get(d.type) ?? []), d])
+  const sheets = record?.checksheets
 
   return (
     <div
@@ -347,10 +377,16 @@ export function ContextCard({
       aria-label={`${card.tag} details`}
       tabIndex={-1}
       data-testid="context-card"
-      style={place ?? { left: card.x, top: card.y, visibility: "hidden" }}
-      className="pop-in absolute z-20 flex max-h-[calc(100%-16px)] w-[360px] origin-top-left flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white text-[12.5px] shadow-[var(--shadow-pop)] outline-none"
+      data-side={toLeft ? "left" : "right"}
+      style={{ left, top, width, maxHeight, transformOrigin: toLeft ? "top right" : "top left" }}
+      className="pop-in absolute z-20 flex flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white text-[12.5px] shadow-[var(--shadow-pop)] outline-none"
     >
-      <div className="min-h-0 overflow-auto">
+      <div
+        ref={body}
+        className={cn("min-h-0 overflow-auto", more && "[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]")}
+        data-testid="card-body"
+        data-more={more}
+      >
         <header className="px-3 pt-3 pb-2">
           <div className="flex items-center gap-2 font-mono text-[14px] font-semibold">
             <span className="size-2 rounded-full bg-[var(--ctx)] shadow-[0_0_0_1px_var(--ctx-edge)]" aria-hidden />
@@ -362,8 +398,8 @@ export function ContextCard({
             </div>
           )}
           <div className="mt-2 flex gap-1.5">
-            <ActionButton onClick={onMakeContext} testId="card-make-context">
-              Make context
+            <ActionButton onClick={onSelectEverywhere} testId="card-make-context">
+              Select in all panels
             </ActionButton>
             {record?.modelStatus === "modelled" && <ActionButton onClick={onFly}>Fly to in 3D</ActionButton>}
           </div>
@@ -376,11 +412,46 @@ export function ContextCard({
               <Row label="System" value={record.system} />
               <Row label="Sub-system" value={record.subsystem} />
               {record.parentTag && <Row label="Parent" value={record.parentTag} />}
+              {sheets && (
+                <LinkRow
+                  label="Check sheets"
+                  number={[sheets.B ? `${sheets.B} B` : null, sheets.A ? `${sheets.A} A` : null].filter(Boolean).join(", ")}
+                  meta="open in iPIMS CMS"
+                  onClick={onSelectEverywhere}
+                  testId="card-checksheets"
+                />
+              )}
             </Section>
-            {record.aliases.length > 0 && (
-              <Section title="Aliases" note="relationship index">
-                {record.aliases.map((a) => (
-                  <Row key={a.alias + a.type} label={ALIAS_TYPE[a.type] ?? a.type} value={a.alias} badge={a.provenance === "given" ? "provided" : "inferred"} />
+            <Section title="Documents by type" note="open in iPIMS DMS">
+              {[...groups].map(([type, docs]) =>
+                docs.map((d, i) => {
+                  const marks = isDatasheet(d.type) && attribute
+                  return (
+                    <LinkRow
+                      key={d.number}
+                      label={i === 0 ? type : ""}
+                      number={d.number}
+                      meta={[d.revision, d.provenance === "derived" ? "inferred" : null, STATUS_NOTE[d.status]].filter(Boolean).join(" · ")}
+                      hint={marks ? `opens at ${attributeLabel?.toLowerCase()}` : undefined}
+                      onClick={d.inDms ? () => onOpenDocument(d.number, marks ? attribute : null) : undefined}
+                      testId={`card-document-${d.number}`}
+                    />
+                  )
+                })
+              )}
+              {!groups.size && <p className="px-3 py-1 text-[var(--muted-foreground)]">No linked documents.</p>}
+            </Section>
+            {record.drawings.length > 0 && (
+              <Section title="Drawings" note="open on the drawing">
+                {record.drawings.map((d) => (
+                  <LinkRow
+                    key={d.number}
+                    label={d.kind}
+                    number={d.number}
+                    meta={[d.grid, d.revision].filter(Boolean).join(" · ")}
+                    onClick={() => onOpenDocument(d.number, null)}
+                    testId={`card-drawing-${d.number}`}
+                  />
                 ))}
               </Section>
             )}
@@ -392,7 +463,17 @@ export function ContextCard({
                     label={a.label}
                     value={a.value === null ? "blank in register" : `${a.value}${a.unit ? ` ${a.unit}` : ""}`}
                     tone={a.value === null ? "warn" : undefined}
+                    marked={a.key === attribute}
+                    onPick={() => setPicked(a.key)}
+                    testId={`card-attribute-${a.key}`}
                   />
+                ))}
+              </Section>
+            )}
+            {record.aliases.length > 0 && (
+              <Section title="Aliases" note="relationship index">
+                {record.aliases.map((a) => (
+                  <Row key={a.alias + a.type} label={ALIAS_TYPE[a.type] ?? a.type} value={a.alias} badge={a.provenance === "given" ? "provided" : "inferred"} />
                 ))}
               </Section>
             )}
@@ -402,35 +483,6 @@ export function ContextCard({
               {record.vendor.purchaseOrder && (
                 <Row label="Purchase order" value={`${record.vendor.purchaseOrder.number} / ${record.vendor.purchaseOrder.line}`} badge={record.vendor.purchaseOrder.stage} />
               )}
-            </Section>
-            {record.drawings.length > 0 && (
-              <Section title="Drawings" note="open on the drawing">
-                {record.drawings.map((d) => (
-                  <LinkRow
-                    key={d.number}
-                    label={d.kind}
-                    number={d.number}
-                    meta={[d.grid, d.revision].filter(Boolean).join(" · ")}
-                    onClick={() => onOpenDocument(d.number)}
-                    testId={`card-drawing-${d.number}`}
-                  />
-                ))}
-              </Section>
-            )}
-            <Section title="Documents by type" note="open in iPIMS DMS">
-              {[...groups].map(([type, docs]) =>
-                docs.map((d, i) => (
-                  <LinkRow
-                    key={d.number}
-                    label={i === 0 ? type : ""}
-                    number={d.number}
-                    meta={[d.revision, d.provenance === "derived" ? "inferred" : null, STATUS_NOTE[d.status]].filter(Boolean).join(" · ")}
-                    onClick={d.inDms ? () => onOpenDocument(d.number) : undefined}
-                    testId={`card-document-${d.number}`}
-                  />
-                ))
-              )}
-              {!groups.size && <p className="px-3 py-1 text-[var(--muted-foreground)]">No linked documents.</p>}
             </Section>
           </>
         )}
@@ -442,6 +494,8 @@ export function ContextCard({
     </div>
   )
 }
+
+const isDatasheet = (type: string) => /datasheet/i.test(type)
 
 function ActionButton({ children, onClick, testId }: { children: React.ReactNode; onClick: () => void; testId?: string }) {
   return (
@@ -468,30 +522,75 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   )
 }
 
-function Row({ label, value, badge, tone }: { label: string; value: string; badge?: string; tone?: "warn" }) {
-  return (
-    <div className="grid grid-cols-[100px_1fr_auto] items-baseline gap-2 px-3 py-0.5">
+const CARD_COLUMNS = "grid-cols-[112px_minmax(0,1fr)_auto]"
+
+function Row({
+  label,
+  value,
+  badge,
+  tone,
+  marked,
+  onPick,
+  testId,
+}: {
+  label: string
+  value: string
+  badge?: string
+  tone?: "warn"
+  /** The attribute picked to travel with a datasheet: the context yellow, held by an ink hairline. */
+  marked?: boolean
+  onPick?: () => void
+  testId?: string
+}) {
+  const content = (
+    <>
       <span className="text-[var(--muted-foreground)]">{label}</span>
       <span className={cn("font-mono text-[12px]", tone === "warn" && "font-sans text-[var(--warn)]")}>{value}</span>
       {badge && <span className="rounded border border-[var(--border)] px-1 text-[10px] tracking-wide text-[var(--muted-foreground)] uppercase">{badge}</span>}
-    </div>
+    </>
+  )
+  const cls = cn("grid items-baseline gap-2 px-3 py-0.5", CARD_COLUMNS)
+  if (!onPick) return <div className={cls}>{content}</div>
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={marked}
+      data-testid={testId}
+      data-marked={marked}
+      title="Pick: a datasheet opened from this card opens at this attribute"
+      className={cn(cls, "w-full text-left", marked ? "bg-[var(--ctx)] shadow-[inset_0_0_0_1px_var(--ctx-edge)] [&_span]:text-[var(--foreground)]" : "hover:bg-[var(--muted)]")}
+    >
+      {content}
+    </button>
   )
 }
 
-function LinkRow({ label, number, meta, onClick, testId }: { label: string; number: string; meta: string; onClick?: () => void; testId: string }) {
+function LinkRow({ label, number, meta, hint, onClick, testId }: { label: string; number: string; meta: string; hint?: string; onClick?: () => void; testId: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={!onClick}
       data-testid={testId}
-      className="grid w-full grid-cols-[100px_1fr_auto] items-baseline gap-2 px-3 py-1 text-left enabled:hover:bg-[var(--muted)] disabled:opacity-60"
+      className={cn("grid w-full items-baseline gap-x-2 px-3 py-1 text-left enabled:hover:bg-[var(--muted)] disabled:opacity-60", CARD_COLUMNS)}
     >
       <span className="text-[var(--muted-foreground)]">{label}</span>
       <span className="truncate font-mono text-[12px]">{number}</span>
       <span className="text-[11px] text-[var(--faint-foreground)]">{meta}</span>
+      {hint && (
+        <span className="col-start-2 col-end-4 text-[11px] text-[var(--muted-foreground)]" data-testid="card-document-hint">
+          {hint}
+        </span>
+      )}
     </button>
   )
+}
+
+/** Under the legend's title: where it paints, a picked sub-system named with its system. */
+function legendScope(scope: Scope): string {
+  if (scope.kind === "system" && scope.picked) return `System ${scope.system}, ${scope.picked.code} at full colour`
+  return scopeLabel(scope)
 }
 
 /** What a legend row says of a status drawn without a tint. */
@@ -544,21 +643,32 @@ export function OverlayLegend({
 }) {
   const { data, tally, scope } = overlay
   const none = noStatusOf(data)
-  const rows = [...data.statuses, ...(data.timeline || tally.rows[NO_STATUS.key] || tally.unmodelled[NO_STATUS.key] ? [none] : [])]
+  const count = (key: string) => ({ tags: (tally.rows[key]?.tags ?? 0) + (tally.unmodelled[key] ?? 0), objects: tally.rows[key]?.objects ?? 0 })
+  const all = [...data.statuses, ...(data.timeline || tally.rows[NO_STATUS.key] || tally.unmodelled[NO_STATUS.key] ? [none] : [])]
+  // An overlay over time keeps every row, its counts written per frame. Any other lists the statuses
+  // present in its scope with their rule, and folds the rest into one line.
+  const rows = data.timeline ? all : all.filter((s) => count(s.key).tags || count(s.key).objects)
+  const absent = all.filter((s) => !rows.includes(s))
   return (
     <section
       ref={legendRef}
-      className={cn("pop-in absolute right-3 bottom-3 flex max-h-[calc(100%-24px)] w-[272px] origin-bottom-right flex-col rounded-lg py-2 text-[12px]", chrome)}
+      className={cn(
+        "pop-in absolute right-3 bottom-3 flex w-[272px] origin-bottom-right flex-col rounded-lg py-2 text-[12px]",
+        // Over time the legend holds one height, so a conflict appearing at a date never moves it.
+        data.timeline ? "top-3" : "max-h-[calc(100%-24px)]",
+        chrome
+      )}
       aria-label={`${OVERLAYS[overlay.id].title} legend`}
       data-testid="overlay-legend"
       data-overlay={overlay.id}
-      data-scope={scope.kind === "model" ? "model" : scope.kind === "system" ? scope.system : scope.subsystem}
+      data-scope={scope.kind === "model" ? "model" : scope.kind === "system" ? (scope.picked?.code ?? scope.system) : scope.subsystem}
+      data-system={scope.kind === "system" ? scope.system : undefined}
     >
       <header className="flex items-start justify-between gap-2 px-3 pb-1.5">
         <div className="min-w-0">
           <div className="font-medium text-white">{OVERLAYS[overlay.id].title}</div>
-          <div className="truncate text-[11px] text-white/60" data-testid="overlay-scope">
-            {subtitle ?? scopeLabel(scope)}
+          <div className="text-[11px] text-white/60" data-testid="overlay-scope">
+            {subtitle ?? legendScope(scope)}
           </div>
         </div>
         <button type="button" onClick={onClose} aria-label={`Hide ${OVERLAYS[overlay.id].title.toLowerCase()}`} className="text-white/60 hover:text-white" data-testid="overlay-close">
@@ -575,13 +685,12 @@ export function OverlayLegend({
         </thead>
         <tbody>
           {rows.map((s) => {
-            const tags = (tally.rows[s.key]?.tags ?? 0) + (tally.unmodelled[s.key] ?? 0)
-            const objects = tally.rows[s.key]?.objects ?? 0
+            const { tags, objects } = count(s.key)
             return (
               <tr
                 key={s.key}
                 title={s.source ? `${s.meaning}. Source: ${s.source}.` : s.meaning}
-                className="data-[empty=true]:text-white/35"
+                className="align-top data-[empty=true]:text-white/35"
                 data-testid="legend-row"
                 data-status={s.key}
                 data-colour={s.colour}
@@ -596,12 +705,24 @@ export function OverlayLegend({
                     {s.label}
                     {s.look && s.key !== NO_STATUS.key && <span className="text-[10.5px] text-white/45">{LOOK_WORD[s.look]}</span>}
                   </span>
+                  {!data.timeline && (
+                    <span className="block pl-[18px] text-[10.5px] leading-snug text-white/55" data-testid="legend-rule">
+                      {s.meaning}
+                    </span>
+                  )}
                 </td>
                 <td className="py-[2px] text-right">{tags}</td>
                 <td className="py-[2px] pr-3 pl-2 text-right">{objects}</td>
               </tr>
             )
           })}
+          {absent.length > 0 && (
+            <tr className="text-white/40" data-testid="legend-absent" data-count={absent.length} title={absent.map((s) => s.label).join(", ")}>
+              <td className="px-3 py-[2px]" colSpan={3}>
+                {absent.length} other {absent.length === 1 ? "status" : "statuses"}: none in this scope
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
       {children}
@@ -611,7 +732,7 @@ export function OverlayLegend({
             {tally.unmodelledTotal} {tally.unmodelledTotal === 1 ? "tag has" : "tags have"} no model object: counted, not drawn.
           </p>
         )}
-        <p>Source: {data.source}. Hover a status for its rule.</p>
+        <p>Source: {data.source}.</p>
       </footer>
     </section>
   )
