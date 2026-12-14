@@ -24,6 +24,7 @@
     "verify:cms": "node scripts/verify-cms.mjs",
     "verify:tray": "node scripts/verify-tray.mjs",
     "verify:quick-signin": "node scripts/verify-quick-signin.mjs",
+    "verify:guide": "node scripts/verify-guide.mjs",
     "verify:tracking": "node scripts/verify-tracking.mjs",
     "verify:schedule": "node scripts/verify-schedule.mjs",
     "tour": "node scripts/tour.mjs"
