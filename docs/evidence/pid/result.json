@@ -1,17 +1,18 @@
 {
-  "ranAt": "2026-12-13T16:48:42.822Z",
+  "ranAt": "2026-12-14T00:11:54.189Z",
   "chromium": "156.0.8078.4",
   "origins": {
-    "shell": "http://localhost:3300",
-    "register": "http://127.0.0.1:3401",
-    "docs": "http://127.0.0.2:3402",
-    "pid": "http://127.0.0.3:3403",
-    "twin": "http://127.0.0.4:3404",
-    "falkor": "http://127.0.0.5:3405",
-    "ecl": "http://127.0.0.6:3406",
-    "findings": "http://127.0.0.7:3407",
-    "cms": "http://127.0.0.8:3408",
-    "tracking": "http://127.0.0.9:3409"
+    "shell": "http://localhost:3800",
+    "register": "http://127.0.0.1:3901",
+    "docs": "http://127.0.0.2:3902",
+    "pid": "http://127.0.0.3:3903",
+    "twin": "http://127.0.0.4:3904",
+    "falkor": "http://127.0.0.5:3905",
+    "ecl": "http://127.0.0.6:3906",
+    "findings": "http://127.0.0.7:3907",
+    "cms": "http://127.0.0.8:3908",
+    "tracking": "http://127.0.0.9:3909",
+    "schedule": "http://127.0.0.10:3910"
   },
   "checks": [
     {
@@ -26,7 +27,7 @@
           "dischargePressure": "125 barg"
         },
         "hotspotInCanvas": true,
-        "ack": "16:48:06.011 ✓ context.ack from pid {\"selection\":\"338213a1-865f-48ef-aca8-98e941f4ef30\",\"panel\":\"pid\",\"handled\":true} 399 ms"
+        "ack": "00:10:42.923 ✓ context.ack from pid {\"selection\":\"f7950755-6c60-47c1-aa8b-9576a908a572\",\"panel\":\"pid\",\"handled\":true} 676 ms"
       }
     },
     {
@@ -77,6 +78,56 @@
       }
     },
     {
+      "id": "uc0-record",
+      "name": "in UC0 at 1920 x 1080 the P&ID shows Properties beside the drawing with the pump's record in view, and its bar keeps the whole drawing number (status shortened to AFC) with a read-only source badge",
+      "pass": true,
+      "detail": {
+        "slotWidth": 614,
+        "paneWidth": 200,
+        "title": "P-2101A",
+        "dischargePressure": "125 barg",
+        "pressureInView": true,
+        "drawingNumber": "JIC-SCS-PR-PID-2101",
+        "numberWhole": true,
+        "status": "AFC",
+        "sourceBadge": true
+      }
+    },
+    {
+      "id": "ink-on-yellow",
+      "name": "inside the selected pump's hotspot the drawing's own ink stays ink (darkest pixel near black) on a context-yellow ground",
+      "pass": true,
+      "detail": {
+        "darkest": 0.0775463,
+        "meanRgb": [
+          0.84959,
+          0.768936,
+          0
+        ],
+        "crop": "03d-pid-selected-label.png"
+      }
+    },
+    {
+      "id": "uc0-drawing-list",
+      "name": "the P&ID's opening list at its UC0 slot shows every drawing number on one line, one row per drawing, and no Not generated column",
+      "pass": true,
+      "detail": {
+        "headers": [
+          "Drawing No.",
+          "Title",
+          "Rev",
+          "Status",
+          "Items"
+        ],
+        "rows": 51,
+        "numbersOnOneLine": true,
+        "notGenerated": false,
+        "rowHeights": [
+          25
+        ]
+      }
+    },
+    {
       "id": "dms-pid-same-sheet",
       "name": "the DMS preview of JIC-SCS-PR-PID-2101 is the P&ID app's sheet: one page, same pixels, a tag box at every hotspot, the same pump value",
       "pass": true,
@@ -103,12 +154,12 @@
       "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
       "pass": true,
       "detail": {
-        "select": "16:48:20.657 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1771 ms",
+        "select": "00:11:03.870 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 6303 ms",
         "registerDetail": "SCS-PT-2102A",
         "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
         "acks": {
-          "register": "16:48:22.114 ✓ context.ack from register {\"selection\":\"2739358e-037c-4f39-9dc0-08a017af2208\",\"panel\":\"register\",\"handled\":true} 1457 ms",
-          "docs": "16:48:22.211 ✓ context.ack from docs {\"selection\":\"2739358e-037c-4f39-9dc0-08a017af2208\",\"panel\":\"docs\",\"handled\":true} 1554 ms"
+          "register": "00:11:08.558 ✓ context.ack from register {\"selection\":\"a7d2a3d4-d38a-479f-ab2f-512a95765209\",\"panel\":\"register\",\"handled\":true} 4688 ms",
+          "docs": "00:11:09.019 ✓ context.ack from docs {\"selection\":\"a7d2a3d4-d38a-479f-ab2f-512a95765209\",\"panel\":\"docs\",\"handled\":true} 5149 ms"
         }
       }
     },
@@ -120,7 +171,7 @@
         "itemTag": "PT-2102A",
         "plantTag": "SCS-PT-2102A",
         "bubbleOpen": true,
-        "select": "16:48:20.657 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1771 ms"
+        "select": "00:11:03.870 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 6303 ms"
       }
     },
     {
@@ -128,7 +179,7 @@
       "name": "Show in Model sends context.select for the item's plant tag with its native tag",
       "pass": true,
       "detail": {
-        "select": "16:48:26.866 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1397 ms"
+        "select": "00:11:17.546 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 2779 ms"
       }
     },
     {
@@ -165,7 +216,7 @@
         "drawing": "JIC-SCS-PR-PID-3102",
         "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
         "pidDesignPressure": "250 barg",
-        "ack": "16:48:32.771 ✓ context.ack from pid {\"selection\":\"a123a19e-0f86-4118-b996-2d056d9f9ed6\",\"panel\":\"pid\",\"handled\":true} 279 ms"
+        "ack": "00:11:33.557 ✓ context.ack from pid {\"selection\":\"147bc21b-513e-4c30-86a2-0191f95c4aad\",\"panel\":\"pid\",\"handled\":true} 935 ms"
       }
     },
     {
@@ -201,9 +252,9 @@
       "name": "every source app sends frame-ancestors with the shell origin only",
       "pass": true,
       "detail": {
-        "register": "frame-ancestors http://localhost:3300",
-        "docs": "frame-ancestors http://localhost:3300",
-        "pid": "frame-ancestors http://localhost:3300"
+        "register": "frame-ancestors http://localhost:3800",
+        "docs": "frame-ancestors http://localhost:3800",
+        "pid": "frame-ancestors http://localhost:3800"
       }
     },
     {
@@ -213,9 +264,9 @@
       "detail": {
         "secretsSearchedFor": 8,
         "searched": {
-          "messageLog": 73,
-          "urls": 440,
-          "serverLog": 104
+          "messageLog": 83,
+          "urls": 451,
+          "serverLog": 122
         },
         "leaks": []
       }

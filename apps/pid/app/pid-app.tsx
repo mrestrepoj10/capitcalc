@@ -27,6 +27,8 @@ function valueText(value: number | string | null, unit: string | null) {
   return `${value}${unit ? ` ${unitText(unit)}` : ""}`
 }
 const kindText = (kind: string) => kind.replace(/_/g, " ")
+/** The issue status as a narrow drawing bar and the drawing list show it. */
+const STATUS_SHORT: Record<string, string> = { "Approved for construction": "AFC" }
 
 /** Native tag first, then the plant tag; a native tag that names two items is not a match. */
 function findItem(index: PidIndex, id: string) {
@@ -51,6 +53,8 @@ export function PidApp({
   const [index, setIndex] = useState<PidIndex | null>(initialIndex)
   const [view, setView] = useState<View>({ kind: "list" })
   const [focus, setFocus] = useState<string | null>(null)
+  /** The attribute of the focused item that the shared context is about (RFP 3.4), by its library key. */
+  const [attribute, setAttribute] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
   const [details, setDetails] = useState<Record<string, PidDrawingDetail>>({})
   const [note, setNote] = useState<string | null>(null)
@@ -59,7 +63,7 @@ export function PidApp({
   const [showHotspots, setShowHotspots] = useState(true)
   const [finding, setFinding] = useState(false)
   const canvas = useRef<CanvasHandle | null>(null)
-  const pending = useRef<SelectionTarget | null>(initialSelection)
+  const pending = useRef<{ target: SelectionTarget; attribute: string | null } | null>(initialSelection && { target: initialSelection, attribute: null })
   const signedIn = session.state === "signed-in"
 
   const number = view.kind === "drawing" ? view.number : null
@@ -87,13 +91,14 @@ export function PidApp({
   const open = useCallback((drawing: string, tag: string | null) => {
     setView({ kind: "drawing", number: drawing })
     setFocus(tag)
+    setAttribute(null)
     setBubble(null)
     setFinding(false)
     setFocusRequest((n) => n + 1)
   }, [])
 
   const applySelection = useCallback(
-    (target: SelectionTarget, idx: PidIndex): SelectResult => {
+    (target: SelectionTarget, idx: PidIndex, attribute: string | null): SelectResult => {
       if (target.kind === "tag") {
         const item = findItem(idx, target.id)
         if (!item) {
@@ -105,6 +110,7 @@ export function PidApp({
         setNote(null)
         setPane("properties")
         open(item.drawing, item.tag)
+        setAttribute(attribute)
         return { handled: true }
       }
       if (target.kind === "document") {
@@ -124,12 +130,12 @@ export function PidApp({
     title: "SmartPlant P&ID",
     shellOrigin,
     status,
-    onSelect: (target) => {
+    onSelect: (target, selection) => {
       if (!signedIn || !index) {
-        pending.current = target
+        pending.current = { target, attribute: selection.attribute ?? null }
         return { handled: false, reason: "not signed in to SmartPlant P&ID; selection kept for after sign-in" }
       }
-      return applySelection(target, index)
+      return applySelection(target, index, selection.attribute ?? null)
     },
   })
 
@@ -148,9 +154,9 @@ export function PidApp({
     setSession(next)
     if (res.ok) {
       setIndex(res.body)
-      const target = pending.current
+      const kept = pending.current
       pending.current = null
-      if (target) applySelection(target, res.body)
+      if (kept) applySelection(kept.target, res.body, kept.attribute)
     }
   })
 
@@ -158,15 +164,16 @@ export function PidApp({
   useEffect(() => {
     if (appliedInitial.current || !signedIn || !index || !pending.current) return
     appliedInitial.current = true
-    const target = pending.current
+    const kept = pending.current
     pending.current = null
-    applySelection(target, index)
+    applySelection(kept.target, index, kept.attribute)
   }, [signedIn, index, applySelection])
 
   /** The user picked an item here: put it in context and tell the other panels. */
   const pick = useCallback(
     (item: { tag: string; pidTag: string }, opts: { bubble: boolean; pan: boolean }) => {
       setFocus(item.tag)
+      setAttribute(null)
       setNote(null)
       setBubble(opts.bubble ? item.tag : null)
       if (opts.pan) setFocusRequest((n) => n + 1)
@@ -266,17 +273,21 @@ export function PidApp({
               </div>
             )}
           </div>
-          <aside className="hidden w-[232px] shrink-0 flex-col border-l border-[var(--sdx-border)] bg-white @[640px]:flex" aria-label="Item">
-            <SidePane
-              pane={pane}
-              onPane={setPane}
-              item={view.kind === "drawing" ? focusItem : null}
-              detail={detail}
-              row={row}
-              onPick={(item) => pick(item, { bubble: false, pan: true })}
-              onOpenDocument={openDocument}
-            />
-          </aside>
+          {/* Properties beside the drawing from 560 px, so the item's record shows at UC0's and UC3's slot size. */}
+          {view.kind === "drawing" && (
+            <aside className="hidden w-[200px] shrink-0 flex-col border-l border-[var(--sdx-border)] bg-white @[560px]:flex @[800px]:w-[232px]" aria-label="Item" data-testid="side-pane">
+              <SidePane
+                pane={pane}
+                onPane={setPane}
+                item={focusItem}
+                attribute={attribute}
+                detail={detail}
+                row={row}
+                onPick={(item) => pick(item, { bubble: false, pan: true })}
+                onOpenDocument={openDocument}
+              />
+            </aside>
+          )}
         </div>
       )}
     </div>
@@ -308,11 +319,14 @@ function DrawingBar({
       <button type="button" onClick={onList} className="font-semibold hover:underline" data-testid="drawings-link">
         Drawings
       </button>
-      <span className="min-w-0 truncate text-[var(--sdx-crumb)]" data-testid="breadcrumb">
+      {/* The path gives way before the drawing number does. */}
+      <span className="flex min-w-0 text-[var(--sdx-crumb)]" data-testid="breadcrumb">
         {row ? (
           <>
-            JIC &rsaquo; {row.area} &rsaquo; {discipline} &rsaquo;{" "}
-            <span className="text-white" data-testid="drawing-number">
+            <span className="min-w-0 truncate">
+              JIC &rsaquo; {row.area} &rsaquo; {discipline} &rsaquo;&nbsp;
+            </span>
+            <span className="shrink-0 text-white" data-testid="drawing-number">
               {row.number}
             </span>
           </>
@@ -323,17 +337,25 @@ function DrawingBar({
       <span className="grow" />
       {row && (
         <>
-          <span className="rounded-[10px] bg-[var(--sdx-chip)] px-[7px] py-[2px] text-[11px]" data-testid="drawing-revision">
+          <span className="shrink-0 rounded-[10px] bg-[var(--sdx-chip)] px-[7px] py-[2px] text-[11px]" data-testid="drawing-revision">
             Rev {row.revision}
           </span>
-          <span className={`rounded-[10px] px-[7px] py-[2px] text-[11px] ${approved ? "bg-[var(--sdx-ok)]" : "bg-[var(--sdx-warn)]"}`}>{row.status}</span>
+          <span className={`shrink-0 rounded-[10px] px-[7px] py-[2px] text-[11px] ${approved ? "bg-[var(--sdx-ok)]" : "bg-[var(--sdx-warn)]"}`} title={row.status} data-testid="drawing-status">
+            <span className="hidden @[900px]:inline">{row.status}</span>
+            <span className="@[900px]:hidden">{STATUS_SHORT[row.status] ?? row.status}</span>
+          </span>
         </>
       )}
       <span className="mx-1 h-4 w-px bg-white/20" aria-hidden />
       {persona ? (
         <span className="flex items-center gap-2 text-[11.5px]">
-          <span data-testid="auth-state">Signed in as {persona}</span>
-          <span className="rounded-[10px] bg-[var(--sdx-chip)] px-[7px] py-[2px] text-[11px]">Read-only</span>
+          {/* Narrow, the shell's header names the persona and the drawing number keeps the room. */}
+          <span data-testid="auth-state" className="sr-only @[900px]:not-sr-only">
+            Signed in as {persona}
+          </span>
+          <span className="rounded-[10px] bg-[var(--sdx-chip)] px-[7px] py-[2px] text-[11px]" title="SmartPlant P&ID is the engineering company's database: viewed here, corrected by its owner">
+            Read-only source
+          </span>
           <button type="button" onClick={onSignOut} className="text-[var(--sdx-crumb)] hover:text-white hover:underline">
             Sign out
           </button>
@@ -378,7 +400,7 @@ function Toolbar(props: {
   onFit: () => void
 }) {
   return (
-    <div className="absolute top-2 left-2 z-10 flex gap-1" role="toolbar" aria-label="Drawing">
+    <div className="absolute top-2 left-2 z-10 flex gap-1 rounded-[4px] border border-[#cfd4da] bg-white p-[3px] shadow-[0_1px_3px_rgb(0_0_0/0.1)]" role="toolbar" aria-label="Drawing">
       <ToolButton label="Zoom in" onClick={props.onZoomIn}>
         <ZoomIn className="size-3.5" />
       </ToolButton>
@@ -496,8 +518,8 @@ function DrawingList({ drawings, onOpen }: { drawings: DrawingRow[]; onOpen: (nu
       <table className="w-full border-collapse text-left">
         <thead className="sticky top-0 bg-[#f3f4f6] text-[11.5px] text-[var(--sdx-muted)]">
           <tr>
-            {["Drawing No.", "Title", "Rev", "Status", "Items", "Sheet"].map((h) => (
-              <th key={h} className="border-b border-[var(--sdx-border)] px-2.5 py-1.5 font-semibold">
+            {["Drawing No.", "Title", "Rev", "Status", "Items"].map((h) => (
+              <th key={h} className="border-b border-[var(--sdx-border)] px-2.5 py-1.5 font-semibold whitespace-nowrap">
                 {h}
               </th>
             ))}
@@ -506,12 +528,15 @@ function DrawingList({ drawings, onOpen }: { drawings: DrawingRow[]; onOpen: (nu
         <tbody>
           {drawings.map((d) => (
             <tr key={d.number} data-row-key={d.number} onClick={() => onOpen(d.number)} className="cursor-pointer border-b border-[var(--sdx-line)] hover:bg-[#eef4fb]">
-              <td className="px-2.5 py-1 font-mono text-[var(--sdx-blue)]">{d.number}</td>
-              <td className="max-w-[280px] truncate px-2.5 py-1">{d.title}</td>
+              <td className="px-2.5 py-1 font-mono whitespace-nowrap text-[var(--sdx-blue)]">{d.number}</td>
+              <td className="w-full max-w-0 truncate px-2.5 py-1" title={d.title}>
+                {d.title}
+              </td>
               <td className="px-2.5 py-1">{d.revision}</td>
-              <td className="px-2.5 py-1">{d.status}</td>
+              <td className="px-2.5 py-1 whitespace-nowrap" title={d.status}>
+                {STATUS_SHORT[d.status] ?? d.status}
+              </td>
               <td className="tabular px-2.5 py-1 text-right">{d.items}</td>
-              <td className="px-2.5 py-1 text-[var(--sdx-muted)]">{d.generated ? "Generated" : "Not generated"}</td>
             </tr>
           ))}
         </tbody>
@@ -526,6 +551,7 @@ function SidePane({
   pane,
   onPane,
   item,
+  attribute,
   detail,
   row,
   onPick,
@@ -534,6 +560,7 @@ function SidePane({
   pane: Pane
   onPane: (pane: Pane) => void
   item: PidItemRow | null
+  attribute: string | null
   detail: PidDrawingDetail | null
   row: DrawingRow | null
   onPick: (item: PidItemRow) => void
@@ -552,7 +579,7 @@ function SidePane({
         </TabsTab>
       </TabsList>
       <TabsPanel value="properties" className="min-h-0 flex-1 overflow-auto">
-        {item && row ? <Properties item={item} row={row} /> : empty}
+        {item && row ? <Properties item={item} row={row} attribute={attribute} /> : empty}
       </TabsPanel>
       <TabsPanel value="related" className="min-h-0 flex-1 overflow-auto">
         {item && row && detail ? <Related item={item} row={row} detail={detail} onPick={onPick} onOpenDocument={onOpenDocument} /> : empty}
@@ -577,9 +604,9 @@ function ItemHeader({ item }: { item: PidItemRow }) {
   )
 }
 
-function Kv({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
+function Kv({ label, children, testId, context }: { label: string; children: ReactNode; testId?: string; context?: boolean }) {
   return (
-    <div className="grid grid-cols-[84px_1fr] gap-1.5 border-b border-[var(--sdx-line)] px-2.5 py-[5px]">
+    <div className="kv grid grid-cols-[84px_1fr] gap-1.5 border-b border-[var(--sdx-line)] px-2.5 py-[5px]" data-context={context || undefined}>
       <span className="text-[var(--sdx-muted)]">{label}</span>
       <span className="tabular min-w-0 break-words" data-testid={testId}>
         {children}
@@ -588,9 +615,18 @@ function Kv({ label, children, testId }: { label: string; children: ReactNode; t
   )
 }
 
-function Properties({ item, row }: { item: PidItemRow; row: DrawingRow }) {
+function Properties({ item, row, attribute }: { item: PidItemRow; row: DrawingRow; attribute: string | null }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // The attribute in context comes into view in this pane only: scrollIntoView would also scroll the shell.
+    const el = box.current?.querySelector<HTMLElement>('[data-context="true"]')
+    const pane = box.current?.parentElement
+    if (!el || !pane) return
+    const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop
+    if (top < pane.scrollTop || top + el.offsetHeight > pane.scrollTop + pane.clientHeight) pane.scrollTop = top - pane.clientHeight / 3
+  }, [item.tag, attribute])
   return (
-    <div data-testid="properties">
+    <div ref={box} data-testid="properties">
       <ItemHeader item={item} />
       <Kv label="Item tag" testId="props-item-tag">
         {item.pidTag}
@@ -602,7 +638,7 @@ function Properties({ item, row }: { item: PidItemRow; row: DrawingRow }) {
       )}
       <Kv label="Kind">{kindText(item.kind)}</Kv>
       {item.data.map((d) => (
-        <Kv key={d.key} label={d.label} testId={`prop-${d.key}`}>
+        <Kv key={d.key} label={d.label} testId={`prop-${d.key}`} context={d.key === attribute}>
           {valueText(d.value, d.unit)}
         </Kv>
       ))}

@@ -139,6 +139,56 @@ try {
     await pidShot("03b-pid-uc0-slot-synced.png")
     await shot("03c-uc0-1920.png")
     check("uc0-slot-in-view", "in UC0 at 1920 x 1080 the pump's hotspot is inside the P&ID's visible canvas, after the window shrinks under a synced pump and after a fresh sync", ["falkor", "twin", "pid", "register", "docs"].every((p) => panels.includes(p)) && resized.inside && synced.inside, { panels, tall, resized, synced })
+
+    // ---- tour shot 07: at its UC0 slot the P&ID shows the pump's record, names the drawing, and keeps the label readable ----
+    const frameBox = await page.locator(`iframe[title="${titles.pid}"]`).boundingBox()
+    const inside = (b, o) => Boolean(b && o) && b.x >= o.x - 0.5 && b.y >= o.y - 0.5 && b.x + b.width <= o.x + o.width + 0.5 && b.y + b.height <= o.y + o.height + 0.5
+    const pane = await pid.getByTestId("side-pane").boundingBox().catch(() => null)
+    const pressure = await pid.getByTestId("prop-discharge_pressure_barg").boundingBox().catch(() => null)
+    const bar = await pid.locator("header").first().boundingBox()
+    const number = await pid.getByTestId("drawing-number").boundingBox()
+    const record = {
+      slotWidth: Math.round(frameBox.width),
+      paneWidth: pane && Math.round(pane.width),
+      title: await prop("props-title"),
+      dischargePressure: await prop("prop-discharge_pressure_barg"),
+      pressureInView: inside(pressure, pane) && inside(pressure, frameBox),
+      drawingNumber: (await pid.getByTestId("drawing-number").textContent())?.trim(),
+      numberWhole: inside(number, bar) && inside(number, frameBox),
+      status: (await pid.getByTestId("drawing-status").innerText()).trim(),
+      sourceBadge: (await pid.getByText("Read-only source").count()) === 1,
+    }
+    check("uc0-record", "in UC0 at 1920 x 1080 the P&ID shows Properties beside the drawing with the pump's record in view, and its bar keeps the whole drawing number (status shortened to AFC) with a read-only source badge", record.slotWidth < 640 && record.paneWidth >= 190 && record.title === "P-2101A" && record.dischargePressure === "125 barg" && record.pressureInView && record.drawingNumber === "JIC-SCS-PR-PID-2101" && record.numberWhole && record.status === "AFC" && record.sourceBadge, record)
+    // The selected pump's label is ink on the context yellow: the darkest pixel inside the hotspot (inset past its ink outline) is near black.
+    const hot = await pid.getByTestId("hotspot-SCS-P-2101A").boundingBox()
+    const inset = 6
+    const labelPng = join(evidence, "03d-pid-selected-label.png")
+    await page.screenshot({ path: labelPng, clip: { x: hot.x + inset, y: hot.y + inset, width: hot.width - 2 * inset, height: hot.height - 2 * inset } })
+    const stats = execFileSync("convert", [labelPng, "-colorspace", "gray", "-format", "%[fx:minima] %[fx:maxima]", "info:"], { encoding: "utf8" }).trim().split(" ").map(Number)
+    const yellow = execFileSync("convert", [labelPng, "-format", "%[fx:mean.r] %[fx:mean.g] %[fx:mean.b]", "info:"], { encoding: "utf8" }).trim().split(" ").map(Number)
+    check("ink-on-yellow", "inside the selected pump's hotspot the drawing's own ink stays ink (darkest pixel near black) on a context-yellow ground", stats[0] < 0.15 && yellow[0] > 0.7 && yellow[1] > 0.6 && yellow[2] < 0.45, { darkest: stats[0], meanRgb: yellow, crop: labelPng.split("/").at(-1) })
+
+    // ---- tour shot 02: the drawing list opens readable at the same slot ----
+    await pid.getByTestId("drawings-link").click()
+    await pid.getByTestId("drawing-list").waitFor()
+    await pidShot("03e-pid-uc0-drawing-list.png")
+    const list = await pid.getByTestId("drawing-list").evaluate((el) => {
+      const lines = (td) => {
+        const r = document.createRange()
+        r.selectNodeContents(td)
+        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
+      }
+      const rows = [...el.querySelectorAll("tbody tr")]
+      return {
+        headers: [...el.querySelectorAll("thead th")].map((th) => th.textContent),
+        rows: rows.length,
+        numbersOnOneLine: rows.every((tr) => lines(tr.cells[0]) === 1),
+        notGenerated: el.innerText.includes("Not generated"),
+        rowHeights: [...new Set(rows.slice(0, 12).map((tr) => Math.round(tr.getBoundingClientRect().height)))],
+      }
+    })
+    check("uc0-drawing-list", "the P&ID's opening list at its UC0 slot shows every drawing number on one line, one row per drawing, and no Not generated column", list.rows === 51 && list.numbersOnOneLine && !list.notGenerated && !list.headers.includes("Sheet") && Math.max(...list.rowHeights) < 32, list)
+    await syncPump()
     await page.setViewportSize({ width: 2200, height: 1700 })
     await page.waitForTimeout(1000)
   }
