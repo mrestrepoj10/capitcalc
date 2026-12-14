@@ -105,12 +105,26 @@ export const Ack = z.discriminatedUnion("handled", [
 export type Ack = z.infer<typeof Ack>
 
 /**
+ * A demo persona, by the key each app's own sign-in takes as a login hint (as OIDC's
+ * login_hint). It names who to sign in as and proves nothing: which rights it carries is each
+ * app's decision, and only the app's own server issues a session for it.
+ */
+export const PersonaKey = z.enum(["package-engineer", "project-reviewer", "approver", "planner"])
+export type PersonaKey = z.infer<typeof PersonaKey>
+
+/**
  * Something only the shell asks of a panel. The panel does it through its own server, with its
  * own session, and answers with a command.result. Nothing in a command is a credential.
  */
 export const Command = z.discriminatedUnion("command", [
   /** End this panel's session with its own server; the app then shows its own sign-in. */
   z.strictObject({ command: z.literal("sign-out") }),
+  /**
+   * Quick sign-in: sign in as this persona inside the frame, through the app's own server,
+   * with the same one-time code exchange its sign-in window runs. The app's server mints and
+   * redeems the code and sets its own partitioned session cookie; the shell sees neither.
+   */
+  z.strictObject({ command: z.literal("sign-in"), persona: PersonaKey }),
   /** Return the app to its seeded state through its own server. Running it twice changes nothing more. */
   z.strictObject({ command: z.literal("reset") }),
 ])

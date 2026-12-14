@@ -237,13 +237,17 @@ describe("shell commands", () => {
 
   it("parses a command, its result and a shortcut, and refuses a credential smuggled into them", () => {
     const command = createEnvelope(SHELL_ID, "shell.command", { command: "sign-out" })
+    const signIn = createEnvelope(SHELL_ID, "shell.command", { command: "sign-in", persona: "approver" })
     const result = createEnvelope(REGISTER, "command.result", { request: command.id, panel: REGISTER, ok: true, changed: true, detail: "signed out" })
     const shortcut = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "presenter-tray" })
     const useCase = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "use-case-3" })
     const bar = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "command-bar" })
-    for (const envelope of [command, result, shortcut, useCase, bar]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    for (const envelope of [command, signIn, result, shortcut, useCase, bar]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
     const bad = [
-      { ...command, payload: { command: "sign-in", persona: "approver" } },
+      { ...command, payload: { command: "sign-in" } },
+      { ...command, payload: { command: "sign-in", persona: "admin" } },
+      { ...command, payload: { command: "sign-in", persona: "approver", code: "abc" } },
+      { ...command, payload: { command: "sign-in", persona: "approver", token: "abc" } },
       { ...command, payload: { command: "sign-out", token: "abc" } },
       { ...result, payload: { ...result.payload, panel: DOCS } },
       { ...shortcut, payload: { shortcut: "presenter-tray", keys: "ctrl+shift+." } },
