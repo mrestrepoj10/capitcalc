@@ -498,7 +498,11 @@ try {
   const seamsHeld = (travelFrames[0]?.bands ?? []).map(({ seam }, i) => {
     const neighbours = seam.split(" ").filter(Boolean)
     const ackAt = Object.fromEntries(neighbours.map((n) => [n, travelFrames.find((fr) => acked(fr.chips[n]))?.t ?? null]))
+    // An ack lands between the last sample without it and the first with it; the band's settle is
+    // stamped exactly, so it is judged against the earlier bound.
+    const ackAfter = Object.fromEntries(neighbours.map((n) => [n, travelFrames[travelFrames.findIndex((fr) => acked(fr.chips[n])) - 1]?.t ?? null]))
     const lastAck = neighbours.every((n) => ackAt[n] !== null) ? Math.max(...neighbours.map((n) => ackAt[n])) : Infinity
+    const lastAckAfter = neighbours.every((n) => ackAfter[n] !== null) ? Math.max(...neighbours.map((n) => ackAfter[n])) : lastAck
     const release = Math.min(lastAck, (syncAt ?? 0) + CAP)
     const shownAt = travelFrames.find((fr) => fr.bands[i].shown)?.t ?? null
     const fadeAt = travelFrames.find((fr) => fr.bands[i].settledAt !== null)?.bands[i].settledAt ?? travelFrames.find((fr) => fr.bands[i].fading)?.t ?? null
@@ -514,7 +518,7 @@ try {
       holdingSamples: holding.length,
       fadeAt,
       narrows,
-      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone && narrows,
+      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= Math.min(lastAckAfter, (syncAt ?? 0) + CAP) - 50 && gone && narrows,
     }
   })
   check(
