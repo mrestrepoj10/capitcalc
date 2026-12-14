@@ -375,8 +375,9 @@ try {
   await page.waitForTimeout(4000)
   await shot("07-uc0-synced-1920.png")
 
-  // ---- switching use case keeps the context -------------------------------------------------------
-  const selectsAtSwitch = (await log()).filter((l) => l.includes("context.select")).length
+  // ---- each use case opens on its own context: its last one, else its story's start ------------------
+  const shellSelects = async () => (await log()).filter((l) => l.includes("context.select from shell"))
+  const selectsAtSwitch = (await shellSelects()).length
   const pillsBefore = await page.getByTestId("pill").allInnerTexts()
   // Keys reach the shell, not a panel: focus leaves the frame the way a presenter's click does.
   await page.locator(".brand").click()
@@ -385,6 +386,8 @@ try {
   const layoutAnimationsByKey = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel")).length)
   const uc1Visible = await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))
   const uc1Chips = Object.fromEntries(await Promise.all(uc1Visible.map(async (a) => [a, (await chip(a).innerText()).replace(/\s+/g, " ")])))
+  const pillsUc1 = await page.getByTestId("pill").allInnerTexts()
+  const selectsUc1 = (await shellSelects()).length
   // The pointer animates: surviving panels travel, the rest fade.
   await page.locator('[data-uc="uc3"]').click()
   await page.waitForTimeout(30)
@@ -393,18 +396,25 @@ try {
   await shot("08-layout-change-midframe-1920.png")
   await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.closest?.(".panel") && a.play()))
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
+  // UC3's story starts on pump B: the shell sends it as an ordinary context.select, and every panel on the stage acks it.
+  const uc3Stage = await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))
+  const uc3 = await allAcked(PUMP_B, uc3Stage).catch(() => ({}))
+  const uc3Pill = await page.getByTestId("pill").and(page.locator("[data-active]")).innerText()
   await page.waitForTimeout(500)
   await shot("09-uc3-1920.png")
   await page.keyboard.press("1")
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  // UC0 gets its own last context back.
   const back = await allAcked(PUMP_A)
-  const pillsAfter = await page.getByTestId("pill").allInnerTexts()
-  const selectsAfterSwitch = (await log()).filter((l) => l.includes("context.select")).length
+  const pillsAfter = await page.getByTestId("pill").and(page.locator("[data-active]")).innerText()
+  const sent = (await shellSelects()).slice(selectsAtSwitch)
   check(
-    "switch-keeps-context",
-    "keys 2 then 1 and a click on UC3 change the layout; the context, the pills and every chip stay, and nothing is re-broadcast; keys switch without motion, the pointer with it",
-    uc1Visible.length >= 1 && Object.values(uc1Chips).every((c) => c.includes(PUMP_A)) && JSON.stringify(pillsBefore) === JSON.stringify(pillsAfter) && selectsAfterSwitch === selectsAtSwitch && PANELS.every((a) => back[a].includes(PUMP_A)) && layoutAnimationsByKey === 0 && layoutAnimationsByPointer > 0,
-    { uc1Visible, uc1Chips, pillsBefore, pillsAfter, selectsAtSwitch, selectsAfterSwitch, layoutAnimationsByKey, layoutAnimationsByPointer }
+    "switch-own-context",
+    `each use case opens on its own context, sent from the shell as a context.select: UC1 (no start of its own, ${PUMP_A} usable) keeps ${PUMP_A} and nothing is sent; UC3 opens on its story's ${PUMP_B}; back on UC0, its last ${PUMP_A}; keys switch without motion, the pointer with it`,
+    uc1Visible.length >= 1 && Object.values(uc1Chips).every((c) => c.includes(PUMP_A)) && JSON.stringify(pillsBefore) === JSON.stringify(pillsUc1) && selectsUc1 === selectsAtSwitch &&
+      uc3Pill.includes(PUMP_B) && uc3Stage.every((a) => uc3[a]?.includes(PUMP_B)) && pillsAfter.includes(PUMP_A) && PANELS.every((a) => back[a].includes(PUMP_A)) &&
+      sent.length === 2 && sent[0].includes(PUMP_B) && sent[1].includes(PUMP_A) && layoutAnimationsByKey === 0 && layoutAnimationsByPointer > 0,
+    { uc1Visible, uc1Chips, pillsBefore, pillsUc1, uc3Pill, uc3, pillsAfter, sent: sent.map((l) => l.slice(0, 100)), layoutAnimationsByKey, layoutAnimationsByPointer }
   )
 
   // ---- a layout change moves panels at their final size: no scale, no dim, a clip reveals them ------
@@ -479,6 +489,10 @@ try {
   await page.locator(".brand").click()
   await page.keyboard.press("2")
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc1"]')).waitFor()
+  // UC1 is back on its own last context, the pump; its story opens the vendor document from there (RFP 3.2 step 4).
+  await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: PUMP_A }).waitFor({ timeout: 10_000 }).catch(() => {})
+  await f.docs.locator(`[data-row-key="${VENDOR_DOC}"]`).click()
+  await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: VENDOR_DOC }).waitFor()
   const shareUc1 = await readShare()
   await shot("15-share-context-uc1-1920.png")
   await page.keyboard.press("Escape")

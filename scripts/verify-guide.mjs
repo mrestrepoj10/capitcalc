@@ -79,6 +79,45 @@ try {
   const calloutOpen = () => page.locator('[data-testid="callout"][data-open]').isVisible()
   const waitCallout = () => page.locator('[data-testid="callout"][data-open]').waitFor({ timeout: 20_000 })
   const panelBox = (app) => page.locator(`[data-panel="${app}"]`).boundingBox()
+  /**
+   * The 3D viewer has drawn its final frame. In software WebGL it draws for seconds after a flight;
+   * a shot before that catches its frame half drawn: the chips' fills with no text on them (07).
+   */
+  const twinDrawn = () => frameOf("twin")?.evaluate(() => Promise.race([window.capitcalcTwin?.drawn(), new Promise((r) => setTimeout(r, 30_000))]))
+  /**
+   * The 3D viewer's dark focus chip as a screenshot shows it: the chip's fill (its left padding),
+   * how many of its pixels are text (far from the fill), and the text's contrast with the fill
+   * (WCAG ratio, of the brightest tenth of the text pixels).
+   */
+  const focusChipLook = async () => {
+    const iframe = page.locator('[data-panel="twin"] iframe')
+    const box = await iframe.boundingBox()
+    const scale = await iframe.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform).a)
+    const chip = await frameOf("twin").evaluate(() => {
+      const r = document.querySelector('[data-testid="focus-chip"]').getBoundingClientRect()
+      return { x: r.x, y: r.y, w: r.width, h: r.height }
+    })
+    const png = await page.screenshot()
+    const at = { x: box.x + chip.x * scale, y: box.y + chip.y * scale, w: chip.w * scale, h: chip.h * scale }
+    return page.evaluate(
+      async ([b64, at]) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${b64}`
+        await img.decode()
+        const g = new OffscreenCanvas(img.width, img.height).getContext("2d")
+        g.drawImage(img, 0, 0)
+        const lum = ([r, gr, b]) => [r, gr, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0)
+        const fill = [...g.getImageData(Math.round(at.x + 3), Math.round(at.y + at.h / 2), 1, 1).data.slice(0, 3)]
+        const d = g.getImageData(Math.round(at.x), Math.round(at.y), Math.round(at.w), Math.round(at.h)).data
+        const text = []
+        for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - fill[0]) + Math.abs(d[i + 1] - fill[1]) + Math.abs(d[i + 2] - fill[2]) > 90) text.push(lum([d[i], d[i + 1], d[i + 2]]))
+        text.sort((a, b) => b - a)
+        const bright = text.length ? text[Math.floor(text.length / 10)] : lum(fill)
+        return { fill, textPx: text.length, contrast: +((bright + 0.05) / (lum(fill) + 0.05)).toFixed(2) }
+      },
+      [png.toString("base64"), at]
+    )
+  }
   const inside = (p, box) => p && box && p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height
   /** The shell's log as the message log tab shows it. */
   const logLines = async () => {
@@ -247,6 +286,7 @@ try {
     { glide, end }
   )
   await waitCallout()
+  await twinDrawn()
   await shot("06-step-2-3d-1920.png")
   const do2 = await page.getByTestId("callout-do").count()
   check("do-only-shell", "step 2 (look at the 3D viewer) has no Do this step: the shell has nothing to do there", do2 === 0, { do2 })
@@ -307,7 +347,26 @@ try {
     )
     .catch(() => {})
   const onControl = await beacon()
+  await twinDrawn()
   await shot("07-step-3-register-attribute-1920.png")
+  // ---- a dimmed panel is the same panel at lower emphasis: its dark focus chip fades, its text stays -------------
+  const dimLook = await focusChipLook()
+  const twinOpacity = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-panel="twin"] > .frame')).opacity)
+  const twinHead = await panelBox("twin")
+  await page.mouse.move(twinHead.x + twinHead.width / 2, twinHead.y + 12, { steps: 4 }) // its header: hovering lifts it
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-panel="twin"] > .frame')).opacity === "1", null, { timeout: 5000 }).catch(() => {})
+  const litOpacity = await twinOpacity()
+  const litLook = await focusChipLook()
+  await page.mouse.move(60, 24, { steps: 4 })
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-panel="twin"] > .frame')).opacity === "0.55", null, { timeout: 5000 }).catch(() => {})
+  const card = (await page.locator('[data-panel="twin"]').evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g).map(Number)
+  const faded = litLook.fill.map((v, i) => Math.round(0.55 * v + 0.45 * card[i]))
+  check(
+    "dim-fades",
+    "a dimmed panel is the same panel at 55% (shot 07): the 3D viewer's dark focus chip reads as its lit colour faded over the card, not a flat block painted over it, and keeps its text, at a contrast of about 3:1 (2.8 or more)",
+    litOpacity === "1" && dimLook.fill.every((v, i) => Math.abs(v - faded[i]) <= 12) && dimLook.textPx >= 0.6 * litLook.textPx && dimLook.contrast >= 2.8,
+    { dim: dimLook, lit: litLook, expectedDimFill: faded, litOpacity }
+  )
   // The same step with the control gone from the register's page: the register says not shown.
   await frameOf("register").evaluate(() => document.querySelectorAll('[data-guide~="blank-attribute"]').forEach((e) => e.setAttribute("data-guide", "hidden-for-test")))
   await page.getByTestId("guide-back").click()
@@ -448,6 +507,39 @@ try {
   check("tabs-follow", "picking UC1 in the switcher while the guide runs moves the guide to UC1's first step with no intro card", /^· 1 of 7 · Pick the system/.test(followed.bar) && followed.intro === 0 && followed.stage === "uc1", followed)
   await page.getByTestId("guide-exit").click()
   await page.getByTestId("step-bar").waitFor({ state: "detached" })
+
+  // ---- a use case opens on its own context: its last one, else its story's start; the guide's step 1 the same --------
+  const current = () => page.getByTestId("pill").and(page.locator("[data-active]")).innerText().then((t) => t.replace(/\s+/g, " ").trim(), () => "")
+  const contextIs = (id) => page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: id }).waitFor({ timeout: 15_000 }).then(() => true, () => false)
+  const tab = async (uc) => {
+    await page.locator(`[data-uc="${uc}"]`).click()
+    await page.getByTestId("stage").and(page.locator(`[data-use-case="${uc}"]`)).waitFor()
+  }
+  const opening = {}
+  await tab("uc3")
+  opening.uc3 = (await contextIs("SCS-P-2101B")) && (await current())
+  await tab("uc4") // shot 59: UC4 opened on UC3's pump and its pending approval
+  opening.uc4 = (await contextIs("SCS-PM-2101R")) && (await current())
+  opening.uc4Register = await f.register
+    .getByTestId("detail-tag")
+    .filter({ hasText: "SCS-PM-2101R" })
+    .waitFor({ timeout: 30_000 })
+    .then(() => "SCS-PM-2101R", () => f.register.getByTestId("detail-tag").textContent({ timeout: 1000 }).catch(() => null))
+  await tab("uc3")
+  opening.uc3Again = (await contextIs("SCS-P-2101B")) && (await current())
+  await page.getByTestId("guide-button").click()
+  await page.getByTestId("guide-start-uc4").click()
+  await page.getByTestId("guide-intro-start").click()
+  await stepIs(1, 6)
+  opening.guideUc4 = (await contextIs("SCS-PM-2101R")) && (await current())
+  await page.getByTestId("guide-exit").click()
+  await page.getByTestId("step-bar").waitFor({ state: "detached" })
+  check(
+    "own-context",
+    "each use case opens on its own context, sent from the shell as a context.select: UC3 on its story's pump B; UC4 on its replacement motor, in the register too, not on UC3's pump (tour shot 59); UC3 again on its own last context; the guide's UC4 step 1 on the motor, as the switcher",
+    /SCS-P-2101B/.test(opening.uc3 || "") && /SCS-PM-2101R/.test(opening.uc4 || "") && opening.uc4Register === "SCS-PM-2101R" && /SCS-P-2101B/.test(opening.uc3Again || "") && /SCS-PM-2101R/.test(opening.guideUc4 || ""),
+    opening
+  )
 
   messageLog = await logLines()
   check("no-errors", "the shell logged no error and threw nothing while the guide ran", shellErrors.length === 0, shellErrors)
