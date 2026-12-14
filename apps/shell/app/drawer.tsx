@@ -303,6 +303,23 @@ function MessageLog({ log, panels }: { log: ReadonlyArray<LogEntry>; panels: Pan
   )
 }
 
+/**
+ * Each panel's session from a quick sign-in, as the app answered it: the time its own server
+ * issued the session. A later sign-out command clears it.
+ */
+function quickSessions(log: ReadonlyArray<LogEntry>) {
+  const signIns = new Set<string>()
+  const issued = new Map<string, number>()
+  for (const e of log) {
+    if (e.kind !== "relayed") continue
+    const { envelope } = e
+    if (envelope.topic === "shell.command" && envelope.payload.command === "sign-in") signIns.add(envelope.id)
+    else if (envelope.topic === "shell.command" && envelope.payload.command === "sign-out") for (const id of e.to) issued.delete(id)
+    else if (envelope.topic === "command.result" && envelope.payload.ok && signIns.has(envelope.payload.request)) issued.set(envelope.from, e.at)
+  }
+  return issued
+}
+
 /** Panels in the workspace that said hello since their frame loaded and whose link is up. */
 function activePanels(panels: PanelEntry[], states: ReadonlyMap<string, PanelState | undefined>, health: ReadonlyMap<string, Health>) {
   return panels.filter((p) => states.get(p.id)?.phase === "connected" && health.get(p.id)?.kind !== "offline")
@@ -337,6 +354,7 @@ function Scorecard({
   const max = Math.max(1, ...recent)
   const onboarded = onboardingTimes(registry.onboardings, log, allowlist).filter((o) => o.syncMs !== null)
   const lastOnboarded = onboarded.at(-1)
+  const issued = quickSessions(log)
   return (
     <div className="dscore" data-testid="scorecard">
       <div className="tile">
@@ -454,6 +472,12 @@ function Scorecard({
                         <i />
                         {auth.label}
                         {h?.kind === "degraded" && <span className="warn"> · degraded</span>}
+                        {auth.key === "signed-in" && issued.has(panel.id) && (
+                          <span className="issued" data-testid={`score-issued-${panel.id}`} title={`Quick sign-in: the app's own server issued this session at ${time(issued.get(panel.id)!)}; see its command.result in the message log`}>
+                            {" "}
+                            · own server
+                          </span>
+                        )}
                       </span>
                     )}
                   </td>

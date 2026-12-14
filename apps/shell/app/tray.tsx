@@ -1,25 +1,71 @@
 "use client"
 
-import type { PanelState } from "@capitcalc/contract"
+import type { PanelState, PersonaKey } from "@capitcalc/contract"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
-import { X } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
+import { ChevronDown, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import { authOf } from "@/app/panel-header"
 import type { CommandOutcome, PanelEntry } from "@/app/workspace"
 import type { Link, Presence } from "@/lib/presence"
-import type { ShellSettings } from "@/lib/settings"
+import { quickPersona, type QuickSignIn, type ShellSettings } from "@/lib/settings"
 
 /**
  * The demo personas, by the key each app's own sign-in window takes as a login hint. Which
  * rights a persona has is each app's decision, never the workspace's.
  */
-export const PERSONAS = [
+export const PERSONAS: ReadonlyArray<{ key: PersonaKey; label: string }> = [
   { key: "package-engineer", label: "Package engineer" },
   { key: "project-reviewer", label: "Project reviewer" },
   { key: "approver", label: "Approver" },
   { key: "planner", label: "Planner" },
-] as const
+]
+const initials = (label: string) =>
+  label
+    .split(" ")
+    .map((w) => w[0]!.toUpperCase())
+    .join("")
+const PERSONA_ITEMS = PERSONAS.map((p) => ({ value: p.key, label: p.label }))
+
+/** An open list or its trigger: Escape there closes the list, not the tray. */
+export const OPEN_LIST = '[aria-expanded="true"], [role="listbox"], [role="menu"]'
+
+/** What the tray asks of quick sign-in; every sign-in and sign-out goes through each app's own server. */
+export interface QuickControls {
+  toggle: (on: boolean) => void
+  persona: (persona: PersonaKey) => void
+  signInAll: () => void
+  override: (panel: string, persona: PersonaKey) => void
+}
+
+/** A persona picker that grows from its trigger, like every shell menu. */
+function PersonaSelect({ value, onChange, label, testId, className, short }: { value: PersonaKey; onChange: (p: PersonaKey) => void; label: string; testId: string; className: string; short?: boolean }) {
+  const current = PERSONAS.find((p) => p.key === value)!.label
+  return (
+    <Select items={PERSONA_ITEMS} value={value} onValueChange={(next) => next && onChange(next as PersonaKey)}>
+      <SelectTrigger className={`${className} pressable menu-btn`} aria-label={short ? `${label} ${current}` : label} title={short ? current : undefined} data-testid={testId}>
+        {short ? (
+          <span>
+            <span className="pre">as </span>
+            {initials(current)}
+          </span>
+        ) : (
+          <SelectValue />
+        )}
+        <ChevronDown size={12} aria-hidden />
+      </SelectTrigger>
+      <SelectContent className="menu" side="bottom" align="start" sideOffset={4}>
+        {PERSONAS.map((p) => (
+          <SelectItem key={p.key} value={p.key} className="menu-item" data-testid={`${testId}-${p.key}`}>
+            {p.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 export interface PersonaRun {
   persona: string
@@ -57,6 +103,9 @@ export function Tray({
   onPersona,
   onContinue,
   onSignOut,
+  quick,
+  quickResults,
+  onQuick,
   reset,
   onReset,
   onLink,
@@ -71,6 +120,10 @@ export function Tray({
   onPersona: (persona: string) => void
   onContinue: () => void
   onSignOut: () => void
+  quick: QuickSignIn
+  /** Each panel's answer to its last quick sign-in; null while it is still signing in. */
+  quickResults: ReadonlyMap<string, CommandOutcome | null>
+  onQuick: QuickControls
   reset: ResetRun | null
   onReset: () => void
   onLink: (id: string, link: Link) => void
@@ -97,7 +150,8 @@ export function Tray({
       aria-label="Presenter tray"
       data-testid="tray"
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose()
+        // Escape in a persona list, portalled out of the tray, or on its open trigger closes the list, not the tray.
+        if (e.key === "Escape" && ref.current?.contains(e.target as Node) && !(e.target as Element).closest(OPEN_LIST)) onClose()
       }}
     >
       <header className="tray-head">
@@ -110,37 +164,64 @@ export function Tray({
       </header>
 
       <section className="tray-sec" aria-labelledby="tray-persona">
-        <h6 id="tray-persona">Persona</h6>
-        <SegmentedControl
-          className="seg two"
-          aria-label="Sign every panel in as"
-          value={sharedKey}
-          onValueChange={(next, details) => {
-            // Arrow keys only move: a persona switch opens a sign-in window per app, so it waits for Space or a click.
-            if (details.reason === "list-navigation") return details.cancel()
-            if (next) onPersona(next)
-          }}
-        >
-          {PERSONAS.map((p) => (
-            <SegmentedControlItem key={p.key} value={p.key} className="pressable" data-testid={`persona-${p.key}`}>
-              {p.label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-        {nextBlocked && (
-          <div className="tray-note warn" data-testid="persona-continue">
-            The browser opened one sign-in window per click.
-            <button type="button" className="btn-sm pressable" onClick={onContinue}>
-              Sign in to {nextBlocked.title}
-              <span className="num"> ({personaRun!.blocked.length} left)</span>
-            </button>
-          </div>
-        )}
-        <div className="tray-row">
-          <button type="button" className="btn-sm pressable" data-testid="sign-everyone-out" onClick={onSignOut}>
-            Sign every panel out
-          </button>
+        <div className="tray-sec-head">
+          <h6 id="tray-persona">Persona</h6>
+          <label className="tray-switch">
+            Quick sign-in
+            <Switch className="switch" checked={quick.on} onCheckedChange={(on) => onQuick.toggle(on)} data-testid="quick-switch">
+              <SwitchThumb className="switch-thumb" />
+            </Switch>
+          </label>
         </div>
+        {quick.on ? (
+          <>
+            <div className="tray-split" data-testid="quick-controls">
+              <button type="button" className="btn-sm strong pressable" data-testid="quick-sign-in-all" onClick={onQuick.signInAll}>
+                Sign in all as
+              </button>
+              <PersonaSelect value={quick.persona} onChange={onQuick.persona} label="Persona for every panel" testId="quick-persona" className="btn-sm" />
+            </div>
+            <p className="tray-hint">Each app signs itself in, inside its own frame, through its own server. Set one app apart below.</p>
+            <div className="tray-row">
+              <button type="button" className="btn-sm pressable" data-testid="quick-sign-out-all" onClick={onSignOut}>
+                Sign out all
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <SegmentedControl
+              className="seg two"
+              aria-label="Sign every panel in as"
+              value={sharedKey}
+              onValueChange={(next, details) => {
+                // Arrow keys only move: a persona switch opens a sign-in window per app, so it waits for Space or a click.
+                if (details.reason === "list-navigation") return details.cancel()
+                if (next) onPersona(next)
+              }}
+            >
+              {PERSONAS.map((p) => (
+                <SegmentedControlItem key={p.key} value={p.key} className="pressable" data-testid={`persona-${p.key}`}>
+                  {p.label}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            {nextBlocked && (
+              <div className="tray-note warn" data-testid="persona-continue">
+                The browser opened one sign-in window per click.
+                <button type="button" className="btn-sm pressable" onClick={onContinue}>
+                  Sign in to {nextBlocked.title}
+                  <span className="num"> ({personaRun!.blocked.length} left)</span>
+                </button>
+              </div>
+            )}
+            <div className="tray-row">
+              <button type="button" className="btn-sm pressable" data-testid="sign-everyone-out" onClick={onSignOut}>
+                Sign every panel out
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="tray-sec" aria-labelledby="tray-panels">
@@ -150,20 +231,35 @@ export function Tray({
             const asked = personaRun?.targets.includes(panel.id)
             const done = asked && auth.key === "signed-in" && auth.label === target
             const link = presence.get(panel.id)?.link ?? "live"
+            const answer = quickResults.get(panel.id)
+            const quickState = !quick.on || answer === undefined ? undefined : answer === null ? "waiting" : answer.ok ? "signed-in" : "failed"
+            const mark = quickState ? { waiting: "…", "signed-in": "✓", failed: "!" }[quickState] : done ? "✓" : asked ? "…" : ""
             return (
-              <li key={panel.id} data-panel={panel.id} data-auth={auth.key}>
+              <li key={panel.id} data-panel={panel.id} data-auth={auth.key} data-quick={quickState}>
                 <span className="tray-who">
                   <span>{panel.title}</span>
                   <span className="origin mono" data-testid={`tray-origin-${panel.id}`}>
                     {panel.origin.replace(/^https?:\/\//, "")}
                   </span>
-                  <span className="st" data-auth={auth.key}>
-                    <i />
-                    {auth.label}
+                  <span className="tray-st-line">
+                    <span className="st" data-auth={auth.key}>
+                      <i />
+                      {auth.label}
+                    </span>
+                    {quick.on && (
+                      <PersonaSelect
+                        value={quickPersona(quick, panel.id)}
+                        onChange={(p) => onQuick.override(panel.id, p)}
+                        label={`Sign ${panel.title} in as`}
+                        testId={`quick-persona-${panel.id}`}
+                        className={`sel-mini${quick.overrides[panel.id] ? " set" : ""}`}
+                        short
+                      />
+                    )}
                   </span>
                 </span>
-                <span className="mark" aria-label={done ? "switched" : undefined}>
-                  {done ? "✓" : asked ? "…" : ""}
+                <span className="mark" data-mark={quickState} title={answer && !answer.ok ? answer.reason : undefined} aria-label={done || quickState === "signed-in" ? "signed in" : undefined}>
+                  {mark}
                 </span>
                 <SegmentedControl className="seg mini" aria-label={`${panel.title} link`} value={link} onValueChange={(next) => next && onLink(panel.id, next as Link)}>
                   {LINKS.map((l) => (

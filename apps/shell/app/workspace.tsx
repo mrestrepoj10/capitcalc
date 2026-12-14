@@ -1,21 +1,21 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
+import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { Stage, type LayoutMotion } from "@/app/stage"
 import { Switcher } from "@/app/switcher"
-import { Tray, type PersonaRun, type ResetRun } from "@/app/tray"
+import { OPEN_LIST, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
 import { contextView } from "@/lib/context"
 import { leaves, USE_CASES, type UseCaseId } from "@/lib/layout"
 import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
 import { addPanel, presetTrees, removePanel, replacePanel, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
-import type { ShellSettings } from "@/lib/settings"
+import { quickPersona, type QuickSignIn, type ShellSettings } from "@/lib/settings"
 
 export interface PanelEntry {
   id: string
@@ -254,6 +254,8 @@ export function Workspace({
           setResetSent((m) => new Map(m).set(panel.id, { request: envelope.id }))
         } else setResetSkipped((s) => new Set(s).add(panel.id))
       }
+      // Quick sign-in is on and signed in: a panel that joins or loads again signs itself in the same way.
+      if (settings.quick.on && settings.quick.active && state.manifest.subscribes.includes("shell.command")) quickSignIn([panel.id], settings.quick)
       if (current && current.origin !== panel.id && state.manifest.subscribes.includes("context.select")) {
         const envelope = broker.send("context.select", current.selection, [id])
         setRedelivered((s) => new Set(s).add(envelope.id))
@@ -323,7 +325,42 @@ export function Workspace({
     })
     if (ids.length) broker.send("shell.command", { command: "sign-out" }, ids.map((p) => PanelId.parse(p.id)))
     setPersonaRun(null)
+    setQuickSent(new Map())
+    if (settings.quick.active) setQuick({ ...settings.quick, active: false })
   }
+
+  // ---- quick sign-in: the shell names a persona; each app signs itself in, in its frame, through its own server ----
+  /** The request each panel was last sent, so the tray shows the app's own answer. */
+  const [quickSent, setQuickSent] = useState<Map<string, MessageId>>(new Map())
+  const setQuick = (quick: QuickSignIn) => onSettings({ ...settings, quick })
+  const takesCommands = (id: string) => {
+    const s = states.get(id)
+    return presence.get(id)?.link !== "offline" && s?.phase === "connected" && s.manifest.subscribes.includes("shell.command")
+  }
+  function quickSignIn(ids: string[], quick: QuickSignIn) {
+    const sent = ids.map((id) => [id, broker.send("shell.command", { command: "sign-in", persona: quickPersona(quick, id) }, [PanelId.parse(id)]).id] as const)
+    setQuickSent((m) => new Map([...m, ...sent]))
+  }
+  const quickControls: QuickControls = {
+    toggle: (on) => {
+      setQuick({ ...settings.quick, on, active: on && settings.quick.active })
+      if (!on) setQuickSent(new Map())
+    },
+    persona: (persona) => setQuick({ ...settings.quick, persona }),
+    signInAll: () => {
+      const next = { ...settings.quick, active: true }
+      setQuick(next)
+      quickSignIn(panels.map((p) => p.id).filter(takesCommands), next)
+    },
+    override: (id: string, persona: PersonaKey) => {
+      const overrides = { ...settings.quick.overrides, [id]: persona }
+      if (persona === settings.quick.persona) delete overrides[id]
+      const next = { ...settings.quick, overrides }
+      setQuick(next)
+      if (takesCommands(id)) quickSignIn([id], next)
+    },
+  }
+  const quickResults = new Map([...quickSent].map(([id, request]) => [id, results.get(request) ?? null]))
 
   // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
@@ -342,7 +379,8 @@ export function Workspace({
     }
     const t = e.target as HTMLElement | null
     if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, [contenteditable]")) return
-    if (e.key === "Escape" && trayOpen) onTray(false)
+    // Escape in an open list (the tray's persona pickers) closes the list, not the tray.
+    if (e.key === "Escape" && trayOpen && !t?.closest(OPEN_LIST)) onTray(false)
     else if (e.key === "/") {
       e.preventDefault()
       runShortcut("command-bar")
@@ -442,6 +480,9 @@ export function Workspace({
           onPersona={switchPersona}
           onContinue={continueSignIns}
           onSignOut={signEveryoneOut}
+          quick={settings.quick}
+          quickResults={quickResults}
+          onQuick={quickControls}
           reset={reset}
           onReset={onReset}
           onLink={setLink}
