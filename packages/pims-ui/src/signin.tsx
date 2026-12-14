@@ -21,10 +21,21 @@ export const PERSONA_OPTIONS = [
 ] as const
 
 /**
- * The app's own sign-out, for the shell's sign-out command (see usePanel). One app per page,
- * so one slot. It ends the session through the app's own server; the shell never sees it.
+ * The app's own sign-out and quick sign-in, for the shell's commands (see usePanel). One app
+ * per page, so one slot. Both go through the app's own server; the shell never sees a code or
+ * a session.
  */
-export const sessionControl: { signOut: (() => Promise<void>) | null } = { signOut: null }
+export const sessionControl: {
+  signOut: (() => Promise<void>) | null
+  signIn: ((persona: string) => Promise<{ changed: boolean; displayName: string }>) | null
+} = { signOut: null, signIn: null }
+
+const post = (path: string, body?: unknown) =>
+  fetch(path, {
+    method: "POST",
+    credentials: "include",
+    ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  })
 
 /**
  * The framed app opens its own /signin popup; the popup posts a one-time code to windows on
@@ -38,24 +49,32 @@ export function usePopupSignIn(messageType: string, onSession: (session: Session
   useEffect(() => {
     latest.current = onSession
   })
-  /** A sign-out in flight; a code that arrives meanwhile is redeemed after it, never before. */
-  const signingOut = useRef<Promise<unknown>>(Promise.resolve())
+  /** The app's own sign-in and sign-out run one at a time, in the order they were asked for. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const serial = <T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.current.then(task, task)
+    queue.current = run.catch(() => null)
+    return run
+  }
+
+  /** Redeems a one-time code with this app's server, which sets its partitioned session cookie. */
+  async function exchange(code: string): Promise<SessionView | null> {
+    const res = await post("/api/auth/exchange", { code })
+    return res.ok ? ((await res.json()) as SessionView) : null
+  }
 
   useEffect(() => {
-    const onMessage = async (event: MessageEvent) => {
+    const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return
       const data = event.data as { type?: unknown; code?: unknown }
       if (data?.type !== messageType || typeof data.code !== "string") return
+      const code = data.code
       setError(null)
-      await signingOut.current
-      const res = await fetch("/api/auth/exchange", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: data.code }),
+      void serial(async () => {
+        const session = await exchange(code)
+        if (!session) return setError("Sign-in failed. Try again.")
+        latest.current(session)
       })
-      if (!res.ok) return setError("Sign-in failed. Try again.")
-      latest.current((await res.json()) as SessionView)
     }
     window.addEventListener("message", onMessage)
     return () => window.removeEventListener("message", onMessage)
@@ -68,17 +87,40 @@ export function usePopupSignIn(messageType: string, onSession: (session: Session
   }
 
   /** Ends the session with the app's own server. */
-  async function signOut() {
-    const done = fetch("/api/auth/signout", { method: "POST", credentials: "include" })
-    signingOut.current = done.catch(() => null)
-    await done
-    latest.current({ state: "signed-out" })
+  function signOut() {
+    return serial(async () => {
+      await post("/api/auth/signout")
+      latest.current({ state: "signed-out" })
+    })
+  }
+
+  /**
+   * Quick sign-in, asked by the shell: the sign-in window's own two calls, made by this frame.
+   * The app's server mints a one-time code for the persona and redeems it for its session
+   * cookie, partitioned under the site that frames it; the code never leaves this frame. A
+   * session for another persona is ended with the server first; one for this persona is kept.
+   */
+  function signInAs(persona: string) {
+    return serial(async () => {
+      const current = (await (await fetch("/api/session", { credentials: "include" })).json()) as SessionView
+      if (current.state === "signed-in" && current.persona === persona) return { changed: false, displayName: current.displayName }
+      if (current.state === "signed-in") await post("/api/auth/signout")
+      const minted = await post("/api/auth/code", { persona })
+      if (!minted.ok) throw new Error(`the app's server refused the sign-in (${minted.status})`)
+      const session = await exchange(((await minted.json()) as { code: string }).code)
+      if (session?.state !== "signed-in") throw new Error("the app's server refused the sign-in code")
+      setError(null)
+      latest.current(session)
+      return { changed: true, displayName: session.displayName }
+    })
   }
 
   useEffect(() => {
     sessionControl.signOut = signOut
+    sessionControl.signIn = signInAs
     return () => {
       sessionControl.signOut = null
+      sessionControl.signIn = null
     }
   })
   return { signIn, signOut, error }

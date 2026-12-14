@@ -48,6 +48,13 @@ async function run(command: Command, signedIn: boolean): Promise<Outcome> {
     await sessionControl.signOut()
     return { ok: true, changed: true, detail: "session ended by the app's own server" }
   }
+  if (command.command === "sign-in") {
+    if (!sessionControl.signIn) return { ok: false, reason: "this app has no sign-in" }
+    const { changed, displayName } = await sessionControl.signIn(command.persona)
+    return changed
+      ? { ok: true, changed, detail: `signed in as ${displayName}: session issued by the app's own server` }
+      : { ok: true, changed, detail: `already signed in as ${displayName} with the app's own server` }
+  }
   const res = await fetch("/api/reset", { method: "POST", credentials: "include" })
   if (res.status === 404) return { ok: true, changed: false, detail: "nothing kept on this app's server" }
   const body = (await res.json().catch(() => null)) as { changed?: unknown; detail?: unknown; error?: unknown } | null
