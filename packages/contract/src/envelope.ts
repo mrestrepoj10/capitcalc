@@ -33,6 +33,8 @@ export const Topic = z.enum([
   "command.result",
   "shell.shortcut",
   "shell.view",
+  "guide.locate",
+  "guide.anchor",
 ])
 export type Topic = z.infer<typeof Topic>
 
@@ -156,7 +158,8 @@ export type CommandResult = z.infer<typeof CommandResult>
  * tray, the command bar, or the Nth use case in the switcher (`use-case-1` is the first, UC0).
  */
 export const Shortcut = z.strictObject({
-  shortcut: z.enum(["presenter-tray", "command-bar", "use-case-1", "use-case-2", "use-case-3", "use-case-4", "use-case-5"]),
+  /** `escape` is Escape pressed in a panel that did not use it: it hides the guide's callout. */
+  shortcut: z.enum(["presenter-tray", "command-bar", "use-case-1", "use-case-2", "use-case-3", "use-case-4", "use-case-5", "escape"]),
 })
 export type Shortcut = z.infer<typeof Shortcut>
 
@@ -170,6 +173,34 @@ export const View = z.strictObject({
   onStage: z.boolean(),
 })
 export type View = z.infer<typeof View>
+
+/**
+ * A control a panel marks for the guide with `data-guide="<id>"`, such as the register's
+ * `submit-for-approval`. The id is the panel's own; the shell names it only to that panel.
+ */
+export const GuideAnchorId = z.string().regex(slug).brand<"GuideAnchorId">()
+export type GuideAnchorId = z.infer<typeof GuideAnchorId>
+
+const px = z.number().finite().min(-100_000).max(100_000)
+/** A box in the panel's own viewport, in its CSS pixels. */
+export const GuideRect = z.strictObject({ x: px, y: px, w: px.nonnegative(), h: px.nonnegative() })
+export type GuideRect = z.infer<typeof GuideRect>
+
+/**
+ * The guide asks one panel where a control is. The panel answers with guide.anchor while it
+ * looks (where it is, or that it is not shown, each time that changes) and when it is used.
+ * `anchor: null` stops it looking. A panel that does not subscribe is never asked.
+ */
+export const GuideLocate = z.strictObject({ anchor: GuideAnchorId.nullable() })
+export type GuideLocate = z.infer<typeof GuideLocate>
+
+/** A panel's answer to guide.locate, to the shell alone. `request` is the guide.locate's id. */
+export const GuideAnchor = z.discriminatedUnion("state", [
+  z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("shown"), rect: GuideRect }),
+  z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("not-shown") }),
+  z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("activated") }),
+])
+export type GuideAnchor = z.infer<typeof GuideAnchor>
 
 const header = {
   protocol: z.literal(PROTOCOL),
@@ -188,6 +219,8 @@ export const Envelope = z.discriminatedUnion("topic", [
   z.strictObject({ ...header, topic: z.literal("command.result"), payload: CommandResult }),
   z.strictObject({ ...header, topic: z.literal("shell.shortcut"), payload: Shortcut }),
   z.strictObject({ ...header, topic: z.literal("shell.view"), payload: View }),
+  z.strictObject({ ...header, topic: z.literal("guide.locate"), payload: GuideLocate }),
+  z.strictObject({ ...header, topic: z.literal("guide.anchor"), payload: GuideAnchor }),
 ])
 export type Envelope = z.infer<typeof Envelope>
 export type PayloadOf<T extends Topic> = Extract<Envelope, { topic: T }>["payload"]

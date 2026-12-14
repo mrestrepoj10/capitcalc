@@ -3,6 +3,7 @@ import {
   createBroker,
   createEnvelope,
   createPanelClient,
+  GuideAnchorId,
   OrderId,
   PanelId,
   parseEnvelope,
@@ -247,6 +248,48 @@ describe("shell view", () => {
     expect(docs.received).toEqual([])
     fromRegister(createEnvelope(REGISTER, "shell.view", { useCase: "uc0", onStage: true }))
     expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER, reason: expect.stringContaining("only by the shell") })
+  })
+})
+
+describe("guide anchors", () => {
+  const SUBMIT = GuideAnchorId.parse("submit-for-approval")
+  const withGuide = (id: PanelId) => manifest(id, { subscribes: ["context.select", "guide.locate"] })
+
+  it("parses a locate, each kind of answer and Escape, and refuses a selector, a script or a bad box", () => {
+    const locate = createEnvelope(SHELL_ID, "guide.locate", { anchor: SUBMIT })
+    const stop = createEnvelope(SHELL_ID, "guide.locate", { anchor: null })
+    const shown = createEnvelope(REGISTER, "guide.anchor", { request: locate.id, anchor: SUBMIT, state: "shown", rect: { x: 12, y: 340.5, w: 96, h: 24 } })
+    const hidden = createEnvelope(REGISTER, "guide.anchor", { request: locate.id, anchor: SUBMIT, state: "not-shown" })
+    const used = createEnvelope(REGISTER, "guide.anchor", { request: locate.id, anchor: SUBMIT, state: "activated" })
+    const escape = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "escape" })
+    for (const envelope of [locate, stop, shown, hidden, used, escape]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    const bad = [
+      { ...locate, payload: { anchor: "#submit" } },
+      { ...locate, payload: { anchor: "submit", selector: "button" } },
+      { ...locate, payload: {} },
+      { ...shown, payload: { ...shown.payload, rect: { x: 0, y: 0, w: -1, h: 4 } } },
+      { ...shown, payload: { ...shown.payload, rect: { x: 0, y: 0, w: 4 } } },
+      { ...shown, payload: { ...shown.payload, rect: { x: Number.NaN, y: 0, w: 4, h: 4 } } },
+      { ...hidden, payload: { ...hidden.payload, rect: { x: 0, y: 0, w: 4, h: 4 } } },
+      { ...used, payload: { ...used.payload, value: "125" } },
+      { ...escape, payload: { shortcut: "escape", key: "Escape" } },
+    ]
+    for (const data of bad) expect(parseEnvelope(data)).toMatchObject({ ok: false, refusal: { code: "invalid" } })
+  })
+
+  it("asks only a panel that subscribed, takes its answers for the shell alone, and refuses a locate from a panel", () => {
+    const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", withGuide(REGISTER)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    const locate = broker.send("guide.locate", { anchor: SUBMIT }, [REGISTER, DOCS])
+    expect(register.received).toEqual([{ message: locate, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([])
+    fromRegister(createEnvelope(REGISTER, "guide.anchor", { request: locate.id, anchor: SUBMIT, state: "activated" }))
+    expect(lastLog()).toMatchObject({ kind: "relayed", to: [], envelope: { topic: "guide.anchor", payload: { state: "activated" } } })
+    expect(docs.received).toEqual([])
+    fromDocs(createEnvelope(DOCS, "guide.locate", { anchor: SUBMIT }))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: DOCS, reason: expect.stringContaining("only by the shell") })
+    expect(register.received).toHaveLength(1)
   })
 })
 
