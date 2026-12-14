@@ -89,8 +89,9 @@ export function FocusChip({ focus, status, raised, onGoTo }: { focus: Focus; sta
       data-guide="focus"
       data-activity={focus.kind === "activity" ? focus.activity : undefined}
     >
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
+      {/* A long name wraps rather than being cut (a sub-system's name beside Go to); Go to stays on its first line. */}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 text-[13px] font-medium text-[var(--ctx)] [overflow-wrap:anywhere]" data-testid="focus-tag">
           {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : focus.kind === "activity" ? focus.activity : scopeLabel(focus.scope)}
         </div>
         {onGoTo && (
@@ -107,7 +108,7 @@ export function FocusChip({ focus, status, raised, onGoTo }: { focus: Focus; sta
         )}
       </div>
       {focus.kind === "activity" && (
-        <div className="truncate font-sans text-[11.5px] text-white/85" data-testid="focus-activity-name">
+        <div className="font-sans text-[11.5px] text-white/85 [overflow-wrap:anywhere]" data-testid="focus-activity-name">
           {focus.name}
         </div>
       )}
