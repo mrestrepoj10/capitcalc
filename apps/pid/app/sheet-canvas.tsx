@@ -48,8 +48,11 @@ export function SheetCanvas({
   renderBubble,
   onHotspot,
   onReady,
+  sheetVersion,
 }: {
   drawing: Drawing & { sheet: Sheet }
+  /** Changes when a data drop changes a value the sheet labels, so the image is fetched again. */
+  sheetVersion: string
   focus: string | null
   focusRequest: number
   showHotspots: boolean
@@ -166,7 +169,7 @@ export function SheetCanvas({
             data-loaded={loaded === drawing.number}
             className="block bg-white opacity-0 shadow-[0_1px_4px_rgb(0_0_0/0.18)] transition-opacity duration-150 data-[loaded=true]:opacity-100"
           >
-            <image href={`/api/drawings/${encodeURIComponent(drawing.number)}/sheet`} width={sheet.width} height={sheet.height} data-testid="sheet-image" onLoad={() => setLoaded(drawing.number)} />
+            <image href={`/api/drawings/${encodeURIComponent(drawing.number)}/sheet?v=${encodeURIComponent(sheetVersion)}`} width={sheet.width} height={sheet.height} data-testid="sheet-image" onLoad={() => setLoaded(drawing.number)} />
             {drawing.hotspots.map((h) => (
               <g
                 key={h.tag}
