@@ -394,8 +394,10 @@ try {
     const orbited = await cam()
     const orbitVisible = await onScreen()
     // Wheel notches over the pump: four out, four in, the camera's distance read after each.
-    const over = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0]
-    if (over) await page.mouse.move(panel.x + over.x, panel.y + over.y)
+    // Over a point that hits the pump, else the middle of its box on screen (steel may stand in front of it).
+    const box = await boundsOf(PUMP_A)
+    const over = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0] ?? (box && { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 })
+    await page.mouse.move(panel.x + over.x, panel.y + over.y)
     const distances = [metres(await cam()).cameraToTarget]
     for (const delta of [100, 100, 100, 100, -100, -100, -100, -100]) {
       await page.mouse.wheel(0, delta)
