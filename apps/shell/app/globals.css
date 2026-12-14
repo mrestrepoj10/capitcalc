@@ -177,7 +177,7 @@ kbd {
 .top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 0 12px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
@@ -316,7 +316,7 @@ html[data-input="key"] .uc-active {
   position: relative;
   /* The field takes what is left: it narrows to its floor before the Recent group gives up a pill. */
   flex: 1 1 0;
-  min-width: 64px;
+  min-width: 84px;
   height: 26px;
 }
 .cmd-field input,
@@ -778,18 +778,18 @@ html[data-input="key"] .pop {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   height: 24px;
   padding: 0 2px;
 }
 .sdot {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   height: 22px;
-  padding: 0 5px 0 4px;
+  padding: 0 3px;
   border-radius: var(--r-sm);
-  font: 500 var(--t-11) / 1 var(--font-mono);
+  font: 500 10px / 1 var(--font-mono);
   color: var(--faint-foreground);
   transition: color 120ms ease;
 }
