@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-14T00:31:35.547Z",
+  "ranAt": "2026-12-14T00:50:44.672Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3800",
-    "register": "http://127.0.0.1:3901",
-    "docs": "http://127.0.0.2:3902",
-    "pid": "http://127.0.0.3:3903",
-    "twin": "http://127.0.0.4:3904",
-    "falkor": "http://127.0.0.5:3905",
-    "ecl": "http://127.0.0.6:3906",
-    "findings": "http://127.0.0.7:3907",
-    "cms": "http://127.0.0.8:3908",
-    "tracking": "http://127.0.0.9:3909",
-    "schedule": "http://127.0.0.10:3910"
+    "shell": "http://localhost:4700",
+    "register": "http://127.0.0.1:4801",
+    "docs": "http://127.0.0.2:4802",
+    "pid": "http://127.0.0.3:4803",
+    "twin": "http://127.0.0.4:4804",
+    "falkor": "http://127.0.0.5:4805",
+    "ecl": "http://127.0.0.6:4806",
+    "findings": "http://127.0.0.7:4807",
+    "cms": "http://127.0.0.8:4808",
+    "tracking": "http://127.0.0.9:4809",
+    "schedule": "http://127.0.0.10:4810"
   },
   "checks": [
     {
@@ -36,10 +36,10 @@
       "name": "selecting SCS-P-2101B in the register opens class Pump in the ECL with SCS-P-2101B as context; Discharge pressure (DischargePressure_barg, barg) is required and critical; the ECL acks handled true; the register is blank, the datasheet 125, the P&ID 110",
       "pass": true,
       "detail": {
-        "ack": "00:31:10.056 ✓ context.ack from ecl {\"selection\":\"fecb33dd-50df-499f-b678-f6e934e8b677\",\"panel\":\"ecl\",\"handled\":true} 2353 ms",
+        "ack": "00:49:44.942 ✓ context.ack from ecl {\"selection\":\"a87aae95-2d20-42ef-b2ef-ce2f8e3e3ec6\",\"panel\":\"ecl\",\"handled\":true} 2318 ms",
         "otherAcks": [
-          "00:31:08.275 ✓ context.ack from docs {\"selection\":\"fecb33dd-50df-499f-b678-f6e934e8b677\",\"panel\":\"docs\",\"handled\":true} 572 ms",
-          "00:31:08.485 ✓ context.ack from pid {\"selection\":\"fecb33dd-50df-499f-b678-f6e934e8b677\",\"panel\":\"pid\",\"handled\":true} 782 ms"
+          "00:49:43.287 ✓ context.ack from docs {\"selection\":\"a87aae95-2d20-42ef-b2ef-ce2f8e3e3ec6\",\"panel\":\"docs\",\"handled\":true} 663 ms",
+          "00:49:43.496 ✓ context.ack from pid {\"selection\":\"a87aae95-2d20-42ef-b2ef-ce2f8e3e3ec6\",\"panel\":\"pid\",\"handled\":true} 872 ms"
         ],
         "story": {
           "register": "(blank)",
@@ -71,7 +71,7 @@
       "name": "a selection of SCS-P-2101B with its discharge pressure as the attribute in question marks that row in the context colour, scrolls it to the top of the table (or the table is whole in view), and opens its basis",
       "pass": true,
       "detail": {
-        "ack": "00:31:16.137 ✓ context.ack from ecl {\"selection\":\"12eb818c-8b27-46f4-b073-5d331391e7d0\",\"panel\":\"ecl\",\"handled\":true} 756 ms",
+        "ack": "00:49:51.223 ✓ context.ack from ecl {\"selection\":\"883cbe18-ca61-4637-b873-6efb3f906033\",\"panel\":\"ecl\",\"handled\":true} 741 ms",
         "mark": "Discharge pressure",
         "inContext": {
           "context": "true",
@@ -115,7 +115,7 @@
       "name": "a context.select for XX-9999, a tag no app knows, makes the ECL ack handled false with a reason and say so in the panel",
       "pass": true,
       "detail": {
-        "ack": "00:31:20.108 ◐ context.ack from ecl {\"selection\":\"dde264df-0a35-4f92-8f4a-1bd304351a4d\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"} 650 ms",
+        "ack": "00:49:55.149 ◐ context.ack from ecl {\"selection\":\"e472b474-4c84-4856-b49a-62a0504ac55d\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"} 598 ms",
         "notice": "No class applies to XX-9999: the tag is not in the class library's applicability list."
       }
     },
@@ -124,12 +124,33 @@
       "name": "choosing SCS-P-2101A among the Pump class's tags sends context.select; the register opens it and acks handled true",
       "pass": true,
       "detail": {
-        "sent": "00:31:23.361 ✓ context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"} 1711 ms",
+        "sent": "00:49:58.284 ✓ context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"} 2438 ms",
         "acks": [
-          "00:31:24.945 ✓ context.ack from register {\"selection\":\"fe937ef3-9912-45d5-991b-dbea3d519b27\",\"panel\":\"register\",\"handled\":true} 1584 ms",
-          "00:31:25.006 ✓ context.ack from docs {\"selection\":\"fe937ef3-9912-45d5-991b-dbea3d519b27\",\"panel\":\"docs\",\"handled\":true} 1645 ms",
-          "00:31:25.072 ✓ context.ack from pid {\"selection\":\"fe937ef3-9912-45d5-991b-dbea3d519b27\",\"panel\":\"pid\",\"handled\":true} 1711 ms"
+          "00:50:00.500 ✓ context.ack from register {\"selection\":\"30b0c78b-0197-4fb6-a119-d8d079f5dcfa\",\"panel\":\"register\",\"handled\":true} 2216 ms",
+          "00:50:00.651 ✓ context.ack from docs {\"selection\":\"30b0c78b-0197-4fb6-a119-d8d079f5dcfa\",\"panel\":\"docs\",\"handled\":true} 2367 ms",
+          "00:50:00.722 ✓ context.ack from pid {\"selection\":\"30b0c78b-0197-4fb6-a119-d8d079f5dcfa\",\"panel\":\"pid\",\"handled\":true} 2438 ms"
         ]
+      }
+    },
+    {
+      "id": "ack-after-sign-in",
+      "name": "the ECL added from the registry while signed out, with SCS-P-2101B held, opens it once signed in and the shell's chip for the ECL reads acked (handled true), not \"not shown\"; signed out and in again as another persona, it opens SCS-P-2101B again and the chip still reads acked",
+      "pass": false,
+      "detail": {
+        "joined": {
+          "chip": "not-shown",
+          "chipText": "SCS-P-2101B 314 ms",
+          "shows": "SCS-P-2101B",
+          "acks": [
+            "00:50:10.640 ◐ context.ack from ecl {\"selection\":\"8b7ea5cd-7779-48e3-b527-f52b13a00b51\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"not signed in to ECL; selection kept for after sign-in\"} 314 ms"
+          ]
+        },
+        "switched": {
+          "chip": "not-shown",
+          "chipText": "SCS-P-2101B 314 ms",
+          "shows": null,
+          "acks": []
+        }
       }
     },
     {
@@ -138,16 +159,16 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3800",
-          "/signin": "frame-ancestors http://localhost:3800",
-          "/class/pump": "frame-ancestors http://localhost:3800",
-          "/tag/SCS-P-2101B": "frame-ancestors http://localhost:3800",
-          "/api/library": "frame-ancestors http://localhost:3800"
+          "/": "frame-ancestors http://localhost:4700",
+          "/signin": "frame-ancestors http://localhost:4700",
+          "/class/pump": "frame-ancestors http://localhost:4700",
+          "/tag/SCS-P-2101B": "frame-ancestors http://localhost:4700",
+          "/api/library": "frame-ancestors http://localhost:4700"
         },
         "stranger": {
-          "origin": "http://127.0.0.9:4799",
+          "origin": "http://127.0.0.9:5699",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.6:3906/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3800\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.6:4806/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:4700\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/library": 401,
@@ -161,12 +182,12 @@
       "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 8,
+        "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 36,
-          "urls": 303,
-          "console": 22,
-          "serverLog": 98
+          "messageLog": 49,
+          "urls": 401,
+          "console": 56,
+          "serverLog": 138
         },
         "leaks": []
       }

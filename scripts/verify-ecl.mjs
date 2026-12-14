@@ -243,6 +243,56 @@ try {
   await eclShot("06-tags-of-class.png")
   check("broadcast", `choosing ${PUMP_A} among the Pump class's tags sends context.select; the register opens it and acks handled true`, sent.includes(`"id":"${PUMP_A}"`) && fromEcl.some((l) => l.includes("context.ack from register") && l.includes('"handled":true')), { sent, acks: fromEcl.filter((l) => l.includes("context.ack")) })
 
+  // ---- the context reaches the ECL before its sign-in (tour shot 35): the chip says what it shows ----
+  {
+    const eclChip = page.getByTestId("sync-chip-ecl")
+    const registry = async (button) => {
+      await page.getByTestId("drawer-registry").click()
+      await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+      await page.getByTestId(button).click()
+      await page.getByRole("button", { name: "Close the drawer" }).click()
+      await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+      await page.waitForTimeout(800) // the layout change
+    }
+    /** The chip settles once the ECL has acked; how it reads then, beside what the ECL shows. */
+    const settled = async (tag) => {
+      await eclChip.and(page.locator('[data-state="acked"], [data-state="not-shown"]')).filter({ hasText: tag }).waitFor({ timeout: 30_000 }).catch(() => {})
+      await page.waitForTimeout(1500) // a late or second ack would land by now
+      return {
+        chip: await eclChip.getAttribute("data-state"),
+        chipText: (await eclChip.innerText()).replace(/\s+/g, " "),
+        shows: (await f.ecl.getByTestId("context-tag").count()) ? (await f.ecl.getByTestId("context-tag").first().innerText()).trim() : null,
+      }
+    }
+    // Signed out and out of the workspace; the register then selects the tag the shell will hold.
+    await f.ecl.getByRole("button", { name: "Sign out" }).click()
+    await f.ecl.getByTestId("auth-state").filter({ hasText: "Signed out" }).waitFor()
+    await registry("remove-ecl")
+    await openInRegister(PUMP_B)
+    await markLog()
+    // Added from the registry, as the presenter does: it joins with the held context, then signs in.
+    await registry("add-ecl")
+    await eclChip.and(page.locator('[data-state="held"]')).waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: join(evidence, "07-joins-signed-out.png") })
+    await signIn("ecl", "Project reviewer")
+    const joined = { ...(await settled(PUMP_B)), acks: (await newLines()).filter((l) => l.includes("context.ack from ecl")) }
+    await page.screenshot({ path: join(evidence, "08-signed-in-acked.png") })
+    // A new session in the ECL (a persona switch) opens on the context it showed.
+    await markLog()
+    await f.ecl.getByRole("button", { name: "Sign out" }).click()
+    await f.ecl.getByTestId("auth-state").filter({ hasText: "Signed out" }).waitFor()
+    await signIn("ecl", "Package engineer")
+    await f.ecl.getByTestId("context-tag").waitFor({ timeout: 20_000 }).catch(() => {})
+    const switched = { ...(await settled(PUMP_B)), acks: (await newLines()).filter((l) => l.includes("context.ack from ecl")) }
+    await page.screenshot({ path: join(evidence, "09-persona-switch.png") })
+    check(
+      "ack-after-sign-in",
+      `the ECL added from the registry while signed out, with ${PUMP_B} held, opens it once signed in and the shell's chip for the ECL reads acked (handled true), not "not shown"; signed out and in again as another persona, it opens ${PUMP_B} again and the chip still reads acked`,
+      joined.chip === "acked" && joined.shows === PUMP_B && joined.acks.at(-1)?.includes('"handled":true') && switched.chip === "acked" && switched.shows === PUMP_B,
+      { joined, switched }
+    )
+  }
+
   // ---- frame-ancestors: only the shell may frame the ECL; data only for a signed-in caller ------
   const csp = {}
   for (const path of ["/", "/signin", "/class/pump", `/tag/${PUMP_B}`, "/api/library"]) csp[path] = (await fetch(`${ECL}${path}`)).headers.get("content-security-policy")
