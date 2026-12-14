@@ -59,9 +59,9 @@ try {
   await page.goto(SHELL)
   const titles = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface" }
   const origin = { register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, falkor: FALKOR }
-  const frame = (app) => page.frameLocator(`iframe[title="${titles[app]}"]`)
+  const frame = (app) => page.frameLocator(`[data-panel="${app}"] iframe`)
   const f = Object.fromEntries(Object.keys(titles).map((app) => [app, frame(app)]))
-  const falkorShot = (file) => page.locator(`iframe[title="${titles.falkor}"]`).screenshot({ path: join(evidence, file) })
+  const falkorShot = (file) => page.locator(`[data-panel="falkor"] iframe`).screenshot({ path: join(evidence, file) })
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
 
   async function signIn(app, persona) {

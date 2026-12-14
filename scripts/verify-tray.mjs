@@ -84,7 +84,7 @@ try {
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
 
-  const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`iframe[title="${TITLES[app]}"]`)]))
+  const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const frameOf = (app) => page.frames().find((fr) => fr.url().startsWith(ORIGINS[app]))
   const tray = page.getByTestId("tray")
   const chip = (app) => page.getByTestId(`sync-chip-${app}`)

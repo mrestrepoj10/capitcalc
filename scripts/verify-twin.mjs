@@ -166,10 +166,10 @@ const neutral = (hex) => {
  */
 async function clickPoint(p, tag) {
   const frame = p.frames().find((f) => f.url().startsWith(TWIN))
-  const box = await p.locator('iframe[title="3D Model"]').boundingBox()
+  const box = await p.locator('[data-panel="twin"] iframe').boundingBox()
   for (const point of await frame.evaluate((t) => window.capitcalcTwin.pointsOf(t), tag)) {
     const at = { x: box.x + point.x, y: box.y + point.y }
-    if (await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute("title") === "3D Model", at)) return at
+    if (await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches('[data-panel="twin"] iframe') === true, at)) return at
   }
   return null
 }
@@ -200,14 +200,14 @@ try {
   page.on("console", (m) => consoleLines.push(m.text()))
   await page.goto(SHELL)
   const frames = {
-    register: page.frameLocator('iframe[title="Asset Register"]'),
-    docs: page.frameLocator('iframe[title="Document Register"]'),
-    pid: page.frameLocator('iframe[title="SmartPlant P&ID"]'),
-    twin: page.frameLocator('iframe[title="3D Model"]'),
+    register: page.frameLocator('[data-panel="register"] iframe'),
+    docs: page.frameLocator('[data-panel="docs"] iframe'),
+    pid: page.frameLocator('[data-panel="pid"] iframe'),
+    twin: page.frameLocator('[data-panel="twin"] iframe'),
   }
   const origin = { register: REGISTER, docs: DOCS, pid: PID, twin: TWIN }
   const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
-  const shot = (file) => page.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+  const shot = (file) => page.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   // Software WebGL draws the full scene over several seconds after the camera rests;
   // screenshots wait for it so they show the model, not a half-drawn frame.
@@ -459,7 +459,7 @@ try {
         await drawnOut()
         await shot("12-overlay-whole-model.png")
         modelRows = await legendRows(frames.twin)
-        const frameBox = await page.locator('iframe[title="3D Model"]').boundingBox()
+        const frameBox = await page.locator('[data-panel="twin"] iframe').boundingBox()
         const legendBox = await frames.twin.getByTestId("overlay-legend").boundingBox()
         modelCrop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
       }
@@ -501,10 +501,10 @@ try {
     const uc1 = await context.newPage()
     uc1.on("console", (m) => consoleLines.push(m.text()))
     await uc1.goto(`${SHELL}/?uc=uc1&system=${SUBSYSTEM}`)
-    const twin = uc1.frameLocator('iframe[title="3D Model"]')
-    const cms = uc1.frameLocator('iframe[title="Completions"]')
+    const twin = uc1.frameLocator('[data-panel="twin"] iframe')
+    const cms = uc1.frameLocator('[data-panel="cms"] iframe')
     const twinFrame = () => uc1.frames().find((f) => f.url().startsWith(TWIN))
-    const twinShot = (file) => uc1.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+    const twinShot = (file) => uc1.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
     const uc1Log = () => uc1.getByTestId("message-log").locator("li").allTextContents()
     // The twin keeps its sign-in (same shell, same partition); the CMS signs in itself.
     await cms.getByRole("button", { name: "Sign in" }).and(cms.locator(":enabled")).waitFor({ timeout: 60_000 })
@@ -562,7 +562,7 @@ try {
     })
 
     // Pixels: the scene (left of the legend) holds the legend's colour for the stage, and no other status colour.
-    const frameBox = await uc1.locator('iframe[title="3D Model"]').boundingBox()
+    const frameBox = await uc1.locator('[data-panel="twin"] iframe').boundingBox()
     const legendBox = await legend.boundingBox()
     const sceneCrop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
     const near = (file, hex, crop = sceneCrop) => chroma(join(evidence, file), [hex], crop)[hex]
@@ -681,9 +681,9 @@ try {
     const uc2 = await context.newPage()
     uc2.on("console", (m) => consoleLines.push(m.text()))
     await uc2.goto(`${SHELL}/?uc=uc2&activity=${WORK_PACK_ACTIVITY}`)
-    const twin = uc2.frameLocator('iframe[title="3D Model"]')
+    const twin = uc2.frameLocator('[data-panel="twin"] iframe')
     const twinFrame = () => uc2.frames().find((f) => f.url().startsWith(TWIN))
-    const twinShot = (file) => uc2.locator('iframe[title="3D Model"]').screenshot({ path: join(evidence, file) })
+    const twinShot = (file) => uc2.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
     const uc2Log = () => uc2.getByTestId("message-log").locator("li").allTextContents()
     const chip = twin.getByTestId("focus-chip")
     await twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
@@ -708,7 +708,7 @@ try {
     const sendSelect = (target) =>
       uc2.evaluate(
         async ({ target, twinOrigin }) => {
-          const frame = document.querySelector('iframe[title="3D Model"]')
+          const frame = document.querySelector('[data-panel="twin"] iframe')
           const id = `verify-${Math.random().toString(36).slice(2, 14)}`
           const ack = new Promise((resolve) => {
             const on = (e) => {
@@ -770,7 +770,7 @@ try {
     // their own material, so the scene matches the one before; not started is ghosted, so the steel
     // drops out; no object carries the old complete tint; a late object is drawn in the late colour.
     {
-      const frameBox = await uc2.locator('iframe[title="3D Model"]').boundingBox()
+      const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
       const boxIn = async (id) => twin.getByTestId(id).boundingBox().then((b) => b && { x: b.x - frameBox.x, y: b.y - frameBox.y })
       const [legendAt, scrubberAt, chipAt] = await Promise.all([boxIn("overlay-legend"), boxIn("scrubber"), twin.getByTestId("focus-chip").count().then((n) => (n ? boxIn("focus-chip") : null))])
       const crop = ["-crop", `${Math.floor(legendAt.x - 4)}x${Math.floor(Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)}+0+0`]
@@ -961,7 +961,7 @@ try {
     const span = (Date.parse(full.to) - Date.parse(full.from)) / 86_400_000
     /** The track where it is now: the frame's box on the page plus the track's box in the frame. */
     const trackNow = async () => {
-      const frameBox = await uc2.locator('iframe[title="3D Model"]').boundingBox()
+      const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
       const r = await twin.getByTestId("scrubber").evaluate((el) => {
         const b = el.getBoundingClientRect()
         return { x: b.x, y: b.y, width: b.width, height: b.height }

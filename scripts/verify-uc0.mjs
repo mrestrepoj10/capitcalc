@@ -75,8 +75,8 @@ try {
     const page = await context.newPage()
     await page.goto(SHELL)
     const frames = {
-      register: page.frameLocator('iframe[title="Asset Register"]'),
-      docs: page.frameLocator('iframe[title="Document Register"]'),
+      register: page.frameLocator('[data-panel="register"] iframe'),
+      docs: page.frameLocator('[data-panel="docs"] iframe'),
     }
     const origin = { register: REGISTER, docs: DOCS }
     return {

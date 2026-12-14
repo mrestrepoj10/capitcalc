@@ -84,7 +84,7 @@ try {
 
   const page = await context.newPage()
   const shot = (name) => page.screenshot({ path: join(evidence, name), fullPage: true })
-  const frame = page.frameLocator('iframe[title="Asset Register"]')
+  const frame = page.frameLocator('[data-panel="register"] iframe')
   const shellStatus = page.getByTestId("panel-status-register")
   const waitFor = (locator, text) => locator.filter({ hasText: text }).first().waitFor({ timeout: 30_000 })
 
@@ -130,7 +130,7 @@ try {
 
   // (f) the shell cannot read the register frame's document
   const access = await page.evaluate(() => {
-    const iframe = document.querySelector('iframe[title="Asset Register"]')
+    const iframe = document.querySelector('[data-panel="register"] iframe')
     let documentAccess
     try {
       documentAccess = `readable: ${iframe.contentWindow.document.title}`

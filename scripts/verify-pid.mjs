@@ -58,10 +58,10 @@ try {
   await page.goto(SHELL)
   const titles = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID" }
   const origin = { register: REGISTER, docs: DOCS, pid: PID }
-  const frame = (app) => page.frameLocator(`iframe[title="${titles[app]}"]`)
+  const frame = (app) => page.frameLocator(`[data-panel="${app}"] iframe`)
   const { register, docs, pid } = { register: frame("register"), docs: frame("docs"), pid: frame("pid") }
   const shot = (file) => page.screenshot({ path: join(evidence, file) })
-  const pidShot = (file) => page.locator(`iframe[title="${titles.pid}"]`).screenshot({ path: join(evidence, file) })
+  const pidShot = (file) => page.locator(`[data-panel="pid"] iframe`).screenshot({ path: join(evidence, file) })
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
 
   async function signIn(app, persona) {
@@ -109,7 +109,7 @@ try {
   // ---- the pump stays in view when the P&ID's slot changes size: UC0 at the demo's 1920 x 1080 ----
   {
     const visible = async () => {
-      const frameBox = await page.locator(`iframe[title="${titles.pid}"]`).boundingBox()
+      const frameBox = await page.locator(`[data-panel="pid"] iframe`).boundingBox()
       const canvas = await pid.getByTestId("sheet-canvas").boundingBox()
       const hot = await pid.getByTestId("hotspot-SCS-P-2101A").boundingBox()
       const area = { x: Math.max(frameBox.x, canvas.x), y: Math.max(frameBox.y, canvas.y), right: Math.min(frameBox.x + frameBox.width, canvas.x + canvas.width), bottom: Math.min(frameBox.y + frameBox.height, canvas.y + canvas.height) }
