@@ -578,8 +578,11 @@ function LinkRow({ label, number, meta, hint, onClick, testId }: { label: string
       className={cn("grid w-full items-baseline gap-x-2 px-3 py-1 text-left enabled:hover:bg-[var(--muted)] disabled:opacity-60", CARD_COLUMNS)}
     >
       <span className="text-[var(--muted-foreground)]">{label}</span>
-      <span className="truncate font-mono text-[12px]">{number}</span>
-      <span className="text-[11px] text-[var(--faint-foreground)]">{meta}</span>
+      {/* The number is never cut: at a narrow panel the meta drops below it, and a long number breaks at its hyphens. */}
+      <span className="col-start-2 col-end-4 flex flex-wrap items-baseline gap-x-2">
+        <span className="font-mono text-[12px] [overflow-wrap:anywhere]">{number}</span>
+        <span className="ml-auto text-[11px] text-[var(--faint-foreground)]">{meta}</span>
+      </span>
       {hint && (
         <span className="col-start-2 col-end-4 text-[11px] text-[var(--muted-foreground)]" data-testid="card-document-hint">
           {hint}
