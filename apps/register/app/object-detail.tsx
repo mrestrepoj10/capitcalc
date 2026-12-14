@@ -184,7 +184,8 @@ export function ObjectDetail({
                     )}
                   </div>
                 )}
-                {result?.attribute === a.key && (
+                {/* A submit's answer lasts while the change waits for the approver; a refusal until the next edit. */}
+                {result?.attribute === a.key && (result.status !== 200 || change) && (
                   <div className="mt-1 mb-0.5">
                     <Notice tone={result.status === 200 ? "ok" : "error"} testId="submit-result">
                       <span data-status={result.status}>{result.message}</span>

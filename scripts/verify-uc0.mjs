@@ -184,11 +184,13 @@ try {
   // The engineer's window picks the change up by itself.
   await engineer.register.getByTestId(`value-${ATTR}`).filter({ hasText: "125 barg" }).waitFor({ timeout: 20_000 })
   await engineer.register.getByTestId(`grid-pending-${TAG}`).waitFor({ state: "detached" })
+  const staleNotice = await engineer.register.getByTestId("submit-result").count()
   await engineer.register.getByTestId("tab-log").click()
   const entries = await engineer.register.getByTestId("log-entries").locator("tbody tr").allTextContents()
-  check("approve", "approver approves in a second window: register shows 125 barg current and the log entries", decideStatus === 200 && entries.length === 2 && entries[0].includes("Approver") && entries[0].includes("Approved") && entries[0].includes("(blank)") && entries[0].includes("125 barg") && entries[1].includes("Package engineer") && entries[1].includes("Submitted for approval"), {
+  check("approve", "approver approves in a second window: register shows 125 barg current and the log entries", decideStatus === 200 && staleNotice === 0 && entries.length === 2 && entries[0].includes("Approver") && entries[0].includes("Approved") && entries[0].includes("(blank)") && entries[0].includes("125 barg") && entries[1].includes("Package engineer") && entries[1].includes("Submitted for approval"), {
     status: decideStatus,
     decision,
+    submitNoticeGoneOnceDecided: staleNotice === 0,
     logEntries: entries,
   })
   await engineer.shot("07-register-current-and-log.png")
