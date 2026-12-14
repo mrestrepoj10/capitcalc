@@ -1,0 +1,260 @@
+{
+  "ranAt": "2026-12-14T09:07:20.913Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "off-by-default",
+      "name": "on load quick sign-in is off: the tray shows the native popup persona switch and no quick controls",
+      "pass": true,
+      "detail": {
+        "switchOff": true,
+        "popupControls": true,
+        "quickHidden": true
+      }
+    },
+    {
+      "id": "sign-in-all",
+      "name": "one click on Sign in all as Package engineer signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
+      "pass": true,
+      "detail": {
+        "escapeKeepsTray": true,
+        "windowsOpened": 0,
+        "allInMs": 2077,
+        "codeCalls": [
+          "twin framed=true",
+          "register framed=true",
+          "falkor framed=true",
+          "cms framed=true",
+          "pid framed=true",
+          "findings framed=true",
+          "tracking framed=true"
+        ],
+        "rows": {
+          "register": "signed-in",
+          "pid": "signed-in",
+          "twin": "signed-in",
+          "falkor": "signed-in",
+          "findings": "signed-in",
+          "cms": "signed-in",
+          "tracking": "signed-in",
+          "schedule": "signed-in"
+        }
+      }
+    },
+    {
+      "id": "own-cookie",
+      "name": "each app holds exactly one session cookie of its own name on its own origin, HttpOnly, Secure, SameSite=None and Partitioned (keyed to the shell's site), and no two apps share a value",
+      "pass": true,
+      "detail": {
+        "thirdPartyCookiesBlocked": true,
+        "shellSite": "https://capitcalc.vercel.app",
+        "cookies": {
+          "falkor": [
+            {
+              "name": "falkor_session",
+              "domain": "capitcalc-falkor.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "twin": [
+            {
+              "name": "twin_session",
+              "domain": "capitcalc-twin.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "pid": [
+            {
+              "name": "pid_session",
+              "domain": "capitcalc-pid.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "register": [
+            {
+              "name": "register_session",
+              "domain": "capitcalc-register.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "findings": [
+            {
+              "name": "findings_session",
+              "domain": "capitcalc-findings.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "cms": [
+            {
+              "name": "cms_session",
+              "domain": "capitcalc-completions.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ],
+          "tracking": [
+            {
+              "name": "tracking_session",
+              "domain": "capitcalc-tracking.vercel.app",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "https://capitcalc.vercel.app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "top-level-signed-out",
+      "name": "each app opened top-level in the same browser is signed out: the quick session lives only in its frame's partition under the shell",
+      "pass": true,
+      "detail": {
+        "topLevel": {
+          "falkor": "signed-out",
+          "twin": "signed-out",
+          "pid": "signed-out",
+          "register": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
+        },
+        "registerTopLevel": "Signed out"
+      }
+    },
+    {
+      "id": "joins-signed-in",
+      "name": "docs added to the workspace while quick sign-in is on signs itself in as Package engineer through its own server, with no window",
+      "pass": true,
+      "detail": {
+        "lateCode": [
+          {
+            "app": "docs",
+            "framed": true,
+            "frameUrl": "https://capitcalc-docs.vercel.app/",
+            "topUrl": "https://capitcalc.vercel.app/"
+          }
+        ],
+        "windows": 0
+      }
+    },
+    {
+      "id": "override",
+      "name": "a per-app override signs only the register in, as Approver and then Project reviewer, through its own server; the other panels stay Package engineer; the register's server refuses the reviewer's submit with 403",
+      "pass": true,
+      "detail": {
+        "othersKept": true,
+        "reviewerStatus": 403,
+        "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: blank."
+      }
+    },
+    {
+      "id": "log-scorecard",
+      "name": "the message log holds a shell.command sign-in naming only a persona, and from every app a command.result saying its own server issued the session; the scorecard marks each signed-in app's session as issued by its own server",
+      "pass": true,
+      "detail": {
+        "resultFrom": [
+          "falkor",
+          "twin",
+          "pid",
+          "register",
+          "docs",
+          "findings",
+          "cms",
+          "tracking"
+        ],
+        "signInCommands": 11,
+        "sample": "09:06:19.840 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "issued": {
+          "falkor": 1,
+          "twin": 1,
+          "pid": 1,
+          "register": 1,
+          "docs": 1,
+          "findings": 1,
+          "cms": 1,
+          "tracking": 1
+        }
+      }
+    },
+    {
+      "id": "sign-out-all",
+      "name": "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, no session cookie is left, and after a reload nothing signs back in",
+      "pass": true,
+      "detail": {
+        "after": {
+          "falkor": "signed-out",
+          "twin": "signed-out",
+          "pid": "signed-out",
+          "register": "signed-out",
+          "docs": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
+        },
+        "cookiesLeft": [],
+        "endedResults": 9,
+        "reloaded": {
+          "register": "signed-out",
+          "docs": "signed-out"
+        }
+      }
+    },
+    {
+      "id": "off-again",
+      "name": "turning quick sign-in off brings back the native popup persona switch",
+      "pass": true,
+      "detail": {
+        "offAgain": true
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 21,
+        "searched": {
+          "shellInbox": 18,
+          "messageLog": 65,
+          "urls": 407,
+          "shellResponses": 24,
+          "console": 13,
+          "serverLog": 278
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

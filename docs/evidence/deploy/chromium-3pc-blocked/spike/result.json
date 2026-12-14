@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:01:05.615Z",
+  "ranAt": "2026-12-14T09:08:20.369Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "shell": "https://capitcalc.vercel.app",
@@ -43,7 +43,7 @@
       "pass": true,
       "detail": {
         "status": 200,
-        "shown": "Suction pressure 61 barg submitted for approval. The value changes when an approver approves it."
+        "shown": "Submitted for approval: 61 barg. The value changes when an approver approves it."
       }
     },
     {
@@ -58,7 +58,7 @@
         "httpOnly": true,
         "setCookieAttributes": [
           "path=/",
-          "expires=sun, 13 dec 2026 21:00:24 gmt",
+          "expires=mon, 14 dec 2026 17:07:35 gmt",
           "max-age=28800",
           "secure",
           "httponly",
@@ -83,7 +83,7 @@
       "detail": {
         "viaUi": {
           "status": 403,
-          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: 1600 kW."
         },
         "directFetch": {
           "status": 403,
@@ -100,25 +100,33 @@
       "detail": {
         "secretsSearchedFor": 5,
         "searched": {
-          "messageLog": 33,
-          "shellReceived": 33,
-          "urls": 204,
-          "serverLog": 110
+          "messageLog": 59,
+          "shellReceived": 57,
+          "urls": 306,
+          "serverLog": 176
         },
         "statusEntries": [
-          "13:00:23.061 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:23.063 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:23.073 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:23.344 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:23.396 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:24.522 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
-          "13:00:26.248 panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:26.256 panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:26.259 panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:26.261 panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:27.146 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"}",
-          "13:00:29.029 panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"}",
-          "13:00:29.689 panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"}"
+          "09:07:34.226 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.275 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.292 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.315 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.339 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.351 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.385 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.396 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:34.408 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:35.159 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "09:07:37.253 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.265 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.278 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.293 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.301 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.312 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.319 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.328 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:37.946 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "09:07:38.553 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "09:07:38.909 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
         ],
         "leaks": []
       }

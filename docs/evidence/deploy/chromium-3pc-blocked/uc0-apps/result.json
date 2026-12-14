@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:02:36.765Z",
+  "ranAt": "2026-12-14T08:58:29.538Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -8,7 +8,12 @@
     "docs": "https://capitcalc-docs.vercel.app",
     "pid": "https://capitcalc-pid.vercel.app",
     "twin": "https://capitcalc-twin.vercel.app",
-    "falkor": "https://capitcalc-falkor.vercel.app"
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
   },
   "checks": [
     {
@@ -19,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "13:01:30.623 context.ack from twin {\"selection\":\"92d74755-1545-4682-83ce-d5e29968b6b3\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"}",
-          "13:01:30.624 context.ack from falkor {\"selection\":\"92d74755-1545-4682-83ce-d5e29968b6b3\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"}"
+          "08:56:17.342 ◐ context.ack from tracking {\"selection\":\"ea08388a-9169-4e2c-89b5-73b0bd00e3b1\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 204 ms",
+          "08:56:17.345 ◐ context.ack from schedule {\"selection\":\"ea08388a-9169-4e2c-89b5-73b0bd00e3b1\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 207 ms"
         ]
       }
     },
@@ -31,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "13:01:33.756 context.ack from twin {\"selection\":\"1d153a18-68db-4e51-87cb-e0025f652228\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"the 3D model does not select by document\"}",
-          "13:01:33.758 context.ack from falkor {\"selection\":\"1d153a18-68db-4e51-87cb-e0025f652228\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"Falkor Surface selects by tag, not by document\"}"
+          "08:56:18.930 ◐ context.ack from tracking {\"selection\":\"3361fc2a-cb43-46e0-afd3-2697418f17e1\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 461 ms",
+          "08:56:18.934 ◐ context.ack from schedule {\"selection\":\"3361fc2a-cb43-46e0-afd3-2697418f17e1\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 465 ms"
         ]
       }
     },
@@ -65,26 +70,117 @@
       "detail": {
         "status": 200,
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
+        "submitNoticeGoneOnceDecided": true,
         "logEntries": [
-          "13.12.2026 13:01ApproverApprovedDischarge pressure(blank)125 barg",
-          "13.12.2026 13:01Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "14.12.2026 08:56ApproverApprovedDischarge pressure(blank)125 barg",
+          "14.12.2026 08:56Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
     {
       "id": "reviewer-403",
-      "name": "the reviewer's submit is refused with 403 by the server, through the UI and a direct call",
+      "name": "the reviewer's submit is refused with 403 by the server, through the UI and a direct call; the UI shows it at the field, out of edit mode, with the stored value",
       "pass": true,
       "detail": {
         "viaUi": {
           "status": 403,
-          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: 125 barg.",
+          "atField": true,
+          "editModeLeft": true,
+          "storedAfter": "125 barg",
+          "inView": true
         },
         "directFetch": {
           "status": 403,
           "body": {
             "error": "your role (Project reviewer) has read-only access"
           }
+        }
+      }
+    },
+    {
+      "id": "attribute-context",
+      "name": "picking discharge pressure in the register carries the attribute; the DMS marks the datasheet's value in view, at least 16 px tall, and it reads 125 (OCR)",
+      "pass": true,
+      "detail": {
+        "registerRowMarked": "true",
+        "messageCarriesAttribute": true,
+        "dmsListGivesWay": "true",
+        "mark": {
+          "x": 1828.875,
+          "y": 941.296875,
+          "width": 31.59375,
+          "height": 21.0625,
+          "inDmsFrame": true
+        },
+        "ocr": "125"
+      }
+    },
+    {
+      "id": "session-keeps-context",
+      "name": "after each app signs out and in again, the register shows the tag and the DMS its datasheet: a handled ack still holds",
+      "pass": true,
+      "detail": {
+        "register": true,
+        "docs": true
+      }
+    },
+    {
+      "id": "subsystem-documents",
+      "name": "a sub-system selection lists the sub-system's documents in the DMS and chooses none",
+      "pass": true,
+      "detail": {
+        "rows": 54,
+        "expected": 54,
+        "selected": 0
+      }
+    },
+    {
+      "id": "system-documents",
+      "name": "system 21 sent as the CMS sends it (21 Liquid Pumping) lists every document of its sub-systems in the DMS under a System chip and chooses none, in place of the datasheet shown before; a system with no document says so, naming it a system, and shows no earlier document under the note",
+      "pass": true,
+      "detail": {
+        "system": {
+          "group": "System 21 Liquid Pumping",
+          "rows": 107,
+          "selected": 0,
+          "document": 0,
+          "note": null
+        },
+        "expected": 107,
+        "absent": {
+          "group": null,
+          "rows": 2496,
+          "selected": 0,
+          "document": 0,
+          "note": "The Document Register holds no document for system 99 No Such System."
+        }
+      }
+    },
+    {
+      "id": "story-previews",
+      "name": "every document the tour lands on has a generated preview, served as an image",
+      "pass": true,
+      "detail": {
+        "JIC-SCS-IC-DS-PT1191A": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-SCS-EL-DS-PM2101A": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-NKS-VM-2101": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-TIE-SU-DS-PLET4162": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-SCS-ME-DS-K1101B": {
+          "preview": true,
+          "image": "200 image/png"
         }
       }
     },
@@ -106,6 +202,16 @@
         "ocr": "125",
         "servedStatus": 200,
         "anonymousStatus": 401
+      }
+    },
+    {
+      "id": "frame-scroll",
+      "name": "at a panel's size an outside selection scrolls the grid to the row and leaves the app bar in place",
+      "pass": true,
+      "detail": {
+        "documentScrollTop": 0,
+        "appBarTop": 0,
+        "rowInGrid": true
       }
     },
     {
@@ -149,11 +255,11 @@
       "name": "no message, URL or server log line carries a sign-in code or session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 12,
+        "secretsSearchedFor": 16,
         "searched": {
-          "messageLog": 54,
-          "urls": 410,
-          "serverLog": 341
+          "messageLog": 155,
+          "urls": 702,
+          "serverLog": 610
         },
         "leaks": []
       }
