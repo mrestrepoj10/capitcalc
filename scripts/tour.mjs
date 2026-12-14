@@ -619,11 +619,11 @@ try {
     await t.getByTestId("watch-list").waitFor()
     await drawn()
   })
-  await moment(59, "uc4", "late-material-overlay", "The 3D model's late or at-risk material overlay, from the Home view: late tags red, at-risk amber, unknown white, the rest grey, its legend counting tags and naming the procurement feed's as-of date.", "RFP 3.5 step 1 (model colour-coded late or at risk, visible freshness)", async () => {
+  await moment(59, "uc4", "late-material-overlay", "The 3D model's late or at-risk material overlay, turned on from the Home view: the camera frames what it flags, late tags red, at-risk amber, unknown white, the rest grey, its legend counting tags and naming the procurement feed's as-of date.", "RFP 3.5 step 1 (model colour-coded late or at risk, visible freshness)", async () => {
+    // From Home: the overlay is about the whole model, and turning it on frames what it flags.
+    await f.twin.getByRole("button", { name: "Home view" }).click()
     await f.twin.getByTestId("overlay-materials").click()
     await f.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
-    // The camera is still on the last tag; the overlay is about the whole model.
-    await f.twin.getByRole("button", { name: "Home view" }).click()
     await drawn()
   })
   await setup("materials overlay off", () => f.twin.getByTestId("overlay-close").click())
