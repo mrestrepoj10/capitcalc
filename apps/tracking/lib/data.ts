@@ -45,8 +45,9 @@ function rowOf(m: StoredMaterial): MaterialRow {
   }
 }
 
-/** Every material of a sub-system, a purchase order or an installation activity, in PO line order. */
+/** Every material of a system (by its code, "21"), a sub-system, a purchase order or an installation activity, in PO line order. */
 export function materialsOf(scope: {
+  system?: string
   subsystem?: string
   po?: string
   activity?: string
@@ -54,6 +55,8 @@ export function materialsOf(scope: {
   return load()
     .materials.filter(
       (m) =>
+        (scope.system === undefined ||
+          m.subsystem.startsWith(`${scope.system}-`)) &&
         (scope.subsystem === undefined || m.subsystem === scope.subsystem) &&
         (scope.po === undefined || m.po === scope.po) &&
         (scope.activity === undefined || m.installation === scope.activity)

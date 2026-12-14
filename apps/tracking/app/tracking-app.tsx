@@ -43,6 +43,11 @@ type Tab = "watch" | "subsystems" | "orders"
 type Watch = "all" | "late" | "at-risk" | "unknown"
 type Context = { kind: "tag" | "order"; id: string } | null
 
+/** A system or sub-system arrives as its code or with its name ("21", "21 Liquid Pumping", "21-01 Liquid Pump Module A"). */
+const codeOf = (id: string) => id.trim().split(/\s+/)[0]!
+/** A system's code has no dash; a sub-system's does ("21-01"). */
+const isSystem = (id: string) => !codeOf(id).includes("-")
+
 export function TrackingApp({
   shellOrigin,
   initialSession,
@@ -102,14 +107,16 @@ export function TrackingApp({
       : {}),
   }
 
-  /** Rows of one sub-system or one purchase order, from this app's server. */
+  /** Rows of one system, one sub-system or one purchase order, from this app's server. */
   const loadRows = useCallback(
-    async (scope: { subsystem: string } | { po: string }) => {
+    async (scope: { system: string } | { subsystem: string } | { po: string }) => {
       setRows(null)
       const query =
-        "subsystem" in scope
-          ? `subsystem=${encodeURIComponent(scope.subsystem)}`
-          : `po=${encodeURIComponent(scope.po)}`
+        "system" in scope
+          ? `system=${encodeURIComponent(scope.system)}`
+          : "subsystem" in scope
+            ? `subsystem=${encodeURIComponent(scope.subsystem)}`
+            : `po=${encodeURIComponent(scope.po)}`
       const res = await callJson<MaterialRow[]>(`/api/materials?${query}`)
       if (res.ok) setRows(res.body)
     },
@@ -125,11 +132,12 @@ export function TrackingApp({
     },
     [loadRows]
   )
+  /** A sub-system by its name, or a system ("21 Liquid Pumping") with every sub-system under it. */
   const showSubsystem = useCallback(
     (name: string) => {
       setTab("subsystems")
       setSubsystem(name)
-      void loadRows({ subsystem: name })
+      void loadRows(isSystem(name) ? { system: codeOf(name) } : { subsystem: name })
     },
     [loadRows]
   )
@@ -198,18 +206,19 @@ export function TrackingApp({
         return { handled: true }
       }
       if (target.kind === "system") {
-        const match = current.subsystems.find(
-          (s) =>
-            s.subsystem === target.id || s.subsystem.startsWith(`${target.id} `)
+        const code = codeOf(target.id)
+        const system = isSystem(target.id)
+        const match = current.subsystems.find((s) =>
+          s.subsystem.startsWith(system ? `${code}-` : `${code} `)
         )
         if (!match)
           return {
             handled: false,
-            reason: `no sub-system ${target.id} in the procurement feed`,
+            reason: `no ${system ? "system" : "sub-system"} ${target.id} in the procurement feed`,
           }
         setDetail(null)
         setNote(null)
-        showSubsystem(match.subsystem)
+        showSubsystem(system ? target.id : match.subsystem)
         return { handled: true }
       }
       return {
@@ -531,6 +540,9 @@ export function TrackingApp({
                 className="h-6 max-w-80 rounded-full border border-border-strong bg-background px-2"
               >
                 <option value="">Choose a sub-system</option>
+                {subsystem && isSystem(subsystem) && (
+                  <option value={subsystem}>System {subsystem}</option>
+                )}
                 {summary.subsystems.map((s) => (
                   <option key={s.subsystem} value={s.subsystem}>
                     {s.subsystem} ({s.materials}

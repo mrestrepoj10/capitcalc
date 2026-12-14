@@ -1,18 +1,24 @@
 {
-  "ranAt": "2026-12-14T00:32:31.788Z",
-  "reused": [],
+  "ranAt": "2026-12-14T09:45:41.351Z",
+  "reused": [
+    "shell",
+    "twin",
+    "register",
+    "docs",
+    "tracking"
+  ],
   "origins": {
-    "shell": "http://localhost:3700",
-    "register": "http://127.0.0.1:3801",
-    "docs": "http://127.0.0.2:3802",
-    "pid": "http://127.0.0.3:3803",
-    "twin": "http://127.0.0.4:3804",
-    "falkor": "http://127.0.0.5:3805",
-    "ecl": "http://127.0.0.6:3806",
-    "findings": "http://127.0.0.7:3807",
-    "cms": "http://127.0.0.8:3808",
-    "tracking": "http://127.0.0.9:3809",
-    "schedule": "http://127.0.0.10:3810"
+    "shell": "http://localhost:4700",
+    "register": "http://127.0.0.1:4801",
+    "docs": "http://127.0.0.2:4802",
+    "pid": "http://127.0.0.3:4803",
+    "twin": "http://127.0.0.4:4804",
+    "falkor": "http://127.0.0.5:4805",
+    "ecl": "http://127.0.0.6:4806",
+    "findings": "http://127.0.0.7:4807",
+    "cms": "http://127.0.0.8:4808",
+    "tracking": "http://127.0.0.9:4809",
+    "schedule": "http://127.0.0.10:4810"
   },
   "seed": {
     "late": 26,
@@ -46,7 +52,7 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedProcurement 13 Dec 2026· synced 25 h ago"
+        "trust": "DerivedProcurement 13 Dec 2026· synced 34 h ago"
       }
     },
     {
@@ -187,11 +193,11 @@
       "name": "clicking TIE-PLET-4162 sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
       "pass": true,
       "detail": {
-        "sent": "00:30:43.171 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 2914 ms",
+        "sent": "09:44:46.736 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 1504 ms",
         "acks": {
-          "register": "00:30:45.443 ✓ context.ack from register {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"register\",\"handled\":true} 2272 ms",
-          "twin": "00:30:46.085 ✓ context.ack from twin {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"twin\",\"handled\":true} 2914 ms",
-          "docs": "00:30:45.709 ✓ context.ack from docs {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"docs\",\"handled\":true} 2538 ms"
+          "register": "09:44:47.718 ✓ context.ack from register {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"register\",\"handled\":true} 982 ms",
+          "twin": "09:44:48.240 ✓ context.ack from twin {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"twin\",\"handled\":true} 1504 ms",
+          "docs": "09:44:47.881 ✓ context.ack from docs {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"docs\",\"handled\":true} 1145 ms"
         },
         "registerVendorTag": "TSS-PLET-82058",
         "feedVendorTag": "TSS-PLET-82058"
@@ -216,10 +222,16 @@
             "objects": 1
           },
           {
+            "status": "unknown",
+            "colour": "#eceef0",
+            "tags": 6,
+            "objects": 6
+          },
+          {
             "status": "none",
             "colour": "#5b6066",
-            "tags": 2021,
-            "objects": 12725
+            "tags": 2015,
+            "objects": 12719
           }
         ],
         "pixels": {
@@ -228,11 +240,11 @@
             "#ffb02e": 0
           },
           "after": {
-            "#ff4d5e": 7773,
+            "#ff4d5e": 2693,
             "#ffb02e": 120
           }
         },
-        "source": "1 1 No status 2021 12725 Source: tracking rules over the procurement feed as of 2026-12-13. Hover a status for its rule."
+        "source": "r no material line in the procurement feed 2015 12719 Source: tracking rules over the procurement feed as of 2026-12-13."
       }
     },
     {
@@ -240,8 +252,8 @@
       "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
       "pass": true,
       "detail": {
-        "docAck": "00:31:15.954 ✓ context.ack from docs {\"selection\":\"0b4a54a2-7091-4c73-b88c-277cb764032b\",\"panel\":\"docs\",\"handled\":true} 2659 ms",
-        "poSent": "00:31:19.044 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 349 ms",
+        "docAck": "09:44:57.767 ✓ context.ack from docs {\"selection\":\"c7fd34c6-df60-4961-99b2-592cf7a31827\",\"panel\":\"docs\",\"handled\":true} 1750 ms",
+        "poSent": "09:44:59.301 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 441 ms",
         "poRows": 13
       }
     },
@@ -250,9 +262,9 @@
       "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
       "pass": true,
       "detail": {
-        "inAck": "00:31:28.990 ✓ context.ack from tracking {\"selection\":\"e1ad05da-eebf-4c6c-8461-899ebf8f009c\",\"panel\":\"tracking\",\"handled\":true} 1117 ms",
+        "inAck": "09:45:01.028 ✓ context.ack from tracking {\"selection\":\"100902c5-8b2f-45c2-a616-f85962350c39\",\"panel\":\"tracking\",\"handled\":true} 741 ms",
         "inRisk": "Late for required-on-site",
-        "missAck": "00:31:36.433 ◐ context.ack from tracking {\"selection\":\"1f2a4627-ad95-46a7-90a4-feba76c85502\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 968 ms",
+        "missAck": "09:45:04.648 ◐ context.ack from tracking {\"selection\":\"db1940a2-bef5-4aad-8f89-db13b0c76c8d\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1759 ms",
         "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
       }
     },
@@ -261,7 +273,7 @@
       "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
       "pass": true,
       "detail": {
-        "ack": "00:31:37.956 ✓ context.ack from tracking {\"selection\":\"a9a0607e-df0c-4dad-8271-7ef919a8e862\",\"panel\":\"tracking\",\"handled\":true} 517 ms",
+        "ack": "09:45:05.065 ✓ context.ack from tracking {\"selection\":\"ef3d7b5a-2dd7-4b9d-a50e-ac375cdbc4bc\",\"panel\":\"tracking\",\"handled\":true} 364 ms",
         "tags": [
           "DN200-PL-4153",
           "TIE-HC-4153A",
@@ -272,6 +284,35 @@
           "TIE-HC-4153A",
           "TIE-HC-4153B"
         ]
+      }
+    },
+    {
+      "id": "sync-system",
+      "name": "system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the 96 material lines of its sub-systems 21-01 and 21-02 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it",
+      "pass": true,
+      "detail": {
+        "system": {
+          "ack": "09:45:07.633 ✓ context.ack from tracking {\"selection\":\"25f68fcb-7468-4b88-889d-a7a4e9ba564b\",\"panel\":\"tracking\",\"handled\":true} 698 ms",
+          "tags": 96,
+          "scope": "System 21 Liquid Pumping"
+        },
+        "code": {
+          "ack": "09:45:10.511 ✓ context.ack from tracking {\"selection\":\"2afa3c0f-e183-4ae9-a78d-060bf90e4f65\",\"panel\":\"tracking\",\"handled\":true} 325 ms",
+          "tags": 96,
+          "scope": "System 21"
+        },
+        "subsystem": {
+          "ack": "09:45:12.639 ✓ context.ack from tracking {\"selection\":\"d084e76a-c742-43c4-9b70-dd5e381ab840\",\"panel\":\"tracking\",\"handled\":true} 510 ms",
+          "tags": 48,
+          "scope": "21-02 Liquid Pump Module B (48)"
+        },
+        "absent": {
+          "ack": "09:45:15.847 ◐ context.ack from tracking {\"selection\":\"ab861208-0706-48e6-8a91-7caa99c79c3a\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1563 ms"
+        },
+        "expected": {
+          "system": 96,
+          "subsystem": 48
+        }
       }
     },
     {
@@ -286,12 +327,12 @@
           "role": "Can escalate"
         },
         "uc2": {
-          "width": 768,
+          "width": 825,
           "whoInside": true,
           "feedsWhole": true,
           "role": "Can escalate"
         },
-        "trust": "Derived Procurement 13 Dec 2026 · synced 25 h ago"
+        "trust": "Derived Procurement 13 Dec 2026 · synced 34 h ago"
       }
     },
     {
@@ -344,7 +385,7 @@
       "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
       "pass": true,
       "detail": {
-        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 00:32. Source records are unchanged.",
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 09:45. Source records are unchanged.",
         "decided": {
           "status": "agreed",
           "mitigation": "accelerate-vendor-action",
@@ -369,14 +410,14 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3700",
-          "/signin": "frame-ancestors http://localhost:3700",
-          "/api/summary": "frame-ancestors http://localhost:3700",
-          "/api/escalations": "frame-ancestors http://localhost:3700"
+          "/": "frame-ancestors http://localhost:4700",
+          "/signin": "frame-ancestors http://localhost:4700",
+          "/api/summary": "frame-ancestors http://localhost:4700",
+          "/api/escalations": "frame-ancestors http://localhost:4700"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.9:3809/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3700\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.9:4809/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:4700\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/summary": 401,
@@ -394,10 +435,10 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 69,
-          "urls": 500,
-          "console": 29,
-          "serverLog": 193
+          "messageLog": 183,
+          "urls": 593,
+          "console": 25,
+          "serverLog": 0
         },
         "leaks": []
       }
