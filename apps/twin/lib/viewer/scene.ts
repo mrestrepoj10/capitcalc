@@ -125,6 +125,12 @@ export interface Scene {
   pointsOf(tag: string): Array<{ x: number; y: number }>
   /** Resolves once the viewer has drawn its final frame for what it shows now. For the scripted checks' screenshots. */
   drawn(): Promise<void>
+  /**
+   * Whether the shell shows this panel. Off the stage the frame is hidden and the browser draws
+   * none of its frames, so a change counts as shown once it is applied, and one waiting to be
+   * drawn when the panel leaves the stage is let go.
+   */
+  setOnScreen(on: boolean): void
   /** Where the camera is, looks and orbits, and the model's extent, in scene units. For the scripted checks of navigation. */
   camera(): { position: number[]; target: number[]; pivot: number[]; model: { min: number[]; max: number[] }; metre: number }
   /** The target's bounding box on screen (a tag by its name), clipped to the panel. For the scripted checks of what the selection paints. */
@@ -219,12 +225,24 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const toScene = (p: readonly number[]) => new THREE.Vector3(p[0]! * unit - offset.x, p[1]! * unit - offset.y, p[2]! * unit - offset.z)
   let move = 0 // bumped by every camera move; a frame of an older move stops it
 
+  let onScreen = true
+  const waiting = new Set<() => void>()
   /**
    * When the viewer has drawn what was just changed: the viewer renders inside its own
    * animation-frame callback, registered a frame ahead of ours, so the end of the next
    * frame bounds its draw. Its render events do not fire for an overlay-only change.
+   * Off screen no frame comes, so it is when the change was applied (see setOnScreen).
    */
-  const drawn = () => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now()))))
+  const drawn = () =>
+    new Promise<number>((resolve) => {
+      if (!onScreen) return resolve(performance.now())
+      const done = () => {
+        waiting.delete(done)
+        resolve(performance.now())
+      }
+      waiting.add(done)
+      requestAnimationFrame(() => requestAnimationFrame(done))
+    })
 
   /** Moves the camera to `position` looking at `target`, eased over CAMERA_MS, or cuts; says whether it landed and in how many steps. */
   function moveCamera(position: THREE.Vector3, target: THREE.Vector3, cut: boolean): Promise<{ landed: boolean; steps: number }> {
@@ -680,6 +698,10 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       if (finalFrame) return
       await new Promise<void>((resolve) => finalWaiters.push(resolve))
+    },
+    setOnScreen(on) {
+      onScreen = on
+      if (!on) for (const done of [...waiting]) done()
     },
     camera() {
       const v = (p: THREE.Vector3) => [p.x, p.y, p.z]

@@ -1,6 +1,6 @@
 "use client"
 
-import { ActivityId, AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
+import { ActivityId, AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget, type View } from "@capitcalc/contract"
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 
@@ -86,6 +86,8 @@ export function TwinApp({
   const [overlay, setOverlay] = useState<ShownOverlay | null>(null)
   const overlayTurn = useRef(0)
   const overlayData = useRef(new Map<OverlayId, Promise<OverlayData | null>>())
+  /** What the shell shows: the use case on screen, and whether this panel is on its stage. */
+  const shellView = useRef<View | null>(null)
   /** The loaded scene, for reads during render (the chip's status). */
   const [ready, setReady] = useState<Scene | null>(null)
   /** The overlay as last painted, for the timeline's frames, which run outside React. */
@@ -376,6 +378,10 @@ export function TwinApp({
       if (target.kind === "activity") return showActivity(target.id, since)
       return target.kind === "system" ? showSystem(target.id, since) : showTag(target.id, { fly: true, since })
     },
+    onView: (next) => {
+      shellView.current = next
+      void scene.current?.then((s) => s?.setOnScreen(next.onStage))
+    },
   })
 
   const select = useCallback(
@@ -447,6 +453,7 @@ export function TwinApp({
     scene.current = entry.loading
     void entry.loading.then((s) => {
       if (!live) return
+      s?.setOnScreen(shellView.current?.onStage ?? true)
       setReady(s)
       setLoad(s ? { state: "ready", tags: s.tagCount } : { state: "error", message: "The 3D model could not be loaded." })
     })
