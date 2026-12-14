@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T02:03:05.510Z",
+  "ranAt": "2026-12-14T05:32:32.565Z",
   "reused": [],
   "origins": {
     "shell": "http://localhost:3900",
@@ -64,8 +64,8 @@
       "name": "clicking 4102-I03 in Primavera sends context.select kind activity; the 3D model selects the 48 objects of its work pack 41-02/spool.3, names it in its chip and acks handled",
       "pass": true,
       "detail": {
-        "sent": "02:01:48.251 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 1170 ms",
-        "twinAck": "02:01:49.421 ✓ context.ack from twin {\"selection\":\"dc614895-6aee-4ea7-8f5a-c61a380c1322\",\"panel\":\"twin\",\"handled\":true} 1170 ms",
+        "sent": "05:31:19.634 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 1411 ms",
+        "twinAck": "05:31:21.045 ✓ context.ack from twin {\"selection\":\"0b2bf5f8-bf35-4274-b786-4121e407235b\",\"panel\":\"twin\",\"handled\":true} 1411 ms",
         "twinChip": "4102-I03 Install: DN200-PL-4153 Rigid spool, station liquid hub to manifold liquid hub 48 objects of its work pack selected"
       }
     },
@@ -74,7 +74,7 @@
       "name": "TIE-HVJ-5521 selected in the register filters Primavera to its 10 linked activities, opens its installation 5502-I01 and acks handled; SCMS-HV-4181, which no activity is linked to, acks handled false with the reason and a notice",
       "pass": true,
       "detail": {
-        "inAck": "02:01:54.992 ✓ context.ack from schedule {\"selection\":\"ca6fbfd0-5829-43e5-a157-d214bf4b4428\",\"panel\":\"schedule\",\"handled\":true} 1255 ms",
+        "inAck": "05:31:26.795 ✓ context.ack from schedule {\"selection\":\"2c303b2d-c9ab-465b-8323-7d1e72c7afb3\",\"panel\":\"schedule\",\"handled\":true} 1230 ms",
         "filter": "TIE-HVJ-5521",
         "filtered": [
           "5502-COM",
@@ -88,7 +88,7 @@
           "5502-RFSU",
           "5502-SHP"
         ],
-        "missAck": "02:02:03.796 ◐ context.ack from schedule {\"selection\":\"65b17499-d4aa-418d-b038-137afbfd8f6b\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 1301 ms",
+        "missAck": "05:31:34.535 ◐ context.ack from schedule {\"selection\":\"ffae76ea-ef97-48aa-9ae4-35f0e03de604\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 856 ms",
         "notice": "No activity in the schedule is linked to SCMS-HV-4181."
       }
     },
@@ -287,7 +287,7 @@
           "start": "2026-12-13",
           "percent": "5"
         },
-        "logEntry": "Package engineer 14-Dec-26 02:02 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
+        "logEntry": "Package engineer 14-Dec-26 05:31 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
       }
     },
     {
@@ -312,20 +312,20 @@
       "detail": {
         "before": {
           "trust": "live",
-          "chip": "TIE-HVJ-5521 1472 ms",
-          "ms": 1472
+          "chip": "TIE-HVJ-5521 1922 ms",
+          "ms": 1922
         },
         "degraded": {
           "trust": "degraded",
-          "chip": "TIE-HVJ-5522C 2743 ms",
-          "ms": 2743
+          "chip": "TIE-HVJ-5522C 3164 ms",
+          "ms": 3164
         },
         "live": {
           "trust": "live",
-          "chip": "TIE-HVJ-5522B 1074 ms",
-          "ms": 1074
+          "chip": "TIE-HVJ-5522B 1918 ms",
+          "ms": 1918
         },
-        "hold": 1271
+        "hold": 1242
       }
     },
     {
@@ -380,9 +380,9 @@
         "secretsSearchedFor": 10,
         "searched": {
           "messageLog": 24,
-          "urls": 792,
-          "console": 64,
-          "serverLog": 185
+          "urls": 723,
+          "console": 50,
+          "serverLog": 191
         },
         "leaks": []
       }
