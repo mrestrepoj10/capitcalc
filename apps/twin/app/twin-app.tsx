@@ -605,6 +605,7 @@ export function TwinApp({
         tabIndex={0}
         aria-label="3D model. Click an object to select its tag; right-click or press Shift+F10 for its details."
         data-testid="viewer"
+        data-guide="model"
       />
       <span className="sr-only" data-testid="auth-state">
         {signedIn ? `Signed in as ${session.displayName}` : "Signed out"}

@@ -177,6 +177,7 @@ function PreviewPages({ number, revision, preview, highlight }: { number: string
                     key={`${f.key}-${f.box.x}`}
                     ref={f === first ? mark : undefined}
                     data-testid={`highlight-${f.key}`}
+                    data-guide={f === first ? "value" : undefined}
                     title={`${f.label}: ${f.text}`}
                     className="pointer-events-none absolute rounded-[2px] bg-[#ffe600]/55 mix-blend-multiply shadow-[0_0_0_1px_#1a1a1a] transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0"
                     style={{

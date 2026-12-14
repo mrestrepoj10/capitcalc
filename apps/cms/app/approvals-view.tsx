@@ -49,7 +49,7 @@ export function ApprovalsView({
       cell: (c: CmsChange) =>
         c.status === "pending" ? (
           <span className="flex gap-2">
-            <button type="button" data-testid={`approve-${c.itrId}`} onClick={() => decide(c, "approve")} className="h-7 rounded-[3px] bg-[var(--pims-ok)] px-2.5 text-white">
+            <button type="button" data-testid={`approve-${c.itrId}`} data-guide="approve" onClick={() => decide(c, "approve")} className="h-7 rounded-[3px] bg-[var(--pims-ok)] px-2.5 text-white">
               Approve
             </button>
             <button type="button" data-testid={`reject-${c.itrId}`} onClick={() => decide(c, "reject")} className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 text-white">

@@ -20,9 +20,9 @@ export function TagLink({ tag, onOpen }: { tag: string; onOpen: (tag: string) =>
   )
 }
 
-export function DocumentLink({ number, onOpen, testId }: { number: string; onOpen: (number: string) => void; testId?: string }) {
+export function DocumentLink({ number, onOpen, testId, guide }: { number: string; onOpen: (number: string) => void; testId?: string; guide?: string }) {
   return (
-    <button type="button" data-testid={testId} className="text-[var(--pims-link)] hover:underline" title="Open in the Document Register" onClick={() => onOpen(number)}>
+    <button type="button" data-testid={testId} data-guide={guide} className="text-[var(--pims-link)] hover:underline" title="Open in the Document Register" onClick={() => onOpen(number)}>
       {number}
     </button>
   )

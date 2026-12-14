@@ -309,6 +309,7 @@ export function Scrubber({
           aria-label={playing ? "Pause the schedule" : "Play the schedule"}
           aria-pressed={playing}
           data-testid="scrub-play"
+          data-guide="play"
           className="grid size-6 place-items-center rounded transition-[background-color,transform] hover:bg-white/10 active:scale-[0.94]"
         >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
@@ -341,6 +342,7 @@ export function Scrubber({
               aria-pressed={range === r}
               onClick={() => switchRange(r)}
               data-testid={`range-${r}`}
+              data-guide={r === "month" ? "look-ahead" : undefined}
               className={cn(
                 "h-6 rounded px-2 text-[11.5px] whitespace-nowrap text-white/70 transition-[background-color,color,transform] duration-150 hover:text-white active:scale-[0.97]",
                 range === r && "bg-white/15 text-white"
@@ -486,6 +488,7 @@ export function ScheduleReview({
           value={compare ?? ""}
           onChange={(e) => onCompare((e.target.value || null) as VersionKey | null)}
           data-testid="compare-select"
+          data-guide="compare"
           className="h-6 rounded border border-white/15 bg-[#202226] px-1 text-[11.5px] text-white/90"
         >
           <option value="">None</option>
@@ -551,6 +554,7 @@ export function ScheduleReview({
                   onClick={() => onConflict(c.id)}
                   aria-expanded={expanded}
                   data-testid="conflict-open"
+                  data-guide="conflict"
                   className="flex w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-[11px]"
                   title={expanded ? `${c.id} is drawn in the model` : `Show ${c.id} in the model`}
                 >

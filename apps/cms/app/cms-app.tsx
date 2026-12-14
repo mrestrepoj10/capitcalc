@@ -411,6 +411,7 @@ export function CmsApp({
               <select
                 aria-label="System"
                 data-testid="system-select"
+                data-guide="system-picker"
                 value={scope?.kind === "system" ? scope.id : ""}
                 onChange={(e) => chooseSystem(e.target.value)}
                 className="h-7 max-w-[300px] rounded-[3px] border border-[var(--pims-accent)] bg-white px-1.5 text-[13px] text-[var(--pims-accent)] outline-none hover:bg-[var(--pims-hover)] focus-visible:ring-2 focus-visible:ring-[var(--pims-accent)]/40"

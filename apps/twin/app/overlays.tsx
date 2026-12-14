@@ -52,6 +52,7 @@ export function SignedOut({ onSignIn, error }: { onSignIn: () => void; error: st
         <button
           type="button"
           onClick={onSignIn}
+          data-guide="sign-in"
           className="h-8 rounded-md bg-[var(--foreground)] px-3 text-white transition-transform active:scale-[0.97]"
         >
           Sign in
@@ -85,6 +86,7 @@ export function FocusChip({ focus, status, raised, onGoTo }: { focus: Focus; sta
       // Beside the model toolbar where the panel is wide enough, else above it, so the toolbar never cuts the GlobalId (shot 05).
       className={cn("pop-in absolute left-3 max-w-[calc(100%-300px)] rounded-md px-3 py-2 font-mono min-[1000px]:max-w-[calc(50%-234px)]", raised ? "bottom-[150px]" : "bottom-14 min-[1000px]:bottom-3", chrome)}
       data-testid="focus-chip"
+      data-guide="focus"
       data-activity={focus.kind === "activity" ? focus.activity : undefined}
     >
       <div className="flex items-center gap-2">
@@ -170,6 +172,9 @@ export function Toolbar({
       onClick={onClick}
       {...keyboardPress}
       data-testid={testId}
+      // The guide's ids: the 4D overlay leads to its look-ahead; the material overlay is UC4's first control.
+      data-guide={testId === "overlay-schedule" ? "look-ahead" : testId === "overlay-materials" ? "late-material" : undefined}
+      data-guide-lead={testId === "overlay-schedule" || undefined}
       className={cn("grid size-7 place-items-center rounded hover:bg-white/10", press, pressed && "bg-white/15 text-white")}
     >
       {icon}
@@ -195,7 +200,7 @@ export function Toolbar({
         {menu && (
           <div className="pop-in absolute right-0 bottom-9 w-48 origin-bottom-right rounded-md bg-white p-1 text-[12.5px] text-[var(--foreground)] shadow-[var(--shadow-pop)]">
             <div className="px-2 py-1.5 text-[var(--muted-foreground)]">Signed in as {persona}</div>
-            <button type="button" onClick={onSignOut} className="w-full rounded px-2 py-1.5 text-left hover:bg-[var(--muted)]">
+            <button type="button" onClick={onSignOut} data-guide="sign-in" className="w-full rounded px-2 py-1.5 text-left hover:bg-[var(--muted)]">
               Sign out
             </button>
           </div>

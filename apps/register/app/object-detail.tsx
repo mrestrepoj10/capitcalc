@@ -144,7 +144,7 @@ export function ObjectDetail({
                       className="h-7 w-28 rounded-[2px] border border-[var(--pims-accent)] px-2 text-[13px] outline-none tabular"
                     />
                     <span className="text-[var(--pims-muted)]">{a.unit}</span>
-                    <button type="submit" className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 whitespace-nowrap text-white" data-testid={`submit-${a.key}`}>
+                    <button type="submit" className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 whitespace-nowrap text-white" data-testid={`submit-${a.key}`} data-guide="submit edit">
                       Submit for approval
                     </button>
                     <button type="button" className="h-7 rounded-[3px] bg-[#9aa3ad] px-2.5 whitespace-nowrap text-white" onClick={() => setEditing(null)}>
@@ -152,7 +152,11 @@ export function ObjectDetail({
                     </button>
                   </form>
                 ) : (
-                  <div className="flex min-h-6 items-center gap-2" data-blank-required={(a.required && a.value === null && !a.notApplicable) || undefined}>
+                  <div
+                    className="flex min-h-6 items-center gap-2"
+                    data-blank-required={(a.required && a.value === null && !a.notApplicable) || undefined}
+                    data-guide={a.required && a.value === null && !a.notApplicable ? "blank-attribute" : undefined}
+                  >
                     <span className="tabular" data-testid={`value-${a.key}`}>
                       {formatValue(a.value, a.unit)}
                     </span>
@@ -172,6 +176,8 @@ export function ObjectDetail({
                         type="button"
                         aria-label={`Edit ${a.label}`}
                         data-testid={`edit-button-${a.key}`}
+                        data-guide={(a.required && a.value === null) || focus === a.key ? "submit edit" : "edit"}
+                        data-guide-lead
                         onClick={() => {
                           setEditing(a.key)
                           setDraft(a.value === null ? "" : String(a.value))

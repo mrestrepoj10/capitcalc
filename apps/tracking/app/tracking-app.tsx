@@ -336,6 +336,7 @@ export function TrackingApp({
             <button
               type="button"
               onClick={signIn}
+              data-guide="sign-in"
               className="press h-7 rounded-md bg-foreground px-4 font-medium text-background"
             >
               Sign in
@@ -670,6 +671,7 @@ function FeedStrip({
           type="button"
           onClick={onSignOut}
           aria-label="Sign out"
+          data-guide="sign-in"
           className="press hover-muted grid size-6 place-items-center rounded-[4px] hover:text-foreground"
         >
           <LogOut className="size-3.5" aria-hidden />
@@ -760,6 +762,7 @@ function MaterialList({
       aria-label="Materials"
       className="min-h-0 flex-1 overflow-auto"
       data-testid="watch-list"
+      data-guide="watch-list"
     >
       {runs.map((run) => {
         if (run.rows.length === 1)

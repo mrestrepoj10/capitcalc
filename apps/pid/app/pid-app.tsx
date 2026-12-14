@@ -731,6 +731,7 @@ function StagedDrop({ drop, tag, onApply }: { drop: Drop; tag: string; onApply: 
         }}
         className="h-6 self-start rounded-[3px] border border-[var(--sdx-blue)] bg-white px-2 text-[var(--sdx-blue)] transition-transform duration-[120ms] hover:bg-[#eef4fb] active:scale-[0.97] motion-reduce:active:scale-100"
         data-testid="apply-drop"
+        data-guide="receive-drop"
       >
         Receive drop {drop.drop}
       </button>

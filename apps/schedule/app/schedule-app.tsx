@@ -297,7 +297,7 @@ export function ScheduleApp({
             <span className="text-white/80">
               Welcome, <span className="text-white">{session.displayName}</span>
             </span>
-            <button type="button" onClick={() => void signOut()} className="press h-6 rounded-[3px] border border-white/25 px-2 text-white/90 hover:bg-white/10">
+            <button type="button" onClick={() => void signOut()} data-guide="sign-in" className="press h-6 rounded-[3px] border border-white/25 px-2 text-white/90 hover:bg-white/10">
               Sign out
             </button>
           </span>
@@ -317,7 +317,7 @@ export function ScheduleApp({
           <div className="flex w-[340px] flex-col gap-3 rounded-[3px] border border-[var(--p6-border)] bg-white p-5" data-testid="signed-out-card">
             <h1 className="text-[15px] font-semibold">Activities</h1>
             <p className="text-[var(--p6-muted)]">Sign in to Primavera to open the project schedule.</p>
-            <button type="button" onClick={signIn} disabled={!hydrated} className="press h-8 self-start disabled:opacity-60 rounded-[3px] border border-[var(--p6-link)] bg-[var(--p6-link)] px-4 text-[13px] font-semibold text-white">
+            <button type="button" onClick={signIn} disabled={!hydrated} data-guide="sign-in" className="press h-8 self-start disabled:opacity-60 rounded-[3px] border border-[var(--p6-link)] bg-[var(--p6-link)] px-4 text-[13px] font-semibold text-white">
               Sign in
             </button>
           </div>
@@ -362,6 +362,7 @@ export function ScheduleApp({
               <span className="text-[var(--p6-muted)]">Open:</span>
               <select
                 data-testid="project-select"
+                data-guide="version"
                 value={project}
                 onChange={(e) => setProject(e.target.value as Project)}
                 className="h-6 rounded-[2px] border border-[var(--p6-border-strong)] bg-white px-1 text-[12px]"
@@ -387,6 +388,7 @@ export function ScheduleApp({
                 placeholder="Search"
                 aria-label="Search activities"
                 data-testid="activity-search"
+                data-guide="activity"
                 className="h-full w-[130px] bg-transparent text-[12px] outline-none"
               />
             </label>

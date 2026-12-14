@@ -175,6 +175,7 @@ export function FindingDetail({
                     disabled={busy}
                     onClick={() => act("/api/reviews", { findingId: f.id, source: s.system }, `Proposed ${formatValue(s.value, unit)} from the ${SYSTEM_LABEL[s.system].toLowerCase()}`)}
                     data-testid={`propose-${s.system}`}
+                    data-guide={s.system === "datasheet" ? "propose" : undefined}
                     className="press hover-muted h-7 rounded-md border border-border-strong bg-background px-2.5"
                   >
                     Propose <b className="num font-medium">{formatValue(s.value, unit)}</b>
@@ -197,7 +198,7 @@ export function FindingDetail({
                 <button type="button" disabled={busy} onClick={() => act(`/api/reviews/${current._id}`, { decision: "reject" }, "Rejected")} data-testid="reject" className="press hover-muted h-7 rounded-md border border-border-strong bg-background px-2.5">
                   Reject
                 </button>
-                <button type="button" disabled={busy} onClick={() => act(`/api/reviews/${current._id}`, { decision: "approve" }, "Approved: the value is validated")} data-testid="approve" className="press h-7 rounded-md bg-foreground px-3 font-medium text-background">
+                <button type="button" disabled={busy} onClick={() => act(`/api/reviews/${current._id}`, { decision: "approve" }, "Approved: the value is validated")} data-testid="approve" data-guide="approve" className="press h-7 rounded-md bg-foreground px-3 font-medium text-background">
                   Approve
                 </button>
               </span>
@@ -229,6 +230,7 @@ export function FindingDetail({
                           disabled={busy}
                           onClick={() => act("/api/notifications", { findingId: f.id }, "Notified: the engineering company has the tag, the value and unit, and the datasheet revision")}
                           data-testid="notify"
+                          data-guide="notify"
                           className="press hover-muted h-6 shrink-0 rounded-md border border-border-strong bg-background px-2"
                         >
                           Notify

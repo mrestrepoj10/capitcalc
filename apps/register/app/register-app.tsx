@@ -287,7 +287,7 @@ export function RegisterApp({
               <span className="contents @max-sm:hidden">
                 <ToolButton>Tasks &#9662;</ToolButton>
               </span>
-              <ToolButton active={false} testId="open-approvals" onClick={openApprovals}>
+              <ToolButton active={false} testId="open-approvals" guide="approve" guideLead onClick={openApprovals}>
                 Approvals{pendingCount ? ` (${pendingCount})` : ""}
               </ToolButton>
               {documentContext && (

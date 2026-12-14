@@ -64,7 +64,7 @@ export function ChecksheetDetail({
             {c.blockedReason}
             {c.awaitingDocument && (
               <>
-                . Awaiting <DocumentLink number={c.awaitingDocument} onOpen={onOpenDocument} testId="awaiting-document" />.
+                . Awaiting <DocumentLink number={c.awaitingDocument} onOpen={onOpenDocument} testId="awaiting-document" guide="blocked" />.
               </>
             )}
           </Notice>
@@ -117,7 +117,7 @@ export function ChecksheetDetail({
               className="h-7 min-w-0 flex-1 rounded-[2px] border border-[var(--pims-border)] px-2 text-[13px] outline-none focus:border-[var(--pims-accent)]"
               data-testid="complete-comment"
             />
-            <button type="submit" disabled={busy} className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 text-white disabled:opacity-60" data-testid="submit-completion">
+            <button type="submit" disabled={busy} className="h-7 rounded-[3px] bg-[var(--pims-accent)] px-2.5 text-white disabled:opacity-60" data-testid="submit-completion" data-guide="complete">
               Submit for approval
             </button>
             <button type="button" onClick={() => onRaisePunch(c.tag)} className="h-7 rounded-[3px] border border-[var(--pims-accent)] px-2.5 text-[var(--pims-accent)] hover:bg-[var(--pims-hover)]">

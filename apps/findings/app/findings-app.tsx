@@ -214,7 +214,7 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-[14px] font-semibold">Sign in to Validation findings</p>
             <p className="max-w-72 text-muted-foreground">Gaps and discrepancies between the asset register, the datasheets, the P&amp;ID and the class library.</p>
-            <button type="button" onClick={signIn} className="press h-7 rounded-md bg-foreground px-4 font-medium text-background">
+            <button type="button" onClick={signIn} data-guide="sign-in" className="press h-7 rounded-md bg-foreground px-4 font-medium text-background">
               Sign in
             </button>
             {signInError && <p className="text-warn">{signInError}</p>}
@@ -365,6 +365,7 @@ function RunStrip({ run, role, changed, running, onRerun, onSignOut }: { run: Ru
               onClick={onRerun}
               disabled={running}
               data-testid="rerun"
+              data-guide="rerun"
               className={`press inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium ${stale ? "bg-foreground text-background" : "border border-border-strong bg-background text-foreground hover-muted"}`}
             >
               <RefreshCw className={`size-3 ${running ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
@@ -373,7 +374,7 @@ function RunStrip({ run, role, changed, running, onRerun, onSignOut }: { run: Ru
             <span className={`rounded-[3px] px-1.5 text-[11px] leading-[18px] ${role === "Read only" ? "bg-warn-tint text-warn" : "bg-muted"}`} data-testid="role">
               {role}
             </span>
-            <button type="button" onClick={onSignOut} aria-label="Sign out" className="press hover-muted -my-1 grid size-6 place-items-center rounded-[4px] hover:text-foreground">
+            <button type="button" onClick={onSignOut} aria-label="Sign out" data-guide="sign-in" className="press hover-muted -my-1 grid size-6 place-items-center rounded-[4px] hover:text-foreground">
               <LogOut className="size-3.5" aria-hidden />
             </button>
           </span>
@@ -486,6 +487,7 @@ function FindingList({
             tabIndex={0}
             data-finding={f.id}
             data-tag={f.tag}
+            data-guide={f.tag === context ? "finding" : undefined}
             onClick={() => onChoose(f)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onChoose(f))}
             className={rowClass(f.id, f.tag)}

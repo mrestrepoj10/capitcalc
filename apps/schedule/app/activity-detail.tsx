@@ -50,6 +50,8 @@ export function ActivityDetail({
               key={value}
               value={value}
               data-testid={`tab-${value}`}
+              data-guide={value === "status" ? "save-progress" : undefined}
+              data-guide-lead={value === "status" || undefined}
               className="-mb-px h-7 rounded-t-[3px] border border-transparent px-3 text-[12px] text-[var(--p6-muted)] outline-none hover:text-[var(--p6-text)] focus-visible:ring-1 focus-visible:ring-[var(--p6-link)] data-selected:border-[var(--p6-border)] data-selected:border-b-white data-selected:bg-white data-selected:font-semibold data-selected:text-[var(--p6-text)]"
             >
               {label}
@@ -245,6 +247,7 @@ function ProgressForm({
         <button
           type="submit"
           data-testid="save-progress"
+          data-guide="save-progress"
           className="press mt-1 h-7 self-end rounded-[3px] border border-[var(--p6-link)] bg-[var(--p6-link)] px-3 text-[12px] font-semibold text-white disabled:border-[var(--p6-border-strong)] disabled:bg-[var(--p6-border)] disabled:text-[var(--p6-muted)]"
         >
           {busy ? "Saving…" : "Save"}

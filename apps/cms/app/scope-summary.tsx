@@ -73,7 +73,7 @@ export function ScopeSummary({
           <span>
             {system} <span className="text-[var(--pims-muted)]">· {subsystems.length} sub-systems</span>
           </span>
-          <span data-testid="summary-behind" className={behind.length ? "font-semibold text-[var(--pims-danger)]" : ""}>
+          <span data-testid="summary-behind" data-guide="rfc-behind" className={behind.length ? "font-semibold text-[var(--pims-danger)]" : ""}>
             Behind for RFC{" "}
             {behind.length ? behind.map((s) => `${s.subsystem} (${rfcLate(s)} days late)`).join(", ") : <b>none</b>}
           </span>

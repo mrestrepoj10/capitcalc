@@ -70,6 +70,7 @@ export function TagSearch({ onPick }: { onPick: (tag: string, alias: string | nu
           aria-label="Search tags"
           placeholder="Search tags and aliases"
           data-testid="falkor-search"
+          data-guide="search"
           className="h-7 w-full rounded-md border border-line bg-raised pr-12 pl-8 font-mono text-[12px] text-fg outline-none placeholder:font-sans placeholder:text-faint-fg focus:border-line-strong focus-visible:ring-1 focus-visible:ring-ctx/60"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-line px-1 font-sans text-[10px] text-faint-fg">Ctrl K</kbd>

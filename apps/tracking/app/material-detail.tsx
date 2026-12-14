@@ -209,6 +209,7 @@ export function MaterialDetailView({
                 key={c.key}
                 data-testid={`milestone-${c.key}`}
                 data-status={c.status}
+                data-guide={c.status === "held" ? "milestones" : undefined}
                 className={
                   c.status === "missing"
                     ? "bg-bad-tint"
@@ -268,6 +269,7 @@ export function MaterialDetailView({
       <dl
         className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 px-3 pb-2 text-[11.5px]"
         data-testid="inspection"
+        data-guide="inspection"
       >
         <dt className="text-faint-foreground">Release note</dt>
         <dd>
@@ -522,6 +524,7 @@ function EscalationBox({
               }
               className="press h-7 rounded-md bg-foreground px-3 font-medium text-background disabled:opacity-60"
               data-testid="escalate"
+              data-guide="escalate"
             >
               Escalate
             </button>
@@ -553,6 +556,7 @@ function EscalationBox({
                 }
                 className="press h-7 rounded-md border border-border-strong px-3 font-medium disabled:opacity-60"
                 data-testid="agree"
+                data-guide="agree"
               >
                 Agree mitigation
               </button>
