@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T09:07:20.913Z",
+  "ranAt": "2026-12-14T17:47:12.317Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -17,32 +17,69 @@
   },
   "checks": [
     {
-      "id": "off-by-default",
-      "name": "on load quick sign-in is off: the tray shows the native popup persona switch and no quick controls",
+      "id": "ready-on-load",
+      "name": "on first load (Ready, the default) every panel is signed in as Package engineer with no window: each app's own frame asked its own server for a one-time code and redeemed it there; the top bar reads 'PE Package engineer, demo sign-in'; the tray's quick sign-in is on",
       "pass": true,
       "detail": {
-        "switchOff": true,
-        "popupControls": true,
-        "quickHidden": true
+        "readyMs": 3460,
+        "topBar": "PE Package engineer demo sign-in",
+        "windows": 0,
+        "codeCalls": [
+          "tracking framed=true",
+          "pid framed=true",
+          "falkor framed=true",
+          "cms framed=true",
+          "twin framed=true",
+          "findings framed=true",
+          "register framed=true",
+          "docs framed=true"
+        ]
+      }
+    },
+    {
+      "id": "persona-once",
+      "name": "with every panel signed in as the top bar's persona, no panel header shows a persona",
+      "pass": true,
+      "detail": {
+        "register": null,
+        "docs": null,
+        "pid": null,
+        "twin": null,
+        "falkor": null,
+        "findings": null,
+        "cms": null,
+        "tracking": null,
+        "schedule": null
+      }
+    },
+    {
+      "id": "switcher",
+      "name": "picking Approver in the top bar signs every panel in again as Approver with no window, each through its own server; the top bar names Approver and no header repeats it",
+      "pass": true,
+      "detail": {
+        "switchMs": 3129,
+        "topApprover": "A Approver demo sign-in",
+        "quietApprover": {
+          "register": null,
+          "pid": null,
+          "twin": null,
+          "falkor": null,
+          "findings": null,
+          "cms": null,
+          "tracking": null,
+          "schedule": null
+        }
       }
     },
     {
       "id": "sign-in-all",
-      "name": "one click on Sign in all as Package engineer signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
+      "name": "the tray's Sign in all as Package engineer still signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
       "pass": true,
       "detail": {
         "escapeKeepsTray": true,
         "windowsOpened": 0,
-        "allInMs": 2077,
-        "codeCalls": [
-          "twin framed=true",
-          "register framed=true",
-          "falkor framed=true",
-          "cms framed=true",
-          "pid framed=true",
-          "findings framed=true",
-          "tracking framed=true"
-        ],
+        "allInMs": 2553,
+        "codeCalls": 21,
         "rows": {
           "register": "signed-in",
           "pid": "signed-in",
@@ -155,7 +192,7 @@
     },
     {
       "id": "joins-signed-in",
-      "name": "docs added to the workspace while quick sign-in is on signs itself in as Package engineer through its own server, with no window",
+      "name": "docs added to the workspace under Ready sign-in signs itself in as Package engineer through its own server, with no window",
       "pass": true,
       "detail": {
         "lateCode": [
@@ -167,6 +204,22 @@
           }
         ],
         "windows": 0
+      }
+    },
+    {
+      "id": "persona-differs",
+      "name": "the register alone names its persona in its header (Project reviewer, the reviewer refusal); every other header, signed in as the top bar's Package engineer, shows none",
+      "pass": true,
+      "detail": {
+        "register": "PRSigned in as Project reviewer",
+        "docs": null,
+        "pid": null,
+        "twin": null,
+        "falkor": null,
+        "findings": null,
+        "cms": null,
+        "tracking": null,
+        "schedule": null
       }
     },
     {
@@ -194,8 +247,8 @@
           "cms",
           "tracking"
         ],
-        "signInCommands": 11,
-        "sample": "09:06:19.840 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "signInCommands": 28,
+        "sample": "17:45:07.948 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
         "issued": {
           "falkor": 1,
           "twin": 1,
@@ -210,7 +263,7 @@
     },
     {
       "id": "sign-out-all",
-      "name": "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, no session cookie is left, and after a reload nothing signs back in",
+      "name": "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, and no session cookie is left",
       "pass": true,
       "detail": {
         "after": {
@@ -224,19 +277,41 @@
           "tracking": "signed-out"
         },
         "cookiesLeft": [],
-        "endedResults": 9,
-        "reloaded": {
-          "register": "signed-out",
-          "docs": "signed-out"
-        }
+        "endedResults": 9
       }
     },
     {
-      "id": "off-again",
-      "name": "turning quick sign-in off brings back the native popup persona switch",
+      "id": "required-popups",
+      "name": "Required (the ⚙ setting) is kept in the browser: after a reload no panel signs itself in, the top bar has no persona switcher, each header names its own session, and the register's Sign in opens its own sign-in window on its own origin, which signs that panel in",
       "pass": true,
       "detail": {
-        "offAgain": true
+        "keptMode": "required",
+        "reloaded": {
+          "register": "signed-out",
+          "docs": "signed-out"
+        },
+        "switcherGone": true,
+        "named": {
+          "register": "?Signed out",
+          "docs": "?Signed out",
+          "pid": "?Signed out",
+          "twin": "?Signed out",
+          "falkor": "?Signed out",
+          "findings": "?Signed out",
+          "cms": "?Signed out",
+          "tracking": "?Signed out",
+          "schedule": "?Signed out"
+        },
+        "windowUrl": "https://capitcalc-register.vercel.app/signin",
+        "registerNamed": "PESigned in as Package engineer"
+      }
+    },
+    {
+      "id": "ready-again",
+      "name": "turning quick sign-in on in the tray is Ready again: every panel signs itself in as the top bar's persona, and the browser keeps Ready",
+      "pass": true,
+      "detail": {
+        "readyAgain": true
       }
     },
     {
@@ -244,14 +319,14 @@
       "name": "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 21,
+        "secretsSearchedFor": 46,
         "searched": {
-          "shellInbox": 18,
-          "messageLog": 65,
-          "urls": 407,
-          "shellResponses": 24,
-          "console": 13,
-          "serverLog": 278
+          "shellInbox": 38,
+          "messageLog": 115,
+          "urls": 673,
+          "shellResponses": 26,
+          "console": 18,
+          "serverLog": 556
         },
         "leaks": []
       }

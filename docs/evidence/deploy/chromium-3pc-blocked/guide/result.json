@@ -1,0 +1,369 @@
+{
+  "ranAt": "2026-12-14T18:03:10.216Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "drawer",
+      "name": "the Guide button opens a drawer listing UC0 to UC4; each step quotes its RFP step number and text; 3.3 steps 7a and 8 and 3.5 steps 7 and 8 read 'not in this build'",
+      "pass": true,
+      "detail": {
+        "ucs": [
+          "uc0",
+          "uc1",
+          "uc2",
+          "uc3",
+          "uc4"
+        ],
+        "steps": 41,
+        "notBuilt": [
+          "3.3 · 7a",
+          "3.3 · 8",
+          "3.5 · 7",
+          "3.5 · 8"
+        ],
+        "firstQuote": "Search for and select the pump tag in a participating panel, such as Falkor Surface, and initiate fly-to navigation.",
+        "labels": [
+          "not in this build",
+          "not in this build",
+          "not in this build",
+          "not in this build"
+        ]
+      }
+    },
+    {
+      "id": "intro-card",
+      "name": "Start on UC0 shows a centred card: the title, the RFP target outcome quoted, '7 steps · 5 panels', Start and Skip intro; it enters in 240 ms ease-out from scale 0.96 with opacity, the buttons 40 ms apart",
+      "pass": true,
+      "detail": {
+        "introText": "UC0 · RFP 3.1 Connected project data “Reduce time spent searching disconnected systems, and act within the source application from one interface.” 7 steps · 5 panels Start Skip intro",
+        "entering": {
+          "opacity": 0.876898,
+          "scale": 0.995076,
+          "duration": "0.24s, 0.24s",
+          "easing": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
+          "running": 6,
+          "buttonDelays": [
+            "0.04s, 0.04s",
+            "0.08s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-bar",
+      "name": "the step bar reads 'UC0 · 1 of 7 · Select the pump' with ‹ ›, over seven segments, the current one wider",
+      "pass": true,
+      "detail": {
+        "bar1": "· 1 of 7 · Select the pump",
+        "segs": [
+          {
+            "current": true,
+            "w": 533
+          },
+          {
+            "current": false,
+            "w": 178
+          },
+          {
+            "current": false,
+            "w": 178
+          },
+          {
+            "current": false,
+            "w": 178
+          },
+          {
+            "current": false,
+            "w": 178
+          },
+          {
+            "current": false,
+            "w": 178
+          },
+          {
+            "current": false,
+            "w": 178
+          }
+        ]
+      }
+    },
+    {
+      "id": "spotlight",
+      "name": "Falkor Surface is spotlit (a 2 px ink edge on its header); the other panels fade to 55% and none is hidden",
+      "pass": true,
+      "detail": {
+        "register": {
+          "spot": false,
+          "dim": true,
+          "opacity": "0.55",
+          "edge": "none"
+        },
+        "docs": {
+          "spot": false,
+          "dim": true,
+          "opacity": "0.55",
+          "edge": "none"
+        },
+        "pid": {
+          "spot": false,
+          "dim": true,
+          "opacity": "0.55",
+          "edge": "none"
+        },
+        "twin": {
+          "spot": false,
+          "dim": true,
+          "opacity": "0.55",
+          "edge": "none"
+        },
+        "falkor": {
+          "spot": true,
+          "dim": false,
+          "opacity": "1",
+          "edge": "rgb(11, 11, 12) 0px 2px 0px 0px inset"
+        }
+      }
+    },
+    {
+      "id": "beacon-control",
+      "name": "the beacon sits on Falkor's search field: the shell asked Falkor where its control is (guide.locate) and Falkor answered with its box",
+      "pass": true,
+      "detail": {
+        "b1": {
+          "at": "control",
+          "x": 392,
+          "y": 129,
+          "used": false,
+          "transition": "none"
+        },
+        "searchBox": {
+          "x": 391.41328125,
+          "y": 128.50625,
+          "scale": 0.8625
+        }
+      }
+    },
+    {
+      "id": "spotlight-hover",
+      "name": "hovering a dimmed panel lifts it back to full; leaving it dims it again, an opacity change of 200 ms",
+      "pass": true,
+      "detail": {
+        "lifted": "1",
+        "dimmedAgain": "0.55",
+        "fade": "opacity 0.2s"
+      }
+    },
+    {
+      "id": "advance-on-event",
+      "name": "step 1 offers Do this step (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
+      "pass": true,
+      "detail": {
+        "do1": true,
+        "advancedMs": 13051,
+        "fromFalkor": "18:02:09.279 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
+      }
+    },
+    {
+      "id": "beacon-glide",
+      "name": "the beacon glides from Falkor's search to the 3D viewer in 250 ms ease-in-out: held at 40% and 70% it is between the two, out of Falkor at 70% (frames 05-beacon-glide-1 and -2), and it lands in the 3D viewer",
+      "pass": true,
+      "detail": {
+        "glide": [
+          {
+            "t": 100,
+            "x": 548,
+            "y": 122,
+            "from": {
+              "x": 392,
+              "y": 129
+            },
+            "to": {
+              "x": 1113,
+              "y": 98
+            },
+            "duration": 250,
+            "easing": "cubic-bezier(0.77, 0, 0.175, 1)"
+          },
+          {
+            "t": 175,
+            "x": 1063,
+            "y": 100,
+            "from": {
+              "x": 392,
+              "y": 129
+            },
+            "to": {
+              "x": 1113,
+              "y": 98
+            },
+            "duration": 250,
+            "easing": "cubic-bezier(0.77, 0, 0.175, 1)"
+          }
+        ],
+        "end": {
+          "at": "control",
+          "x": 813,
+          "y": 553,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        }
+      }
+    },
+    {
+      "id": "do-only-shell",
+      "name": "step 2 (look at the 3D viewer) has no Do this step: the shell has nothing to do there",
+      "pass": true,
+      "detail": {
+        "do2": 0
+      }
+    },
+    {
+      "id": "keys",
+      "name": "with focus in the shell → moves to the next step and ← back, with no glide; Esc hides the callout; Esc inside a panel reaches the shell as shell.shortcut and hides it too",
+      "pass": true,
+      "detail": {
+        "keyedTransition": "none",
+        "hiddenByEsc": true,
+        "hiddenFromPanel": true
+      }
+    },
+    {
+      "id": "beacon-fallback",
+      "name": "the beacon finds the register's blank attribute inside the panel; when the register reports the control not shown, the beacon falls back to the register's header",
+      "pass": true,
+      "detail": {
+        "onControl": {
+          "at": "control",
+          "x": 826,
+          "y": 1041,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        },
+        "onHeader": {
+          "at": "header",
+          "x": 593,
+          "y": 641,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        },
+        "fallbackMs": 5
+      }
+    },
+    {
+      "id": "back-resets-context",
+      "name": "after the presenter selects another tag on step 5, Back returns to step 4 (the step visited) and the shell sets that step's context again: the pump is the shared context",
+      "pass": true,
+      "detail": {
+        "bar": "· 4 of 7 · Open the datasheet",
+        "pumpSelectsFromShell": 1
+      }
+    },
+    {
+      "id": "advance-on-activation",
+      "name": "step 6 has no Do this step (the submit is the register's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
+      "pass": true,
+      "detail": {
+        "do6": 0,
+        "lead": {
+          "at": "control",
+          "x": 998,
+          "y": 369,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        },
+        "onSubmit": {
+          "at": "control",
+          "x": 770,
+          "y": 1079,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        }
+      }
+    },
+    {
+      "id": "persona-step",
+      "name": "step 7's Do this step switches every panel to Project reviewer through quick sign-in, the top bar names the reviewer, and the shell sent the panels nothing but sign-in commands (no action inside an app)",
+      "pass": true,
+      "detail": {
+        "topBar": "PR Project reviewer demo sign-in",
+        "sent": [
+          "18:02:44.400 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.400 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.400 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.401 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.402 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.402 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.402 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.402 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "18:02:44.402 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
+        ]
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion the beacon jumps (no transition) and is a still ring (no animation); the callout only fades",
+      "pass": true,
+      "detail": {
+        "transition": "none",
+        "rings": [
+          "none",
+          "none"
+        ],
+        "callout": "opacity",
+        "intro": null
+      }
+    },
+    {
+      "id": "required-sign-in",
+      "name": "under Required sign-in the persona step points at the register's own sign-in, says to sign in there as Project reviewer, and offers no Do this step",
+      "pass": true,
+      "detail": {
+        "beacon": {
+          "at": "control",
+          "x": 852,
+          "y": 681,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        },
+        "text": "RFP 3.1 · step 7 Sign in to this app as Project reviewer with its own sign-in first. As Project reviewer, edit an attribute in the register and submit it. The register's own server refuses it: read-only access. Back Next",
+        "doButton": 0,
+        "signIn": {
+          "x": 822.25,
+          "y": 668.25,
+          "width": 61.75,
+          "height": 25.5
+        }
+      }
+    },
+    {
+      "id": "tabs-follow",
+      "name": "picking UC1 in the switcher while the guide runs moves the guide to UC1's first step with no intro card",
+      "pass": true,
+      "detail": {
+        "bar": "· 1 of 7 · Pick the system",
+        "intro": 0,
+        "stage": "uc1"
+      }
+    },
+    {
+      "id": "no-errors",
+      "name": "the shell logged no error and threw nothing while the guide ran",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

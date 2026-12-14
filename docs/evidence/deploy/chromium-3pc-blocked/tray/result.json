@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T08:56:00.220Z",
+  "ranAt": "2026-12-14T18:14:12.144Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -33,7 +33,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"bc705bea-3486-40c5-811a-7ef6efc7ae24\",\"ts\":1797238383124,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"43f87be9-4d87-4a8e-b0d0-0457080c8dbc\",\"ts\":1797271853406,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -111,8 +111,8 @@
       "pass": true,
       "detail": {
         "twinHidden": true,
-        "offStageAck": "08:53:49.669 ✓ context.ack from twin {\"selection\":\"ba99de31-ef80-4df8-a880-70dbf02b2033\",\"panel\":\"twin\",\"handled\":true} 38 ms",
-        "chipText": "SCS-P-2101B 38 ms",
+        "offStageAck": "18:11:50.535 ✓ context.ack from twin {\"selection\":\"28f4f2e0-7503-4c42-9768-873b7d31beca\",\"panel\":\"twin\",\"handled\":true} 48 ms",
+        "chipText": "3D SCS-P-2101B 48 ms",
         "focus": "SCS-P-2101B"
       }
     },
@@ -221,7 +221,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 178
+        "registerHellos1": 173
       }
     },
     {
@@ -234,14 +234,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 1224,
+        "docsAckMs": 1275,
         "scorePanels": "8of 9 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "08:54:27.614 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1224 ms"
+        "selectTo": "18:12:43.531 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2725 ms"
       }
     },
     {
@@ -250,7 +250,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "SCS-P-2101B 62 ms"
+        "chip": "P&ID SCS-P-2101B 23 ms"
       }
     },
     {
@@ -293,14 +293,14 @@
           "docs": 1
         },
         "othersChips": {
-          "falkor": "SCS-P-2101B 155 ms",
-          "register": "SCS-P-2101B 26 ms",
-          "docs": "SCS-P-2101B 1224 ms"
+          "falkor": "FS SCS-P-2101B 135 ms",
+          "register": "REG SCS-P-2101B 27 ms",
+          "docs": "DMS SCS-P-2101B 1275 ms"
         },
         "othersChipsAfter": {
-          "falkor": "SCS-P-2101B 155 ms",
-          "register": "SCS-P-2101B 26 ms",
-          "docs": "SCS-P-2101B 1224 ms"
+          "falkor": "FS SCS-P-2101B 135 ms",
+          "register": "REG SCS-P-2101B 27 ms",
+          "docs": "DMS SCS-P-2101B 1275 ms"
         },
         "reloadedCounts": [
           "0",
@@ -308,17 +308,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "0.52 s",
-          "sync": "0.55 s"
+          "manifest": "0.43 s",
+          "sync": "0.47 s"
         },
-        "replaceWallMs": 5237,
+        "replaceWallMs": 4182,
         "added": {
-          "manifest": "0.40 s",
-          "sync": "4.43 s",
-          "total": "4.43s to first synced event"
+          "manifest": "0.35 s",
+          "sync": "4.80 s",
+          "total": "4.80s to first synced event"
         },
-        "addWallMs": 5306,
-        "scoreOnboarding": "4.43s to first synced event"
+        "addWallMs": 5118,
+        "scoreOnboarding": "4.80s to first synced event"
       }
     },
     {
@@ -355,12 +355,12 @@
       "detail": {
         "secretsSearchedFor": 68,
         "searched": {
-          "shellInbox": 258,
+          "shellInbox": 253,
           "commandMessages": 103,
           "messageLog": 37,
-          "urls": 1535,
+          "urls": 1573,
           "shellResponses": 17,
-          "serverLog": 869
+          "serverLog": 902
         },
         "leaks": []
       }
