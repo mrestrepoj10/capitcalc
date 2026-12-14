@@ -543,7 +543,7 @@ Shows: RFP 3.5 step 1
 
 ![59-uc4-late-material-overlay.png](59-uc4-late-material-overlay.png)
 
-The 3D model's late or at-risk material overlay, from the Home view: late tags red, at-risk amber, unknown white, the rest grey, its legend counting tags and naming the procurement feed's as-of date.
+The 3D model's late or at-risk material overlay, turned on from the Home view: the camera frames what it flags, late tags red, at-risk amber, unknown white, the rest grey, its legend counting tags and naming the procurement feed's as-of date.
 
 Shows: RFP 3.5 step 1 (model colour-coded late or at risk, visible freshness)
 
