@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T16:31:47.489Z",
+  "ranAt": "2026-12-14T20:35:22.325Z",
   "browser": "chromium 156.0.8078.4",
-  "thirdPartyCookiesBlocked": false,
+  "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:5300",
-    "register": "http://127.0.0.1:5401",
-    "docs": "http://127.0.0.2:5402",
-    "pid": "http://127.0.0.3:5403",
-    "twin": "http://127.0.0.4:5404",
-    "falkor": "http://127.0.0.5:5405",
-    "ecl": "http://127.0.0.6:5406",
-    "findings": "http://127.0.0.7:5407",
-    "cms": "http://127.0.0.8:5408",
-    "tracking": "http://127.0.0.9:5409",
-    "schedule": "http://127.0.0.10:5410"
+    "shell": "http://localhost:5900",
+    "register": "http://127.0.0.1:6001",
+    "docs": "http://127.0.0.2:6002",
+    "pid": "http://127.0.0.3:6003",
+    "twin": "http://127.0.0.4:6004",
+    "falkor": "http://127.0.0.5:6005",
+    "ecl": "http://127.0.0.6:6006",
+    "findings": "http://127.0.0.7:6007",
+    "cms": "http://127.0.0.8:6008",
+    "tracking": "http://127.0.0.9:6009",
+    "schedule": "http://127.0.0.10:6010"
   },
   "checks": [
     {
@@ -24,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "16:29:21.045 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 447 ms",
-          "16:29:21.492 ✓ context.ack from docs {\"selection\":\"1bd27302-e38d-489e-9909-dd2050e0b5cf\",\"panel\":\"docs\",\"handled\":true} 447 ms"
+          "20:33:00.770 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 353 ms",
+          "20:33:01.123 ✓ context.ack from docs {\"selection\":\"c33b17ec-145e-4d88-b6c9-6d3b49341d6a\",\"panel\":\"docs\",\"handled\":true} 353 ms"
         ]
       }
     },
@@ -36,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "16:29:25.831 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 2183 ms",
-          "16:29:28.014 ✓ context.ack from register {\"selection\":\"d4373cad-9277-42c4-bdf4-667e0644f934\",\"panel\":\"register\",\"handled\":true} 2183 ms"
+          "20:33:04.824 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 1469 ms",
+          "20:33:06.293 ✓ context.ack from register {\"selection\":\"204681bd-d5c7-42a5-95e4-477abc33721a\",\"panel\":\"register\",\"handled\":true} 1469 ms"
         ]
       }
     },
@@ -72,8 +72,8 @@
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "submitNoticeGoneOnceDecided": true,
         "logEntries": [
-          "14.12.2026 16:29ApproverApprovedDischarge pressure(blank)125 barg",
-          "14.12.2026 16:29Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "14.12.2026 20:33ApproverApprovedDischarge pressure(blank)125 barg",
+          "14.12.2026 20:33Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
@@ -235,8 +235,8 @@
       "name": "both apps send frame-ancestors with the shell origin only",
       "pass": true,
       "detail": {
-        "register": "frame-ancestors http://localhost:5300",
-        "docs": "frame-ancestors http://localhost:5300"
+        "register": "frame-ancestors http://localhost:5900",
+        "docs": "frame-ancestors http://localhost:5900"
       }
     },
     {
@@ -258,8 +258,8 @@
         "secretsSearchedFor": 16,
         "searched": {
           "messageLog": 52,
-          "urls": 869,
-          "serverLog": 280
+          "urls": 870,
+          "serverLog": 284
         },
         "leaks": []
       }
