@@ -1474,6 +1474,13 @@ try {
     await uc2.goto(`${SHELL}/?uc=uc2&activity=${WORK_PACK_ACTIVITY}`)
     const twin = uc2.frameLocator('[data-panel="twin"] iframe')
     const twinFrame = () => uc2.frames().find((f) => f.url().startsWith(TWIN))
+    /** The model alone, its scene labels hidden: what a pixel count of its marks reads (a label's edge over the model blends into their colours). */
+    const modelShot = async (file) => {
+      const layer = (v) => twinFrame().evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("visibility", v), v)
+      await layer("hidden")
+      await twinShot(file)
+      await layer("")
+    }
     const twinShot = (file) => panelShot(uc2, file)
     const uc2Log = () => uc2.getByTestId("message-log").locator("li").allTextContents()
     const chip = twin.getByTestId("focus-chip")
@@ -1656,6 +1663,7 @@ try {
     const resolvedByS1 = modelSchedule.records.conflicts.filter((c) => c.resolved_by_scenario === "S1").map((c) => c.id)
     await uc2.waitForTimeout(5000)
     await twinShot("24-uc2-4d-S1-against-current.png")
+    await modelShot("24m-uc2-4d-S1-against-current-model.png")
     check("uc2-compare", `at ${COMPARE_DATE} the compare lists name exactly the activities whose state differs between the versions, recomputed from the seed: baseline vs S1, current vs S1 and S1 vs current`, Object.values(comparisons).every((c) => JSON.stringify(c.shown) === JSON.stringify(c.seed) && c.namesMatchSeed && c.shown.length > 0), comparisons)
     check("uc2-conflicts", `the conflicts active at ${COMPARE_DATE} are the model's derived ones whose window holds the date, labelled derived, their temporary works named as demonstration assumptions; S1 marks the one it resolves`, JSON.stringify(conflictsCurrent) === JSON.stringify(expectedConflicts(COMPARE_DATE)) && conflictsS1.length === conflictsCurrent.length && conflictsS1.every((c) => /derived/i.test(c.text) && c.resolved === String(resolvedByS1.includes(c.id))) && conflictsS1.some((c) => c.resolved === "true") && conflictsS1.every((c) => /demonstration assumption/.test(c.text)), {
       current: conflictsCurrent,
@@ -1677,7 +1685,7 @@ try {
       const labelsOf = () => twin.getByTestId("scene-label").evaluateAll((els) => els.map((e) => ({ id: e.dataset.label, tone: e.dataset.tone, struck: e.dataset.struck, text: e.innerText, shown: e.style.visibility !== "hidden" })))
       const resolvedId = resolvedByS1[0]
       const temporary = modelSchedule.records.conflicts.find((c) => c.id === resolvedId).temporary_works
-      const inS1 = { marks: await marksOf(), labels: await labelsOf(), differsPixels: chroma(join(evidence, "24-uc2-4d-S1-against-current.png"), ["#36e0b0"], await sceneCrop())["#36e0b0"] }
+      const inS1 = { marks: await marksOf(), labels: await labelsOf(), differsPixels: chroma(join(evidence, "24m-uc2-4d-S1-against-current-model.png"), ["#36e0b0"], await sceneCrop())["#36e0b0"] }
       await twin.getByTestId("version-current").click()
       await twin.getByTestId("compare-select").selectOption("S1")
       await twin.locator(`[data-testid="scene-label"][data-label="${resolvedId}"][data-struck="false"]`).waitFor({ timeout: 10_000 })
@@ -1738,6 +1746,7 @@ try {
     })
     await uc2.waitForTimeout(4000)
     await twinShot("25-uc2-4d-look-ahead.png")
+    await modelShot("25m-uc2-4d-look-ahead-model.png")
     await surfaceAfter(twinFrame(), `the 1-month look-ahead, after ${clicked} picked in the compare list`)
     // RFP 3.3 step 1: the look-ahead marks the work planned to start inside it that has not started yet.
     {
@@ -1747,9 +1756,9 @@ try {
       const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
       const legendBox = await twin.getByTestId("overlay-legend").boundingBox()
       const crop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
-      const pixels = chroma(join(evidence, "25-uc2-4d-look-ahead.png"), ["#b8f075"], crop)["#b8f075"]
+      const pixels = chroma(join(evidence, "25m-uc2-4d-look-ahead-model.png"), ["#b8f075"], crop)["#b8f075"]
       // The control: the same scene with no look-ahead, where nothing is drawn in that colour.
-      const control = chroma(join(evidence, "24-uc2-4d-S1-against-current.png"), ["#b8f075"], crop)["#b8f075"]
+      const control = chroma(join(evidence, "24m-uc2-4d-S1-against-current-model.png"), ["#b8f075"], crop)["#b8f075"]
       check("uc2-lookahead-planned", `the 1-month look-ahead marks the objects of installation work planned to start in it (${inWindow.map((a) => a.activityId).join(", ")}: ${seedObjects} objects by the seed, less any the conflict at the date marks), and the model shows them`, planned > 0 && planned <= seedObjects && pixels >= 20 && pixels > 5 * (control + 1), { planned, seedObjects, activities: inWindow.map((a) => a.activityId), pixels, controlPixels: control })
     }
 
