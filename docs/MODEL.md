@@ -2,7 +2,15 @@
 
 The synthetic JIC model is built by another session in `/home/exedev/projects/chevron-rfp/jic-model` and handed to us through `out/` on its `main` branch. Everything in it is synthetic; vendor and vessel names are invented.
 
-## APS translation (2026-12-13)
+## APS translation in use: compact layout (2026-12-14)
+
+- **URN** `dXJuOmFkc2sub2JqZWN0czpvcy5vYmplY3Q6d2VsbW9waGNvZGpvaHFueW41YXk4eHNjZ2Z2MmswOHJucWp2eHMwczFhcWFicmRlLWNhbnRlcmEtbW9kZWxzL2ppYy1zeW50aGV0aWMtY29tcGFjdC0yMDI2MTIxNGIuaWZj`, object `jic-synthetic-compact-20261214b.ifc`, recorded in `out/compact/aps/translation.json` at jic-model commit `d365229`. 12,778 elements (every sub-system's stage counts in `completions.json`, less its tags without a model object); the join holds on all 2,045 tagged model objects.
+- **Viewpoints** `out/compact/viewpoints.json`, same ids as the true-scale ones.
+- **What differs.** Structures are true size; the distances between them and the water depth are shortened, and the viewer says so. GlobalIds, tags, property sets and property values (depths, lengths, KPs) are the true-scale model's. World positions differ, an `IfcSite` carries a `JIC_Model.Layout` marker, and type-object GlobalIds differ.
+- **Why.** The user chose it on 2026-12-14: only the compact translation holds the replacement motor SCS-PM-2101R (UC4), and the APS translation cap is reached, so the true-scale model is not re-translated.
+- The twin's tag data comes from the seed's model commit (`packages/seed/data/meta.json`), not from a translation's own commit.
+
+## APS translation (2026-12-13, true scale, no longer shown)
 
 - **URN** (merged `jic.ifc` only; split files are not published): `dXJuOmFkc2sub2JqZWN0czpvcy5vYmplY3Q6d2VsbW9waGNvZGpvaHFueW41YXk4eHNjZ2Z2MmswOHJucWp2eHMwczFhcWFicmRlLWNhbnRlcmEtbW9kZWxzL2ppYy1zeW50aGV0aWMtMjAyNjEyMTNhLmlmYw`
 - **Bucket** `welmophcodjohqnyn5ay8xscgfv2k08rnqjvxs0s1aqabrde-cantera-models`, object `jic-synthetic-20261213a.ifc`, region US, SVF2.
