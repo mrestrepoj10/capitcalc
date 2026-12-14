@@ -17,10 +17,9 @@
 import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { chromium } from "playwright"
 
 import { finishOf, installsWorkPack, startOf } from "../packages/seed/src/xer.ts"
-import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, twin: TWIN, cms: CMS } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
@@ -154,6 +153,29 @@ function changedShare(a, b, crop = []) {
   return Number((n / scene).toFixed(4))
 }
 
+/** The normalised RMSE between two shots in the evidence folder: 0 when identical. */
+function rmse(a, b) {
+  // compare exits 1 when the images differ; its metric is on stderr either way.
+  try {
+    execFileSync("compare", ["-metric", "RMSE", join(evidence, a), join(evidence, b), "null:"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+    return 0
+  } catch (e) {
+    return Number(/\(([\d.e-]+)\)/.exec(String(e.stderr))?.[1] ?? 1)
+  }
+}
+
+/**
+ * The share of all pixels that differ between two shots of one camera by more than 40 of 255 in any
+ * channel: what a person sees change. The viewer's ambient occlusion and anti-aliasing leave a faint
+ * speckle between two draws of the same scene, which RMSE counts and this does not.
+ */
+function differingShare(a, b) {
+  const [p, q] = [rgb(join(evidence, a)), rgb(join(evidence, b))]
+  let n = 0
+  for (let i = 0; i < p.length; i += 3) if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 40) n++
+  return Number((n / (p.length / 3)).toFixed(4))
+}
+
 /** A near-grey colour: its chromaticity matches every grey surface, so it cannot be told apart by pixels. */
 const neutral = (hex) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -225,7 +247,8 @@ let messageLog = []
 const timings = { rounds: [], reducedMotion: [], overlayPaint: [], scrub: [] }
 try {
   await Promise.all([waitUp(SHELL), waitUp(REGISTER), waitUp(DOCS), waitUp(PID), waitUp(TWIN), waitUp(CMS)])
-  browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
+  // VERIFY_BLOCK_3PC=1 blocks third-party cookies here too, as the deployed run claims in its evidence folder.
+  browser = await launchBrowser({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 2200, height: 1600 } })
   context.on("request", (r) => {
     urls.push(r.url())
@@ -707,6 +730,122 @@ try {
     animatedMedianMs: median(st),
   })
 
+  // ---- the viewer's own toggles (RFP 3.1): Ghost others and Zoom to selection ------------------------
+  // Ghost others makes everything but the selection see-through; Zoom to selection off keeps the camera
+  // where it is for a selection from another panel, highlights it, and the focus chip's Go to flies there.
+  {
+    const ghost = frames.twin.getByTestId("toggle-ghost")
+    const zoom = frames.twin.getByTestId("toggle-zoom")
+    const isPressed = async (b) => (await b.getAttribute("aria-pressed")) === "true"
+    const defaults = { ghostOthers: await isPressed(ghost), zoomToSelection: await isPressed(zoom), goToWhileZoomOn: await frames.twin.getByTestId("focus-go-to").count() }
+    const cam = () => frameOf("twin").evaluate(() => window.capitcalcTwin.camera())
+    const moved = (a, b) => Number((Math.hypot(...a.position.map((v, i) => v - b.position[i])) / a.metre).toFixed(3))
+    const area = (b) => (b ? Math.round((b.x1 - b.x0) * (b.y1 - b.y0)) : 0)
+
+    // Ghost others, with the pump the reduced-motion rounds left selected and framed.
+    await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor()
+    await drawnOut()
+    await shot("30-ghost-others-before.png")
+    const before = join(evidence, "30-ghost-others-before.png")
+    const messagesBefore = (await log()).length
+    await ghost.click()
+    await page.mouse.move(0, 0)
+    await drawnOut()
+    await shot("31-ghost-others-on.png")
+    const on = join(evidence, "31-ghost-others-on.png")
+    const ghosted = { pressed: await isPressed(ghost), steelShare: Number((steelPixels(on) / steelPixels(before)).toFixed(4)), ...selectionPaint(on, await boundsOf(PUMP_A)), chip: (await frames.twin.getByTestId("focus-tag").innerText()).trim() }
+    await ghost.click()
+    await page.mouse.move(0, 0) // no hover left on the toolbar in the shot
+    await drawnOut()
+    await shot("32-ghost-others-off.png")
+    const restored = { pressed: await isPressed(ghost), differingShare: differingShare("30-ghost-others-before.png", "32-ghost-others-off.png"), rmse: rmse("30-ghost-others-before.png", "32-ghost-others-off.png") }
+    // A toggle is the viewer's own: it tells no other panel anything.
+    const sent = (await log()).slice(messagesBefore).filter((l) => l.includes("from twin"))
+    check(
+      "ghost-others",
+      `Ghost others is off by default; on, everything but ${PUMP_A} is see-through (the model's steel ghosted) while the pump keeps the viewer's blue and the context; off, the scene is as before (under 1% of pixels visibly changed); the toggle sends no message`,
+      !defaults.ghostOthers && ghosted.pressed && ghosted.steelShare < 0.1 && ghosted.blueInBox >= 100 && ghosted.chip === PUMP_A && !restored.pressed && restored.differingShare < 0.01 && sent.length === 0,
+      { defaults, ghosted, restored, sentByTwin: sent }
+    )
+
+    // Press feedback: a pointer press scales on a transition; a key press changes the state at once; reduced motion has no transition.
+    {
+      const transition = () => ghost.evaluate((el) => ({ property: getComputedStyle(el).transitionProperty, keyboard: el.hasAttribute("data-keyboard") }))
+      const pointer = await transition()
+      await ghost.focus()
+      await page.keyboard.press("Space")
+      const keyed = { ...(await transition()), pressed: await isPressed(ghost) }
+      await page.keyboard.press("Space")
+      const keyedBack = await isPressed(ghost)
+      await ghost.hover()
+      await page.mouse.down()
+      await page.mouse.up()
+      await page.mouse.down()
+      await page.mouse.up()
+      const pointerAgain = await transition()
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      const reduced = await transition()
+      await page.emulateMedia({ reducedMotion: "no-preference" })
+      check(
+        "toggle-press",
+        "a toolbar toggle pressed with the pointer scales on a transition (scale among its transitioned properties); pressed with Space it toggles with no transition; under reduced motion it has none",
+        /\bscale\b/.test(pointer.property) && keyed.pressed && keyed.keyboard && keyed.property === "none" && !keyedBack && !pointerAgain.keyboard && /\bscale\b/.test(pointerAgain.property) && reduced.property === "none" && !(await isPressed(ghost)),
+        { pointer, keyed, keyedBack, pointerAgain, reduced }
+      )
+    }
+
+    // Zoom to selection off: a selection from the register leaves the camera where it is, highlighted; Go to flies there.
+    await zoom.click()
+    const zoomPressed = await isPressed(zoom)
+    await frames.twin.getByRole("button", { name: "Home view" }).click()
+    await page.waitForTimeout(1500)
+    await drawnOut()
+    const still = await cam()
+    const from = await now()
+    // The twin's acks from here on, read off the wire in the shell.
+    await page.evaluate((twin) => {
+      window.__twinAcks = []
+      addEventListener("message", (e) => e.origin === twin && e.data?.topic === "context.ack" && window.__twinAcks.push(e.data.payload))
+    }, TWIN)
+    await openTag(PUMP_B)
+    await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_B }).waitFor({ timeout: 20_000 })
+    let got = []
+    for (let wait = 0; wait < 40 && !got.some((m) => m.name === "twin:select-to-highlight"); wait++) {
+      await page.waitForTimeout(250)
+      got = (await measures(from)).filter((m) => m.tag === PUMP_B)
+    }
+    await page.waitForTimeout(1500)
+    await drawnOut()
+    const stayed = await cam()
+    await shot("33-zoom-off-highlighted.png")
+    const highlighted = selectionPaint(join(evidence, "33-zoom-off-highlighted.png"), await boundsOf(PUMP_B))
+    // The ack for this selection: the first the twin sent after it.
+    const ack = await page.evaluate(() => window.__twinAcks[0] ?? null)
+    const goTo = frames.twin.getByTestId("focus-go-to")
+    const goToShown = await goTo.count()
+    const boxStill = await boundsOf(PUMP_B)
+    const flyFrom = await now()
+    await goTo.click()
+    let flight = []
+    for (let wait = 0; wait < 40 && !flight.some((m) => m.name === "twin:select-to-settled"); wait++) {
+      await page.waitForTimeout(250)
+      flight = (await measures(flyFrom)).filter((m) => m.tag === PUMP_B)
+    }
+    await drawnOut()
+    const flown = await cam()
+    await shot("34-zoom-off-go-to.png")
+    const boxFlown = await boundsOf(PUMP_B)
+    check(
+      "zoom-off",
+      `Zoom to selection is on by default, with no Go to; off, ${PUMP_B} selected in the register leaves the camera where it was (no flight measured), is drawn in the viewer's blue and acked handled; the focus chip offers Go to, which flies to it (twin:select-to-settled) and frames it larger`,
+      defaults.zoomToSelection && defaults.goToWhileZoomOn === 0 && !zoomPressed && moved(still, stayed) < 0.01 && got.some((m) => m.name === "twin:select-to-highlight") && !got.some((m) => m.name === "twin:select-to-settled") && highlighted.blueInBox >= 20 && highlighted.blueElsewhere <= Math.max(20, 0.05 * highlighted.blueInBox) && ack?.handled === true && goToShown === 1 && flight.some((m) => m.name === "twin:select-to-settled") && moved(still, flown) > 1 && area(boxFlown) > 4 * area(boxStill),
+      { defaults, zoomPressed, cameraMovedM: moved(still, stayed), measures: got, highlighted, ack, goToShown, goTo: { measures: flight, cameraMovedM: moved(still, flown), boxBefore: area(boxStill), boxAfter: area(boxFlown) } }
+    )
+    // Back to the defaults for the checks that follow: these toggles are remembered in this browser.
+    await zoom.click()
+    await frames.twin.locator('[data-testid="toggle-zoom"][aria-pressed="true"]').waitFor()
+  }
+
   // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
   const legendRows = (frame) =>
     frame.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, colour: r.dataset.colour, tags: Number(r.dataset.tags), objects: Number(r.dataset.objects) })))
@@ -740,15 +879,6 @@ try {
     }
     await drawnOut()
     await shot("13-overlay-cleared.png")
-    const rmse = (a, b) => {
-      // compare exits 1 when the images differ; its metric is on stderr either way.
-      try {
-        execFileSync("compare", ["-metric", "RMSE", join(evidence, a), join(evidence, b), "null:"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
-        return 0
-      } catch (e) {
-        return Number(/\(([\d.e-]+)\)/.exec(String(e.stderr))?.[1] ?? 1)
-      }
-    }
     const painted = rmse("11-before-overlay.png", "12-overlay-whole-model.png")
     const seen = chroma(join(evidence, "12-overlay-whole-model.png"), modelRows.map((r) => r.colour), modelCrop)
     const pixels = Object.fromEntries(modelRows.map((r) => [r.status, seen[r.colour]]))
@@ -950,6 +1080,65 @@ try {
     const after = near("17-uc1-cleared.png", stageOf[stage].colour, [])
     const pressed = await twin.getByTestId("overlay-completion").getAttribute("aria-pressed")
     check("uc1-clear", `closing the legend takes the colours off: no ${stage} pixel is left and the control is off`, after <= 20 && pressed === "false", { stagePixelsBefore: teal, stagePixelsAfter: after, pressed })
+    // The toggles are remembered in this browser, and compose with the completion overlay: Ghost others on and
+    // Zoom to selection off, then the shell loaded again on its context link, which selects sub-system 21-01.
+    // The overlay colours the system, everything outside it is see-through, and the camera stays on Home.
+    {
+      await twin.getByTestId("toggle-ghost").click()
+      await twin.getByTestId("toggle-zoom").click()
+      const set = { ghostOthers: await twin.getByTestId("toggle-ghost").getAttribute("aria-pressed"), zoomToSelection: await twin.getByTestId("toggle-zoom").getAttribute("aria-pressed") }
+      messageLog.push(...(await uc1Log()))
+      // The shell cleans its address bar once it has read a context link, so the link itself is loaded again.
+      await uc1.goto(`${SHELL}/?uc=uc1&system=${SUBSYSTEM}`)
+      await twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+      await twin.locator(`[data-testid="overlay-legend"][data-scope="${SUBSYSTEM}"]`).waitFor({ timeout: 60_000 })
+      const reloaded = { ghostOthers: await twin.getByTestId("toggle-ghost").getAttribute("aria-pressed"), zoomToSelection: await twin.getByTestId("toggle-zoom").getAttribute("aria-pressed") }
+      check(
+        "toggles-persist",
+        "Ghost others and Zoom to selection survive a reload: set on and off in the 3D Model's toolbar, they read the same after the shell loads again in that tab",
+        set.ghostOthers === "true" && set.zoomToSelection === "false" && reloaded.ghostOthers === "true" && reloaded.zoomToSelection === "false",
+        { set, afterReload: reloaded }
+      )
+      await uc1.waitForTimeout(2000)
+      await twin.getByTestId("focus-tag").filter({ hasText: SUBSYSTEM }).waitFor({ timeout: 20_000 })
+      const cam = () => twinFrame().evaluate(() => window.capitcalcTwin.camera())
+      const moved = (a, b) => Number((Math.hypot(...a.position.map((v, i) => v - b.position[i])) / a.metre).toFixed(3))
+      const flights = await twinFrame().evaluate(() => performance.getEntriesByType("measure").filter((m) => m.name === "twin:select-to-settled" && m.detail?.system).length)
+      await uc1.waitForTimeout(3000)
+      await twinShot("18-uc1-ghost-others-zoom-off.png")
+      const shown = await cam()
+      const stageHex = statusColours[stage]
+      const ghostOn = { steel: steelPixels(join(evidence, "18-uc1-ghost-others-zoom-off.png"), sceneCrop), stage: near("18-uc1-ghost-others-zoom-off.png", stageHex) }
+      await twin.getByTestId("toggle-ghost").click()
+      await uc1.waitForTimeout(3000)
+      await twinShot("18b-uc1-zoom-off-ghost-off.png")
+      const ghostOff = { steel: steelPixels(join(evidence, "18b-uc1-zoom-off-ghost-off.png"), sceneCrop), stage: near("18b-uc1-zoom-off-ghost-off.png", stageHex) }
+      // Home lands where the camera already is: the selection did not move it.
+      await twin.getByRole("button", { name: "Home view" }).click()
+      await uc1.waitForTimeout(2000)
+      const home = await cam()
+      const from = await twinFrame().evaluate(() => performance.now())
+      await twin.getByTestId("focus-go-to").click()
+      let fit = []
+      for (let wait = 0; wait < 40 && !fit.length; wait++) {
+        await uc1.waitForTimeout(250)
+        fit = await twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:fit-to-settled" && m.startTime >= from).map((m) => Math.round(m.duration)), from)
+      }
+      const framed = await cam()
+      await uc1.waitForTimeout(3000)
+      await twinShot("18c-uc1-go-to.png")
+      const legendStill = await legend.getAttribute("data-scope")
+      check(
+        "uc1-toggles",
+        `with Ghost others on and Zoom to selection off, the UC1 context link to ${SUBSYSTEM} colours system ${system.system} by CMS stage (${stage} shows) and ghosts everything outside it (the model's steel under 30% of what Ghost others off leaves), with no camera flight: Home is where the camera stood; Go to frames the system and the overlay stays`,
+        flights === 0 && moved(shown, home) < 0.01 && ghostOn.stage >= 200 && ghostOn.steel < 0.3 * ghostOff.steel && ghostOff.stage >= 200 && fit.length > 0 && moved(home, framed) > 1 && legendStill === SUBSYSTEM,
+        { flightsMeasured: flights, cameraToHomeM: moved(shown, home), ghostOn, ghostOff, goTo: { fitToSettledMs: fit, cameraMovedM: moved(home, framed) }, legendScope: legendStill }
+      )
+      // Back to the defaults for the checks that follow.
+      await twin.getByTestId("toggle-zoom").click()
+      await twin.locator('[data-testid="toggle-zoom"][aria-pressed="true"]').waitFor()
+    }
+
     messageLog.push(...(await uc1Log()))
     await uc1.close()
   }
@@ -1433,6 +1622,76 @@ try {
     timings.scrub = scrub
     const releasedOk = same(releasedLegend, expectedLegend("current", releasedDay))
     check("uc2-scrub-frames", `a scripted drag over the whole schedule (${DRAG_ROUNDS} runs of ${DRAG_MOVES} moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, no frame turns the ground shadow (the 231 ms frame of 2026-12-13), the control paints no frame, and on release the legend equals the seed at the released day`, [...warmup, ...runs.busy, ...runs.quiet].every((r) => r.released) && runs.busy.every((r) => r.frames.length > 0) && runs.quiet.every((r) => r.frames.length === 0) && releasedOk && scrub.busy.paintedFrames.p50 < 16.7 && scrub.busy.shadowTurns.length === 0, { ...scrub, releasedLegendMatchesSeed: releasedOk })
+
+    // The toggles compose with the 4D overlay. Ghost others adds ghosts to the overlay's and takes none away
+    // but the selection's: with a work pack selected at the data date the rest of the model goes see-through,
+    // the legend counts the same, a drag over the schedule still turns no ground shadow, and off the scene
+    // is the 4D view again. Zoom to selection off: an activity sent as the shell sends it is shown where the
+    // camera is, and Go to frames it.
+    {
+      const cam = () => twinFrame().evaluate(() => window.capitcalcTwin.camera())
+      const moved = (a, b) => Number((Math.hypot(...a.position.map((v, i) => v - b.position[i])) / a.metre).toFixed(3))
+      const settledSince = (from) => twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:select-to-settled" && m.startTime >= from).map((m) => ({ ms: Math.round(m.duration), activity: m.detail?.activity })), from)
+      const packAck = await sendSelect({ kind: "activity", id: WORK_PACK_ACTIVITY })
+      await twin.locator(`[data-testid="focus-chip"][data-activity="${WORK_PACK_ACTIVITY}"]`).waitFor({ timeout: 20_000 })
+      await goTo(DATA_DATE)
+      await uc2.waitForTimeout(5000)
+      await twinShot("28-uc2-4d-pack-selected.png")
+      const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
+      const legendBox = await twin.getByTestId("overlay-legend").boundingBox()
+      const crop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
+      const legendBefore = await legendOf()
+      await twin.getByTestId("toggle-ghost").click()
+      await uc2.mouse.move(0, 0)
+      await uc2.waitForTimeout(5000)
+      await twinShot("28b-uc2-4d-ghost-others.png")
+      const workPack = byId.get(WORK_PACK_ACTIVITY).workPack
+      const ghosted = {
+        steelShare: Number((steelPixels(join(evidence, "28b-uc2-4d-ghost-others.png"), crop) / steelPixels(join(evidence, "28-uc2-4d-pack-selected.png"), crop)).toFixed(4)),
+        selectionBlue: bluePixels(join(evidence, "28b-uc2-4d-ghost-others.png")),
+        legendSame: same(await legendOf(), legendBefore),
+      }
+      // A drag over the schedule with Ghost others on: every frame released, painted, and none turns the ground shadow.
+      const ghostDrags = [await drag(busy), await drag([...busy].reverse())]
+      const ghostScrub = summary(ghostDrags)
+      await goTo(DATA_DATE)
+      await twin.getByTestId("toggle-ghost").click()
+      await uc2.mouse.move(0, 0) // no hover left on the toolbar in the shot
+      await uc2.waitForTimeout(5000)
+      await twinShot("28c-uc2-4d-ghost-off.png")
+      const restored = { differingShare: differingShare("28-uc2-4d-pack-selected.png", "28c-uc2-4d-ghost-off.png"), rmse: rmse("28-uc2-4d-pack-selected.png", "28c-uc2-4d-ghost-off.png") }
+
+      await twin.getByTestId("toggle-zoom").click()
+      const still = await cam()
+      const from = await twinFrame().evaluate(() => performance.now())
+      const subsystemAck = await sendSelect({ kind: "activity", id: SUBSYSTEM_ACTIVITY })
+      await twin.locator(`[data-testid="focus-chip"][data-activity="${SUBSYSTEM_ACTIVITY}"]`).waitFor({ timeout: 20_000 })
+      await uc2.waitForTimeout(2000)
+      const stayed = await cam()
+      const flightsWhileOff = await settledSince(from)
+      const goToShown = await twin.getByTestId("focus-go-to").count()
+      const flyFrom = await twinFrame().evaluate(() => performance.now())
+      await twin.getByTestId("focus-go-to").click()
+      let flight = []
+      for (let wait = 0; wait < 40 && !flight.length; wait++) {
+        await uc2.waitForTimeout(250)
+        flight = await settledSince(flyFrom)
+      }
+      const flown = await cam()
+      await uc2.waitForTimeout(4000)
+      await twinShot("28d-uc2-4d-zoom-off-go-to.png")
+      const legendShown = await twin.getByTestId("overlay-legend").getAttribute("data-overlay")
+      check(
+        "uc2-toggles",
+        `with the 4D overlay on at ${DATA_DATE} and work pack ${workPack} selected, Ghost others ghosts the rest of the model (steel under 30% of the 4D view's), keeps the selection blue and the legend's counts; drags over the schedule with it on release, paint, and turn no ground shadow; off, the 4D view is as before (under 1% of pixels visibly changed). With Zoom to selection off, ${SUBSYSTEM_ACTIVITY} from the shell is acked and shown with no camera move, and Go to frames it with the overlay still on`,
+        packAck?.handled === true && ghosted.steelShare < 0.3 && ghosted.selectionBlue >= 400 && ghosted.legendSame && ghostDrags.every((r) => r.released && r.frames.length > 0) && ghostScrub.shadowTurns.length === 0 && restored.differingShare < 0.01 && subsystemAck?.handled === true && moved(still, stayed) < 0.01 && flightsWhileOff.length === 0 && goToShown === 1 && flight.some((f) => f.activity === SUBSYSTEM_ACTIVITY) && moved(still, flown) > 1 && legendShown === "schedule",
+        { ghosted, ghostScrub: { paintedFrames: ghostScrub.paintedFrames, shadowTurns: ghostScrub.shadowTurns, slowest: ghostScrub.slowest, released: ghostDrags.map((r) => r.released) }, ghostOffVsBefore: restored, zoomOff: { ack: subsystemAck, cameraMovedM: moved(still, stayed), flightsWhileOff, goToShown, goTo: flight, cameraMovedByGoToM: moved(still, flown) }, legendShown }
+      )
+      timings.scrubGhostOthers = { paintedFrames: ghostScrub.paintedFrames, rafIntervalsMs: ghostScrub.rafIntervalsMs, shadowTurns: ghostScrub.shadowTurns }
+      // Back to the defaults for the checks that follow.
+      await twin.getByTestId("toggle-zoom").click()
+      await twin.locator('[data-testid="toggle-zoom"][aria-pressed="true"]').waitFor()
+    }
 
     // Before any installation, and during the seabed survey: a survey installs nothing, so the seabed and the
     // existing trunkline draw as context in their own material. Seen from the field corridor, where they fill
