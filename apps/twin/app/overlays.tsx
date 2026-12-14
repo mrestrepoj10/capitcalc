@@ -182,7 +182,9 @@ export function Toolbar({
     </button>
   )
   return (
-    <div className={cn("absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-lg p-1", chrome)} role="toolbar" aria-label="Model tools">
+    // Centred, the toolbar (278 px) meets the legend (272 px at the right) below an 860 px panel, as in UC0 (614 px):
+    // there it stands at the left, legend or not, so it never moves under the pointer.
+    <div className={cn("absolute bottom-3 left-3 flex items-center gap-1 rounded-lg p-1 min-[860px]:left-1/2 min-[860px]:-translate-x-1/2", chrome)} role="toolbar" aria-label="Model tools" data-scene-avoid>
       {button("Home view", <Home className="size-4" />, onHome)}
       {button("Search tags", <Search className="size-4" />, onSearch, searching, "search-button")}
       {button("Model browser", <LayoutGrid className="size-4" />, onBrowse, browsing)}
@@ -718,56 +720,59 @@ export function OverlayLegend({
           <X className="size-3.5" />
         </button>
       </header>
-      <table className="w-full shrink-0 tabular-nums">
-        <thead>
-          <tr className="text-[10.5px] text-white/50">
-            <th className="px-3 py-0.5 text-left font-normal">Status</th>
-            <th className="py-0.5 text-right font-normal">Tags</th>
-            <th className="py-0.5 pr-3 pl-2 text-right font-normal">Objects</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => {
-            const { tags, objects } = count(s.key)
-            return (
-              <tr
-                key={s.key}
-                title={s.source ? `${s.meaning}. Source: ${s.source}.` : s.meaning}
-                className="align-top data-[empty=true]:text-white/35"
-                data-testid="legend-row"
-                data-status={s.key}
-                data-colour={s.colour}
-                data-look={s.look}
-                data-tags={tags}
-                data-objects={objects}
-                data-empty={!tags && !objects}
-              >
-                <td className="px-3 py-[2px]">
-                  <span className="flex items-center gap-2">
-                    <Swatch paint={paintOf(s)} />
-                    {s.label}
-                    {s.look && s.key !== NO_STATUS.key && <span className="text-[10.5px] text-white/45">{LOOK_WORD[s.look]}</span>}
-                  </span>
-                  {!data.timeline && (
-                    <span className="block pl-[18px] text-[10.5px] leading-snug text-white/55" data-testid="legend-rule">
-                      {s.meaning}
-                    </span>
-                  )}
-                </td>
-                <td className="py-[2px] text-right">{tags}</td>
-                <td className="py-[2px] pr-3 pl-2 text-right">{objects}</td>
-              </tr>
-            )
-          })}
-          {absent.length > 0 && (
-            <tr className="text-white/40" data-testid="legend-absent" data-count={absent.length} title={absent.map((s) => s.label).join(", ")}>
-              <td className="px-3 py-[2px]" colSpan={3}>
-                {absent.length} other {absent.length === 1 ? "status" : "statuses"}: none in this scope
-              </td>
+      {/* In a short panel the statuses scroll and the source line stays; over time the legend holds its rows whole. */}
+      <div className={data.timeline ? "shrink-0" : "min-h-0 overflow-y-auto overscroll-contain"} data-testid="legend-rows">
+        <table className="w-full tabular-nums">
+          <thead>
+            <tr className="text-[10.5px] text-white/50">
+              <th className="px-3 py-0.5 text-left font-normal">Status</th>
+              <th className="py-0.5 text-right font-normal">Tags</th>
+              <th className="py-0.5 pr-3 pl-2 text-right font-normal">Objects</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((s) => {
+              const { tags, objects } = count(s.key)
+              return (
+                <tr
+                  key={s.key}
+                  title={s.source ? `${s.meaning}. Source: ${s.source}.` : s.meaning}
+                  className="align-top data-[empty=true]:text-white/35"
+                  data-testid="legend-row"
+                  data-status={s.key}
+                  data-colour={s.colour}
+                  data-look={s.look}
+                  data-tags={tags}
+                  data-objects={objects}
+                  data-empty={!tags && !objects}
+                >
+                  <td className="px-3 py-[2px]">
+                    <span className="flex items-center gap-2">
+                      <Swatch paint={paintOf(s)} />
+                      {s.label}
+                      {s.look && s.key !== NO_STATUS.key && <span className="text-[10.5px] text-white/45">{LOOK_WORD[s.look]}</span>}
+                    </span>
+                    {!data.timeline && (
+                      <span className="block pl-[18px] text-[10.5px] leading-snug text-white/55" data-testid="legend-rule">
+                        {s.meaning}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-[2px] text-right">{tags}</td>
+                  <td className="py-[2px] pr-3 pl-2 text-right">{objects}</td>
+                </tr>
+              )
+            })}
+            {absent.length > 0 && (
+              <tr className="text-white/40" data-testid="legend-absent" data-count={absent.length} title={absent.map((s) => s.label).join(", ")}>
+                <td className="px-3 py-[2px]" colSpan={3}>
+                  {absent.length} other {absent.length === 1 ? "status" : "statuses"}: none in this scope
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
       {children}
       <footer className="mt-1.5 shrink-0 space-y-0.5 border-t border-white/10 px-3 pt-1.5 text-[11px] text-white/55">
         {tally.unmodelledTotal > 0 && (
