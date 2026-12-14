@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { atHolds, GUIDE, move, rfpLabel, runnable, sameTarget, start, type Step } from "./guide"
+import { atHolds, GUIDE, move, openingContext, rfpLabel, runnable, sameTarget, start, storyStart, type Step } from "./guide"
 import { USE_CASES } from "./layout"
 
 const seed = join(__dirname, "../../../packages/seed/data")
@@ -57,6 +57,26 @@ describe("the guide's steps", () => {
       const targets = [s.at?.target, s.do?.kind === "select" ? s.do.at.target : undefined, s.done.kind === "select" ? s.done.target : undefined]
       for (const t of targets) if (t) expect(held[t.kind]!.has(t.id), `${uc} ${rfpLabel(s)}: ${t.kind} ${t.id}`).toBe(true)
     }
+  })
+})
+
+describe("the context a use case opens on", () => {
+  const tag = (id: string) => ({ target: { kind: "tag", id } }) as never
+
+  it("starts each story on its own context, never the use case before's: UC2 the spool, UC3 pump B, UC4 the motor", () => {
+    expect(GUIDE.map((g) => storyStart(g.uc)?.target)).toEqual([
+      undefined,
+      undefined,
+      { kind: "activity", id: "4102-I03" },
+      { kind: "tag", id: "SCS-P-2101B" },
+      { kind: "tag", id: "SCS-PM-2101R" },
+    ])
+  })
+
+  it("opens a use case on the context it last had, else on its story's start, else on none", () => {
+    expect(openingContext("uc4", {})?.target).toEqual({ kind: "tag", id: "SCS-PM-2101R" })
+    expect(openingContext("uc4", { uc4: tag("SCS-P-2101A"), uc3: tag("SCS-P-2101B") })?.target).toEqual({ kind: "tag", id: "SCS-P-2101A" })
+    expect(openingContext("uc1", { uc3: tag("SCS-P-2101B") })).toBeUndefined()
   })
 })
 

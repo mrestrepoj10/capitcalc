@@ -286,6 +286,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         say: "Open the 4D schedule in the 3D viewer and choose the 1-month look-ahead. Work planned to start inside it is marked.",
         panels: ["twin"],
         target: { panel: "twin", anchor: "look-ahead" },
+        at: { target: activity(SPOOL) },
         done: { kind: "activated" },
       },
       {
@@ -391,6 +392,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         say: `Select ${PUMP_B}. The register, P&ID and DMS bring together what each source holds for it; the 3D viewer is one + Panel away.`,
         panels: ["register", "pid", "docs"],
         target: { shell: "command-bar" },
+        at: { target: tag(PUMP_B) },
         do: { kind: "select", at: { target: tag(PUMP_B) } },
         done: { kind: "select", target: tag(PUMP_B) },
       },
@@ -513,6 +515,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         say: "Open Late or at-risk material in the 3D viewer: late tags red, at risk amber, unknown white, with the feed's as-of date.",
         panels: ["twin", "tracking"],
         target: { panel: "twin", anchor: "late-material" },
+        at: { target: tag(MATERIAL) },
         done: { kind: "activated" },
       },
       {
@@ -656,6 +659,18 @@ export function move(from: Run, m: Move): Run {
   const step = Math.max(0, Math.min(last, m.step))
   return { ...run, step, visited: [...run.visited, step], via: "jump", finished: false }
 }
+
+/**
+ * The context a use case's story starts from: its first step's. UC0 and UC1 have none: their
+ * first step makes the first selection, in Falkor's search and the CMS's picker.
+ */
+export const storyStart = (uc: UseCaseId): At | undefined => runnable(guideFor(uc))[0]!.at
+
+/**
+ * The context a use case opens on from the switcher: the one it last had on screen, else its
+ * story's start. None keeps the shared context as it is.
+ */
+export const openingContext = (uc: UseCaseId, last: Partial<Record<UseCaseId, At>>): At | undefined => last[uc] ?? storyStart(uc)
 
 /** A step's key in the ticks kept for the session. */
 export const tickKey = (uc: UseCaseId, step: number) => `${uc}:${step}`

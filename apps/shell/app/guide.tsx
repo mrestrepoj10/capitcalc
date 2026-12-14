@@ -24,7 +24,10 @@ const label = (p: PersonaKey) => PERSONAS.find((x) => x.key === p)!.label
 /** What the guide needs from the workspace. It acts only through these: shell-level actions. */
 export interface GuideHost {
   uc: UseCaseId
-  showUseCase: (uc: UseCaseId) => void
+  /** Shows a use case on `at`, else on the context it opens on from the switcher. */
+  showUseCase: (uc: UseCaseId, at?: At) => void
+  /** A context.select the shell sent to open a use case: never the presenter's event. */
+  opening: (id: string) => boolean
   /** The shared context now, as the log holds it. */
   context: { target: At["target"]; attribute?: string } | null
   /** Broadcasts a context from the shell; returns the envelope's id. */
@@ -144,12 +147,13 @@ export function useGuide(host: GuideHost) {
     const h = hostRef.current
     if (arrival.current.key === runKey) return
     arrival.current = { key: runKey, at: Date.now() }
-    if (h.uc !== run.uc) h.showUseCase(run.uc)
+    // The presenter's own action stands; any other arrival sets the context the step starts from.
+    const at = run.via === "done" ? undefined : step.at
+    if (h.uc !== run.uc) h.showUseCase(run.uc, at)
+    else if (at && !atHolds(at, h.context)) ignored.current.add(h.select(at))
     // A forward move keeps the persona the presenter has; a start, Back or a jump sets the step's.
     const persona = personaOf(guideFor(run.uc), step)
     if (run.via !== "next" && run.via !== "done" && h.topPersona && h.topPersona !== persona) h.switchPersona(persona)
-    // The presenter's own action stands; any other arrival sets the context the step starts from.
-    if (run.via !== "done" && step.at && !atHolds(step.at, h.context)) ignored.current.add(h.select(step.at))
   }, [run, step, runKey])
 
   // ---- where the beacon points: in Required sign-in, a step for another persona points at the app's own sign-in ----
@@ -200,7 +204,7 @@ export function useGuide(host: GuideHost) {
       if (e.kind !== "relayed") continue
       const env = e.envelope
       if (env.topic === "guide.anchor" && locate && env.payload.request === locate.request && env.payload.state === "activated") activated = true
-      if (env.topic === "context.select" && step.done.kind === "select" && !ignored.current.has(env.id) && sameTarget(env.payload.target, step.done.target) && (!step.done.attribute || env.payload.attribute === step.done.attribute)) done = true
+      if (env.topic === "context.select" && step.done.kind === "select" && !ignored.current.has(env.id) && !hostRef.current.opening(env.id) && sameTarget(env.payload.target, step.done.target) && (!step.done.attribute || env.payload.attribute === step.done.attribute)) done = true
     }
     if (activated || (step.done.kind === "select" && done)) setUsedAt(runKey)
     if (step.done.kind === "activated" && activated) done = true

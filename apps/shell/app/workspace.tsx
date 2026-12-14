@@ -15,6 +15,7 @@ import { Switcher } from "@/app/switcher"
 import { OPEN_LIST, PERSONAS, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
 import { toast, Toasts } from "@/components/ui/toast"
 import { chipFor, contextView, type Chip } from "@/lib/context"
+import { atHolds, openingContext, type At } from "@/lib/guide"
 import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
 import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
@@ -192,10 +193,19 @@ export function Workspace({
     const tree = trees[id]
     arrive((tree ? leaves(tree) : []).filter((p) => !mounted.has(p)), Date.now())
   }
-  const switchTo = (id: UseCaseId) => {
+  // Each use case opens on its own context: the one it last had on screen, else its story's start.
+  const lastContext = useRef<Partial<Record<UseCaseId, At>>>({})
+  const shared: At | null = view.sync ? { target: view.sync.target, ...(view.sync.selection.attribute ? { attribute: view.sync.selection.attribute } : {}) } : null
+  /** The context.selects the switches sent: the guide never counts one as the presenter's. */
+  const openings = useRef(new Set<string>())
+  /** Shows a use case and sends the context it opens on (`at`, else its own) as an ordinary context.select from the shell. */
+  const switchTo = (id: UseCaseId, at?: At) => {
     if (id === uc) return
+    if (shared) lastContext.current[uc] = shared
     requestMotion("switch")
     show(id)
+    const want = at ?? openingContext(id, lastContext.current)
+    if (want && !atHolds(want, shared)) openings.current.add(broker.select({ target: want.target, ...(want.attribute ? { attribute: want.attribute } : {}) }).id)
   }
   /** The drawer moves alone: the panels make room once it has landed, and take it back as it leaves. */
   const toggleDrawer = (tab?: DrawerTab) => setDrawer({ open: !drawer.open || (tab !== undefined && tab !== drawer.tab), tab: tab ?? drawer.tab })
@@ -486,7 +496,8 @@ export function Workspace({
   const guideHost: GuideHost = {
     uc,
     showUseCase: switchTo,
-    context: view.sync ? { target: view.sync.target, ...(view.sync.selection.attribute ? { attribute: view.sync.selection.attribute } : {}) } : null,
+    opening: (id) => openings.current.has(id),
+    context: shared,
     select: (at) => broker.select({ target: at.target, ...(at.attribute ? { attribute: at.attribute } : {}) }).id,
     topPersona: settings.quick.on && settings.quick.active ? settings.quick.persona : null,
     switchPersona: switchEveryone,
