@@ -355,6 +355,7 @@ try {
   }
 
   // ---- a register-only tag: parent shown with a banner, ack handled false -------------------
+  const browserButtonBefore = await frames.twin.getByTestId("model-browser-button").boundingBox()
   await openTag(REGISTER_ONLY)
   await frames.twin.getByTestId("banner").waitFor({ timeout: 20_000 })
   await page.waitForFunction((tag) => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => li.textContent.includes("context.ack from twin") && li.textContent.includes('"handled":false')), REGISTER_ONLY, { timeout: 20_000 })
@@ -369,6 +370,27 @@ try {
     chip,
     ack: ackOnly,
   })
+
+  // The model's own chrome never collides: the banner stands beside the model browser button without
+  // moving it (shot 13), and the focus chip clears the toolbar, its GlobalId whole (shots 05 and 06).
+  {
+    const browserButton = await frames.twin.getByTestId("model-browser-button").boundingBox()
+    const bannerBox = await frames.twin.getByTestId("banner").boundingBox()
+    await openTag(PUMP_A)
+    await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
+    const chipBox = await frames.twin.getByTestId("focus-chip").boundingBox()
+    const toolbarBox = await frames.twin.getByRole("toolbar", { name: "Model tools" }).boundingBox()
+    const meets = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    const globalIdWhole = await frames.twin.getByTestId("focus-globalid").evaluate((el) => el.parentElement.scrollWidth <= el.parentElement.clientWidth)
+    check("chrome-layout", "the banner leaves the model browser button where it was and overlaps nothing; the focus chip clears the model toolbar and shows the GlobalId whole", browserButton.y === browserButtonBefore.y && browserButton.x === browserButtonBefore.x && !meets(bannerBox, browserButton) && !meets(chipBox, toolbarBox) && globalIdWhole, {
+      browserButtonBefore,
+      browserButton,
+      banner: bannerBox,
+      chip: chipBox,
+      toolbar: toolbarBox,
+      globalIdWhole,
+    })
+  }
 
   // ---- right-click pump A: the card, documents by type, datasheet opens in the DMS -----------
   await openTag(PUMP_A)
@@ -512,22 +534,6 @@ try {
     animatedMedianMs: median(st),
   })
 
-  // ---- a new session shows the context the last one showed (shot 24: a persona switch) ------------
-  {
-    const before = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
-    await frames.twin.getByRole("button", { name: "Account" }).click()
-    await frames.twin.getByRole("button", { name: "Sign out" }).click()
-    await frames.twin.getByTestId("signed-out").waitFor({ timeout: 30_000 })
-    await signIn("twin", "Project reviewer")
-    await frames.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
-    const shownAgain = await frames.twin.getByTestId("focus-tag").filter({ hasText: before }).waitFor({ timeout: 60_000 }).then(() => true, () => false)
-    await drawnOut()
-    await shot("02b-session-reapplied.png")
-    const box = await boundsOf(before)
-    const paint = box && selectionPaint(join(evidence, "02b-session-reapplied.png"), box)
-    check("session-reapply", `signed out and in again, the 3D Model shows the context it showed before (${before}) selected, as the register and the DMS do`, shownAgain && paint?.blueInBox >= 100, { before, shownAgain, ...paint })
-  }
-
   // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
   const legendRows = (frame) =>
     frame.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, colour: r.dataset.colour, tags: Number(r.dataset.tags), objects: Number(r.dataset.objects) })))
@@ -589,6 +595,22 @@ try {
       clearMs: stats(ms(false, "twin:overlay-paint")),
       clearToDrawnMs: stats(ms(false, "twin:overlay-drawn")),
     })
+  }
+
+  // ---- a new session shows the context the last one showed (shot 24: a persona switch) ------------
+  {
+    const before = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
+    await frames.twin.getByRole("button", { name: "Account" }).click()
+    await frames.twin.getByRole("button", { name: "Sign out" }).click()
+    await frames.twin.getByTestId("signed-out").waitFor({ timeout: 30_000 })
+    await signIn("twin", "Project reviewer")
+    await frames.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
+    const shownAgain = await frames.twin.getByTestId("focus-tag").filter({ hasText: before }).waitFor({ timeout: 60_000 }).then(() => true, () => false)
+    await drawnOut()
+    await shot("02b-session-reapplied.png")
+    const box = await boundsOf(before)
+    const paint = box && selectionPaint(join(evidence, "02b-session-reapplied.png"), box)
+    check("session-reapply", `signed out and in again, the 3D Model shows the context it showed before (${before}) selected, as the register and the DMS do`, shownAgain && paint?.blueInBox >= 100, { before, shownAgain, ...paint })
   }
 
   // ---- UC1: a context link selects sub-system 21-01; the model colours it beside the CMS ----------
@@ -872,6 +894,17 @@ try {
     await twin.getByTestId("overlay-schedule").click()
     await twin.getByTestId("scrubber").waitFor()
     const readDay = () => twin.getByTestId("scrub-date").getAttribute("data-day")
+    // At the data date the thumb sits on the data-date line: its label stays clear of the thumb (shots 28 to 30),
+    // and the date is shown once, written as the app writes dates.
+    {
+      await uc2.waitForTimeout(400)
+      const label = await twin.getByTestId("scrub-data-date-label").boundingBox()
+      const thumb = await twin.getByTestId("scrub-thumb").boundingBox()
+      const overlap = Math.max(0, Math.min(label.x + label.width, thumb.x + thumb.width) - Math.max(label.x, thumb.x)) * Math.max(0, Math.min(label.y + label.height, thumb.y + thumb.height) - Math.max(label.y, thumb.y))
+      const field = await twin.getByTestId("scrub-input").inputValue()
+      const nativeDates = await twin.locator('input[type="date"]').count()
+      check("uc2-date-label", `at the data date (${DATA_DATE}) the "Data date" label and the scrubber thumb do not overlap, and the date is shown once, in the app's own format`, (await readDay()) === DATA_DATE && overlap === 0 && field === new Date(`${DATA_DATE}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) && nativeDates === 0, { day: await readDay(), label, thumb, overlap, field, nativeDates })
+    }
     async function goTo(day) {
       await twin.getByTestId("scrub-input").fill(day)
       await twin.getByTestId("scrub-input").press("Enter")
@@ -1001,6 +1034,38 @@ try {
       resolvedByS1,
     })
 
+    // The S1 difference and the derived conflict where they happen (RFP 3.3 steps 3, 5 and 6, shot 30): the
+    // differing activities' objects marked in the model, the conflict labelled derived at its work and
+    // struck through where S1 resolves it, its temporary works drawn as labelled demonstration assumptions.
+    {
+      const sceneCrop = async () => {
+        const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
+        const legendBox = await twin.getByTestId("overlay-legend").boundingBox()
+        return ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
+      }
+      const marksOf = () => twin.getByTestId("mark-row").evaluateAll((rows) => Object.fromEntries(rows.map((r) => [r.dataset.kind, Number(r.dataset.objects)])))
+      const labelsOf = () => twin.getByTestId("scene-label").evaluateAll((els) => els.map((e) => ({ id: e.dataset.label, tone: e.dataset.tone, struck: e.dataset.struck, text: e.innerText, shown: e.style.visibility !== "hidden" })))
+      const resolvedId = resolvedByS1[0]
+      const temporary = modelSchedule.records.conflicts.find((c) => c.id === resolvedId).temporary_works
+      const inS1 = { marks: await marksOf(), labels: await labelsOf(), differsPixels: chroma(join(evidence, "24-uc2-4d-S1-against-current.png"), ["#36e0b0"], await sceneCrop())["#36e0b0"] }
+      await twin.getByTestId("version-current").click()
+      await twin.getByTestId("compare-select").selectOption("S1")
+      await twin.locator(`[data-testid="scene-label"][data-label="${resolvedId}"][data-struck="false"]`).waitFor({ timeout: 10_000 })
+      const from = await twinFrame().evaluate(() => performance.now())
+      await twin.locator(`[data-testid="conflict"][data-conflict="${resolvedId}"]`).getByTestId("conflict-open").click()
+      let framed = []
+      for (let wait = 0; wait < 40 && !framed.length; wait++) {
+        await uc2.waitForTimeout(250)
+        framed = await twinFrame().evaluate((from) => performance.getEntriesByType("measure").filter((m) => m.name === "twin:conflict-to-settled" && m.startTime >= from).map((m) => Math.round(m.duration)), from)
+      }
+      await uc2.waitForTimeout(5000)
+      await twinShot("24b-uc2-4d-conflict-in-model.png")
+      const inCurrent = { marks: await marksOf(), labels: await labelsOf(), conflictToSettledMs: framed }
+      const assumptions = (l) => temporary.every((id) => l.some((x) => x.id === id && x.tone === "assumption" && /demonstration assumption/.test(x.text)))
+      const conflictLabel = (l, struck) => l.some((x) => x.id === resolvedId && x.tone === "conflict" && x.struck === String(struck) && /derived|resolved/.test(x.text))
+      check("uc2-conflict-in-model", `at ${COMPARE_DATE}, S1 against Current marks the objects of the activities that differ in the model and labels each at its work with both states, and ${resolvedId} stands at its work struck through as resolved in S1; on Current its objects are marked, it is labelled derived conflict, and opening it frames it; its temporary works (${temporary.join(", ")}) are drawn and labelled demonstration assumptions, never model data`, inS1.marks.differs > 0 && comparisons["S1 vs current"].seed.slice(0, 4).every((id) => inS1.labels.some((x) => x.id === `diff-${id}` && x.tone === "differs" && /in S1/.test(x.text) && /in Current/.test(x.text))) && !inS1.marks.conflict && conflictLabel(inS1.labels, true) && assumptions(inS1.labels) && inCurrent.marks.conflict > 0 && conflictLabel(inCurrent.labels, false) && assumptions(inCurrent.labels) && framed.length > 0, { inS1, inCurrent })
+    }
+
     // A compared activity, clicked: the twin selects it and tells the other panels.
     const clicked = (await diffOf())[0]
     await twin.locator(`[data-testid="diff-activity"][data-activity="${clicked}"]`).click()
@@ -1042,6 +1107,19 @@ try {
     })
     await uc2.waitForTimeout(4000)
     await twinShot("25-uc2-4d-look-ahead.png")
+    // RFP 3.3 step 1: the look-ahead marks the work planned to start inside it that has not started yet.
+    {
+      const inWindow = installs.filter((a) => keyAt(a.activityId, "current", lookAhead.from) === "not-started" && dates[a.activityId].current[0] >= lookAhead.from && dates[a.activityId].current[0] <= lookAhead.to)
+      const seedObjects = inWindow.reduce((n, a) => n + a.link.modelObjects, 0)
+      const planned = Number(await twin.locator('[data-testid="mark-row"][data-kind="planned"]').getAttribute("data-objects"))
+      const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
+      const legendBox = await twin.getByTestId("overlay-legend").boundingBox()
+      const crop = ["-crop", `${Math.floor(legendBox.x - frameBox.x - 4)}x${Math.floor(frameBox.height)}+0+0`]
+      const pixels = chroma(join(evidence, "25-uc2-4d-look-ahead.png"), ["#b8f075"], crop)["#b8f075"]
+      // The control: the same scene with no look-ahead, where nothing is drawn in that colour.
+      const control = chroma(join(evidence, "24-uc2-4d-S1-against-current.png"), ["#b8f075"], crop)["#b8f075"]
+      check("uc2-lookahead-planned", `the 1-month look-ahead marks the objects of installation work planned to start in it (${inWindow.map((a) => a.activityId).join(", ")}: ${seedObjects} objects by the seed, less any the conflict at the date marks), and the model shows them`, planned > 0 && planned <= seedObjects && pixels >= 20 && pixels > 5 * (control + 1), { planned, seedObjects, activities: inWindow.map((a) => a.activityId), pixels, controlPixels: control })
+    }
 
     // Play, and its reduced-motion path: a week a step on a timer, no thumb transition, no pop.
     const knob = twin.getByTestId("scrub-thumb")
@@ -1137,7 +1215,7 @@ try {
         .waitForFunction(
           (end) => {
             const day = document.querySelector('[data-testid="scrub-date"]')?.dataset.day
-            const input = document.querySelector('[data-testid="scrub-input"]')?.value
+            const input = document.querySelector('[data-testid="scrub-input"]')?.dataset.day
             return day && day === input && Math.abs(Date.parse(day) - end) <= 3 * 86_400_000
           },
           end,
@@ -1152,7 +1230,7 @@ try {
         cancelAnimationFrame(window.__scrub.id)
         clearInterval(window.__scrub.timer)
         const frames = performance.getEntriesByType("measure").filter((m) => m.name === "twin:scrub-frame").map((m) => ({ ms: m.duration, ...m.detail }))
-        return { frames, raf: window.__scrub.raf.slice(1), stalls: window.__scrub.stalls, input: document.querySelector('[data-testid="scrub-input"]')?.value, day: document.querySelector('[data-testid="scrub-date"]').dataset.day }
+        return { frames, raf: window.__scrub.raf.slice(1), stalls: window.__scrub.stalls, input: document.querySelector('[data-testid="scrub-input"]')?.dataset.day, day: document.querySelector('[data-testid="scrub-date"]').dataset.day }
       })
       return { ...result, released, hit, track: { x: Math.round(track.x), width: Math.round(track.width), frameX: track.frameX }, end: day1 }
     }
@@ -1172,6 +1250,7 @@ try {
       return s.length ? Number(s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2)) : null
     }
     const stats = (xs) => ({ n: xs.length, p50: q(xs, 0.5), p95: q(xs, 0.95), max: q(xs, 1) })
+    const round = (x) => (typeof x === "number" ? Math.round(x * 10) / 10 : x)
     const summary = (list) => {
       const frames = list.flatMap((r) => r.frames)
       const raf = list.flatMap((r) => r.raf)
@@ -1182,6 +1261,12 @@ try {
         tallyMs: stats(frames.map((f) => f.tallyMs)),
         touched: stats(frames.map((f) => f.touched)),
         framesOver16_7ms: frames.filter((f) => f.ms > 16.7).length,
+        // Where the slowest frames went: hiding and showing (ghosts), the ground shadow turned, the rest of the paint, the count.
+        slowest: [...frames]
+          .sort((a, b) => b.ms - a.ms)
+          .slice(0, 3)
+          .map((f) => ({ ms: round(f.ms), day: f.day, paintMs: round(f.paintMs), revealMs: round(f.revealMs), shadowMs: round(f.shadowMs), shadowTurned: f.shadowTurned, tallyMs: round(f.tallyMs), touched: f.touched })),
+        shadowTurns: frames.filter((f) => f.shadowTurned).map((f) => ({ ms: round(f.ms), shadowMs: round(f.shadowMs), day: f.day })),
         rafIntervalsMs: stats(raf),
         /** Intervals of two frames or more: a frame the display missed. */
         rafMissed: raf.filter((x) => x > 16.7 * 1.5).length,
@@ -1194,7 +1279,7 @@ try {
     const scrub = { warmup: warmup.map((r) => ({ released: r.released, hit: r.hit, track: r.track, day: r.day, end: r.end })), busy: summary(runs.busy), quiet: summary(runs.quiet), load: execFileSync("uptime", { encoding: "utf8" }).trim(), releasedDay }
     timings.scrub = scrub
     const releasedOk = same(releasedLegend, expectedLegend("current", releasedDay))
-    check("uc2-scrub-frames", `a scripted drag over the whole schedule (${DRAG_ROUNDS} runs of ${DRAG_MOVES} moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, the control paints no frame, and on release the legend equals the seed at the released day`, [...warmup, ...runs.busy, ...runs.quiet].every((r) => r.released) && runs.busy.every((r) => r.frames.length > 0) && runs.quiet.every((r) => r.frames.length === 0) && releasedOk && scrub.busy.paintedFrames.p50 < 16.7, { ...scrub, releasedLegendMatchesSeed: releasedOk })
+    check("uc2-scrub-frames", `a scripted drag over the whole schedule (${DRAG_ROUNDS} runs of ${DRAG_MOVES} moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, no frame turns the ground shadow (the 231 ms frame of 2026-12-13), the control paints no frame, and on release the legend equals the seed at the released day`, [...warmup, ...runs.busy, ...runs.quiet].every((r) => r.released) && runs.busy.every((r) => r.frames.length > 0) && runs.quiet.every((r) => r.frames.length === 0) && releasedOk && scrub.busy.paintedFrames.p50 < 16.7 && scrub.busy.shadowTurns.length === 0, { ...scrub, releasedLegendMatchesSeed: releasedOk })
 
     messageLog.push(...(await uc2Log()))
     await uc2.close()
