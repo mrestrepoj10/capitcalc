@@ -55,3 +55,19 @@ protanopia, so in progress is violet. Late against dimmed steel is close under C
 so no steel (dimmed or not) is on screen. Relief for the contrast warnings: the legend names every state with its counts, the chip
 names the selected tag's or activity's state, and the compare list names each activity's state in words.
 The normal-vision FAIL in the second run is the selection blue against the no-status grey (14.1), two colours the 4D palette inherits from UC1; no 4D state is in it.
+
+## 4D review marks over the states (2026-12-14): conflict #f4f4f4, differs #36e0b0, planned #b8f075, with in progress #c48cf2, late #e0261c, selection blue #5a7cbd, steel #c9a227, all pairs
+
+
+Palette (dark, surface #3c4045, categorical): 7 slots
+  [FAIL] Lightness band         outside band: [["#c48cf2",0.734],["#c9a227",0.728],["#f4f4f4",0.967],["#36e0b0",0.811],["#b8f075",0.891]]
+  [FAIL] Chroma floor           below floor (reads gray): [["#f4f4f4",0]]
+  [PASS] CVD separation         worst all-pairs #b8f075↔#36e0b0 ΔE 10.7 (protan) · tritan 6.6
+  [FAIL] Normal-vision floor    worst all-pairs #b8f075↔#36e0b0 ΔE 13.3 (normal) — below 15, hard to tell apart even with full color vision
+  [WARN] Contrast vs surface    below 3:1 — relief required (visible labels or table view): [["#e0261c",2.22],["#5a7cbd",2.51]]
+
+  → FAILED — fix the marked checks  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+
+The marks pass CVD separation against every state, the steel and the selection blue. Planned and differs sit 13.3 apart under normal vision (below 15): they are told apart by the legend rows and the labels, and planned shows only in the look-ahead. A conflict amber (#ffb02e) was tried first and failed against the steel (9.8).
