@@ -3,6 +3,8 @@
 import {
   createPanelClient,
   PanelId,
+  type GuideAnchorId,
+  type GuideRect,
   type Command,
   type CommandResult,
   type MessageId,
@@ -34,8 +36,47 @@ function shellKey(e: KeyboardEvent): Shortcut["shortcut"] | null {
   const t = e.target
   if (t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select"))) return null
   if (e.key === "/") return "command-bar"
+  // Escape the app did not use hides the guide's callout; the guide's arrows stay in the shell.
+  if (e.key === "Escape") return "escape"
   if (/^[1-5]$/.test(e.key)) return `use-case-${e.key}` as Shortcut["shortcut"]
   return null
+}
+
+/** How often the guide's control is looked for while the shell asks: cheap, and quick enough to follow a scroll. */
+const GUIDE_POLL_MS = 200
+
+/**
+ * The guide asked where one of this app's controls is (`data-guide` lists its ids, space separated). Until asked
+ * again, says where it is each time that changes (or that it is not shown), and that it was used
+ * each time it is clicked. A control that leads to it (`data-guide-lead`, such as the pencil that
+ * opens the field whose submit is the anchor) stands in while the control itself is not there,
+ * and a click on it is not the control used. Returns the stop.
+ */
+function watchAnchor(anchor: GuideAnchorId, report: (answer: { state: "shown"; rect: GuideRect } | { state: "not-shown" } | { state: "activated" }) => void) {
+  const selector = `[data-guide~="${anchor}"]`
+  let last = ""
+  const look = () => {
+    const el = document.querySelector(`${selector}:not([data-guide-lead])`) ?? document.querySelector(selector)
+    const r = el?.getBoundingClientRect()
+    const shown = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el!).visibility !== "hidden"
+    const answer = shown ? { state: "shown" as const, rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } } : { state: "not-shown" as const }
+    const key = JSON.stringify(answer)
+    if (key !== last) {
+      last = key
+      report(answer)
+    }
+  }
+  const onClick = (e: Event) => {
+    const hit = e.target instanceof Element ? e.target.closest(selector) : null
+    if (hit && !hit.hasAttribute("data-guide-lead")) report({ state: "activated" })
+  }
+  look()
+  const timer = setInterval(look, GUIDE_POLL_MS)
+  addEventListener("click", onClick, true)
+  return () => {
+    clearInterval(timer)
+    removeEventListener("click", onClick, true)
+  }
 }
 
 /**
@@ -105,10 +146,17 @@ export function usePanel({
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command", "guide.locate", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
     client.current = c
+    let stopGuide = () => {}
     const stop = c.onMessage((envelope) => {
-      if (envelope.topic === "context.select") {
+      if (envelope.topic === "guide.locate") {
+        stopGuide()
+        stopGuide = () => {}
+        const { anchor } = envelope.payload
+        const request = envelope.id as MessageId
+        if (anchor) stopGuide = watchAnchor(anchor, (answer) => c.send("guide.anchor", { request, anchor, ...answer }))
+      } else if (envelope.topic === "context.select") {
         void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
         )
@@ -135,6 +183,7 @@ export function usePanel({
     }
     addEventListener("keydown", onKey, true)
     return () => {
+      stopGuide()
       stop()
       removeEventListener("keydown", onKey, true)
       client.current = null

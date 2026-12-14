@@ -42,14 +42,14 @@ export function TopBar({
               {initials(persona)}
             </span>
             <span data-testid="auth-state">Signed in as {persona}</span>
-            <button type="button" onClick={onSignOut} className="rounded px-1.5 py-0.5 underline-offset-2 hover:bg-white/15 hover:underline">
+            <button type="button" onClick={onSignOut} data-guide="sign-in" className="rounded px-1.5 py-0.5 underline-offset-2 hover:bg-white/15 hover:underline">
               Sign out
             </button>
           </span>
         ) : (
           <span className="flex items-center gap-2 text-[13px]">
             <span data-testid="auth-state">Signed out</span>
-            <button type="button" onClick={onSignIn} disabled={!hydrated} className="rounded border border-white/70 px-2.5 py-0.5 hover:bg-white/15">
+            <button type="button" onClick={onSignIn} disabled={!hydrated} data-guide="sign-in" className="rounded border border-white/70 px-2.5 py-0.5 hover:bg-white/15">
               Sign in
             </button>
           </span>
@@ -97,17 +97,24 @@ export function ToolButton({
   onClick,
   active,
   testId,
+  guide,
+  guideLead,
 }: {
   children: ReactNode
   onClick?: () => void
   active?: boolean
   testId?: string
+  /** The guide's id for this control (`data-guide`); `guideLead` when it only leads to it. */
+  guide?: string
+  guideLead?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={testId}
+      data-guide={guide}
+      data-guide-lead={guideLead || undefined}
       aria-pressed={active}
       className={`h-7 shrink-0 rounded-[3px] border px-2.5 text-[13px] whitespace-nowrap transition-colors ${
         active
