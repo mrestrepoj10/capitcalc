@@ -55,6 +55,11 @@ function Glyph({
   )
 }
 
+/** One word for the state; at risk is what it does to delivery, not another state. */
+const CONSEQUENCE: Partial<Record<RiskStatus, string>> = {
+  "On hold": "On hold, delivery at risk",
+}
+
 export function RiskMark({
   status,
   full = false,
@@ -81,7 +86,7 @@ export function RiskMark({
               : "text-muted-foreground"
         }
       >
-        {full ? status : r.word}
+        {full ? (CONSEQUENCE[status] ?? status) : r.word}
       </span>
     </span>
   )
@@ -141,10 +146,11 @@ export const MILESTONE_STYLE: Record<
 > = {
   confirmed: { cls: "border-ok bg-ok", word: "Confirmed" },
   pending: { cls: "border-border-strong bg-background", word: "Pending" },
-  held: { cls: "border-warn bg-warn", word: "Held" },
+  held: { cls: "border-warn bg-warn", word: "On hold" },
   missing: { cls: "border-dashed border-bad bg-bad-tint", word: "Missing" },
 }
 
+/** The eight milestones as a track, each square named on hover, with how many are confirmed. */
 export function MilestoneStrip({
   milestones,
   labels,
@@ -152,25 +158,33 @@ export function MilestoneStrip({
   milestones: Record<MilestoneKey, keyof typeof MILESTONE_STYLE>
   labels: Record<string, string>
 }) {
+  const entries = Object.entries(milestones) as Array<
+    [MilestoneKey, keyof typeof MILESTONE_STYLE]
+  >
+  const done = entries.filter(([, s]) => s === "confirmed").length
   return (
-    <span
-      className="flex shrink-0 items-center gap-[3px]"
-      aria-label="Supply-chain milestones"
-      data-testid="milestone-strip"
-    >
-      {(
-        Object.entries(milestones) as Array<
-          [MilestoneKey, keyof typeof MILESTONE_STYLE]
-        >
-      ).map(([k, s]) => (
-        <i
-          key={k}
-          title={`${labels[k] ?? k}: ${MILESTONE_STYLE[s].word}`}
-          data-milestone={k}
-          data-status={s}
-          className={`block h-2.5 w-3 rounded-[2px] border ${MILESTONE_STYLE[s].cls}`}
-        />
-      ))}
+    <span className="flex shrink-0 items-center gap-2">
+      <span
+        className="flex items-center gap-[3px]"
+        aria-label="Supply-chain milestones"
+        data-testid="milestone-strip"
+      >
+        {entries.map(([k, s]) => (
+          <i
+            key={k}
+            title={`${labels[k] ?? k}: ${MILESTONE_STYLE[s].word}`}
+            data-milestone={k}
+            data-status={s}
+            className={`block h-2.5 w-3 rounded-[2px] border ${MILESTONE_STYLE[s].cls}`}
+          />
+        ))}
+      </span>
+      <span
+        className="num text-[11px] text-muted-foreground"
+        data-testid="milestone-count"
+      >
+        {done} of {entries.length}
+      </span>
     </span>
   )
 }

@@ -157,7 +157,10 @@ try {
     if (await detail.count()) await detail.getByTestId("back").click()
     await f.tracking.getByTestId("tab-watch").click()
     if (await f.tracking.getByTestId("clear-context").count()) await f.tracking.getByTestId("clear-context").click()
-    await f.tracking.locator(`[data-tag="${tag}"][role="option"]`).click()
+    // Lines of one order that say the same thing sit in a folded group; open it first.
+    const option = f.tracking.locator(`[data-tag="${tag}"][role="option"]`)
+    if (!(await option.count())) await f.tracking.getByTestId("watch-group").filter({ hasText: tag }).locator("button[aria-expanded]").click()
+    await option.click()
     await f.tracking.locator(`[data-testid="material-detail"][data-tag="${tag}"]`).waitFor()
   }
   const call = (path, body) =>
@@ -193,14 +196,42 @@ try {
   // ---- late and at-risk counts against the seed -----------------------------------------------------
   const tile = async (id) => Number((await f.tracking.getByTestId(`tile-${id}`).getByTestId("tile-value").innerText()).replace(/,/g, ""))
   const tiles = { late: await tile("late"), atRisk: await tile("at-risk"), unknown: await tile("unknown") }
-  const listed = await f.tracking.locator('[data-testid="watch-list"] [role="option"]').evaluateAll((els) => els.map((e) => e.dataset.status))
+  // A folded group counts its lines; an open one lists them as options.
+  const listed = await f.tracking.getByTestId("watch-list").evaluate((list) =>
+    [...list.children].flatMap((el) => (el.dataset.testid === "watch-group" && !el.querySelector('[role="option"]') ? Array(Number(el.dataset.count)).fill("grouped") : [...(el.matches('[role="option"]') ? [el] : el.querySelectorAll('[role="option"]'))].map((o) => o.dataset.status)))
+  )
   const strip = (await f.tracking.getByTestId("feed-strip").innerText()).replace(/\s+/g, " ")
   check(
     "counts",
     `the tiles' late, at-risk and unknown counts equal the counts recomputed here from the seed's ${materials.length} material lines with the stated rules (late: forecast after required-on-site; at risk: held at inspection or under ${THRESHOLD} days of float); the list holds exactly those materials; the strip shows each feed's as-of date`,
-    tiles.late === seedCount.late && tiles.atRisk === seedCount["at-risk"] && tiles.unknown === seedCount.unknown && listed.length === seedCount.late + seedCount["at-risk"] + seedCount.unknown && strip.includes(`Procurement as of ${fmt(feeds.procurement)}`),
+    tiles.late === seedCount.late && tiles.atRisk === seedCount["at-risk"] && tiles.unknown === seedCount.unknown && listed.length === seedCount.late + seedCount["at-risk"] + seedCount.unknown && strip.includes("Procurement") && strip.includes(`as of ${fmt(feeds.procurement)}`),
     { tiles, seed: seedCount, listed: listed.length, strip }
   )
+
+  // ---- the watch list reads at a glance: repeated order lines fold into one row, the track sits by the text ----
+  {
+    const groups = await f.tracking.getByTestId("watch-group").evaluateAll((els) => els.map((e) => ({ po: e.dataset.po, count: Number(e.dataset.count), open: e.querySelectorAll('[role="option"]').length })))
+    const big = f.tracking.locator('[data-testid="watch-group"][data-po="PO-4500023"]')
+    await big.locator("button[aria-expanded]").click()
+    const opened = await big.locator('[role="option"]').count()
+    const firstRow = f.tracking.locator('[data-testid="watch-list"] [role="option"]').first()
+    const gap = await firstRow.evaluate((row) => {
+      const text = row.firstElementChild.getBoundingClientRect()
+      const track = row.querySelector('[data-testid="milestone-strip"]').getBoundingClientRect()
+      return Math.round(track.left - text.right)
+    })
+    const caption = (await firstRow.getByTestId("milestone-count").innerText()).trim()
+    await panelShot("01b-watch-grouped.png")
+    await big.locator("button[aria-expanded]").click()
+    const expectedPo = materials.filter((m) => m.po === "PO-4500023" && seedStatus(m) === "late").length
+    const pill = await f.tracking.getByTestId("context-tag").count()
+    check(
+      "watch-readable",
+      `lines of one order with the same status and dates fold into one row with their count (PO-4500023: ${expectedPo} late lines) that opens to every line; each line's eight-milestone track sits beside its text with how many are confirmed; no context mark floats in the tab row unless it filters the list`,
+      groups.some((g) => g.po === "PO-4500023" && g.count === expectedPo && g.open === 0) && opened === expectedPo && gap >= 0 && gap <= 24 && /^\d of 8$/.test(caption) && pill === 0,
+      { groups, opened, expectedPo, gap, caption, pill }
+    )
+  }
 
   // ---- the UC4 story: its chain of statuses with sources and freshness; a click syncs every panel ----
   await markLog()
@@ -235,6 +266,33 @@ try {
     installation: (await detail.getByTestId("installation").innerText()).replace(/\s+/g, " "),
   }
   const heldBy = inspections.find((x) => x.heldTag === STORY)
+  /** On screen without scrolling: inside the frame's viewport and every clipping ancestor. */
+  const onScreen = (loc) =>
+    loc.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      if (!r.width || !r.height) return false
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const st = getComputedStyle(p)
+        if (st.overflowX === "visible" && st.overflowY === "visible") continue
+        const c = p.getBoundingClientRect()
+        if (r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) return false
+      }
+      return r.top >= -0.5 && r.bottom <= innerHeight + 0.5
+    })
+  const inView = {
+    installation: await onScreen(detail.getByTestId("installation")),
+    vendorAction: await onScreen(detail.getByTestId("vendor-action")),
+    escalate: await onScreen(detail.getByTestId("escalate-jump")),
+    risk: (await detail.getByTestId("detail-risk").innerText()).trim(),
+    held: (await detail.locator('[data-testid="milestone-inspection_released"] [data-testid="milestone-status"]').innerText()).trim(),
+    release: (await detail.getByTestId("inspection-status").innerText()).trim(),
+  }
+  check(
+    "story-in-view",
+    `${STORY} opens with its vendor action, the installation activity it is needed for and an Escalate control on screen without scrolling (RFP 3.5 steps 4 and 5), and names its state one way: On hold, delivery at risk as the consequence`,
+    inView.installation && inView.vendorAction && inView.escalate && inView.risk === "On hold, delivery at risk" && inView.held === "On hold" && inView.release === "On hold",
+    inView
+  )
   await page.waitForTimeout(400)
   await page.screenshot({ path: join(evidence, "02-uc4-story-synced.png") })
   await panelShot("03-story-history.png")
@@ -330,6 +388,60 @@ try {
     inAck.includes('"handled":true') && inRisk === "Late for required-on-site" && missAck.includes('"handled":false') && missAck.includes("no material record") && notice.includes("unknown, not confirmed"),
     { inAck, inRisk, missAck, notice }
   )
+
+  // ---- an installation activity from the schedule narrows tracking to the material it installs (RFP 3.3) ----
+  {
+    const ACTIVITY = "4102-I03"
+    const expected = materials.filter((m) => m.installationActivity === ACTIVITY).map((m) => m.tag)
+    await markLog()
+    await frameOf("register").evaluate(
+      ([shell, id]) => window.parent.postMessage({ protocol: "capitcalc.context", v: 1, id: crypto.randomUUID(), ts: Date.now(), from: "register", topic: "context.select", payload: { target: { kind: "activity", id }, origin: "register" } }, shell),
+      [SHELL, ACTIVITY]
+    )
+    await waitNew("context.ack from tracking")
+    const ack = (await newLines()).find((l) => l.includes("context.ack from tracking")) ?? ""
+    await f.tracking.locator(`[data-testid="activity-view"][data-activity="${ACTIVITY}"]`).waitFor({ timeout: 15_000 }).catch(() => {})
+    const tags = await f.tracking.locator('[data-testid="activity-view"] [data-testid="state-table"] tr[data-tag]').evaluateAll((rows) => rows.map((r) => r.dataset.tag))
+    await panelShot("05b-activity.png")
+    await f.tracking.getByTestId("activity-back").click().catch(() => {})
+    check(
+      "sync-activity",
+      `an installation activity selected elsewhere (${ACTIVITY}) narrows tracking to the ${expected.length} material lines it installs, each with its eight states, and acks handled true`,
+      ack.includes('"handled":true') && expected.length > 0 && JSON.stringify(tags) === JSON.stringify(expected),
+      { ack, tags, expected }
+    )
+  }
+
+  // ---- the header fits the narrow UC2 panel: feed freshness, persona and rights all whole ----
+  {
+    const fit = async () =>
+      f.tracking.getByTestId("feed-strip").evaluate((strip) => {
+        const box = strip.getBoundingClientRect()
+        const who = strip.querySelector('[data-testid="who"]').getBoundingClientRect()
+        const feeds = strip.querySelector('[data-testid="feeds"]')
+        return {
+          width: Math.round(box.width),
+          whoInside: who.right <= box.right + 0.5 && who.left >= box.left,
+          feedsWhole: feeds ? feeds.scrollWidth <= feeds.clientWidth + 1 : false,
+          role: strip.querySelector('[data-testid="role"]').textContent,
+        }
+      })
+    const uc4 = await fit()
+    const trust = (await page.getByTestId("trust-tracking").innerText()).replace(/\s+/g, " ").trim()
+    await page.locator('[data-uc="uc2"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc2"]').waitFor()
+    await page.waitForTimeout(800)
+    const uc2 = await fit()
+    await panelShot("05c-uc2-header.png")
+    await page.locator('[data-uc="uc4"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc4"]').waitFor()
+    check(
+      "header-fit",
+      `the tracking strip keeps every feed's as-of date, the persona and its rights whole in UC4 and in UC2's narrower panel; the rights read as a permission (Can escalate), and the shell's trust badge carries the short source version (Procurement ${fmt(feeds.procurement)})`,
+      [uc4, uc2].every((x) => x.whoInside && x.feedsWhole && x.role === "Can escalate") && uc2.width < uc4.width && trust.includes(`Procurement ${fmt(feeds.procurement)}`),
+      { uc4, uc2, trust }
+    )
+  }
 
   // ---- escalation: engineer escalates; reviewer refused; approver cannot agree their own; approver agrees ----
   await openFromWatch(STORY)

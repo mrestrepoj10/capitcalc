@@ -45,16 +45,18 @@ function rowOf(m: StoredMaterial): MaterialRow {
   }
 }
 
-/** Every material of a sub-system or a purchase order, in PO line order. */
+/** Every material of a sub-system, a purchase order or an installation activity, in PO line order. */
 export function materialsOf(scope: {
   subsystem?: string
   po?: string
+  activity?: string
 }): MaterialRow[] {
   return load()
     .materials.filter(
       (m) =>
         (scope.subsystem === undefined || m.subsystem === scope.subsystem) &&
-        (scope.po === undefined || m.po === scope.po)
+        (scope.po === undefined || m.po === scope.po) &&
+        (scope.activity === undefined || m.installation === scope.activity)
     )
     .map(rowOf)
 }

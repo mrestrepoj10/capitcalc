@@ -14,7 +14,7 @@ import {
   type SessionView,
 } from "@capitcalc/pims-ui"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
-import { LogOut, X } from "lucide-react"
+import { ChevronRight, LogOut, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { MaterialDetailView } from "@/app/material-detail"
@@ -58,6 +58,8 @@ export function TrackingApp({
   const [watch, setWatch] = useState<Watch>("all")
   const [subsystem, setSubsystem] = useState<string | null>(null)
   const [po, setPo] = useState<string | null>(null)
+  /** An installation activity from the schedule: the material lines it installs (RFP 3.3, activity context with its tags). */
+  const [activity, setActivity] = useState<{ id: string; rows: MaterialRow[] } | null>(null)
   const [rows, setRows] = useState<MaterialRow[] | null>(null)
   const [detail, setDetail] = useState<MaterialDetail | null>(null)
   const [context, setContext] = useState<Context>(null)
@@ -94,7 +96,7 @@ export function TrackingApp({
       ? {
           freshness: {
             syncedAt: Date.parse(`${procurement.asOf}T00:00:00Z`),
-            sourceVersion: `Procurement feed as of ${formatDate(procurement.asOf)}`,
+            sourceVersion: `Procurement ${formatDate(procurement.asOf)}`,
           },
         }
       : {}),
@@ -139,6 +141,7 @@ export function TrackingApp({
       current: Summary
     ): Promise<SelectResult> => {
       const mine = ++turn.current
+      if (target.kind !== "activity") setActivity(null)
       if (target.kind === "tag") {
         const res = await callJson<MaterialDetail>(
           `/api/materials/${encodeURIComponent(target.id)}`
@@ -177,6 +180,23 @@ export function TrackingApp({
         showOrder(target.id)
         return { handled: true }
       }
+      if (target.kind === "activity") {
+        const res = await callJson<MaterialRow[]>(
+          `/api/materials?activity=${encodeURIComponent(target.id)}`
+        )
+        if (mine !== turn.current)
+          return { handled: false, reason: "a later selection replaced this one" }
+        if (!res.ok) return { handled: false, reason: res.error }
+        if (!res.body.length)
+          return {
+            handled: false,
+            reason: `no material line in the procurement feed is installed by ${target.id}`,
+          }
+        setDetail(null)
+        setNote(null)
+        setActivity({ id: target.id, rows: res.body })
+        return { handled: true }
+      }
       if (target.kind === "system") {
         const match = current.subsystems.find(
           (s) =>
@@ -194,7 +214,7 @@ export function TrackingApp({
       }
       return {
         handled: false,
-        reason: `material tracking selects by tag, purchase order or sub-system; not by ${target.kind}`,
+        reason: `material tracking selects by tag, purchase order, sub-system or installation activity; not by ${target.kind}`,
       }
     },
     [showOrder, showSubsystem]
@@ -280,12 +300,13 @@ export function TrackingApp({
       ),
     [summary]
   )
+  // A permission, not a control: says what this persona may do here.
   const role = !signedIn
     ? null
     : session.canApprove
-      ? "Escalate, agree"
+      ? "Can escalate and agree"
       : session.canSubmit
-        ? "Escalate"
+        ? "Can escalate"
         : "Read only"
 
   if (!signedIn || !summary) {
@@ -369,6 +390,31 @@ export function TrackingApp({
             broadcast({ kind: "document", id: DocumentId.parse(number) })
           }
         />
+      ) : activity ? (
+        <section
+          aria-label="Activity"
+          className="flex min-h-0 flex-1 flex-col"
+          data-testid="activity-view"
+          data-activity={activity.id}
+        >
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setActivity(null)}
+              className="press hover-muted rounded-[4px] px-1.5 text-muted-foreground"
+              data-testid="activity-back"
+            >
+              ← List
+            </button>
+            <span>
+              Installed by <b className="font-mono font-medium">{activity.id}</b>
+            </span>
+            <span className="num text-muted-foreground">
+              {activity.rows.length} material {activity.rows.length === 1 ? "line" : "lines"}
+            </span>
+          </div>
+          <StateTable rows={activity.rows} summary={summary} context={context} onOpen={open} />
+        </section>
       ) : (
         <Tabs
           value={tab}
@@ -398,23 +444,19 @@ export function TrackingApp({
                 </span>
               </TabsTab>
             ))}
-            {context && (
+            {context && onlyContext && (
               <span className="ml-auto flex items-center gap-1.5">
-                {onlyContext && (
-                  <span className="text-muted-foreground">Only</span>
-                )}
+                <span className="text-muted-foreground">Only</span>
                 <CtxPill text={context.id} />
-                {onlyContext && (
-                  <button
-                    type="button"
-                    onClick={() => setOnlyContext(false)}
-                    aria-label="Show every material"
-                    data-testid="clear-context"
-                    className="press hover-muted grid size-5 place-items-center rounded-[3px] text-muted-foreground"
-                  >
-                    <X className="size-3" aria-hidden />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setOnlyContext(false)}
+                  aria-label="Show every material"
+                  data-testid="clear-context"
+                  className="press hover-muted grid size-5 place-items-center rounded-[3px] text-muted-foreground"
+                >
+                  <X className="size-3" aria-hidden />
+                </button>
               </span>
             )}
           </TabsList>
@@ -554,34 +596,57 @@ function FeedStrip({
     schedule: "Schedule",
     completions: "Completions",
   } as const
+  // Feeds that share an as-of date read as one clause, so the strip fits a narrow panel without
+  // hiding a feed; the persona and its rights never truncate.
+  const same = summary.feeds.every((f) => f.asOf === summary.feeds[0]?.asOf)
   return (
     <header
-      className="flex h-9 shrink-0 items-center gap-3 overflow-hidden border-b border-border bg-rail px-3 whitespace-nowrap"
+      className="flex h-9 shrink-0 items-center gap-3 border-b border-border bg-rail px-3 whitespace-nowrap"
       data-testid="feed-strip"
     >
-      {summary.feeds.map((f) => (
+      <span className="flex min-w-0 items-center gap-3 overflow-hidden">
+        {same ? (
+          <span
+            className="truncate text-muted-foreground"
+            title={summary.feeds.map((f) => f.source).join("\n")}
+            data-testid="feeds"
+          >
+            {summary.feeds.map((f, i) => (
+              <span key={f.feed} data-testid={`feed-${f.feed}`}>
+                {i ? (i === summary.feeds.length - 1 ? " and " : ", ") : ""}
+                {i ? label[f.feed].toLowerCase() : label[f.feed]}
+              </span>
+            ))}{" "}
+            <b className="num font-medium text-foreground">
+              as of {formatDate(summary.feeds[0]!.asOf)}
+            </b>
+          </span>
+        ) : (
+          summary.feeds.map((f) => (
+            <span
+              key={f.feed}
+              className="truncate text-muted-foreground"
+              title={f.source}
+              data-testid={`feed-${f.feed}`}
+            >
+              {label[f.feed]}{" "}
+              <b className="num font-medium text-foreground">
+                as of {formatDate(f.asOf)}
+              </b>
+            </span>
+          ))
+        )}
         <span
-          key={f.feed}
-          className="text-muted-foreground max-[760px]:[&:not(:first-child)]:hidden"
-          title={f.source}
-          data-testid={`feed-${f.feed}`}
+          className="shrink-0 text-muted-foreground max-[520px]:hidden"
+          title={summary.rules
+            .map((r) => `${r.id} ${r.status}: ${r.when}`)
+            .join("\n")}
+          data-testid="rules"
         >
-          {label[f.feed]}{" "}
-          <b className="num font-medium text-foreground">
-            as of {formatDate(f.asOf)}
-          </b>
+          Rules <b className="font-mono font-medium text-foreground">M-01–M-07</b>
         </span>
-      ))}
-      <span
-        className="text-muted-foreground"
-        title={summary.rules
-          .map((r) => `${r.id} ${r.status}: ${r.when}`)
-          .join("\n")}
-        data-testid="rules"
-      >
-        Rules <b className="font-mono font-medium text-foreground">M-01–M-07</b>
       </span>
-      <span className="ml-auto flex items-center gap-2 text-muted-foreground">
+      <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground" data-testid="who">
         <span>{who}</span>
         <span
           className={`rounded-[3px] px-1.5 text-[11px] leading-[18px] ${role === "Read only" ? "bg-warn-tint text-warn" : "bg-muted"}`}
@@ -639,6 +704,23 @@ function Tile({
   )
 }
 
+/** Rows of one purchase order that say the same thing (status, need and arrival dates, sub-system). */
+type Run = { key: string; rows: MaterialRow[] }
+const runKey = (r: MaterialRow) =>
+  [r.po, r.risk.status, r.requiredOnSite, r.forecastOnSite, r.subsystem].join("|")
+/** Three or more lines of an order with the same status and dates read as one fact: one group row. */
+function runsOf(rows: MaterialRow[]): Run[] {
+  const runs: Run[] = []
+  for (const r of rows) {
+    const last = runs.at(-1)
+    if (last && last.key === runKey(r)) last.rows.push(r)
+    else runs.push({ key: runKey(r), rows: [r] })
+  }
+  return runs.flatMap((run) =>
+    run.rows.length >= 3 ? [run] : run.rows.map((r) => ({ key: r.materialId, rows: [r] }))
+  )
+}
+
 function MaterialList({
   rows,
   labels,
@@ -654,8 +736,12 @@ function MaterialList({
   onOpen: (row: MaterialRow) => void
   empty: string
 }) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const runs = useMemo(() => runsOf(rows), [rows])
   if (!rows.length)
     return <p className="flex-1 px-3 py-4 text-muted-foreground">{empty}</p>
+  const inContext = (r: MaterialRow) =>
+    context?.kind === "tag" && context.id === r.tag
   return (
     <div
       role="listbox"
@@ -663,54 +749,149 @@ function MaterialList({
       className="min-h-0 flex-1 overflow-auto"
       data-testid="watch-list"
     >
-      {rows.map((r) => {
-        const e = escalationOf.get(r.materialId)
+      {runs.map((run) => {
+        if (run.rows.length === 1)
+          return (
+            <MaterialItem
+              key={run.key}
+              row={run.rows[0]!}
+              labels={labels}
+              selected={inContext(run.rows[0]!)}
+              escalation={escalationOf.get(run.rows[0]!.materialId)}
+              onOpen={onOpen}
+            />
+          )
+        const first = run.rows[0]!
+        const expanded = open.has(run.key) || run.rows.some(inContext)
         return (
           <div
-            key={r.materialId}
-            role="option"
-            aria-selected={context?.kind === "tag" && context.id === r.tag}
-            tabIndex={0}
-            data-material={r.materialId}
-            data-tag={r.tag}
-            data-status={r.risk.status}
-            onClick={() => onOpen(r)}
-            onKeyDown={(ev) =>
-              (ev.key === "Enter" || ev.key === " ") &&
-              (ev.preventDefault(), onOpen(r))
-            }
-            className={`hover-muted flex min-h-[50px] cursor-default items-center gap-3 border-b border-border px-3 py-1.5 outline-none focus-visible:bg-muted ${context?.kind === "tag" && context.id === r.tag ? "ctx-row" : ""}`}
+            key={run.key}
+            role="group"
+            aria-label={`${first.po}, ${run.rows.length} lines`}
+            data-testid="watch-group"
+            data-po={first.po}
+            data-count={run.rows.length}
           >
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="flex min-w-0 items-center gap-2">
-                <RiskMark status={r.risk.status} />
-                <span className="shrink-0 font-mono text-[11.5px] font-medium">
-                  {r.tag}
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() =>
+                setOpen((s) => {
+                  const next = new Set(s)
+                  if (next.has(run.key)) next.delete(run.key)
+                  else next.add(run.key)
+                  return next
+                })
+              }
+              className="hover-muted flex min-h-[50px] w-full cursor-default items-center gap-3 border-b border-border px-3 py-1.5 text-left outline-none focus-visible:bg-muted"
+            >
+              <span className="flex w-full max-w-[600px] min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 items-center gap-2">
+                  <RiskMark status={first.risk.status} />
+                  <span className="shrink-0 font-mono text-[11.5px] font-medium">
+                    {first.po}
+                  </span>
+                  <span className="num shrink-0 rounded-[3px] bg-muted px-1 text-[11px]">
+                    {run.rows.length} lines
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {run.rows.map((r) => r.tag).join(", ")}
+                  </span>
                 </span>
-                <span className="truncate text-muted-foreground">
-                  {r.description}
+                <span className="flex min-w-0 items-center gap-2 pl-[22px] text-[11px] text-muted-foreground">
+                  <ChevronRight
+                    className={`-ml-[18px] size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+                    aria-hidden
+                  />
+                  <Dates row={first} />
                 </span>
-                <RecordMark status={r.record} />
-                {e && <EscalationMark escalation={e} />}
               </span>
-              <span className="flex min-w-0 items-center gap-2 pl-[22px] text-[11px] text-muted-foreground">
-                <span className="shrink-0 font-mono">{r.po}</span>
-                <span className="num shrink-0">
-                  needed {formatDate(r.requiredOnSite)}, arrives{" "}
-                  {formatDate(r.forecastOnSite)}
-                </span>
-                {r.daysLate !== null && r.daysLate > 0 && (
-                  <b className="num shrink-0 font-medium text-bad">
-                    {formatDays(r.daysLate)}
-                  </b>
-                )}
-                <span className="truncate">{r.subsystem}</span>
-              </span>
-            </div>
-            <MilestoneStrip milestones={r.milestones} labels={labels} />
+            </button>
+            {expanded &&
+              run.rows.map((r) => (
+                <MaterialItem
+                  key={r.materialId}
+                  row={r}
+                  labels={labels}
+                  selected={inContext(r)}
+                  escalation={escalationOf.get(r.materialId)}
+                  onOpen={onOpen}
+                  nested
+                />
+              ))}
           </div>
         )
       })}
+    </div>
+  )
+}
+
+/** Need date, arrival, slip and sub-system: the second line of a material or a group. */
+function Dates({ row: r }: { row: MaterialRow }) {
+  return (
+    <>
+      <span className="num shrink-0">
+        needed {formatDate(r.requiredOnSite)}, arrives{" "}
+        {formatDate(r.forecastOnSite)}
+      </span>
+      {r.daysLate !== null && r.daysLate > 0 && (
+        <b className="num shrink-0 font-medium text-bad">
+          {formatDays(r.daysLate)}
+        </b>
+      )}
+      <span className="truncate">{r.subsystem}</span>
+    </>
+  )
+}
+
+function MaterialItem({
+  row: r,
+  labels,
+  selected,
+  escalation: e,
+  onOpen,
+  nested = false,
+}: {
+  row: MaterialRow
+  labels: Record<string, string>
+  selected: boolean
+  escalation: Escalation | undefined
+  onOpen: (row: MaterialRow) => void
+  nested?: boolean
+}) {
+  return (
+    <div
+      role="option"
+      aria-selected={selected}
+      tabIndex={0}
+      data-material={r.materialId}
+      data-tag={r.tag}
+      data-status={r.risk.status}
+      onClick={() => onOpen(r)}
+      onKeyDown={(ev) =>
+        (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), onOpen(r))
+      }
+      className={`hover-muted flex cursor-default items-center gap-3 border-b border-border py-1.5 pr-3 outline-none focus-visible:bg-muted ${nested ? "min-h-[34px] pl-8" : "min-h-[50px] pl-3"} ${selected ? "ctx-row" : ""}`}
+    >
+      <div className="flex w-full max-w-[600px] min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 items-center gap-2">
+          <RiskMark status={r.risk.status} />
+          <span className="shrink-0 font-mono text-[11.5px] font-medium">
+            {r.tag}
+          </span>
+          <span className="truncate text-muted-foreground">{r.description}</span>
+          <RecordMark status={r.record} />
+          {e && <EscalationMark escalation={e} />}
+        </span>
+        {/* A line inside a group shares the group's order, dates and sub-system. */}
+        {!nested && (
+          <span className="flex min-w-0 items-center gap-2 pl-[22px] text-[11px] text-muted-foreground">
+            <span className="shrink-0 font-mono">{r.po}</span>
+            <Dates row={r} />
+          </span>
+        )}
+      </div>
+      <MilestoneStrip milestones={r.milestones} labels={labels} />
     </div>
   )
 }

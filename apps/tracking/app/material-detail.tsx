@@ -81,6 +81,20 @@ export function MaterialDetailView({
             <RiskMark status={m.risk.status} full testId="detail-risk" />
             <RecordMark status={m.record} />
             {escalation && <EscalationMark escalation={escalation} />}
+            {m.risk.exposure && !escalation && (
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById("escalation")
+                    ?.scrollIntoView({ block: "nearest" })
+                }
+                className="press ml-auto h-6 rounded-md bg-foreground px-2.5 font-medium text-background"
+                data-testid="escalate-jump"
+              >
+                Escalate…
+              </button>
+            )}
           </span>
           <p data-testid="risk-reason">
             {m.risk.reason ?? rule.when}
@@ -263,7 +277,7 @@ export function MaterialDetailView({
             className={`font-medium ${m.inspection.status === "Released" ? "text-ok" : "text-warn"}`}
             data-testid="inspection-status"
           >
-            {m.inspection.status}
+            {m.inspection.status === "Hold" ? "On hold" : m.inspection.status}
           </b>
           {insp && (
             <span className="num text-muted-foreground">
@@ -304,6 +318,41 @@ export function MaterialDetailView({
           </div>
         ))}
       </dl>
+
+      {a && (
+        <>
+          <Heading>Installation it is needed for</Heading>
+          <dl
+            className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 px-3 pb-2 text-[11.5px]"
+            data-testid="installation"
+          >
+            <dt className="text-faint-foreground">Activity</dt>
+            <dd>
+              <span className="font-mono">{a.activityId}</span> {a.name}
+              {a.critical && (
+                <b className="font-medium text-bad"> · critical</b>
+              )}
+            </dd>
+            <dt className="text-faint-foreground">Dates</dt>
+            <dd className="num" data-testid="installation-dates">
+              baseline start {formatDate(a.baselineStart)},{" "}
+              {a.actualStart
+                ? `started ${formatDate(a.actualStart)}`
+                : `forecast start ${formatDate(a.forecastStart)}`}
+              <span className="text-muted-foreground">
+                {" "}
+                · total float {a.totalFloatDays ?? "?"} d
+                {a.vessel ? ` · ${a.vessel}` : ""}
+                {a.workArea ? ` · ${a.workArea}` : ""}
+              </span>
+            </dd>
+            <dt className="text-faint-foreground">Source</dt>
+            <dd className="text-muted-foreground">
+              Primavera, as of {formatDate(asOf.schedule)}
+            </dd>
+          </dl>
+        </>
+      )}
 
       <Heading>
         Document clearance{" "}
@@ -352,41 +401,6 @@ export function MaterialDetailView({
           </ul>
         )}
       </div>
-
-      {a && (
-        <>
-          <Heading>Installation it is needed for</Heading>
-          <dl
-            className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 px-3 pb-2 text-[11.5px]"
-            data-testid="installation"
-          >
-            <dt className="text-faint-foreground">Activity</dt>
-            <dd>
-              <span className="font-mono">{a.activityId}</span> {a.name}
-              {a.critical && (
-                <b className="font-medium text-bad"> · critical</b>
-              )}
-            </dd>
-            <dt className="text-faint-foreground">Dates</dt>
-            <dd className="num" data-testid="installation-dates">
-              baseline start {formatDate(a.baselineStart)},{" "}
-              {a.actualStart
-                ? `started ${formatDate(a.actualStart)}`
-                : `forecast start ${formatDate(a.forecastStart)}`}
-              <span className="text-muted-foreground">
-                {" "}
-                · total float {a.totalFloatDays ?? "?"} d
-                {a.vessel ? ` · ${a.vessel}` : ""}
-                {a.workArea ? ` · ${a.workArea}` : ""}
-              </span>
-            </dd>
-            <dt className="text-faint-foreground">Source</dt>
-            <dd className="text-muted-foreground">
-              Primavera, as of {formatDate(asOf.schedule)}
-            </dd>
-          </dl>
-        </>
-      )}
 
       {m.risk.exposure && (
         <EscalationBox
@@ -443,6 +457,7 @@ function EscalationBox({
     <>
       <Heading>Escalation</Heading>
       <div
+        id="escalation"
         className="flex flex-col gap-2 px-3 pb-3 text-[11.5px]"
         data-testid="escalation"
         data-state={escalation?.status ?? "none"}
