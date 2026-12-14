@@ -631,7 +631,7 @@ export function TwinApp({
               </button>
               {/* The layout is not to scale between structures; the viewer says so wherever it is open. */}
               {model && (
-                <p className="min-w-0 text-[11px] leading-tight text-white/65" data-testid="model-layout">
+                <p className="min-w-0 rounded-md bg-[var(--scene-chrome)] px-2 py-1 text-[11px] leading-tight text-white/70 backdrop-blur" data-testid="model-layout">
                   <span className="text-white/85">{model.layout.name}</span> · {model.layout.note}
                 </p>
               )}

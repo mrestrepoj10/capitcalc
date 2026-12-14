@@ -486,12 +486,14 @@ try {
     await cms.getByTestId("subsystem-grid").waitFor()
     await drawn()
   })
-  await moment(19, "uc1", "system-21-picked", `System ${SYSTEM} picked in the CMS's own System picker: the CMS lists its sub-systems 21-01 and 21-02 with RFC forecasts and names 21-01 behind for RFC; the 3D model frames the system, both sub-systems coloured by their CMS stage, the rest dimmed.`, "RFP 3.2 step 1 (select the system and fly to it)", async () => {
+  await moment(19, "uc1", "system-21-picked", `System ${SYSTEM} picked in the CMS's own System picker: the CMS lists its sub-systems with RFC forecasts and names those behind for RFC; the 3D model frames the system, its sub-systems coloured by their CMS stage, the rest dimmed.`, "RFP 3.2 step 1 (select the system and fly to it)", async (_take, note) => {
     await f.cms.getByTestId("system-select").selectOption(SYSTEM)
     await f.twin.locator(`[data-testid="overlay-legend"][data-scope="${SYSTEM}"]`).waitFor({ timeout: 60_000 })
     await drawn()
+    const listed = await f.cms.getByTestId("subsystem-grid").locator("[data-row-key]").evaluateAll((rows) => rows.map((r) => r.dataset.rowKey))
+    note(`Listed: ${listed.join(", ")}. ${(await f.cms.getByTestId("summary-behind").innerText()).replace(/\s+/g, " ").trim()}.`)
   })
-  await moment(20, "uc1", "subsystem-status-in-3d", `Sub-system ${SUBSYSTEM} picked in the system's list: the 3D model frames it at full colour by its CMS stage, its sibling muted and the rest dimmed, with the legend (status, meaning, source rule, tags and objects); the CMS shows the RFC forecast 14 days late under a vendor hold.`, "RFP 3.2 step 2 (colour by completion status beside the schedule, explicit legend)", async () => {
+  await moment(20, "uc1", "subsystem-status-in-3d", `Sub-system ${SUBSYSTEM} picked in the system's list: the 3D model frames it at full colour by its CMS stage, its siblings muted and the rest dimmed, with the legend (status, meaning, source rule, tags and objects); the CMS shows the RFC forecast 14 days late under a vendor hold.`, "RFP 3.2 step 2 (colour by completion status beside the schedule, explicit legend)", async () => {
     await f.cms.getByTestId("filter-subsystem").fill(SUBSYSTEM)
     await f.cms.locator(`[data-row-key="${SUBSYSTEM}"]`).click()
     await f.twin.locator(`[data-testid="overlay-legend"][data-scope="${SUBSYSTEM}"]`).waitFor({ timeout: 60_000 })
