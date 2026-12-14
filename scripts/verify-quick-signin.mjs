@@ -155,7 +155,8 @@ try {
   await page.getByTestId("quick-sign-in-all").click()
   await signedInAs(early, "Package engineer")
   const allInMs = Date.now() - clicked
-  await page.waitForFunction((n) => [...document.querySelectorAll('[data-testid="persona-sessions"] li')].filter((l) => l.dataset.quick === "signed-in").length === n, early.length, { timeout: 30_000 })
+  // Every session row (the deployed shell may frame more apps than this run drives) has its app's answer.
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="persona-sessions"] li')].every((l) => l.dataset.quick === "signed-in"), null, { timeout: 30_000 })
   const rows = await quickRows()
   const windows = popups.length - pagesBefore
   await collectCookies()
