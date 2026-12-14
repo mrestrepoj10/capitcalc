@@ -412,6 +412,37 @@ try {
     )
   }
 
+  // ---- a system or sub-system chosen elsewhere opens its materials, read by its code as the DMS reads it ----
+  // The CMS sends system 21 as "21 Liquid Pumping"; tracking matched only sub-system ids and refused it.
+  {
+    const fromRegister = async (id) => {
+      await markLog()
+      await frameOf("register").evaluate(
+        ([shell, id]) => window.parent.postMessage({ protocol: "capitcalc.context", v: 1, id: crypto.randomUUID(), ts: Date.now(), from: "register", topic: "context.select", payload: { target: { kind: "system", id }, origin: "register" } }, shell),
+        [SHELL, id]
+      )
+      await waitNew("context.ack from tracking")
+      const ack = (await newLines()).find((l) => l.includes("context.ack from tracking")) ?? ""
+      await page.waitForTimeout(1500)
+      const tags = await f.tracking.locator('[data-testid="state-table"] tr[data-tag]').evaluateAll((rows) => rows.map((r) => r.dataset.tag).sort())
+      const scope = await f.tracking.getByTestId("subsystem-select").evaluate((el) => el.selectedOptions[0]?.textContent ?? null, null, { timeout: 3000 }).catch(() => null)
+      return { ack: ack.slice(0, 260), tags, scope }
+    }
+    const tagsUnder = (prefix) => materials.filter((m) => m.subsystem.startsWith(prefix)).map((m) => m.tag).sort()
+    const system = await fromRegister("21 Liquid Pumping")
+    await panelShot("05c-system-21.png")
+    const code = await fromRegister("21")
+    const subsystem = await fromRegister("21-02 Liquid Pump Module B")
+    const absent = await fromRegister("99 No Such System")
+    const shows = (got, prefix, label) => got.ack.includes('"handled":true') && got.tags.length > 0 && JSON.stringify(got.tags) === JSON.stringify(tagsUnder(prefix)) && got.scope?.startsWith(label)
+    check(
+      "sync-system",
+      `system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the ${tagsUnder("21-").length} material lines of its sub-systems 21-01 and 21-02 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it`,
+      shows(system, "21-", "System 21 Liquid Pumping") && shows(code, "21-", "System 21") && shows(subsystem, "21-02 ", "21-02 Liquid Pump Module B") && absent.ack.includes('"handled":false') && absent.ack.includes("no system 99 No Such System"),
+      { system: { ...system, tags: system.tags.length }, code: { ...code, tags: code.tags.length }, subsystem: { ...subsystem, tags: subsystem.tags.length }, absent: { ack: absent.ack }, expected: { system: tagsUnder("21-").length, subsystem: tagsUnder("21-02 ").length } }
+    )
+  }
+
   // ---- the header fits the narrow UC2 panel: feed freshness, persona and rights all whole ----
   {
     const fit = async () =>
