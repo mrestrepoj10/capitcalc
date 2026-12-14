@@ -5,94 +5,94 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 38,
+          "ms": 29,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 1251,
+          "ms": 669,
           "tag": "SCS-P-2101A",
+          "steps": 31
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101B",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 26,
+          "tag": "SCS-P-2101B"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 1821,
+          "tag": "SCS-P-2101B",
+          "steps": 6
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101A",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 234,
+          "tag": "SCS-P-2101A"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 879,
+          "tag": "SCS-P-2101A",
+          "steps": 17
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101B",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 28,
+          "tag": "SCS-P-2101B"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 671,
+          "tag": "SCS-P-2101B",
+          "steps": 35
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101A",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 37,
+          "tag": "SCS-P-2101A"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 782,
+          "tag": "SCS-P-2101A",
+          "steps": 4
+        }
+      ]
+    },
+    {
+      "tag": "SCS-P-2101B",
+      "measures": [
+        {
+          "name": "twin:select-to-highlight",
+          "ms": 135,
+          "tag": "SCS-P-2101B"
+        },
+        {
+          "name": "twin:select-to-settled",
+          "ms": 778,
+          "tag": "SCS-P-2101B",
           "steps": 10
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101B",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 260,
-          "tag": "SCS-P-2101B"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 1512,
-          "tag": "SCS-P-2101B",
-          "steps": 2
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101A",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 607,
-          "tag": "SCS-P-2101A"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 1249,
-          "tag": "SCS-P-2101A",
-          "steps": 14
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101B",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 774,
-          "tag": "SCS-P-2101B"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 3527,
-          "tag": "SCS-P-2101B",
-          "steps": 2
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101A",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 184,
-          "tag": "SCS-P-2101A"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 1678,
-          "tag": "SCS-P-2101A",
-          "steps": 3
-        }
-      ]
-    },
-    {
-      "tag": "SCS-P-2101B",
-      "measures": [
-        {
-          "name": "twin:select-to-highlight",
-          "ms": 310,
-          "tag": "SCS-P-2101B"
-        },
-        {
-          "name": "twin:select-to-settled",
-          "ms": 1303,
-          "tag": "SCS-P-2101B",
-          "steps": 3
         }
       ]
     }
@@ -103,12 +103,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 496,
+          "ms": 156,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 564,
+          "ms": 189,
           "tag": "SCS-P-2101B",
           "steps": 1
         }
@@ -119,7 +119,7 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 165,
+          "ms": 32,
           "tag": "SCS-P-2101A"
         },
         {
@@ -135,12 +135,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 498,
+          "ms": 179,
           "tag": "SCS-P-2101B"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 518,
+          "ms": 607,
           "tag": "SCS-P-2101B",
           "steps": 1
         }
@@ -151,12 +151,12 @@
       "measures": [
         {
           "name": "twin:select-to-highlight",
-          "ms": 1432,
+          "ms": 11,
           "tag": "SCS-P-2101A"
         },
         {
           "name": "twin:select-to-settled",
-          "ms": 2474,
+          "ms": 244,
           "tag": "SCS-P-2101A",
           "steps": 1
         }
@@ -169,24 +169,24 @@
       "measures": [
         {
           "name": "twin:overlay-paint",
+          "ms": 18
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 33
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 14
+        },
+        {
+          "name": "twin:overlay-drawn",
           "ms": 35
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 54
-        }
-      ]
-    },
-    {
-      "on": false,
-      "measures": [
-        {
-          "name": "twin:overlay-paint",
-          "ms": 6
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 16
         }
       ]
     },
@@ -195,11 +195,37 @@
       "measures": [
         {
           "name": "twin:overlay-paint",
+          "ms": 12
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 23
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 9
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 22
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 5
+        },
+        {
+          "name": "twin:overlay-drawn",
           "ms": 21
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 34
         }
       ]
     },
@@ -208,11 +234,11 @@
       "measures": [
         {
           "name": "twin:overlay-paint",
-          "ms": 17
+          "ms": 13
         },
         {
           "name": "twin:overlay-drawn",
-          "ms": 71
+          "ms": 22
         }
       ]
     },
@@ -221,7 +247,33 @@
       "measures": [
         {
           "name": "twin:overlay-paint",
-          "ms": 10
+          "ms": 15
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 30
+        }
+      ]
+    },
+    {
+      "on": false,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 7
+        },
+        {
+          "name": "twin:overlay-drawn",
+          "ms": 30
+        }
+      ]
+    },
+    {
+      "on": true,
+      "measures": [
+        {
+          "name": "twin:overlay-paint",
+          "ms": 8
         },
         {
           "name": "twin:overlay-drawn",
@@ -231,45 +283,6 @@
     },
     {
       "on": false,
-      "measures": [
-        {
-          "name": "twin:overlay-paint",
-          "ms": 31
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 752
-        }
-      ]
-    },
-    {
-      "on": true,
-      "measures": [
-        {
-          "name": "twin:overlay-paint",
-          "ms": 24
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 360
-        }
-      ]
-    },
-    {
-      "on": false,
-      "measures": [
-        {
-          "name": "twin:overlay-paint",
-          "ms": 4
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 51
-        }
-      ]
-    },
-    {
-      "on": true,
       "measures": [
         {
           "name": "twin:overlay-paint",
@@ -277,20 +290,7 @@
         },
         {
           "name": "twin:overlay-drawn",
-          "ms": 62
-        }
-      ]
-    },
-    {
-      "on": false,
-      "measures": [
-        {
-          "name": "twin:overlay-paint",
-          "ms": 6
-        },
-        {
-          "name": "twin:overlay-drawn",
-          "ms": 53
+          "ms": 25
         }
       ]
     },
@@ -299,11 +299,11 @@
       "measures": [
         {
           "name": "twin:overlay-paint",
-          "ms": 18
+          "ms": 6
         },
         {
           "name": "twin:overlay-drawn",
-          "ms": 34
+          "ms": 22
         }
       ]
     },
@@ -316,7 +316,7 @@
         },
         {
           "name": "twin:overlay-drawn",
-          "ms": 26
+          "ms": 30
         }
       ]
     }
@@ -348,76 +348,76 @@
     ],
     "busy": {
       "paintedFrames": {
-        "n": 219,
-        "p50": 3.3,
-        "p95": 17.2,
-        "max": 77.5
+        "n": 224,
+        "p50": 5.3,
+        "p95": 16.8,
+        "max": 127.8
       },
       "paintMs": {
-        "n": 219,
-        "p50": 1.1,
-        "p95": 12.7,
-        "max": 61.4
+        "n": 224,
+        "p50": 1.9,
+        "p95": 8.9,
+        "max": 117.3
       },
       "tallyMs": {
-        "n": 219,
-        "p50": 0.7,
-        "p95": 8.9,
-        "max": 23.2
+        "n": 224,
+        "p50": 1.2,
+        "p95": 8.2,
+        "max": 17.5
       },
       "touched": {
-        "n": 219,
+        "n": 224,
         "p50": 324,
         "p95": 1601,
-        "max": 6706
+        "max": 6732
       },
       "framesOver16_7ms": 12,
       "slowest": [
         {
-          "ms": 77.5,
-          "day": "2024-06-25",
-          "paintMs": 61.4,
-          "revealMs": 12.5,
+          "ms": 127.8,
+          "day": "2027-06-10",
+          "paintMs": 117.3,
+          "revealMs": 65.3,
           "shadowMs": 0,
           "shadowTurned": false,
-          "tallyMs": 0.6,
-          "touched": 1151
+          "tallyMs": 5.8,
+          "touched": 6732
         },
         {
-          "ms": 36.7,
-          "day": "2026-03-17",
-          "paintMs": 0.8,
-          "revealMs": 0.2,
+          "ms": 34.8,
+          "day": "2021-07-10",
+          "paintMs": 21.2,
+          "revealMs": 9.8,
           "shadowMs": 0,
           "shadowTurned": false,
-          "tallyMs": 0.8,
-          "touched": 304
+          "tallyMs": 11.7,
+          "touched": 5579
         },
         {
-          "ms": 31.6,
-          "day": "2026-09-13",
-          "paintMs": 1.7,
-          "revealMs": 0.7,
+          "ms": 25.8,
+          "day": "2024-07-13",
+          "paintMs": 17.1,
+          "revealMs": 15.5,
           "shadowMs": 0,
           "shadowTurned": false,
-          "tallyMs": 23.2,
-          "touched": 1121
+          "tallyMs": 7.8,
+          "touched": 526
         }
       ],
       "shadowTurns": [],
       "rafIntervalsMs": {
-        "n": 2010,
+        "n": 1911,
         "p50": 16.7,
-        "p95": 133.3,
-        "max": 3049.8
+        "p95": 66.7,
+        "max": 1899.9
       },
-      "rafMissed": 307,
-      "rafOver100ms": 125,
-      "rafMissedMs": 69431,
+      "rafMissed": 190,
+      "rafOver100ms": 76,
+      "rafMissedMs": 41814,
       "mainThreadStalls": {
-        "n": 26,
-        "totalMs": 1978,
-        "max": 141
+        "n": 11,
+        "totalMs": 861,
+        "max": 192.1
       },
       "perRun": [
         {
@@ -427,9 +427,48 @@
             "width": 928,
             "frameX": 0
           },
-          "painted": 43,
-          "p50": 2.8,
-          "max": 31.6,
+          "painted": 44,
+          "p50": 6.8,
+          "max": 21.3,
+          "rafP50": 16.7,
+          "rafP95": 66.7
+        },
+        {
+          "released": true,
+          "track": {
+            "x": 20,
+            "width": 928,
+            "frameX": 0
+          },
+          "painted": 45,
+          "p50": 6.4,
+          "max": 127.8,
+          "rafP50": 16.7,
+          "rafP95": 66.7
+        },
+        {
+          "released": true,
+          "track": {
+            "x": 20,
+            "width": 928,
+            "frameX": 0
+          },
+          "painted": 45,
+          "p50": 4.1,
+          "max": 22,
+          "rafP50": 16.7,
+          "rafP95": 33.4
+        },
+        {
+          "released": true,
+          "track": {
+            "x": 20,
+            "width": 928,
+            "frameX": 0
+          },
+          "painted": 45,
+          "p50": 4.7,
+          "max": 25.8,
           "rafP50": 16.7,
           "rafP95": 116.7
         },
@@ -440,50 +479,11 @@
             "width": 928,
             "frameX": 0
           },
-          "painted": 44,
-          "p50": 3.6,
-          "max": 77.5,
+          "painted": 45,
+          "p50": 4.8,
+          "max": 34.8,
           "rafP50": 16.7,
-          "rafP95": 183.3
-        },
-        {
-          "released": true,
-          "track": {
-            "x": 20,
-            "width": 928,
-            "frameX": 0
-          },
-          "painted": 44,
-          "p50": 7.5,
-          "max": 22.7,
-          "rafP50": 16.7,
-          "rafP95": 150.1
-        },
-        {
-          "released": true,
-          "track": {
-            "x": 20,
-            "width": 928,
-            "frameX": 0
-          },
-          "painted": 44,
-          "p50": 4.2,
-          "max": 36.7,
-          "rafP50": 16.7,
-          "rafP95": 166.6
-        },
-        {
-          "released": true,
-          "track": {
-            "x": 20,
-            "width": 928,
-            "frameX": 0
-          },
-          "painted": 44,
-          "p50": 2.2,
-          "max": 13.2,
-          "rafP50": 16.7,
-          "rafP95": 49.9
+          "rafP95": 99.9
         }
       ]
     },
@@ -516,18 +516,18 @@
       "slowest": [],
       "shadowTurns": [],
       "rafIntervalsMs": {
-        "n": 1888,
+        "n": 1796,
         "p50": 16.7,
-        "p95": 49.9,
-        "max": 2100
+        "p95": 66.7,
+        "max": 1483.2
       },
-      "rafMissed": 136,
-      "rafOver100ms": 50,
-      "rafMissedMs": 33366,
+      "rafMissed": 154,
+      "rafOver100ms": 80,
+      "rafMissedMs": 38116,
       "mainThreadStalls": {
-        "n": 4,
-        "totalMs": 609,
-        "max": 424.7
+        "n": 2,
+        "totalMs": 148,
+        "max": 76.2
       },
       "perRun": [
         {
@@ -541,33 +541,7 @@
           "p50": null,
           "max": null,
           "rafP50": 16.7,
-          "rafP95": 66.7
-        },
-        {
-          "released": true,
-          "track": {
-            "x": 20,
-            "width": 928,
-            "frameX": 0
-          },
-          "painted": 0,
-          "p50": null,
-          "max": null,
-          "rafP50": 16.7,
-          "rafP95": 33.3
-        },
-        {
-          "released": true,
-          "track": {
-            "x": 20,
-            "width": 928,
-            "frameX": 0
-          },
-          "painted": 0,
-          "p50": null,
-          "max": null,
-          "rafP50": 16.7,
-          "rafP95": 66.7
+          "rafP95": 216.6
         },
         {
           "released": true,
@@ -593,25 +567,51 @@
           "p50": null,
           "max": null,
           "rafP50": 16.7,
-          "rafP95": 50
+          "rafP95": 33.4
+        },
+        {
+          "released": true,
+          "track": {
+            "x": 20,
+            "width": 928,
+            "frameX": 0
+          },
+          "painted": 0,
+          "p50": null,
+          "max": null,
+          "rafP50": 16.7,
+          "rafP95": 66.6
+        },
+        {
+          "released": true,
+          "track": {
+            "x": 20,
+            "width": 928,
+            "frameX": 0
+          },
+          "painted": 0,
+          "p50": null,
+          "max": null,
+          "rafP50": 16.7,
+          "rafP95": 150
         }
       ]
     },
-    "load": "16:26:54 up 22 days, 18:29,  0 user,  load average: 16.50, 14.68, 13.79",
+    "load": "16:47:33 up 22 days, 18:50,  0 user,  load average: 13.70, 13.14, 13.13",
     "releasedDay": "2026-03-12"
   },
   "scrubGhostOthers": {
     "paintedFrames": {
-      "n": 87,
-      "p50": 2.7,
-      "p95": 10.2,
-      "max": 26.4
+      "n": 89,
+      "p50": 4.6,
+      "p95": 11.1,
+      "max": 15.2
     },
     "rafIntervalsMs": {
-      "n": 792,
+      "n": 740,
       "p50": 16.7,
-      "p95": 133.3,
-      "max": 2116.5
+      "p95": 100,
+      "max": 1383.3
     },
     "shadowTurns": []
   }
