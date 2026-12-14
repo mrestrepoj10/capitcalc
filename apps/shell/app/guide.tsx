@@ -304,7 +304,7 @@ export function GuideDrawer({ guide }: { guide: Guide }) {
           const active = guide.run?.uc === g.uc && !guide.run.finished
           const n = USE_CASES.find((u) => u.id === g.uc)!.n
           return (
-            <li key={g.uc} className="guc" data-uc={g.uc} data-active={active || undefined} data-testid={`guide-uc-${g.uc}`}>
+            <li key={g.uc} className="guc" data-guide-uc={g.uc} data-active={active || undefined} data-testid={`guide-uc-${g.uc}`}>
               <div className="guc-head">
                 <span className="guc-n mono">UC{n}</span>
                 <span className="guc-title">{g.title}</span>
@@ -518,6 +518,8 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
     let raf = 0
     let movedAt = 0
     let glide = !byKey() && !reduced()
+    // How this step moves the beacon, set even when it stays put: a key or reduced motion never glides.
+    if (beacon.current && !glide) beacon.current.style.transition = "none"
     let shownAt: string | null = null
     const tick = () => {
       raf = requestAnimationFrame(tick)
