@@ -1,0 +1,447 @@
+{
+  "ranAt": "2026-12-14T10:03:26.404Z",
+  "reused": [
+    "shell",
+    "twin",
+    "register",
+    "docs",
+    "tracking"
+  ],
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
+  },
+  "seed": {
+    "late": 26,
+    "at-risk": 1,
+    "unknown": 6
+  },
+  "checks": [
+    {
+      "id": "preset",
+      "name": "UC4 shows four panels: the 3D model and material tracking above, the register and the DMS below",
+      "pass": true,
+      "detail": {
+        "visible": [
+          "register",
+          "docs",
+          "twin",
+          "tracking"
+        ]
+      }
+    },
+    {
+      "id": "sign-in",
+      "name": "tracking signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the app opened top-level is signed out; the shell shows it as Derived with the feed's as-of date",
+      "pass": true,
+      "detail": {
+        "cookie": {
+          "name": "tracking_session",
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "None",
+          "partitionKey": "https://capitcalc.vercel.app"
+        },
+        "topLevelAuth": "Signed out",
+        "trust": "DerivedProcurement 13 Dec 2026· synced 34 h ago"
+      }
+    },
+    {
+      "id": "counts",
+      "name": "the tiles' late, at-risk and unknown counts equal the counts recomputed here from the seed's 2078 material lines with the stated rules (late: forecast after required-on-site; at risk: held at inspection or under 14 days of float); the list holds exactly those materials; the strip shows each feed's as-of date",
+      "pass": true,
+      "detail": {
+        "tiles": {
+          "late": 26,
+          "atRisk": 1,
+          "unknown": 6
+        },
+        "seed": {
+          "late": 26,
+          "at-risk": 1,
+          "unknown": 6
+        },
+        "listed": 33,
+        "strip": "Procurement, schedule and completions as of 13 Dec 2026 Rules M-01–M-07 Package engineer Can escalate"
+      }
+    },
+    {
+      "id": "watch-readable",
+      "name": "lines of one order with the same status and dates fold into one row with their count (PO-4500023: 13 late lines) that opens to every line; each line's eight-milestone track sits beside its text with how many are confirmed; no context mark floats in the tab row unless it filters the list",
+      "pass": true,
+      "detail": {
+        "groups": [
+          {
+            "po": "PO-4500023",
+            "count": 13,
+            "open": 0
+          },
+          {
+            "po": "PO-4500013",
+            "count": 13,
+            "open": 0
+          },
+          {
+            "po": "PO-4500002",
+            "count": 3,
+            "open": 0
+          }
+        ],
+        "opened": 13,
+        "expectedPo": 13,
+        "gap": 9,
+        "caption": "2 of 8",
+        "pill": 0
+      }
+    },
+    {
+      "id": "story-in-view",
+      "name": "TIE-PLET-4162 opens with its vendor action, the installation activity it is needed for and an Escalate control on screen without scrolling (RFP 3.5 steps 4 and 5), and names its state one way: On hold, delivery at risk as the consequence",
+      "pass": true,
+      "detail": {
+        "installation": true,
+        "vendorAction": true,
+        "escalate": true,
+        "risk": "On hold, delivery at risk",
+        "held": "On hold",
+        "release": "On hold"
+      }
+    },
+    {
+      "id": "story-chain",
+      "name": "TIE-PLET-4162's eight milestones show the status, actual date, source and as-of date the seed gives (fabrication complete, vendor inspection held, the rest pending); it reads On hold under rule M-03 with the outstanding vendor action, required on site 11 Jan 2027, forecast 19 Jan 2027 (+8 d), clearance outstanding with its data book, release note and NCR, and installation 4103-I01",
+      "pass": true,
+      "detail": {
+        "chain": [
+          {
+            "key": "po_acknowledged",
+            "status": "confirmed",
+            "actual": "10 Oct 2025",
+            "source": "Procurement system, as of 13 Dec 2026"
+          },
+          {
+            "key": "fabrication_complete",
+            "status": "confirmed",
+            "actual": "19 Jun 2026",
+            "source": "Vendor data feed, as of 13 Dec 2026"
+          },
+          {
+            "key": "inspection_released",
+            "status": "held",
+            "actual": "",
+            "source": "Inspection release note, as of 13 Dec 2026"
+          },
+          {
+            "key": "shipped",
+            "status": "pending",
+            "actual": "",
+            "source": "Vendor data feed and logistics, as of 13 Dec 2026"
+          },
+          {
+            "key": "received",
+            "status": "pending",
+            "actual": "",
+            "source": "Material receiving report, as of 13 Dec 2026"
+          },
+          {
+            "key": "receiving_inspection",
+            "status": "pending",
+            "actual": "",
+            "source": "Receiving inspection report, as of 13 Dec 2026"
+          },
+          {
+            "key": "installed",
+            "status": "pending",
+            "actual": "",
+            "source": "Primavera, as of 13 Dec 2026"
+          },
+          {
+            "key": "verified",
+            "status": "pending",
+            "actual": "",
+            "source": "Completions system, as of 13 Dec 2026"
+          }
+        ],
+        "facts": {
+          "risk": "On hold",
+          "reason": "Inspection release held: Vendor to submit the EN 10204 3.2 material certificate for the re-machined hub and close the non-conformance on the seal surface · M-03 Fabrication is complete and the vendor inspection release is held by an outstanding vendor action",
+          "action": "Vendor to submit the EN 10204 3.2 material certificate for the re-machined hub and close the non-conformance on the seal surface",
+          "ros": "11 Jan 2027",
+          "forecast": "19 Jan 2027 +8 d",
+          "po": "PO-4500013",
+          "clearance": "Outstanding",
+          "requirements": [
+            "Document JIC-TSS-VDB-4103 Vendor data book not submitted",
+            "Inspection IRN-4500013-1 Inspection release note: hold",
+            "NCR NCR-4500013-001 Hub seal surface finish out of tolerance after final machining"
+          ],
+          "installation": "Activity 4103-I01 Install: Existing Trunkline Tie-in Dates baseline start 11 Jan 2027, forecast start 20 Jan 2027 · total float 56 d · CSV Ningaloo Venture · Manifold station Source Primavera, as of 13 Dec 2026"
+        }
+      }
+    },
+    {
+      "id": "sync-out",
+      "name": "clicking TIE-PLET-4162 sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
+      "pass": true,
+      "detail": {
+        "sent": "10:02:42.215 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 383 ms",
+        "acks": {
+          "register": "10:02:42.371 ✓ context.ack from register {\"selection\":\"06e33594-d838-4dbe-a64b-e2bbf28f869f\",\"panel\":\"register\",\"handled\":true} 156 ms",
+          "twin": "10:02:42.564 ✓ context.ack from twin {\"selection\":\"06e33594-d838-4dbe-a64b-e2bbf28f869f\",\"panel\":\"twin\",\"handled\":true} 349 ms",
+          "docs": "10:02:42.549 ✓ context.ack from docs {\"selection\":\"06e33594-d838-4dbe-a64b-e2bbf28f869f\",\"panel\":\"docs\",\"handled\":true} 334 ms"
+        },
+        "registerVendorTag": "TSS-PLET-82058",
+        "feedVendorTag": "TSS-PLET-82058"
+      }
+    },
+    {
+      "id": "overlay",
+      "name": "the 3D model's \"Late or at-risk material\" overlay counts 26 late and 1 at-risk tags, the counts recomputed here from the seed, names the feed's as-of date, and paints the late tie-in material around TIE-PLET-4162 in its colour (pixels of that colour appear only with the overlay on)",
+      "pass": true,
+      "detail": {
+        "legendRows": [
+          {
+            "status": "late",
+            "colour": "#ff4d5e",
+            "tags": 26,
+            "objects": 26
+          },
+          {
+            "status": "at-risk",
+            "colour": "#ffb02e",
+            "tags": 1,
+            "objects": 1
+          },
+          {
+            "status": "unknown",
+            "colour": "#eceef0",
+            "tags": 6,
+            "objects": 6
+          },
+          {
+            "status": "none",
+            "colour": "#5b6066",
+            "tags": 2015,
+            "objects": 12719
+          }
+        ],
+        "pixels": {
+          "before": {
+            "#ff4d5e": 0,
+            "#ffb02e": 0
+          },
+          "after": {
+            "#ff4d5e": 2693,
+            "#ffb02e": 120
+          }
+        },
+        "source": "r no material line in the procurement feed 2015 12719 Source: tracking rules over the procurement feed as of 2026-12-13."
+      }
+    },
+    {
+      "id": "sync-po",
+      "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
+      "pass": true,
+      "detail": {
+        "docAck": "10:02:50.858 ✓ context.ack from docs {\"selection\":\"b1c3eb7b-7d83-4d8b-b743-c64e1dd24c29\",\"panel\":\"docs\",\"handled\":true} 1226 ms",
+        "poSent": "10:02:51.338 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 188 ms",
+        "poRows": 13
+      }
+    },
+    {
+      "id": "sync-in",
+      "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
+      "pass": true,
+      "detail": {
+        "inAck": "10:02:52.832 ✓ context.ack from tracking {\"selection\":\"94a85c56-85a5-4eec-bd76-0488010eb130\",\"panel\":\"tracking\",\"handled\":true} 155 ms",
+        "inRisk": "Late for required-on-site",
+        "missAck": "10:02:55.052 ◐ context.ack from tracking {\"selection\":\"75837de8-6327-4a09-a508-9a5cbc20c4e4\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 639 ms",
+        "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
+      }
+    },
+    {
+      "id": "sync-activity",
+      "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
+      "pass": true,
+      "detail": {
+        "ack": "10:02:55.221 ✓ context.ack from tracking {\"selection\":\"96779074-b794-4529-a54f-1a9d81741df1\",\"panel\":\"tracking\",\"handled\":true} 107 ms",
+        "tags": [
+          "DN200-PL-4153",
+          "TIE-HC-4153A",
+          "TIE-HC-4153B"
+        ],
+        "expected": [
+          "DN200-PL-4153",
+          "TIE-HC-4153A",
+          "TIE-HC-4153B"
+        ]
+      }
+    },
+    {
+      "id": "sync-system",
+      "name": "system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the 96 material lines of its sub-systems 21-01 and 21-02 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it",
+      "pass": true,
+      "detail": {
+        "system": {
+          "ack": "10:02:57.963 ✓ context.ack from tracking {\"selection\":\"306280e5-4413-4291-ace0-7b9767cf229a\",\"panel\":\"tracking\",\"handled\":true} 169 ms",
+          "tags": 96,
+          "scope": "System 21 Liquid Pumping"
+        },
+        "code": {
+          "ack": "10:03:01.313 ✓ context.ack from tracking {\"selection\":\"55401c42-92f4-4c66-be62-d055530b365f\",\"panel\":\"tracking\",\"handled\":true} 207 ms",
+          "tags": 96,
+          "scope": "System 21"
+        },
+        "subsystem": {
+          "ack": "10:03:03.001 ✓ context.ack from tracking {\"selection\":\"6d41eb10-3770-490d-89be-c9c043bb4ab5\",\"panel\":\"tracking\",\"handled\":true} 83 ms",
+          "tags": 48,
+          "scope": "21-02 Liquid Pump Module B (48)"
+        },
+        "absent": {
+          "ack": "10:03:05.222 ◐ context.ack from tracking {\"selection\":\"145d32d1-d1ea-4902-a515-2a6fbf400d45\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 624 ms"
+        },
+        "expected": {
+          "system": 96,
+          "subsystem": 48
+        }
+      }
+    },
+    {
+      "id": "header-fit",
+      "name": "the tracking strip keeps every feed's as-of date, the persona and its rights whole in UC4 and in UC2's narrower panel; the rights read as a permission (Can escalate), and the shell's trust badge carries the short source version (Procurement 13 Dec 2026)",
+      "pass": true,
+      "detail": {
+        "uc4": {
+          "width": 998,
+          "whoInside": true,
+          "feedsWhole": true,
+          "role": "Can escalate"
+        },
+        "uc2": {
+          "width": 825,
+          "whoInside": true,
+          "feedsWhole": true,
+          "role": "Can escalate"
+        },
+        "trust": "Derived Procurement 13 Dec 2026 · synced 34 h ago"
+      }
+    },
+    {
+      "id": "reviewer-403",
+      "name": "the project reviewer sees the escalation, and the tracking server refuses both agreeing a mitigation and escalating with 403; the refusal shows in the panel",
+      "pass": true,
+      "detail": {
+        "raised": {
+          "constraint": "Vendor to submit the EN 10204 3.2 material certificate for t",
+          "ros": "2027-01-11",
+          "activity": "4103-I01",
+          "stakeholders": [
+            "Procurement",
+            "Expediting",
+            "Engineering"
+          ],
+          "by": "Package engineer"
+        },
+        "reviewerUi": "Refused: your role (Project reviewer) cannot approve changes",
+        "reviewerAgree": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) cannot approve changes"
+          }
+        },
+        "reviewerEscalate": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        }
+      }
+    },
+    {
+      "id": "self-agree-403",
+      "name": "an approver who escalated drive C cannot agree its mitigation: 403 from the tracking server, shown in the panel, and the escalation stays open",
+      "pass": true,
+      "detail": {
+        "selfUi": "Refused: you raised this escalation; another approver must agree its mitigation",
+        "selfAgree": {
+          "status": 403,
+          "body": {
+            "error": "you raised this escalation; another approver must agree its mitigation"
+          }
+        }
+      }
+    },
+    {
+      "id": "agree",
+      "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
+      "pass": true,
+      "detail": {
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 10:03. Source records are unchanged.",
+        "decided": {
+          "status": "agreed",
+          "mitigation": "accelerate-vendor-action",
+          "raisedBy": "Package engineer",
+          "decidedBy": "Approver"
+        },
+        "riskAfter": "On hold"
+      }
+    },
+    {
+      "id": "subsystem",
+      "name": "sub-system 41-03 Existing Trunkline Tie-in lists every one of its 14 tags with the eight states the seed gives",
+      "pass": true,
+      "detail": {
+        "rows": 14,
+        "expected": 14
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every tracking route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; the data routes refuse an anonymous caller and the escalation route refuses a cross-site write",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/summary": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/escalations": "frame-ancestors https://capitcalc.vercel.app"
+        },
+        "stranger": {
+          "rendered": 0,
+          "console": "Framing 'https://capitcalc-tracking.vercel.app/' violates the following Content Security Policy directive: \"frame-ancestors https://capitcalc.vercel.app\". The request has been blocked.\n"
+        },
+        "anonymous": {
+          "/api/summary": 401,
+          "/api/escalations": 401,
+          "/api/materials/TIE-PLET-4162": 401,
+          "/api/materials?po=PO-4500013": 401
+        },
+        "crossSite": 403
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 12,
+        "searched": {
+          "messageLog": 165,
+          "urls": 336,
+          "console": 14,
+          "serverLog": 0
+        },
+        "leaks": []
+      }
+    }
+  ]
+}
