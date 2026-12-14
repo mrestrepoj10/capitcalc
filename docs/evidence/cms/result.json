@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T00:29:28.959Z",
+  "ranAt": "2026-12-14T15:31:17.425Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3700",
-    "register": "http://127.0.0.1:3801",
-    "docs": "http://127.0.0.2:3802",
-    "pid": "http://127.0.0.3:3803",
-    "twin": "http://127.0.0.4:3804",
-    "falkor": "http://127.0.0.5:3805",
-    "ecl": "http://127.0.0.6:3806",
-    "findings": "http://127.0.0.7:3807",
-    "cms": "http://127.0.0.8:3808",
-    "tracking": "http://127.0.0.9:3809",
-    "schedule": "http://127.0.0.10:3810"
+    "shell": "http://localhost:5300",
+    "register": "http://127.0.0.1:5401",
+    "docs": "http://127.0.0.2:5402",
+    "pid": "http://127.0.0.3:5403",
+    "twin": "http://127.0.0.4:5404",
+    "falkor": "http://127.0.0.5:5405",
+    "ecl": "http://127.0.0.6:5406",
+    "findings": "http://127.0.0.7:5407",
+    "cms": "http://127.0.0.8:5408",
+    "tracking": "http://127.0.0.9:5409",
+    "schedule": "http://127.0.0.10:5410"
   },
   "checks": [
     {
@@ -38,16 +38,20 @@
     },
     {
       "id": "uc1-system",
-      "name": "the CMS's own System picker selects 21 Liquid Pumping: it sends context.select of kind system, the 3D model acks it and colours both its sub-systems by stage (two stages in the legend); the CMS lists 21-01 and 21-02 with the details pane folded away so every count column shows, 21-01's RFC forecast reads 14 days late on screen, 21-02's is on plan, and the summary names 21-01 as the one behind for RFC",
+      "name": "the CMS's own System picker selects 21 Liquid Pumping: it sends context.select of kind system, the 3D model acks it and colours its sub-systems by stage, one legend row per stage (MC in progress, Not installed, Pre-commissioning); the CMS lists 21-01, 21-02, 21-03 with the details pane folded away so every count column shows, 21-01's RFC forecast reads 14 days late on screen, 21-02's is on plan, and the summary names every sub-system behind for RFC, worst first (21-03 (33 days late), 21-01 (14 days late))",
       "pass": true,
       "detail": {
         "before": {
           "detailOpen": 0,
           "bHeader": true
         },
-        "sent": "00:25:57.922 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 8584 ms",
-        "ack": "00:26:06.506 ✓ context.ack from twin {\"selection\":\"1dde27e6-934e-4f11-9c5d-efbe6a9b2a5b\",\"panel\":\"twin\",\"handled\":true} 8584 ms",
+        "sent": "15:28:51.654 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 2484 ms",
+        "ack": "15:28:54.138 ✓ context.ack from twin {\"selection\":\"51b3b7e0-92b7-4d29-808d-4d6dc7aa17d2\",\"panel\":\"twin\",\"handled\":true} 2484 ms",
         "legend": [
+          {
+            "status": "Not installed",
+            "objects": 26
+          },
           {
             "status": "MC in progress",
             "objects": 205
@@ -57,13 +61,23 @@
             "objects": 205
           }
         ],
+        "stagesWant": [
+          "MC in progress",
+          "Not installed",
+          "Pre-commissioning"
+        ],
         "listed": [
           "21-01",
-          "21-02"
+          "21-02",
+          "21-03"
         ],
         "lateText": "14.02.2027+14 d",
         "onPlan": "false",
-        "behind": "Behind for RFC 21-01 (14 days late)",
+        "behind": "Behind for RFC 21-03 (33 days late), 21-01 (14 days late)",
+        "behindWant": [
+          "21-03 (33 days late)",
+          "21-01 (14 days late)"
+        ],
         "shown": {
           "detailOpen": 0,
           "lateOnScreen": true,
@@ -73,16 +87,28 @@
     },
     {
       "id": "uc1-system-to-model",
-      "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
+      "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 at full colour by its stage within its system (stages MC in progress, Not installed, Pre-commissioning), and every stage in the legend has the CMS's own swatch colour",
       "pass": true,
       "detail": {
-        "sent": "00:26:13.735 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 1166 ms",
-        "ack": "00:26:14.901 ✓ context.ack from twin {\"selection\":\"3d29c4a3-6571-4779-a084-4aa5cd5dc173\",\"panel\":\"twin\",\"handled\":true} 1166 ms",
+        "sent": "15:29:05.544 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 1031 ms",
+        "ack": "15:29:06.575 ✓ context.ack from twin {\"selection\":\"f3a69c8c-8c32-40d5-b47d-866012d6cf1c\",\"panel\":\"twin\",\"handled\":true} 1031 ms",
         "cmsSwatch": {
           "stage": "Pre-commissioning",
           "colour": "#17b3cc"
         },
         "inScope": [
+          {
+            "status": "Not installed",
+            "colour": "#4e3978",
+            "objects": 26,
+            "tags": 1
+          },
+          {
+            "status": "MC in progress",
+            "colour": "#e96f82",
+            "objects": 205,
+            "tags": 48
+          },
           {
             "status": "Pre-commissioning",
             "colour": "#17b3cc",
@@ -90,8 +116,14 @@
             "tags": 48
           }
         ],
+        "systemStages": [
+          "MC in progress",
+          "Not installed",
+          "Pre-commissioning"
+        ],
+        "scopeLine": "Completion status System 21 Liquid Pumping, 21-01 at full colour Status Tags Objects Not installed The item is not in pl",
         "disagree": [],
-        "legendRows": 9
+        "legendRows": 3
       }
     },
     {
@@ -99,7 +131,7 @@
       "name": "with sub-system 21-01 open in the CMS, its RFC lateness is on screen without scrolling, in the summary above the grid and under the detail's title, and the title is whole",
       "pass": true,
       "detail": {
-        "stripRfc": "Behind for RFC 21-01 (14 days late)",
+        "stripRfc": "Behind for RFC 21-03 (33 days late), 21-01 (14 days late)",
         "stripOnScreen": true,
         "detailRfcOnScreen": true,
         "detailRfc": "RFC forecast 14.02.2027, 14 days late · planned 31.01.2027",
@@ -153,12 +185,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "00:26:26.815 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 5234 ms",
+        "sent": "15:29:34.036 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 4939 ms",
         "acks": {
-          "register": "00:26:28.717 ✓ context.ack from register {\"selection\":\"7bc79d8d-305d-48b9-8d7a-5c86d1fb9eb8\",\"panel\":\"register\",\"handled\":true} 1902 ms",
-          "falkor": "00:26:31.919 ✓ context.ack from falkor {\"selection\":\"7bc79d8d-305d-48b9-8d7a-5c86d1fb9eb8\",\"panel\":\"falkor\",\"handled\":true} 5104 ms",
-          "twin": "00:26:32.049 ✓ context.ack from twin {\"selection\":\"7bc79d8d-305d-48b9-8d7a-5c86d1fb9eb8\",\"panel\":\"twin\",\"handled\":true} 5234 ms",
-          "docs": "00:26:28.870 ✓ context.ack from docs {\"selection\":\"7bc79d8d-305d-48b9-8d7a-5c86d1fb9eb8\",\"panel\":\"docs\",\"handled\":true} 2055 ms"
+          "register": "15:29:35.764 ✓ context.ack from register {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"register\",\"handled\":true} 1728 ms",
+          "falkor": "15:29:38.975 ✓ context.ack from falkor {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"falkor\",\"handled\":true} 4939 ms",
+          "twin": "15:29:36.163 ✓ context.ack from twin {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"twin\",\"handled\":true} 2127 ms",
+          "docs": "15:29:35.974 ✓ context.ack from docs {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"docs\",\"handled\":true} 1938 ms"
         }
       }
     },
@@ -167,7 +199,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "00:26:48.470 ✓ context.ack from docs {\"selection\":\"a02d4d00-07d3-4a64-8ae9-69e0eb50a2b3\",\"panel\":\"docs\",\"handled\":true} 3309 ms"
+        "docAck": "15:29:45.337 ✓ context.ack from docs {\"selection\":\"e6f44619-9486-434d-9e7e-8fa8cba0ada2\",\"panel\":\"docs\",\"handled\":true} 2288 ms"
       }
     },
     {
@@ -175,7 +207,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "00:26:54.785 ✓ context.ack from cms {\"selection\":\"6f42167e-f307-4406-9d4f-8dd02deb48fb\",\"panel\":\"cms\",\"handled\":true} 1063 ms"
+        "cmsAck": "15:29:51.427 ✓ context.ack from cms {\"selection\":\"8a4eb840-1c7b-43a5-8022-7cd974b47ac2\",\"panel\":\"cms\",\"handled\":true} 1353 ms"
       }
     },
     {
@@ -281,8 +313,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "14.12.2026 00:27\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "14.12.2026 00:27\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "14.12.2026 15:30\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "14.12.2026 15:30\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -321,7 +353,7 @@
       "name": "the shell's context link carries only the use case and the tag (uc=uc1, tag=SCS-PM-2101A), no token; a fresh browser opening it lands on UC1 with SCS-PM-2101A as context, the CMS asks for its own sign-in and then shows SCS-PM-2101A's outstanding check sheets",
       "pass": true,
       "detail": {
-        "link": "http://localhost:3700/?uc=uc1&tag=SCS-PM-2101A",
+        "link": "http://localhost:5300/?uc=uc1&tag=SCS-PM-2101A",
         "params": [
           [
             "uc",
@@ -334,8 +366,8 @@
         ],
         "restored": {
           "useCase": "uc1",
-          "pill": "tagSCS-PM-2101AThe shared context",
-          "addressBar": "http://localhost:3700/",
+          "pill": "tagSCS-PM-2101AThe shared context: every panel was sent it",
+          "addressBar": "http://localhost:5300/",
           "cmsBeforeSignIn": "Signed out",
           "cmsScope": "Tag SCS-PM-2101A",
           "cmsBlocked": "2"
@@ -347,7 +379,7 @@
       "name": "the CMS's own link on SCS-PM-2101A opens its outstanding check sheets and says so: the two blocked ones, the awaited JIC-NKS-VM-2101, and the RFC forecast 14 days late",
       "pass": true,
       "detail": {
-        "tagLink": "http://127.0.0.8:3808/tag/SCS-PM-2101A",
+        "tagLink": "http://127.0.0.8:5408/tag/SCS-PM-2101A",
         "tagLinkSays": "Opens Tag SCS-PM-2101A's 3 outstanding check sheets; 2 blocked, awaiting JIC-NKS-VM-2101; RFC forecast 14.02.2027, 14 days late. Whoever opens it signs in to the CMS themselves."
       }
     },
@@ -356,7 +388,7 @@
       "name": "the CMS's own link to a check sheet is its address and the ITR number only; opened top-level it signs in natively and opens that check sheet",
       "pass": true,
       "detail": {
-        "cmsLink": "http://127.0.0.8:3808/itr/ITR-SCS-PM-2101A-B01"
+        "cmsLink": "http://127.0.0.8:5408/itr/ITR-SCS-PM-2101A-B01"
       }
     },
     {
@@ -365,11 +397,11 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3700",
-          "/signin": "frame-ancestors http://localhost:3700",
-          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3700",
-          "/itr/ITR-SCS-PM-2101A-B01": "frame-ancestors http://localhost:3700",
-          "/api/overview": "frame-ancestors http://localhost:3700"
+          "/": "frame-ancestors http://localhost:5300",
+          "/signin": "frame-ancestors http://localhost:5300",
+          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:5300",
+          "/itr/ITR-SCS-PM-2101A-B01": "frame-ancestors http://localhost:5300",
+          "/api/overview": "frame-ancestors http://localhost:5300"
         },
         "anonymous": {
           "/api/overview": 401,
@@ -379,9 +411,9 @@
         },
         "crossSitePost": 403,
         "stranger": {
-          "origin": "http://127.0.0.9:4699",
+          "origin": "http://127.0.0.9:6299",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.8:3808/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3700\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.8:5408/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:5300\". The request has been blocked.\n"
         }
       }
     },
@@ -392,10 +424,10 @@
       "detail": {
         "secretsSearchedFor": 19,
         "searched": {
-          "messageLog": 138,
-          "urls": 1370,
-          "console": 71,
-          "serverLog": 471
+          "messageLog": 145,
+          "urls": 1274,
+          "console": 84,
+          "serverLog": 375
         },
         "leaks": []
       }

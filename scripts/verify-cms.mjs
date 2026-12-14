@@ -186,10 +186,9 @@ try {
     const onPlan = (await cms.locator('[data-row-key="21-02"] [data-testid="rfc-forecast"]').getAttribute("data-late")) ?? ""
     const behind = (await cms.getByTestId("summary-behind").innerText()).replace(/\s+/g, " ").trim()
     const legend = await engineer.twin.getByTestId("legend-row").evaluateAll((rows) => rows.map((r) => ({ status: r.dataset.status, objects: Number(r.dataset.objects) })).filter((r) => r.objects))
-    // The system's sub-systems as the model's completions records hold them; the 3D model colours those it has objects for.
+    // The system's sub-systems as the model's completions records hold them.
     const subs = model.subsystems.filter((x) => x.system === SYSTEM).sort((a, b) => a.subsystem.localeCompare(b.subsystem))
-    const drawnSubs = await engineer.frame("twin").evaluate((ids) => ids.filter((id) => window.capitcalcTwin.boundsOf({ kind: "subsystem", subsystem: id })), subs.map((x) => x.subsystem))
-    const stagesDrawn = new Set(subs.filter((x) => drawnSubs.includes(x.subsystem)).map((x) => x.stage)).size
+    const stagesWant = [...new Set(subs.map((x) => x.stage))].sort()
     const storySub = subs.find((x) => x.subsystem === "21-01")
     const dotted = (iso) => iso.split("-").reverse().join(".")
     const behindWant = subs.filter((x) => !x.rfc.actual && x.rfc_slip_days > 0).sort((a, b) => b.rfc_slip_days - a.rfc_slip_days).map((x) => `${x.subsystem} (${x.rfc_slip_days} days late)`)
@@ -202,12 +201,12 @@ try {
     await engineer.cmsShot("02t-system-21.png")
     check(
       "uc1-system",
-      `the CMS's own System picker selects ${SYSTEM}: it sends context.select of kind system, the 3D model acks it and colours the sub-systems it has objects for (${drawnSubs.join(", ")}) by stage, one legend row per stage; the CMS lists ${subs.map((x) => x.subsystem).join(", ")} with the details pane folded away so every count column shows, 21-01's RFC forecast reads ${storySub.rfc_slip_days} days late on screen, 21-02's is on plan, and the summary names every sub-system behind for RFC, worst first (${behindWant.join(", ")})`,
+      `the CMS's own System picker selects ${SYSTEM}: it sends context.select of kind system, the 3D model acks it and colours its sub-systems by stage, one legend row per stage (${stagesWant.join(", ")}); the CMS lists ${subs.map((x) => x.subsystem).join(", ")} with the details pane folded away so every count column shows, 21-01's RFC forecast reads ${storySub.rfc_slip_days} days late on screen, 21-02's is on plan, and the summary names every sub-system behind for RFC, worst first (${behindWant.join(", ")})`,
       before.detailOpen === 0 && before.bHeader &&
-        sent.includes('"kind":"system"') && sent.includes(SYSTEM) && ack.includes('"handled":true') && legend.length === stagesDrawn &&
+        sent.includes('"kind":"system"') && sent.includes(SYSTEM) && ack.includes('"handled":true') && JSON.stringify(legend.map((r) => r.status).sort()) === JSON.stringify(stagesWant) &&
         JSON.stringify(listed) === JSON.stringify(subs.map((x) => x.subsystem)) && shown.detailOpen === 0 && shown.bHeaderOnScreen && shown.lateOnScreen &&
         lateText.includes(dotted(storySub.rfc.forecast)) && lateText.includes(`+${storySub.rfc_slip_days} d`) && onPlan === "false" && /behind for RFC/i.test(behind) && behind.includes(behindWant.join(", ")),
-      { before, sent, ack, legend, drawnSubs, stagesDrawn, listed, lateText, onPlan, behind, behindWant, shown }
+      { before, sent, ack, legend, stagesWant, listed, lateText, onPlan, behind, behindWant, shown }
     )
   }
 
@@ -235,13 +234,17 @@ try {
     const cmsColour = Object.fromEntries(statuses.map((s) => [s.stage, s.colour.toLowerCase()]))
     const swatch = (await cms.locator('[data-row-key="21-01"] [data-colour]').getAttribute("data-colour")).toLowerCase()
     const stage = statuses.find((s) => s.colour.toLowerCase() === swatch)?.stage
+    // The legend counts the whole system, 21-01 at full colour and its sibling sub-systems muted (DECISIONS, tour review: 3D Model).
     const inScope = legend.filter((r) => r.objects || r.tags)
     const disagree = legend.filter((r) => r.status !== "none" && cmsColour[r.status] !== r.colour.toLowerCase())
+    const scopeLine = (await engineer.twin.getByTestId("overlay-legend").innerText()).replace(/\s+/g, " ")
+    const systemStages = [...new Set(model.subsystems.filter((x) => x.system === "21 Liquid Pumping").map((x) => x.stage))].sort()
     check(
       "uc1-system-to-model",
-      "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 by its stage, and every stage in the legend has the CMS's own swatch colour",
-      sent.includes('"kind":"system"') && sent.includes('"21-01"') && ack.includes('"handled":true') && inScope.length === 1 && inScope[0].status === stage && inScope[0].colour.toLowerCase() === swatch && legend.length > 1 && disagree.length === 0,
-      { sent, ack, cmsSwatch: { stage, colour: swatch }, inScope, disagree, legendRows: legend.length }
+      `picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 at full colour by its stage within its system (stages ${systemStages.join(", ")}), and every stage in the legend has the CMS's own swatch colour`,
+      sent.includes('"kind":"system"') && sent.includes('"21-01"') && ack.includes('"handled":true') && inScope.some((r) => r.status === stage && r.colour.toLowerCase() === swatch) &&
+        JSON.stringify(inScope.map((r) => r.status).sort()) === JSON.stringify(systemStages) && scopeLine.includes("21-01 at full colour") && legend.length > 1 && disagree.length === 0,
+      { sent, ack, cmsSwatch: { stage, colour: swatch }, inScope, systemStages, scopeLine: scopeLine.slice(0, 120), disagree, legendRows: legend.length }
     )
   }
   const rfcForecast = (await cms.getByTestId("forecast-rfc").textContent()).trim()
