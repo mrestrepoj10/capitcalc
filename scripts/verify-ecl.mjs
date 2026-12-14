@@ -152,7 +152,8 @@ try {
       story.ecl.class === "pump" &&
       story.ecl.required === "true" &&
       story.ecl.critical === "true" &&
-      ["Discharge pressure", "DischargePressure_barg", "barg", "Required", "Critical", "Equipment datasheet"].every((s) => story.ecl.text.toLowerCase().includes(s.toLowerCase())) &&
+      // A narrow panel names the deliverable short and leaves the identifier to the detail (attribute-detail).
+      ["Discharge pressure", "barg", "Required", "Critical", "datasheet"].every((s) => story.ecl.text.toLowerCase().includes(s.toLowerCase())) &&
       story.register === "(blank)" &&
       story.datasheet.value === "125" &&
       story.pid === "110 barg",
@@ -163,7 +164,7 @@ try {
   await row.click()
   const detail = (await f.ecl.getByTestId("attribute-detail").innerText()).replace(/\s+/g, " ")
   await eclShot("04-attribute-detail.png")
-  check("attribute-detail", "selecting the attribute shows its key, requirement, the datasheet as value of record with its basis, and the other classes that require it", ["discharge_pressure_barg", "Required, critical, for every pump tag", "Equipment datasheet", "approved datasheet revision", "Also required by"].every((s) => detail.includes(s)), { detail: detail.slice(0, 400) })
+  check("attribute-detail", "selecting the attribute shows its key, requirement, the datasheet as value of record with its basis, and the other classes that require it", ["discharge_pressure_barg", "DischargePressure_barg", "Required, critical, for every pump tag", "Equipment datasheet", "approved datasheet revision", "Also required by"].every((s) => detail.includes(s)), { detail: detail.slice(0, 400) })
 
   // ---- the attribute in question (RFP 3.4: the tag supplemented by the attribute; tour shot 35) ----
   await row.click() // closed again, so the selection below opens it
