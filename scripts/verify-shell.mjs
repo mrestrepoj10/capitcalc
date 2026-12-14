@@ -919,8 +919,9 @@ try {
     const el = () => document.querySelector('[data-panel="ecl"]')
     for (let i = 0; i < 200 && !el()?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
     const anims = document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel"))
-    // A quarter in: the clip has opened about two thirds of the way from the seam.
-    anims.forEach((a) => ((a.currentTime = 50), a.pause()))
+    // 20 ms in: on its ease-out the clip has opened about two fifths of the way from the seam.
+    // Paused first, so a motion still pending start holds where it is set.
+    anims.forEach((a) => (a.pause(), (a.currentTime = 20)))
     const kf = el()?.getAnimations()[0]?.effect
     return { keyframes: kf?.getKeyframes().map((k) => ({ opacity: k.opacity, clipPath: k.clipPath })), duration: kf?.getTiming().duration, movers: anims.map((a) => a.effect.target.dataset.panel) }
   })
@@ -968,7 +969,7 @@ try {
   const leavingFrame = await page.evaluate(async () => {
     for (let i = 0; i < 200 && !document.querySelector('[data-panel="ecl"][data-leaving]')?.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5))
     const anims = document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel"))
-    anims.forEach((a) => ((a.currentTime = 30), a.pause()))
+    anims.forEach((a) => (a.pause(), (a.currentTime = 30)))
     const ghost = document.querySelector('[data-panel="ecl"]')
     return {
       ghostOpacity: Number(getComputedStyle(ghost).opacity),

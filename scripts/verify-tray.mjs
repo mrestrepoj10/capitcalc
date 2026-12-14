@@ -311,6 +311,8 @@ try {
 
   // ---- the stage: remove, replace, add from the panels' own menus; nobody else is touched ---------------------
   const others = ["falkor", "register", "docs"]
+  // Their chips settle first (the DMS was degraded a moment ago, so its ack is late): what is checked is that the stage changes leave them as they are.
+  for (const a of others) await chip(a).and(page.locator('[data-state="acked"]')).waitFor({ timeout: 60_000 })
   for (const a of others) await frameOf(a).evaluate((m) => (window.__mark = m), `mark-${a}`)
   const helloCount = async (a) => (await log()).filter((l) => l.includes(`panel.hello from ${a}`)).length
   const othersHellos = Object.fromEntries(await Promise.all(others.map(async (a) => [a, await helloCount(a)])))
