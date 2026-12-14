@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-13T23:19:44.350Z",
+  "ranAt": "2026-12-14T01:57:29.676Z",
   "chromium": "156.0.8078.4",
   "renderer": "swiftshader (software WebGL)",
   "origins": {
-    "shell": "http://localhost:3400",
-    "register": "http://127.0.0.1:3501",
-    "docs": "http://127.0.0.2:3502",
-    "pid": "http://127.0.0.3:3503",
-    "twin": "http://127.0.0.4:3504",
-    "falkor": "http://127.0.0.5:3505",
-    "ecl": "http://127.0.0.6:3506",
-    "findings": "http://127.0.0.7:3507",
-    "cms": "http://127.0.0.8:3508",
-    "tracking": "http://127.0.0.9:3509",
-    "schedule": "http://127.0.0.10:3510"
+    "shell": "http://localhost:3900",
+    "register": "http://127.0.0.1:4001",
+    "docs": "http://127.0.0.2:4002",
+    "pid": "http://127.0.0.3:4003",
+    "twin": "http://127.0.0.4:4004",
+    "falkor": "http://127.0.0.5:4005",
+    "ecl": "http://127.0.0.6:4006",
+    "findings": "http://127.0.0.7:4007",
+    "cms": "http://127.0.0.8:4008",
+    "tracking": "http://127.0.0.9:4009",
+    "schedule": "http://127.0.0.10:4010"
   },
   "checks": [
     {
@@ -21,7 +21,7 @@
       "name": "the APS model renders in the twin panel: a non-blank canvas and a tag map built from the model",
       "pass": true,
       "detail": {
-        "stddev": 0.1517,
+        "stddev": 0.1507,
         "selectionBlue": 0,
         "tagsInModel": 2048
       }
@@ -31,20 +31,20 @@
       "name": "selecting SCS-P-2101A in the register selects it in the model and flies to it; the GlobalId matches the register",
       "pass": true,
       "detail": {
-        "ack": "23:12:37.188 ✓ context.ack from twin {\"selection\":\"feb34821-0799-46ce-bce6-b2aeafb6c324\",\"panel\":\"twin\",\"handled\":true} 1557 ms",
+        "ack": "01:50:42.785 ✓ context.ack from twin {\"selection\":\"32411cbd-263d-43f9-80f5-1c8065508ff5\",\"panel\":\"twin\",\"handled\":true} 632 ms",
         "chipGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "registerGlobalId": "1v3g4aEY1VrfdJ87cSeBfj",
         "measures": [
           {
             "name": "twin:select-to-highlight",
-            "ms": 362,
+            "ms": 220,
             "tag": "SCS-P-2101A"
           },
           {
             "name": "twin:select-to-settled",
-            "ms": 1490,
+            "ms": 930,
             "tag": "SCS-P-2101A",
-            "steps": 24
+            "steps": 9
           }
         ]
       }
@@ -62,8 +62,8 @@
             "w": 210,
             "h": 275
           },
-          "blueInBox": 7915,
-          "blueInBoxShare": 0.1371,
+          "blueInBox": 7914,
+          "blueInBoxShare": 0.137,
           "blueElsewhere": 0
         },
         "SCS-P-2101B": {
@@ -73,8 +73,8 @@
             "w": 146,
             "h": 324
           },
-          "blueInBox": 7996,
-          "blueInBoxShare": 0.169,
+          "blueInBox": 7997,
+          "blueInBoxShare": 0.1691,
           "blueElsewhere": 0
         }
       }
@@ -84,8 +84,23 @@
       "name": "clicking the SCS-P-2101B object in the model sends context.select and the register follows",
       "pass": true,
       "detail": {
-        "message": "23:12:46.798 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 2351 ms",
+        "message": "01:50:51.368 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"twin\"} 1683 ms",
         "registerDetail": "SCS-P-2101B"
+      }
+    },
+    {
+      "id": "ack-on-highlight",
+      "name": "the 3D Model acks a selection once it is drawn highlighted, before its camera flight to SCS-P-2101A lands; the flight's end is measured on its own (twin:select-to-settled)",
+      "pass": true,
+      "detail": {
+        "ackMs": 75,
+        "selectToHighlightMs": 26,
+        "selectToSettledMs": 692,
+        "ack": {
+          "selection": "verify-2p9sk4ngy2a",
+          "panel": "twin",
+          "handled": true
+        }
       }
     },
     {
@@ -95,7 +110,80 @@
       "detail": {
         "banner": "SCS-PT-1191A has no model object. Showing its sub-system module SCS-CM-1100A.",
         "chip": "SCS-CM-1100A\nshown for SCS-PT-1191A",
-        "ack": "23:13:00.476 ◐ context.ack from twin {\"selection\":\"8cbe32de-892e-4d9e-8c63-e735e662f523\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 2086 ms"
+        "ack": "01:51:08.354 ◐ context.ack from twin {\"selection\":\"85633936-ccfb-43ef-9ad1-c49f5fed317a\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"SCS-PT-1191A has no 3D object; showing its sub-system module SCS-CM-1100A\"} 515 ms"
+      }
+    },
+    {
+      "id": "chrome-layout",
+      "name": "the banner leaves the model browser button where it was and overlaps nothing; the focus chip clears the model toolbar and shows the GlobalId whole",
+      "pass": true,
+      "detail": {
+        "browserButtonBefore": {
+          "x": 6.5,
+          "y": 90.5,
+          "width": 117.5,
+          "height": 22.75
+        },
+        "browserButton": {
+          "x": 6.5,
+          "y": 90.5,
+          "width": 117.5,
+          "height": 22.75
+        },
+        "banner": {
+          "x": 130.5,
+          "y": 90.5,
+          "width": 963,
+          "height": 30.5
+        },
+        "chip": {
+          "x": 9.75,
+          "y": 747.25,
+          "width": 236.5,
+          "height": 49
+        },
+        "toolbar": {
+          "x": 440.625,
+          "y": 767,
+          "width": 218.75,
+          "height": 29.25
+        },
+        "globalIdWhole": true
+      }
+    },
+    {
+      "id": "card-layout",
+      "name": "the card opens beside SCS-P-2101A, not over it, above the model toolbar, with documents by type in view before critical attributes, aliases and vendor data",
+      "pass": true,
+      "detail": {
+        "documentsInView": true,
+        "pumpUncovered": true,
+        "clearOfToolbar": true,
+        "order": [
+          67,
+          198,
+          423
+        ],
+        "card": {
+          "x": 561.5,
+          "y": 92,
+          "width": 340,
+          "height": 658
+        },
+        "pump": {
+          "x": 549.5061791021607,
+          "y": 444.50192479364415
+        },
+        "toolbarTop": 767
+      }
+    },
+    {
+      "id": "card-checksheets",
+      "name": "the card's check sheet row for SCS-P-2101A counts the CMS's check sheets by type (4 B, 7 A) and opens them in iPIMS CMS",
+      "pass": true,
+      "detail": {
+        "row": "Check sheets 4 B, 7 A open in iPIMS CMS",
+        "seed": "4 B, 7 A"
       }
     },
     {
@@ -114,11 +202,21 @@
       }
     },
     {
+      "id": "card-attribute",
+      "name": "the datasheet opened from the card carries the attribute blank in the register (discharge_pressure_barg) with the context, and the DMS marks its value on the preview",
+      "pass": true,
+      "detail": {
+        "message": "01:51:23.082 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"twin\"} 1312 ms",
+        "dmsMarked": true,
+        "hint": "opens at discharge pressure"
+      }
+    },
+    {
       "id": "context-card",
       "name": "right-clicking SCS-P-2101A shows systems, drawings, critical attributes, vendor data and documents by type; the datasheet opens in the DMS",
       "pass": true,
       "detail": {
-        "message": "23:13:14.953 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"origin\":\"twin\"} 1632 ms",
+        "message": "01:51:23.082 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"twin\"} 1312 ms",
         "dmsSelected": "JIC-SCS-ME-DS-P2101A"
       }
     },
@@ -127,10 +225,10 @@
       "name": "the card's P&ID row sends context.select of document JIC-SCS-PR-PID-2101; SmartPlant P&ID and the DMS both open it",
       "pass": true,
       "detail": {
-        "select": "23:13:18.849 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 540 ms",
+        "select": "01:51:26.246 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-PR-PID-2101\"},\"origin\":\"twin\"} 779 ms",
         "acks": {
-          "pid": "23:13:19.336 ✓ context.ack from pid {\"selection\":\"904f1c67-2efc-4419-97b8-25438643a975\",\"panel\":\"pid\",\"handled\":true} 487 ms",
-          "docs": "23:13:19.225 ✓ context.ack from docs {\"selection\":\"904f1c67-2efc-4419-97b8-25438643a975\",\"panel\":\"docs\",\"handled\":true} 376 ms"
+          "pid": "01:51:26.991 ✓ context.ack from pid {\"selection\":\"ba0455b5-eb5b-4cae-a49d-db03ba9dd724\",\"panel\":\"pid\",\"handled\":true} 745 ms",
+          "docs": "01:51:26.829 ✓ context.ack from docs {\"selection\":\"ba0455b5-eb5b-4cae-a49d-db03ba9dd724\",\"panel\":\"docs\",\"handled\":true} 583 ms"
         },
         "pidDrawing": "JIC-SCS-PR-PID-2101",
         "dmsDocument": "JIC-SCS-PR-PID-2101"
@@ -142,15 +240,15 @@
       "pass": true,
       "detail": {
         "highlightMs": {
-          "median": 267.5,
-          "min": 135,
-          "max": 502,
+          "median": 367,
+          "min": 115,
+          "max": 668,
           "n": 6
         },
         "settledMs": {
-          "median": 1363,
-          "min": 792,
-          "max": 2551,
+          "median": 1062.5,
+          "min": 927,
+          "max": 1367,
           "n": 6
         }
       }
@@ -167,20 +265,20 @@
           1
         ],
         "animatedSteps": [
-          15,
-          11,
-          4,
-          7,
-          3,
-          8
+          34,
+          5,
+          5,
+          9,
+          2,
+          5
         ],
         "settledMs": {
-          "median": 524.5,
-          "min": 321,
-          "max": 791,
+          "median": 823.5,
+          "min": 608,
+          "max": 1269,
           "n": 4
         },
-        "animatedMedianMs": 1363
+        "animatedMedianMs": 1062.5
       }
     },
     {
@@ -189,53 +287,77 @@
       "pass": true,
       "detail": {
         "pixelsPerStatus": {
-          "Not installed": 5322,
-          "Installed": 0,
-          "MC in progress": 50561,
-          "MC complete": 18786,
-          "Pre-commissioning": 51085,
-          "Commissioning": 539,
-          "Ready for start-up": 375794,
+          "Not installed": 5319,
+          "MC in progress": 50475,
+          "MC complete": 18796,
+          "Pre-commissioning": 51348,
+          "Commissioning": 535,
+          "Ready for start-up": 375895,
           "Conflicting records": 21,
-          "No completion records": 1063
+          "No completion records": 1062
         },
-        "rmseOverlayVsBefore": 0.21925,
+        "rmseOverlayVsBefore": 0.212589,
         "rmseClearedVsBefore": 0.00313059,
         "objectsPainted": 12752,
         "paintMs": {
-          "median": 9,
+          "median": 9.5,
           "min": 5,
-          "max": 13,
+          "max": 15,
           "n": 6
         },
         "paintToDrawnMs": {
-          "median": 29.5,
-          "min": 21,
-          "max": 620,
+          "median": 24,
+          "min": 16,
+          "max": 30,
           "n": 6
         },
         "clearMs": {
-          "median": 3,
+          "median": 4,
           "min": 2,
-          "max": 9,
+          "max": 7,
           "n": 6
         },
         "clearToDrawnMs": {
-          "median": 29.5,
-          "min": 26,
-          "max": 55,
+          "median": 20.5,
+          "min": 17,
+          "max": 145,
           "n": 6
         }
       }
     },
     {
-      "id": "uc1-subsystem",
-      "name": "a context.select of sub-system 21-01 (UC1 context link) colours its elements by CMS stage, frames it and acks handled; the rest of the model stays dimmed",
+      "id": "session-reapply",
+      "name": "signed out and in again, the 3D Model shows the context it showed before (SCS-P-2101A) selected, as the register and the DMS do",
       "pass": true,
       "detail": {
-        "ack": "23:14:27.559 ✓ context.ack from twin {\"selection\":\"fa39f01d-d0d2-4ab9-af46-a4737cfefac2\",\"panel\":\"twin\",\"handled\":true} 4788 ms",
+        "before": "SCS-P-2101A",
+        "shownAgain": true,
+        "box": {
+          "x": 444,
+          "y": 224,
+          "w": 210,
+          "h": 275
+        },
+        "blueInBox": 7915,
+        "blueInBoxShare": 0.1371,
+        "blueElsewhere": 0
+      }
+    },
+    {
+      "id": "uc1-subsystem",
+      "name": "a context.select of sub-system 21-01 (UC1 context link) colours every sub-system of system 21 Liquid Pumping by CMS stage (21-01 Pre-commissioning, 21-02 MC in progress), frames them and acks handled; the legend lists only the stages present, each with its rule",
+      "pass": true,
+      "detail": {
+        "ack": "01:52:35.694 ✓ context.ack from twin {\"selection\":\"80d7e7bb-4289-4c77-b012-adf322590b2e\",\"panel\":\"twin\",\"handled\":true} 1590 ms",
         "chip": "Sub-system 21-01 Liquid Pump Module A",
+        "legendSystem": "21 Liquid Pumping",
         "legend": [
+          {
+            "status": "MC in progress",
+            "colour": "#e96f82",
+            "tags": 48,
+            "objects": 205
+          },
           {
             "status": "Pre-commissioning",
             "colour": "#17b3cc",
@@ -243,25 +365,36 @@
             "objects": 205
           }
         ],
-        "cmsStage": "Pre-commissioning",
+        "cms": [
+          {
+            "subsystem": "21-01",
+            "stage": "Pre-commissioning"
+          },
+          {
+            "subsystem": "21-02",
+            "stage": "MC in progress"
+          }
+        ],
+        "absentRow": "7 other statuses: none in this scope",
         "selectToSettledMs": [
-          4593
+          2329
         ]
       }
     },
     {
       "id": "uc1-counts",
-      "name": "the legend's tags per stage equal the CMS's, for sub-system 21-01 and for the whole model (57 sub-systems, record issues and tags without a model object included)",
+      "name": "the legend's tags per stage equal the CMS's, for system 21 Liquid Pumping and for the whole model (57 sub-systems, record issues and tags without a model object included)",
       "pass": true,
       "detail": {
-        "21-01": {
+        "21 Liquid Pumping": {
           "legend": {
+            "MC in progress": 48,
             "Pre-commissioning": 48
           },
           "cms": {
-            "Pre-commissioning": 48
-          },
-          "objects": 205
+            "Pre-commissioning": 48,
+            "MC in progress": 48
+          }
         },
         "wholeModel": {
           "legend": {
@@ -290,26 +423,23 @@
     },
     {
       "id": "uc1-pixels",
-      "name": "the model's pixels match the legend: 21-01 is drawn in the Pre-commissioning swatch's colour (shaded), and no other chromatic status colour is on screen",
+      "name": "the model's pixels match the legend: 21-01 in the Pre-commissioning swatch's colour (shaded), its sibling sub-systems in their stage's colour muted toward the scene, and no status colour at full strength but Pre-commissioning",
       "pass": true,
       "detail": {
-        "pixelsPerStatus": {
-          "Not installed": 0,
-          "Installed": 0,
-          "MC in progress": 0,
-          "MC complete": 33,
-          "Pre-commissioning": 23508,
-          "Commissioning": 74,
-          "Ready for start-up": 0,
-          "Conflicting records": 0,
-          "No completion records": 6813
+        "picked": {
+          "stage": "Pre-commissioning",
+          "colour": "#17b3cc",
+          "pixels": 49795
         },
-        "otherChromatic": 107,
-        "notCounted": [
-          "No completion records"
+        "siblings": [
+          {
+            "stage": "MC in progress",
+            "muted": "#814c57",
+            "pixels": 51584
+          }
         ],
-        "swatch": "rgb(23, 179, 204)",
-        "legendColour": "#17b3cc"
+        "otherChromatic": 316,
+        "swatch": "rgb(23, 179, 204)"
       }
     },
     {
@@ -324,21 +454,21 @@
           1
         ],
         "animatedSteps": [
-          36,
+          37,
           37,
           37,
           37
         ],
         "fitSettledMs": {
-          "median": 50,
-          "min": 49,
-          "max": 61,
+          "median": 59.5,
+          "min": 54,
+          "max": 64,
           "n": 4
         },
         "animatedFitMs": {
-          "median": 670.5,
-          "min": 666,
-          "max": 679,
+          "median": 669.5,
+          "min": 667,
+          "max": 677,
           "n": 4
         },
         "legendAnimation": {
@@ -353,16 +483,25 @@
       "pass": true,
       "detail": {
         "box": {
-          "x": 510,
-          "y": 398,
-          "w": 71,
-          "h": 92
+          "x": 395,
+          "y": 343,
+          "w": 98,
+          "h": 120
         },
-        "blueInBox": 639,
-        "blueInBoxShare": 0.0978,
+        "blueInBox": 699,
+        "blueInBoxShare": 0.0594,
         "blueElsewhere": 0,
-        "stagePixels": 22709,
+        "stagePixels": 48883,
         "chipStatus": "Pre-commissioning"
+      }
+    },
+    {
+      "id": "uc1-follow",
+      "name": "the completion colours a system selection put on stay while the context is inside system 21 Liquid Pumping (SCS-P-2101A) and come off once it moves outside it (TIE-PLET-4162), so no legend names a scope the context left",
+      "pass": true,
+      "detail": {
+        "insideChip": "Pre-commissioning",
+        "legendGone": true
       }
     },
     {
@@ -370,20 +509,21 @@
       "name": "closing the legend takes the colours off: no Pre-commissioning pixel is left and the control is off",
       "pass": true,
       "detail": {
-        "stagePixelsBefore": 22709,
+        "stagePixelsBefore": 48883,
         "stagePixelsAfter": 0,
         "pressed": "false"
       }
     },
     {
       "id": "uc2-activity-select",
-      "name": "a context.select of activity 4102-I03 (UC2 context link) selects the 48 objects of work pack 41-02/spool.3 in the viewer's blue, flies to them and acks handled; the chip names the activity",
+      "name": "a context.select of activity 4102-I03 (UC2 context link) selects the 48 objects of work pack 41-02/spool.3 in the viewer's blue, flies to frame them (their box spans at least half the panel) and acks handled; the chip names the activity",
       "pass": true,
       "detail": {
-        "ack": "23:15:18.253 ✓ context.ack from twin {\"selection\":\"fcacaafe-c97a-442e-8bef-dd6105010c6a\",\"panel\":\"twin\",\"handled\":true} 2911 ms",
+        "ack": "01:53:23.971 ✓ context.ack from twin {\"selection\":\"bf719106-9bfb-493c-b126-e0fa04224184\",\"panel\":\"twin\",\"handled\":true} 1183 ms",
         "chip": "4102-I03\nInstall: DN200-PL-4153 Rigid spool, station liquid hub to manifold liquid hub\n48 objects of its work pack selected",
         "seedModelObjects": 48,
-        "selectionBluePixels": 210
+        "selectionBluePixels": 2805,
+        "workPackSpan": 0.66
       }
     },
     {
@@ -393,7 +533,7 @@
       "detail": {
         "subsystem": {
           "ack": {
-            "selection": "verify-e9nb0jzn7f",
+            "selection": "verify-qo130sjtds",
             "panel": "twin",
             "handled": true
           },
@@ -401,7 +541,7 @@
         },
         "project": {
           "ack": {
-            "selection": "verify-v5phodywzu",
+            "selection": "verify-fssly02x2nl",
             "panel": "twin",
             "handled": false,
             "reason": "M-FID is a project-level activity; no model object is linked to it"
@@ -410,12 +550,35 @@
         },
         "unknown": {
           "ack": {
-            "selection": "verify-gu6oq3yw0v4",
+            "selection": "verify-89bqrrup0ph",
             "panel": "twin",
             "handled": false,
             "reason": "no activity X-0000-NONE in the schedule"
           }
         }
+      }
+    },
+    {
+      "id": "uc2-date-label",
+      "name": "at the data date (2026-12-13) the \"Data date\" label and the scrubber thumb do not overlap, and the date is shown once, in the app's own format",
+      "pass": true,
+      "detail": {
+        "day": "2026-12-13",
+        "label": {
+          "x": 1689.203125,
+          "y": 793.625,
+          "width": 42,
+          "height": 9.5
+        },
+        "thumb": {
+          "x": 1727.4375,
+          "y": 808.625,
+          "width": 13,
+          "height": 13
+        },
+        "overlap": 0,
+        "field": "13 Dec 2026",
+        "nativeDates": 0
       }
     },
     {
@@ -613,7 +776,7 @@
               "objects": 467
             }
           },
-          "changedShare": 0.0199,
+          "changedShare": 0.0333,
           "violetPixels": 0
         },
         "2022-03-20": {
@@ -661,7 +824,7 @@
               "objects": 467
             }
           },
-          "changedShare": 0.0199,
+          "changedShare": 0.0333,
           "violetPixels": 0
         }
       }
@@ -671,36 +834,36 @@
       "name": "the 4D overlay reads as a construction sequence: complete draws its own material, not started is ghosted, late is in the late colour. At 2024-08-10 most of the structure's steel is ghosted; at the data date the scene matches the one before the overlay (no complete-green field, the seabed untinted) and a late tag is drawn in #e0261c; the legend swatches say own colours and ghosted",
       "pass": true,
       "detail": {
-        "steelPixelsBefore": 37095,
+        "steelPixelsBefore": 123394,
         "shots": {
           "2024-08-10": {
-            "changedShare": 0.0164,
+            "changedShare": 0.0333,
             "steelShare": 0,
             "completeTintPixels": 0,
             "latePixels": 0
           },
           "2026-12-13": {
-            "changedShare": 0.0029,
-            "steelShare": 0.989,
+            "changedShare": 0.0139,
+            "steelShare": 0.777,
             "completeTintPixels": 0,
-            "latePixels": 542
+            "latePixels": 727
           },
           "2027-01-20": {
-            "changedShare": 0.0024,
-            "steelShare": 0.99,
+            "changedShare": 0.0139,
+            "steelShare": 0.785,
             "completeTintPixels": 0,
-            "latePixels": 570
+            "latePixels": 0
           }
         },
         "late": {
           "tag": "DN750-PG-4152",
           "box": {
-            "x": 993,
-            "y": 231,
-            "w": 205,
-            "h": 172
+            "x": 881,
+            "y": 92,
+            "w": 412,
+            "h": 471
           },
-          "latePixelsInBox": 343
+          "latePixelsInBox": 678
         },
         "looks": {
           "not-started": "ghost",
@@ -780,12 +943,111 @@
       }
     },
     {
+      "id": "uc2-conflict-in-model",
+      "name": "at 2026-12-22, S1 against Current marks the objects of the activities that differ in the model and labels each at its work with both states, and CF-01 stands at its work struck through as resolved in S1; on Current its objects are marked, it is labelled derived conflict, and opening it frames it; its temporary works (TW-05, TW-06, TW-07) are drawn and labelled demonstration assumptions, never model data",
+      "pass": true,
+      "detail": {
+        "inS1": {
+          "marks": {
+            "conflict": 0,
+            "differs": 12,
+            "planned": 0
+          },
+          "labels": [
+            {
+              "id": "CF-01",
+              "tone": "conflict",
+              "struck": "true",
+              "text": "CF-01· resolved in S1",
+              "shown": true
+            },
+            {
+              "id": "TW-05",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "Construction vessel position over the compression station· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "TW-06",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "Seabed wet-store for spools and jumpers· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "TW-07",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "ROV access corridor between station and manifold· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "diff-5502-I01",
+              "tone": "differs",
+              "struck": "false",
+              "text": "5502-I01· not started in S1, complete in Current",
+              "shown": true
+            }
+          ],
+          "differsPixels": 8
+        },
+        "inCurrent": {
+          "marks": {
+            "conflict": 89,
+            "differs": 0,
+            "planned": 0
+          },
+          "labels": [
+            {
+              "id": "CF-01",
+              "tone": "conflict",
+              "struck": "false",
+              "text": "CF-01· derived conflict",
+              "shown": true
+            },
+            {
+              "id": "TW-05",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "Construction vessel position over the compression station· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "TW-06",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "Seabed wet-store for spools and jumpers· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "TW-07",
+              "tone": "assumption",
+              "struck": "false",
+              "text": "ROV access corridor between station and manifold· demonstration assumption",
+              "shown": true
+            },
+            {
+              "id": "diff-5502-I01",
+              "tone": "differs",
+              "struck": "false",
+              "text": "5502-I01· complete in Current, not started in S1",
+              "shown": true
+            }
+          ],
+          "conflictToSettledMs": [
+            872
+          ]
+        }
+      }
+    },
+    {
       "id": "uc2-diff-select",
       "name": "clicking 5502-I01 in the compare list selects it in the model and sends context.select of the activity",
       "pass": true,
       "detail": {
-        "message": "23:16:31.291 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"activity\",\"id\":\"5502-I01\"},\"origin\":\"twin\"} 282 ms",
-        "chip": "5502-I01\nInstall: TIE-HVJ-5521 HV jumper, cable termination to power distribution module\nLate against baseline\n12 objects of its work pack selected"
+        "message": "01:54:34.226 ✓ context.select from twin to register, docs, pid, cms {\"target\":{\"kind\":\"activity\",\"id\":\"5502-I01\"},\"origin\":\"twin\"} 267 ms",
+        "chip": "5502-I01\nInstall: TIE-HVJ-5521 HV jumper, cable termination to power distribution module\nComplete\n12 objects of its work pack selected"
       }
     },
     {
@@ -831,6 +1093,25 @@
       }
     },
     {
+      "id": "uc2-lookahead-planned",
+      "name": "the 1-month look-ahead marks the objects of installation work planned to start in it (5502-I01, 5502-I02, 5502-I03, 5502-I04, 5502-I05, 5502-I06: 102 objects by the seed, less any the conflict at the date marks), and the model shows them",
+      "pass": true,
+      "detail": {
+        "planned": 102,
+        "seedObjects": 102,
+        "activities": [
+          "5502-I01",
+          "5502-I02",
+          "5502-I03",
+          "5502-I04",
+          "5502-I05",
+          "5502-I06"
+        ],
+        "pixels": 45,
+        "controlPixels": 4
+      }
+    },
+    {
       "id": "uc2-reduced-motion",
       "name": "with prefers-reduced-motion play steps a week at a time on a timer, the thumb has no transition and the scrubber and legend no pop; without it play moves day by day",
       "pass": true,
@@ -848,7 +1129,7 @@
         "normal": {
           "knobTransition": "0.12s",
           "scrubberAnimation": "pop-in",
-          "distinctDays": 8,
+          "distinctDays": 13,
           "stepsHead": [
             1,
             1,
@@ -856,14 +1137,19 @@
             1,
             1,
             1,
-            3
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
           ]
         }
       }
     },
     {
       "id": "uc2-scrub-frames",
-      "name": "a scripted drag over the whole schedule (5 runs of 120 moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, the control paints no frame, and on release the legend equals the seed at the released day",
+      "name": "a scripted drag over the whole schedule (5 runs of 120 moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, no frame turns the ground shadow (the 231 ms frame of 2026-12-13), the control paints no frame, and on release the legend equals the seed at the released day",
       "pass": true,
       "detail": {
         "warmup": [
@@ -893,21 +1179,21 @@
         "busy": {
           "paintedFrames": {
             "n": 219,
-            "p50": 3,
-            "p95": 8.6,
-            "max": 27.3
+            "p50": 3.3,
+            "p95": 9.5,
+            "max": 27.8
           },
           "paintMs": {
             "n": 219,
             "p50": 1.3,
-            "p95": 5.9,
-            "max": 24.7
+            "p95": 6.3,
+            "max": 25.4
           },
           "tallyMs": {
             "n": 219,
-            "p50": 0.7,
-            "p95": 3.2,
-            "max": 8.8
+            "p50": 0.9,
+            "p95": 4.4,
+            "max": 9.1
           },
           "touched": {
             "n": 219,
@@ -916,19 +1202,52 @@
             "max": 6706
           },
           "framesOver16_7ms": 1,
+          "slowest": [
+            {
+              "ms": 27.8,
+              "day": "2021-07-28",
+              "paintMs": 25.4,
+              "revealMs": 10.8,
+              "shadowMs": 0,
+              "shadowTurned": false,
+              "tallyMs": 0.7,
+              "touched": 5579
+            },
+            {
+              "ms": 16.6,
+              "day": "2021-07-28",
+              "paintMs": 14.7,
+              "revealMs": 9.6,
+              "shadowMs": 0,
+              "shadowTurned": false,
+              "tallyMs": 1,
+              "touched": 5579
+            },
+            {
+              "ms": 14.8,
+              "day": "2027-05-23",
+              "paintMs": 12.9,
+              "revealMs": 5.9,
+              "shadowMs": 0,
+              "shadowTurned": false,
+              "tallyMs": 1,
+              "touched": 6706
+            }
+          ],
+          "shadowTurns": [],
           "rafIntervalsMs": {
-            "n": 1556,
+            "n": 1622,
             "p50": 16.7,
-            "p95": 33.4,
-            "max": 1516.5
+            "p95": 33.3,
+            "max": 1233.2
           },
-          "rafMissed": 108,
-          "rafOver100ms": 42,
-          "rafMissedMs": 31932,
+          "rafMissed": 107,
+          "rafOver100ms": 30,
+          "rafMissedMs": 26449,
           "mainThreadStalls": {
-            "n": 11,
-            "totalMs": 624,
-            "max": 67.1
+            "n": 7,
+            "totalMs": 467,
+            "max": 85.1
           },
           "perRun": [
             {
@@ -939,21 +1258,8 @@
                 "frameX": 0
               },
               "painted": 43,
-              "p50": 3.4,
-              "max": 8.7,
-              "rafP50": 16.7,
-              "rafP95": 66.6
-            },
-            {
-              "released": true,
-              "track": {
-                "x": 20,
-                "width": 1875,
-                "frameX": 0
-              },
-              "painted": 44,
-              "p50": 3,
-              "max": 10.4,
+              "p50": 3.1,
+              "max": 11.3,
               "rafP50": 16.7,
               "rafP95": 33.3
             },
@@ -965,8 +1271,8 @@
                 "frameX": 0
               },
               "painted": 44,
-              "p50": 3.2,
-              "max": 27.3,
+              "p50": 3.3,
+              "max": 12.3,
               "rafP50": 16.7,
               "rafP95": 33.4
             },
@@ -978,8 +1284,21 @@
                 "frameX": 0
               },
               "painted": 44,
-              "p50": 3,
-              "max": 9.5,
+              "p50": 3.9,
+              "max": 27.8,
+              "rafP50": 16.7,
+              "rafP95": 33.3
+            },
+            {
+              "released": true,
+              "track": {
+                "x": 20,
+                "width": 1875,
+                "frameX": 0
+              },
+              "painted": 44,
+              "p50": 3.4,
+              "max": 14.8,
               "rafP50": 16.7,
               "rafP95": 33.3
             },
@@ -992,7 +1311,7 @@
               },
               "painted": 44,
               "p50": 2.8,
-              "max": 12.8,
+              "max": 16.6,
               "rafP50": 16.7,
               "rafP95": 16.8
             }
@@ -1024,19 +1343,21 @@
             "max": null
           },
           "framesOver16_7ms": 0,
+          "slowest": [],
+          "shadowTurns": [],
           "rafIntervalsMs": {
-            "n": 1497,
+            "n": 1459,
             "p50": 16.7,
             "p95": 16.8,
-            "max": 1666.6
+            "max": 1216.7
           },
-          "rafMissed": 72,
-          "rafOver100ms": 32,
-          "rafMissedMs": 21182,
+          "rafMissed": 54,
+          "rafOver100ms": 24,
+          "rafMissedMs": 14683,
           "mainThreadStalls": {
-            "n": 6,
-            "totalMs": 391,
-            "max": 104.1
+            "n": 5,
+            "totalMs": 336,
+            "max": 97.9
           },
           "perRun": [
             {
@@ -1050,7 +1371,7 @@
               "p50": null,
               "max": null,
               "rafP50": 16.7,
-              "rafP95": 33.3
+              "rafP95": 16.8
             },
             {
               "released": true,
@@ -1102,11 +1423,11 @@
               "p50": null,
               "max": null,
               "rafP50": 16.7,
-              "rafP95": 33.3
+              "rafP95": 33.2
             }
           ]
         },
-        "load": "23:18:58 up 22 days,  1:21,  0 user,  load average: 8.56, 8.57, 8.72",
+        "load": "01:56:53 up 22 days,  3:59,  0 user,  load average: 5.25, 4.85, 5.96",
         "releasedDay": "2026-03-12",
         "releasedLegendMatchesSeed": true
       }
@@ -1137,9 +1458,9 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3400",
-          "/api/model": "frame-ancestors http://localhost:3400",
-          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3400"
+          "/": "frame-ancestors http://localhost:3900",
+          "/api/model": "frame-ancestors http://localhost:3900",
+          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3900"
         },
         "anonymousTokenStatus": 401
       }
@@ -1150,12 +1471,12 @@
       "pass": true,
       "detail": {
         "apsTokensSearchedFor": 6,
-        "secretsSearchedFor": 19,
+        "secretsSearchedFor": 21,
         "searched": {
-          "messageLog": 171,
-          "urls": 1433,
-          "console": 59,
-          "serverLog": 531
+          "messageLog": 185,
+          "urls": 1403,
+          "console": 47,
+          "serverLog": 0
         },
         "leaks": []
       }
