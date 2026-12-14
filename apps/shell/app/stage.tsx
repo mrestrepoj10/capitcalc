@@ -29,7 +29,7 @@ const ENTER_MS = 200
 /** A panel the stage loses fades where it is, quicker than one arrives, while the rest close over it. */
 const LEAVE_MS = 150
 /** A replacing panel's body fades in on its hello, or after this if no hello comes. */
-const HELLO_CAP_MS = 1500
+const HELLO_CAP_MS = 3000
 const HEAD = 36
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 

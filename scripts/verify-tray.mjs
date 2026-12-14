@@ -25,8 +25,6 @@ const TAG = "SCS-P-2101A"
 const ATTR = "discharge_pressure_barg"
 const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms", "tracking"]
 const UC0 = ["falkor", "twin", "pid", "register", "docs"]
-// The ECL is on no use case's preset: its frame loads only once a presenter puts it on a stage.
-const LOADED = PANELS.filter((a) => a !== "ecl")
 const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface", ecl: "ECL", findings: "Validation findings", cms: "Completions", tracking: "Material tracking" }
 const SHORTCUT = "Control+Shift+Period"
 const evidence = evidenceDir("tray")
@@ -89,6 +87,9 @@ try {
   const stageBoxes = () => page.locator(".panel:not([data-hidden])").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(",")])))
   const storedLayouts = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("capitcalc.layouts.v1") ?? "{}")))
   const presetBoxes = await stageBoxes()
+  // The panels whose frame loads at start: every panel a use case's preset places. The ECL, on no
+  // preset, loads only once a presenter puts it on a stage; a deployed shell frames Primavera too.
+  const LOADED = await page.locator("section.panel").evaluateAll((els) => els.map((e) => e.dataset.panel))
 
   const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const frameOf = (app) => page.frames().find((fr) => fr.url().startsWith(ORIGINS[app]))
