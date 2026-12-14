@@ -280,6 +280,39 @@ try {
   check("subsystem-documents", "a sub-system selection lists the sub-system's documents in the DMS and chooses none", groupRows === expectedGroup && groupRows > 0 && groupSelected === 0, { rows: groupRows, expected: expectedGroup, selected: groupSelected })
   await engineer.shot("16-dms-subsystem.png")
 
+  // ---- RFP 3.2: a system as the CMS's picker sends it, code and name, over the datasheet of the tag before ----
+  const fromRegister = (target) =>
+    engineer.frame("register").evaluate((target) => {
+      const payload = { target, origin: "register" }
+      window.parent.postMessage({ protocol: "capitcalc.context", v: 1, id: crypto.randomUUID(), ts: Date.now(), from: "register", topic: "context.select", payload }, "*")
+    }, target)
+  const dmsShows = async () => ({
+    group: (await engineer.docs.getByTestId("group-context").textContent().catch(() => null))?.replace(/×/g, "").trim() ?? null,
+    rows: await engineer.docs.locator("[data-row-key]").count(),
+    selected: await engineer.docs.locator('[role="row"][aria-selected="true"]').count(),
+    document: await engineer.docs.getByTestId("document-number").count(),
+    note: (await engineer.docs.getByTestId("context-note").textContent().catch(() => null))?.trim() ?? null,
+  })
+  await fromRegister({ kind: "tag", id: TAG })
+  await engineer.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 15_000 })
+  await fromRegister({ kind: "system", id: "21 Liquid Pumping" })
+  await engineer.docs.getByTestId("group-context").or(engineer.docs.getByTestId("context-note")).first().waitFor({ timeout: 15_000 })
+  const system = await dmsShows()
+  const expectedSystem = await engineer.frame("docs").evaluate(async () => (await (await fetch("/api/documents", { credentials: "include" })).json()).filter((d) => d.subsystem.startsWith("21-")).length)
+  await engineer.shot("16b-dms-system.png")
+  await fromRegister({ kind: "tag", id: TAG })
+  await engineer.docs.getByTestId("document-number").filter({ hasText: DATASHEET }).waitFor({ timeout: 15_000 })
+  await fromRegister({ kind: "system", id: "99 No Such System" })
+  await engineer.docs.getByTestId("context-note").filter({ hasText: "99" }).waitFor({ timeout: 15_000 })
+  const absent = await dmsShows()
+  check(
+    "system-documents",
+    "system 21 sent as the CMS sends it (21 Liquid Pumping) lists every document of its sub-systems in the DMS under a System chip and chooses none, in place of the datasheet shown before; a system with no document says so, naming it a system, and shows no earlier document under the note",
+    system.group === "System 21 Liquid Pumping" && system.rows === expectedSystem && system.rows > 0 && system.selected === 0 && system.document === 0 && system.note === null &&
+      absent.note === "The Document Register holds no document for system 99 No Such System." && absent.document === 0 && absent.group === null,
+    { system, expected: expectedSystem, absent }
+  )
+
   // ---- previews for the documents the demo stories open --------------------------------
   const previews = await engineer.frame("docs").evaluate(async (numbers) => {
     const out = {}

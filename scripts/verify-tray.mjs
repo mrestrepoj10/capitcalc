@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Drives the presenter tray and the panel registry in the workspace shell with every built
-// panel (material tracking included), in Chromium with software WebGL: the tray stays hidden until its shortcut (pressed in
+// panel (material tracking included), in Chrome (Playwright's chromium channel; the headless shell
+// hides cross-frame timing) with software WebGL: the tray stays hidden until its shortcut (pressed in
 // the shell or inside a framed panel); a persona switch signs every app out through its own
 // server and in through its own window, and the register's server then answers the reviewer
 // with 403; reset returns every app to its seed through its own server, twice with the same
@@ -57,7 +58,7 @@ const frameErrors = []
 let messageLog = []
 try {
   await Promise.all(APPS.map((a) => waitUp(ORIGINS[a])))
-  browser = await launchBrowser({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
+  browser = await launchBrowser({ channel: "chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   // Everything the shell's own window receives over postMessage, from any sender.
   await context.addInitScript((shell) => {
@@ -119,12 +120,22 @@ try {
     await page.getByRole("button", { name: "Close the presenter tray" }).click()
     await tray.waitFor({ state: "detached" })
   }
+  /**
+   * One tray click; then every panel must report the persona and still report it once every
+   * sign-in window has closed and any late message has had time to land (it signed most panels
+   * out again in Chrome when the switch also sent a sign-out command).
+   */
   async function switchTo(persona, key) {
     await openTray()
     const before = popups.length
     await page.getByTestId(`persona-${key}`).click()
-    for (const app of LOADED) await status(app).filter({ hasText: `Signed in as ${persona}` }).waitFor({ state: "attached", timeout: 90_000 })
-    return popups.slice(before)
+    for (let i = 0; i < 200 && popups.length - before < LOADED.length; i++) await page.waitForTimeout(100)
+    for (const p of popups.slice(before)) if (!p.isClosed()) await p.waitForEvent("close", { timeout: 60_000 }).catch(() => {})
+    await page.waitForTimeout(6000)
+    const statuses = Object.fromEntries(await Promise.all(LOADED.map(async (a) => [a, (await status(a).textContent())?.trim()])))
+    const converged = LOADED.every((a) => statuses[a]?.includes(`Signed in as ${persona}`))
+    if (!converged) console.log(`switch to ${persona} did not converge: ${JSON.stringify(statuses)}`)
+    return { popups: popups.slice(before), statuses, converged }
   }
   async function broadcast(tag) {
     await focusShell()
@@ -194,7 +205,7 @@ try {
   )
 
   // ---- persona switch: one click signs every app in, each through its own window --------------------
-  const firstPopups = await switchTo("Package engineer", "package-engineer")
+  const { popups: firstPopups, converged: firstConverged, statuses: firstStatuses } = await switchTo("Package engineer", "package-engineer")
   const popupUrls = firstPopups.map((p) => p.url())
   await page.waitForTimeout(1500)
   const stillOpen = firstPopups.filter((p) => !p.isClosed()).length
@@ -202,23 +213,31 @@ try {
   check(
     "persona-sign-in",
     "from signed out, one tray click opens each app's own sign-in window on its own origin with only a persona hint; each closes itself and every panel reports Package engineer",
-    firstPopups.length === LOADED.length && LOADED.every((a) => popupUrls.some((u) => u === `${ORIGINS[a]}/signin?persona=package-engineer`)) && stillOpen === 0,
-    { popupUrls, stillOpen }
+    firstPopups.length === LOADED.length && LOADED.every((a) => popupUrls.some((u) => u === `${ORIGINS[a]}/signin?persona=package-engineer`)) && stillOpen === 0 && firstConverged,
+    { popupUrls, stillOpen, statuses: firstStatuses }
   )
   await f.twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
   await shot("01-tray-persona-1920.png")
   await closeTray()
 
   // ---- the register's server decides: reviewer 403, engineer 200 --------------------------------------
-  const reviewerPopups = await switchTo("Project reviewer", "project-reviewer")
-  const signOuts = (await page.evaluate(() => window.__inbox)).filter((m) => m.includes('"command.result"') && m.includes("session ended"))
+  const urlsBefore = urls.length
+  const toReviewer = await switchTo("Project reviewer", "project-reviewer")
+  const reviewerPopups = toReviewer.popups
+  const signOuts = LOADED.filter((a) => urls.slice(urlsBefore).includes(`${ORIGINS[a]}/api/auth/signout`))
+  check(
+    "persona-switch-converges",
+    "from every panel signed in as Package engineer, one tray click to Project reviewer leaves every panel signed in as Project reviewer once the windows have closed and 6 s have passed (in Chrome a late sign-out used to sign most of them out again)",
+    toReviewer.converged,
+    toReviewer.statuses
+  )
   await collectCookies()
   await openTag(TAG)
   const reviewerStatus = await submit("130")
   await f.register.getByTestId("submit-result").waitFor()
   const refusal = await f.register.getByTestId("submit-result").innerText()
   await page.screenshot({ path: join(evidence, "02-reviewer-403-1920.png") })
-  await switchTo("Package engineer", "package-engineer")
+  const backToEngineer = await switchTo("Package engineer", "package-engineer")
   await collectCookies()
   await openTag(TAG)
   const engineerStatus = await submit("125")
@@ -226,12 +245,41 @@ try {
   check(
     "persona-rights",
     "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
-    reviewerPopups.length === LOADED.length && signOuts.length === LOADED.length && reviewerStatus === 403 && /read-only/i.test(refusal) && engineerStatus === 200,
-    { signOutResults: signOuts.length, reviewerStatus, refusal, engineerStatus }
+    reviewerPopups.length === LOADED.length && signOuts.length === LOADED.length && reviewerStatus === 403 && /read-only/i.test(refusal) && backToEngineer.converged && engineerStatus === 200,
+    { signedOutWithOwnServer: signOuts, reviewerStatus, refusal, backToEngineer: backToEngineer.converged, engineerStatus }
   )
 
+  // ---- a selection made while the 3D model is off the stage: it acks once applied, not once seen again ----
+  // (Chrome draws no frame of a hidden cross-site frame: the tour's twin acked 32 to 44 s later, on its return.)
+  {
+    await page.locator('[data-uc="uc3"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc3"]').waitFor()
+    await page.waitForTimeout(1000)
+    const twinHidden = await page.locator('section.panel[data-panel="twin"]').evaluate((el) => el.hasAttribute("data-hidden"))
+    await page.evaluate(() => document.querySelectorAll('[data-testid="message-log"] li').forEach((li) => (li.dataset.old = "1")))
+    await broadcast("SCS-P-2101B")
+    const ackLine = () =>
+      page.evaluate(() => [...document.querySelectorAll('[data-testid="message-log"] li')].find((li) => !li.dataset.old && li.textContent.includes("context.ack from twin"))?.textContent ?? null)
+    const acked = await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => !li.dataset.old && li.textContent.includes("context.ack from twin")), null, { timeout: 15_000 }).then(() => true, () => false)
+    const offStageAck = await ackLine()
+    await page.locator('[data-uc="uc0"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc0"]').waitFor()
+    await chip("twin").filter({ hasText: "SCS-P-2101B" }).and(page.locator('[data-state="acked"]')).waitFor({ timeout: 60_000 }).catch(() => {})
+    const chipText = (await chip("twin").innerText()).replace(/\s+/g, " ").trim()
+    const ms = Number(/(\d+) ms/.exec(chipText)?.[1] ?? NaN)
+    await f.twin.getByTestId("focus-tag").filter({ hasText: "SCS-P-2101B" }).waitFor({ timeout: 20_000 }).catch(() => {})
+    const focus = await f.twin.getByTestId("focus-tag").textContent().catch(() => null)
+    check(
+      "offstage-ack",
+      "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on UC0 its chip shows that ack in under 5 s and the model shows the tag",
+      twinHidden && acked && offStageAck?.includes('"handled":true') && ms < 5000 && focus === "SCS-P-2101B",
+      { twinHidden, offStageAck: offStageAck?.slice(0, 300), chipText, focus }
+    )
+  }
+
   // ---- the approver approves, so reset has a value to restore -------------------------------------------
-  await switchTo("Approver", "approver")
+  const toApprover = await switchTo("Approver", "approver")
+  if (!toApprover.converged) throw new Error(`switch to Approver did not converge: ${JSON.stringify(toApprover.statuses)}`)
   await collectCookies()
   await f.register.getByTestId("open-approvals").click()
   await f.register.getByTestId(`approve-${TAG}-${ATTR}`).click()

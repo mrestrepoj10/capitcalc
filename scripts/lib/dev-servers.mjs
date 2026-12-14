@@ -46,10 +46,11 @@ const block3pc = browserName === "chromium" && process.env.VERIFY_BLOCK_3PC === 
 export const thirdPartyCookiesBlocked = browserName !== "chromium" || block3pc
 const label = block3pc ? "chromium-3pc-blocked" : browserName
 
-export async function launchBrowser(options) {
+/** `channel: "chromium"` (Chrome, not the headless shell, which hides cross-frame timing) applies to Chromium only. */
+export async function launchBrowser({ channel, ...options } = {}) {
   // Playwright's Firefox ships with cookieBehavior 0; 5 is Firefox's own default, Total Cookie Protection.
   const firefoxUserPrefs = browserName === "firefox" ? { "network.cookie.cookieBehavior": 5 } : undefined
-  const browser = await playwright[browserName].launch({ ...options, firefoxUserPrefs })
+  const browser = await playwright[browserName].launch({ ...options, firefoxUserPrefs, ...(browserName === "chromium" && channel ? { channel } : {}) })
   if (!block3pc) return browser
   // Chromium has no launch flag that still blocks them (156 ignores --test-third-party-cookie-phaseout).
   // DevTools' third-party cookie restriction does, per page and its frames, with the exemption

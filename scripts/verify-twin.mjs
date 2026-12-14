@@ -556,6 +556,56 @@ try {
     dmsSelected: await frames.docs.getByTestId("document-number").textContent(),
   })
 
+  // ---- the card at the tour's 1920x1200, where UC0's 3D panel is about 614 px wide: no text is cut,
+  // and what the card's height cannot hold scrolls inside it (tour shot 09 cut "Check sheets 4 B, …"). ----
+  {
+    await page.setViewportSize({ width: 1920, height: 1200 })
+    await page.waitForTimeout(1500)
+    await drawnOut()
+    await clickTag(PUMP_A, "right")
+    const small = frames.twin.getByTestId("context-card")
+    await small.getByTestId("card-checksheets").waitFor()
+    await page.waitForTimeout(400)
+    const panelWidth = Math.round((await page.locator('[data-panel="twin"]').boundingBox()).width)
+    /** Text an element cuts or pushes past the card's edge, by the element. */
+    const cutText = () =>
+      small.evaluate((card) => {
+        const edge = card.getBoundingClientRect()
+        return [...card.querySelectorAll("*")]
+          .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+          .filter((e) => {
+            const r = e.getBoundingClientRect()
+            return (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) || r.right > edge.right + 0.5 || r.left < edge.left - 0.5
+          })
+          .map((e) => e.textContent.trim().slice(0, 60))
+      })
+    const cut = await cutText()
+    const body = small.getByTestId("card-body")
+    const bodyBox = await body.boundingBox()
+    const critical = small.getByTestId(`card-attribute-${ATTRIBUTE}`)
+    const before = await body.evaluate((el) => ({ scrollTop: el.scrollTop, scrolls: el.scrollHeight > el.clientHeight }))
+    await page.mouse.move(bodyBox.x + bodyBox.width / 2, bodyBox.y + bodyBox.height / 2)
+    for (let i = 0; i < 20 && !(await body.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)); i++) {
+      await page.mouse.wheel(0, 200)
+      await page.waitForTimeout(80)
+    }
+    await critical.scrollIntoViewIfNeeded()
+    const criticalBox = await critical.boundingBox()
+    const after = await body.evaluate((el) => ({ scrollTop: el.scrollTop, atEnd: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 }))
+    const criticalInBody = criticalBox.y >= bodyBox.y - 0.5 && criticalBox.y + criticalBox.height <= bodyBox.y + bodyBox.height + 0.5
+    await page.locator('[data-panel="twin"]').screenshot({ path: join(evidence, "05b-context-card-1920.png") })
+    check(
+      "card-fits-panel",
+      `at 1920x1200 (the 3D panel ${panelWidth} px wide in UC0) the card cuts no text and pushes none past its edge, check sheets and document numbers whole; the wheel scrolls its body to the end and the critical attributes show inside it`,
+      cut.length === 0 && (!before.scrolls || (after.scrollTop > before.scrollTop && after.atEnd)) && criticalInBody,
+      { panelWidth, cut, before, after, criticalInBody }
+    )
+    await page.keyboard.press("Escape")
+    await small.waitFor({ state: "detached" })
+    await page.setViewportSize({ width: 2200, height: 1600 })
+    await page.waitForTimeout(1500)
+  }
+
   // ---- the card's P&ID row opens that drawing in SmartPlant P&ID and in the DMS ---------------
   {
     const DRAWING = "JIC-SCS-PR-PID-2101"
@@ -1394,6 +1444,24 @@ try {
         `at ${CONTEXT_DATES.join(" and ")} (before any installation, and during the seabed survey) the seabed and the existing trunkline draw in their own material, neither ghosted nor violet: from the field corridor, where the ground fills the view, the scene is the one before the overlay but for the ghosted cables (under ${15}% of pixels changed), no pixel is in ${violetHex}, and the legend (survey objects under no installation activity, none in progress) equals the seed recomputed`,
         Object.values(context).every((c) => same(c.legend, c.seed) && c.legend.none.objects > 0 && c.legend["in-progress"].objects === 0 && c.changedShare < CORRIDOR_CHANGE && c.violetPixels < 0.0005 * pixelsOfCrop),
         context
+      )
+    }
+
+    // The 4D overlay answers UC2: switching to UC0 takes it off (tour shot 12 had to close it by hand).
+    {
+      const before = await twin.getByTestId("overlay-legend").getAttribute("data-overlay")
+      await uc2.locator('[data-uc="uc0"]').click()
+      await uc2.locator('[data-testid="stage"][data-use-case="uc0"]').waitFor()
+      const off = await twin.getByTestId("overlay-legend").waitFor({ state: "detached", timeout: 15_000 }).then(() => true, () => false)
+      const scrubber = await twin.getByTestId("scrubber").count()
+      const view = (await uc2Log()).filter((l) => l.includes("shell.view")).at(-1) ?? ""
+      await uc2.waitForTimeout(5000)
+      await twinShot("27-uc0-after-uc2-overlay-off.png")
+      check(
+        "uc-switch-overlay-off",
+        "with the 4D overlay on in UC2, switching to UC0 takes it off in the 3D model: the shell tells the panel the use case (shell.view) and the model opens on its own colours, no legend and no scrubber",
+        before === "schedule" && off && scrubber === 0 && view.includes('"useCase":"uc0"'),
+        { before, off, scrubber, view: view.slice(0, 300) }
       )
     }
 
