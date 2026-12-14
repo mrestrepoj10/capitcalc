@@ -5,7 +5,7 @@ import { useState } from "react"
 
 import { formatTime, formatUnit, formatValue, GroupChip, kindTitle, ProvenanceBadge, ReviewMark, SYSTEM_LABEL, SYSTEM_PRODUCT } from "@/app/ui"
 import { callJson } from "@/lib/fetch"
-import type { Finding, Review, Run, SourceSystem } from "@/lib/types"
+import type { Finding, Notification, Review, Run, SourceSystem } from "@/lib/types"
 
 /** Where a value is corrected, once validated: the owner of each source, never this panel (RFP 3.4 steps 5 and 6). */
 const OWNER: Record<SourceSystem, string> = {
@@ -18,6 +18,7 @@ export function FindingDetail({
   finding: f,
   run,
   history,
+  notification,
   onChanged,
   onOpenTag,
   onOpenDocument,
@@ -26,6 +27,7 @@ export function FindingDetail({
   finding: Finding
   run: Run
   history: Review[]
+  notification: Notification | null
   onChanged: () => Promise<void>
   onOpenTag: (tag: string) => void
   onOpenDocument: (number: string) => void
@@ -221,9 +223,21 @@ export function FindingDetail({
                           Open in register
                         </button>
                       )}
+                      {s.system === "pid" && !notification && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => act("/api/notifications", { findingId: f.id }, "Notified: the engineering company has the tag, the value and unit, and the datasheet revision")}
+                          data-testid="notify"
+                          className="press hover-muted h-6 shrink-0 rounded-md border border-border-strong bg-background px-2"
+                        >
+                          Notify
+                        </button>
+                      )}
                     </li>
                   ))}
               </ul>
+              {notification && <NotificationRecord notification={notification} />}
             </div>
           )}
           {message && (
@@ -244,5 +258,29 @@ export function FindingDetail({
         </div>
       )}
     </section>
+  )
+}
+
+/** The notification as the engineering company received it (RFP 3.4 step 6), and whether a run has seen the correction. */
+function NotificationRecord({ notification: n }: { notification: Notification }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-[4px] border border-border bg-background px-2 py-1.5" data-testid="notification" data-status={n.corrected ? "corrected" : "sent"}>
+      <span className="flex items-center gap-2">
+        <b className="font-medium">Notified {n.to}</b>
+        <span className="text-muted-foreground">
+          {formatTime(n.at)} by {n.sentByName}
+        </span>
+        <span
+          className={`ml-auto inline-flex h-[18px] items-center rounded-[4px] border px-1.5 text-[10.5px] font-medium ${n.corrected ? "border-ok-edge bg-ok-tint text-ok" : "border-dashed border-info-edge bg-info-tint text-info"}`}
+          data-testid="notification-status"
+        >
+          {n.corrected ? `Corrected in ${n.corrected.version}` : "Awaiting correction"}
+        </span>
+      </span>
+      <span className="text-muted-foreground" data-testid="notification-content">
+        <span className="font-mono text-foreground">{n.tag}</span> {n.label.toLowerCase()}: <b className="num font-medium text-foreground">{formatValue(n.value, n.unit)}</b> per {n.basis.document} rev {n.basis.revision}; {n.pid.drawing}
+        {n.pid.revision ? ` rev ${n.pid.revision}` : ""} holds {formatValue(n.pid.value, n.unit)}. {n.request}.
+      </span>
+    </div>
   )
 }

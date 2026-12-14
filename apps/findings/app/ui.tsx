@@ -76,8 +76,14 @@ export function formatTime(ms: number): string {
   return new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
 }
 
-/** "2026-12-13T02:00:00" as "13 Dec 02:00", without a time zone shift. */
+/** When a run started, in epoch ms: the nightly run's nominal time is UTC, an on-demand run's ISO time carries its zone. */
+export function runTimeMs(iso: string): number {
+  return Date.parse(iso.endsWith("Z") ? iso : `${iso}Z`)
+}
+
+/** "2026-12-13T02:00:00" (the nightly run's nominal time) as "13 Dec 02:00", without a time zone shift; an on-demand run's ISO time in local time. */
 export function formatRunTime(iso: string): string {
+  if (iso.endsWith("Z")) return formatTime(Date.parse(iso))
   const [date, time] = iso.split("T")
   const [, m, d] = (date ?? "").split("-")
   const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]

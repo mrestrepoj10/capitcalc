@@ -3,64 +3,101 @@
 import { AttributeKey, DocumentId, TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
 import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
-import { LogOut, X } from "lucide-react"
+import { Check, LogOut, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { Dashboards } from "@/app/dashboards"
 import { FindingDetail } from "@/app/finding-detail"
 import { ProvenanceView } from "@/app/provenance"
-import { formatRunTime, formatUnit, formatValue, GROUP_LABEL, GroupGlyph, kindTitle, ReviewMark, SYSTEM_LABEL } from "@/app/ui"
+import { ResolvedDetail, resolvedOf, type Resolved } from "@/app/resolved-detail"
+import { formatRunTime, formatUnit, formatValue, GROUP_LABEL, GroupGlyph, kindTitle, ReviewMark, runTimeMs, SYSTEM_LABEL } from "@/app/ui"
 import { callJson } from "@/lib/fetch"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
-import type { Finding, Group, Review, RuleId, Run, TagValues } from "@/lib/types"
+import { subjectOf, type Finding, type Group, type Notification, type Review, type RuleId, type RunView, type TagValues } from "@/lib/types"
 
 type Tab = "findings" | "dashboards" | "provenance"
 const GROUPS: Group[] = ["confirmed", "gap", "uncertain", "not_assessable", "cleared"]
+/** The list's filter: a class of the latest run's findings, or the findings an on-demand run resolved. */
+type Filter = Group | "resolved" | "all"
+type Note = { text: string; tone: "warn" | "ok" }
+const warn = (text: string): Note => ({ text, tone: "warn" })
 
-export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shellOrigin: string | null; initialSession: SessionView; initialRun: Run | null }) {
+export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shellOrigin: string | null; initialSession: SessionView; initialRun: RunView | null }) {
   const [session, setSession] = useState(initialSession)
   const [run, setRun] = useState(initialRun)
   const [reviews, setReviews] = useState<Review[]>([])
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [changed, setChanged] = useState<string[]>([])
+  const [running, setRunning] = useState(false)
   const [tab, setTab] = useState<Tab>("findings")
-  const [group, setGroup] = useState<Group | "all">("all")
+  const [group, setGroup] = useState<Filter>("all")
   const [rule, setRule] = useState<RuleId | "all">("all")
   const [context, setContext] = useState<string | null>(null)
   const [onlyContext, setOnlyContext] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
+  const [note, setNote] = useState<Note | null>(null)
   const signedIn = session.state === "signed-in"
   const pending = useRef<{ tag: string; attribute: string | null } | null>(null)
   const turn = useRef(0)
 
-  const loadReviews = useCallback(async () => {
-    const res = await callJson<Review[]>("/api/reviews")
-    if (res.ok) setReviews(res.body)
+  /** Reviews, notifications and the sources' versions change in other windows and panels; keep them current while signed in. */
+  const shownRun = useRef(initialRun?.number ?? null)
+  useEffect(() => {
+    shownRun.current = run?.number ?? null
+  }, [run])
+  const loadLive = useCallback(async () => {
+    const [r, n, s] = await Promise.all([callJson<Review[]>("/api/reviews"), callJson<Notification[]>("/api/notifications"), callJson<{ run: number; changed: string[] }>("/api/sources")])
+    if (r.ok) setReviews(r.body)
+    if (n.ok) setNotifications(n.body)
+    if (s.ok) setChanged(s.body.changed)
+    // A run recorded in another window, or the workspace's reset back to the nightly run.
+    if (s.ok && shownRun.current !== null && s.body.run !== shownRun.current) {
+      const next = await callJson<RunView>("/api/run")
+      if (next.ok) setRun(next.body)
+    }
   }, [])
 
-  // Reviews change in other windows (another persona); keep them current while signed in.
   useEffect(() => {
     if (!signedIn) return
-    const first = setTimeout(loadReviews, 0)
-    const timer = setInterval(loadReviews, 8000)
+    const first = setTimeout(loadLive, 0)
+    const timer = setInterval(loadLive, 8000)
     return () => {
       clearTimeout(first)
       clearInterval(timer)
     }
-  }, [signedIn, loadReviews])
+  }, [signedIn, loadLive])
+
+  /** Re-run the comparison on what the sources publish now (RFP 3.4 step 7); the server decides who may. */
+  async function rerun() {
+    setRunning(true)
+    const res = await callJson<{ status: "ran" | "unchanged"; number: number; resolved?: number; raised?: number }>("/api/runs", {})
+    if (res.ok && res.body.status === "ran") {
+      const next = await callJson<RunView>("/api/run")
+      if (next.ok) setRun(next.body)
+      const { resolved = 0, raised = 0 } = res.body
+      setNote({ text: `Run ${res.body.number}: ${resolved} ${resolved === 1 ? "finding" : "findings"} resolved, ${raised} raised. Unresolved findings are as they were.`, tone: "ok" })
+    } else if (res.ok) {
+      setNote(warn(`No source changed since run ${res.body.number}; nothing to re-run.`))
+    } else {
+      setNote(warn(`${res.status === 403 ? "Refused" : "Not run"}: ${res.error}`))
+    }
+    await loadLive()
+    setRunning(false)
+  }
 
   const status: PanelStatus = {
     auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
     health: "ok",
-    ...(run ? { freshness: { syncedAt: Date.parse(`${run.run.started}Z`), sourceVersion: `Validation run ${formatRunTime(run.run.started)}, ${run.run.eclVersion.split(" (")[0]}` } } : {}),
+    ...(run ? { freshness: { syncedAt: runTimeMs(run.run.started), sourceVersion: `Validation run ${run.number}, ${formatRunTime(run.run.started)}, ${run.run.eclVersion.split(" (")[0]}` } } : {}),
   }
 
   /** A tag from another panel: its findings, the one about the attribute in context first, or a note that the run raised none for it. */
   const openTag = useCallback(
-    async (text: string, attribute: string | null, current: Run): Promise<SelectResult> => {
+    async (text: string, attribute: string | null, current: RunView): Promise<SelectResult> => {
       const mine = ++turn.current
-      const own = current.findings.filter((f) => f.tag === text || f.tag === text.toUpperCase())
+      const own = [...current.findings.map((f) => ({ id: f.id, tag: f.tag, key: f.attribute?.key })), ...resolvedOf(current).map((r) => ({ id: r.findingId, tag: r.tag, key: r.key }))].filter((f) => f.tag === text || f.tag === text.toUpperCase())
       if (own.length) {
-        const first = own.find((f) => attribute && f.attribute?.key === attribute) ?? own[0]!
+        const first = own.find((f) => attribute && f.key === attribute) ?? own[0]!
         setContext(first.tag)
         setOnlyContext(true)
         setGroup("all")
@@ -72,13 +109,13 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
       const res = await callJson<TagValues>(`/api/tags/${encodeURIComponent(text)}`)
       if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
       if (!res.ok) {
-        setNote(`${text} is in no finding of this run and the register has no record of it.`)
+        setNote(warn(`${text} is in no finding of this run and the register has no record of it.`))
         return { handled: false, reason: res.status === 404 ? `no finding and no register record for ${text}` : res.error }
       }
       setContext(res.body.tag)
       setOnlyContext(true)
       setSelected(null)
-      setNote(`No findings for ${res.body.tag} in this run. Its values and their provenance are under Provenance.`)
+      setNote(warn(`No findings for ${res.body.tag} in this run. Its values and their provenance are under Provenance.`))
       return { handled: true }
     },
     []
@@ -105,11 +142,13 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
       setSession(next)
       setRun(null)
       setReviews([])
+      setNotifications([])
       setSelected(null)
       setContext(null)
+      setOnlyContext(false)
       return
     }
-    const res = await callJson<Run>("/api/run")
+    const res = await callJson<RunView>("/api/run")
     if (res.ok) setRun(res.body)
     setSession(next)
   })
@@ -129,21 +168,40 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
     setNote(null)
     broadcast({ kind: "tag", id: TagId.parse(f.tag) }, undefined, f.attribute ? AttributeKey.parse(f.attribute.key) : undefined)
   }
+  /** A resolved finding chosen here: every panel shows the record whose values now agree (RFP 3.4 step 7). */
+  const chooseResolved = (r: Resolved) => {
+    setSelected(r.findingId)
+    setContext(r.tag)
+    setNote(null)
+    broadcast({ kind: "tag", id: TagId.parse(r.tag) }, undefined, r.key ? AttributeKey.parse(r.key) : undefined)
+  }
 
-  const shown = useMemo(
-    () => (run?.findings ?? []).filter((f) => (group === "all" || f.group === group) && (rule === "all" || f.rule === rule) && (!onlyContext || f.tag === context)),
-    [run, group, rule, onlyContext, context]
+  const resolved = useMemo(() => (run ? resolvedOf(run) : []), [run])
+  const scoped = useMemo(
+    () => ({
+      findings: (run?.findings ?? []).filter((f) => (rule === "all" || f.rule === rule) && (!onlyContext || f.tag === context)),
+      resolved: resolved.filter((r) => (rule === "all" || r.findingId.startsWith(`${rule}/`)) && (!onlyContext || r.tag === context)),
+    }),
+    [run, resolved, rule, onlyContext, context]
   )
-  const counts = useMemo(() => {
-    const base = (run?.findings ?? []).filter((f) => (rule === "all" || f.rule === rule) && (!onlyContext || f.tag === context))
-    return { all: base.length, ...Object.fromEntries(GROUPS.map((g) => [g, base.filter((f) => f.group === g).length])) } as Record<Group | "all", number>
-  }, [run, rule, onlyContext, context])
+  const shown = useMemo(
+    () => ({ findings: group === "resolved" ? [] : scoped.findings.filter((f) => group === "all" || f.group === group), resolved: group === "all" || group === "resolved" ? scoped.resolved : [] }),
+    [scoped, group]
+  )
+  const counts = {
+    all: scoped.findings.length + scoped.resolved.length,
+    resolved: scoped.resolved.length,
+    ...Object.fromEntries(GROUPS.map((g) => [g, scoped.findings.filter((f) => f.group === g).length])),
+  } as Record<Filter, number>
+  // Reviews and notifications follow a finding's subject, so a finding a re-run reassessed under another rule keeps them.
   const reviewOf = useMemo(() => {
     const map = new Map<string, Review>()
-    for (const r of [...reviews].reverse()) map.set(r.findingId, r) // newest wins
+    for (const r of [...reviews].reverse()) map.set(subjectOf(r.findingId), r) // newest wins
     return map
   }, [reviews])
+  const notificationOf = useMemo(() => new Map(notifications.map((n) => [subjectOf(n.findingId), n])), [notifications])
   const finding = run?.findings.find((f) => f.id === selected) ?? null
+  const resolvedFinding = finding ? null : (resolved.find((r) => r.findingId === selected) ?? null)
   const role = !signedIn ? null : session.canApprove ? "Can propose and approve" : session.canSubmit ? "Can propose" : "Read only"
 
   return (
@@ -164,7 +222,7 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
         </div>
       ) : (
         <>
-          <RunStrip run={run} role={role!} onSignOut={signOut} />
+          <RunStrip run={run} role={role!} changed={changed} running={running} onRerun={rerun} onSignOut={signOut} />
           <Tabs value={tab} onValueChange={(v) => v && setTab(v as Tab)} className="flex min-h-0 flex-1 flex-col">
             <TabsList aria-label="View" className="flex h-9 shrink-0 items-center gap-4 border-b border-border px-3">
               {(
@@ -186,8 +244,8 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
               ))}
             </TabsList>
             {note && (
-              <div className="flex shrink-0 items-center gap-2 border-b border-border bg-warn-tint px-3 py-1.5 text-warn" role="status" data-testid="notice">
-                <span className="flex-1">{note}</span>
+              <div className={`flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 ${note.tone === "ok" ? "bg-ok-tint text-ok" : "bg-warn-tint text-warn"}`} role="status" data-testid="notice" data-tone={note.tone}>
+                <span className="flex-1">{note.text}</span>
                 <button type="button" onClick={() => setNote(null)} aria-label="Dismiss" className="grid size-5 place-items-center rounded-[3px] hover:bg-background/60">
                   <X className="size-3" aria-hidden />
                 </button>
@@ -195,7 +253,7 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
             )}
             <TabsPanel value="findings" className="flex min-h-0 flex-1 flex-col">
               <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-3 py-2" data-testid="filters">
-                {(["all", ...GROUPS] as const).map((g) => (
+                {(["all", ...GROUPS, ...(counts.resolved ? (["resolved"] as const) : [])] as const).map((g) => (
                   <button
                     key={g}
                     type="button"
@@ -204,8 +262,8 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
                     data-testid={`chip-${g}`}
                     className={`press inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 ${group === g ? "border-foreground bg-foreground text-background" : "border-border-strong bg-background text-foreground hover-muted"}`}
                   >
-                    {g !== "all" && <GroupGlyph group={g} />}
-                    {g === "all" ? "All" : GROUP_LABEL[g]}
+                    {g === "resolved" ? <Check className="size-3 text-ok" aria-hidden /> : g !== "all" && <GroupGlyph group={g} />}
+                    {g === "all" ? "All" : g === "resolved" ? "Resolved" : GROUP_LABEL[g]}
                     <b className="num font-medium" data-testid={`count-${g}`}>
                       {counts[g]}
                     </b>
@@ -232,14 +290,24 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
                   </button>
                 )}
               </div>
-              <FindingList findings={shown} selected={selected} context={context} reviewOf={reviewOf} onChoose={choose} />
+              <FindingList findings={shown.findings} resolved={shown.resolved} selected={selected} context={context} reviewOf={reviewOf} onChoose={choose} onChooseResolved={chooseResolved} />
+              {resolvedFinding && (
+                <ResolvedDetail
+                  key={resolvedFinding.findingId}
+                  resolved={resolvedFinding}
+                  notification={notificationOf.get(subjectOf(resolvedFinding.findingId)) ?? null}
+                  onOpenTag={(tag) => broadcast({ kind: "tag", id: TagId.parse(tag) })}
+                  onClose={() => setSelected(null)}
+                />
+              )}
               {finding && (
                 <FindingDetail
                   key={finding.id}
                   finding={finding}
                   run={run}
-                  history={reviews.filter((r) => r.findingId === finding.id)}
-                  onChanged={loadReviews}
+                  history={reviews.filter((r) => subjectOf(r.findingId) === subjectOf(finding.id))}
+                  notification={notificationOf.get(subjectOf(finding.id)) ?? null}
+                  onChanged={loadLive}
                   onOpenTag={(tag) => broadcast({ kind: "tag", id: TagId.parse(tag) })}
                   onOpenDocument={(number) => broadcast({ kind: "document", id: DocumentId.parse(number) })}
                   onClose={() => setSelected(null)}
@@ -260,60 +328,129 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
 }
 
 /**
- * The run the findings came from, kept apart from the findings (RFP 3.4): when it ran and how it
- * is refreshed on the first line, the source versions it read on the second.
+ * The run the findings came from, kept apart from the findings (RFP 3.4): which run and when, how
+ * findings are refreshed, and the re-run on the first line; the source versions it read on the
+ * second. The run number opens the log of every run.
  */
-function RunStrip({ run, role, onSignOut }: { run: Run; role: string; onSignOut: () => void }) {
+function RunStrip({ run, role, changed, running, onRerun, onSignOut }: { run: RunView; role: string; changed: string[]; running: boolean; onRerun: () => void; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false)
   const v = run.run.sourceVersions
   const [refresh, keeps] = run.run.refresh.split("; ")
+  const stale = changed.length > 0
   return (
-    <header className="flex shrink-0 flex-col gap-0.5 border-b border-border bg-rail px-3 py-1.5 whitespace-nowrap" data-testid="run-strip">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="text-muted-foreground">
-          Run <b className="num font-medium text-foreground">{formatRunTime(run.run.started)}</b>
-        </span>
-        <span className="min-w-0 truncate text-muted-foreground" data-testid="refresh" title={keeps ? `${refresh}; ${keeps}` : refresh}>
-          Refresh <b className="font-medium text-foreground">{refresh}</b>
-        </span>
-        <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
-          <span className={`rounded-[3px] px-1.5 text-[11px] leading-[18px] ${role === "Read only" ? "bg-warn-tint text-warn" : "bg-muted"}`} data-testid="role">
-            {role}
-          </span>
-          <button type="button" onClick={onSignOut} aria-label="Sign out" className="press hover-muted -my-1 grid size-6 place-items-center rounded-[4px] hover:text-foreground">
-            <LogOut className="size-3.5" aria-hidden />
+    <header className="flex shrink-0 flex-col border-b border-border bg-rail whitespace-nowrap" data-testid="run-strip">
+      <div className="flex min-w-0 flex-col gap-0.5 px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            data-testid="run-number"
+            className="press hover-muted -mx-1 rounded-[3px] px-1 text-muted-foreground"
+            title="Every run, its time and the source versions it read"
+          >
+            Run <b className="num font-medium text-foreground">{run.number}</b> · <b className="num font-medium text-foreground" data-testid="run-time">{formatRunTime(run.run.started)}</b>
           </button>
-        </span>
+          <span className="min-w-0 truncate text-muted-foreground" data-testid="refresh" title={keeps ? `${refresh}; ${keeps}` : refresh}>
+            Refresh <b className="font-medium text-foreground">{refresh}</b>
+          </span>
+          <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
+            {stale && (
+              <span className="text-[11px] text-warn" data-testid="sources-changed">
+                {changed.map((c) => (c === "Asset register" ? "Register" : "P&ID")).join(" and ")} changed
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={onRerun}
+              disabled={running}
+              data-testid="rerun"
+              className={`press inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium ${stale ? "bg-foreground text-background" : "border border-border-strong bg-background text-foreground hover-muted"}`}
+            >
+              <RefreshCw className={`size-3 ${running ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
+              Re-run
+            </button>
+            <span className={`rounded-[3px] px-1.5 text-[11px] leading-[18px] ${role === "Read only" ? "bg-warn-tint text-warn" : "bg-muted"}`} data-testid="role">
+              {role}
+            </span>
+            <button type="button" onClick={onSignOut} aria-label="Sign out" className="press hover-muted -my-1 grid size-6 place-items-center rounded-[4px] hover:text-foreground">
+              <LogOut className="size-3.5" aria-hidden />
+            </button>
+          </span>
+        </div>
+        <div className="flex min-w-0 items-center gap-3 overflow-hidden text-[11px] text-muted-foreground" data-testid="source-versions">
+          <span data-testid="version-register">
+            Register <b className="font-medium text-foreground">{v["Asset register"]}</b>
+          </span>
+          <span>
+            DMS <b className="font-medium text-foreground">{v["DMS"]}</b>
+          </span>
+          <span data-testid="version-pid">
+            P&amp;ID <b className="font-medium text-foreground">{v["P&ID database"]}</b>
+          </span>
+          <span data-testid="ecl-version">
+            ECL <b className="font-medium text-foreground">{run.run.eclVersion.split(" (")[0]}</b>
+          </span>
+        </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 overflow-hidden text-[11px] text-muted-foreground" data-testid="source-versions">
-        <span>
-          Register <b className="font-medium text-foreground">{v["Asset register"]}</b>
-        </span>
-        <span>
-          DMS <b className="font-medium text-foreground">{v["DMS"]}</b>
-        </span>
-        <span>
-          P&amp;ID <b className="font-medium text-foreground">{v["P&ID database"]}</b>
-        </span>
-        <span data-testid="ecl-version">
-          ECL <b className="font-medium text-foreground">{run.run.eclVersion.split(" (")[0]}</b>
-        </span>
-      </div>
+      {open && <RunLog run={run} />}
     </header>
+  )
+}
+
+const VERSION_LABEL: Record<string, string> = { "Asset register": "Register", DMS: "DMS", "P&ID database": "P&ID", ECL: "ECL" }
+
+/** Every run, newest first: when, why, who, what it found, and the source versions it read, the ones new since the run before in bold. */
+function RunLog({ run }: { run: RunView }) {
+  const runs = [...run.log].reverse()
+  return (
+    <ol className="fade-in flex max-h-48 flex-col overflow-auto border-t border-border bg-background text-[11.5px] whitespace-normal" data-testid="run-log">
+      {runs.map((r, i) => {
+        const before = runs[i + 1]
+        return (
+          <li key={r.number} data-run={r.number} className="flex flex-col gap-0.5 border-b border-border px-3 py-1.5 last:border-b-0">
+            <span className="flex flex-wrap items-center gap-x-2">
+              <b className="num font-medium">Run {r.number}</b>
+              <span className="num">{formatRunTime(r.started)}</span>
+              <span className="text-muted-foreground">{r.trigger === "nightly" ? "Nightly" : `On demand, by ${r.byName}`}</span>
+              <span className="num ml-auto text-muted-foreground" data-testid="run-counts">
+                {r.findings} findings
+                {r.trigger !== "nightly" && ` · ${r.resolved.length} resolved · ${r.raised.length} raised`}
+              </span>
+            </span>
+            <span className="flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+              {Object.entries(r.sourceVersions).map(([source, version]) => {
+                const fresh = before && before.sourceVersions[source] !== version
+                return (
+                  <span key={source} data-fresh={fresh || undefined}>
+                    {VERSION_LABEL[source] ?? source} <b className={fresh ? "font-semibold text-foreground" : "font-normal"}>{version}</b>
+                  </span>
+                )
+              })}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
 function FindingList({
   findings,
+  resolved,
   selected,
   context,
   reviewOf,
   onChoose,
+  onChooseResolved,
 }: {
   findings: Finding[]
+  resolved: Resolved[]
   selected: string | null
   context: string | null
   reviewOf: Map<string, Review>
   onChoose: (f: Finding) => void
+  onChooseResolved: (r: Resolved) => void
 }) {
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -332,12 +469,14 @@ function FindingList({
     const observer = new ResizeObserver(reveal)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [selected])
-  if (!findings.length) return <p className="flex-1 px-3 py-4 text-muted-foreground">No findings match these filters.</p>
+  }, [selected, resolved.length])
+  if (!findings.length && !resolved.length) return <p className="flex-1 px-3 py-4 text-muted-foreground">No findings match these filters.</p>
+  const rowClass = (id: string, tag: string) =>
+    `flex min-h-[50px] cursor-default snap-start items-center gap-3 border-b border-border px-3 py-1.5 outline-none focus-visible:bg-muted ${id === selected ? "bg-muted" : "hover-muted"} ${tag === context ? "ctx-row" : ""}`
   return (
     <div ref={list} role="listbox" aria-label="Findings" className="relative min-h-0 flex-1 snap-y snap-mandatory overflow-auto" data-testid="finding-list">
       {findings.map((f) => {
-        const review = reviewOf.get(f.id)
+        const review = reviewOf.get(subjectOf(f.id))
         const values = f.attribute && f.sources.length > 0
         return (
           <div
@@ -349,7 +488,7 @@ function FindingList({
             data-tag={f.tag}
             onClick={() => onChoose(f)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onChoose(f))}
-            className={`flex min-h-[50px] cursor-default snap-start items-center gap-3 border-b border-border px-3 py-1.5 outline-none focus-visible:bg-muted ${f.id === selected ? "bg-muted" : "hover-muted"} ${f.tag === context ? "ctx-row" : ""}`}
+            className={rowClass(f.id, f.tag)}
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-center gap-2">
@@ -373,20 +512,63 @@ function FindingList({
             {values && (
               <div className="flex shrink-0 gap-1">
                 {f.sources.map((s) => (
-                  <span
-                    key={s.system}
-                    data-testid={`cell-${s.system}`}
-                    className={`flex w-[68px] flex-col rounded-[4px] border px-1.5 py-0.5 ${s.differs ? "border-bad-edge bg-bad-tint" : "border-transparent"}`}
-                  >
-                    <small className={`text-[10px] ${s.differs ? "text-bad" : "text-faint-foreground"}`}>{SYSTEM_LABEL[s.system]}</small>
-                    <b className={`num truncate font-medium ${s.value === null ? "font-normal text-faint-foreground" : ""}`}>{formatValue(s.value)}</b>
-                  </span>
+                  <ValueCell key={s.system} system={s.system} value={s.value} differs={s.differs} />
                 ))}
               </div>
             )}
           </div>
         )
       })}
+      {resolved.map((r) => (
+        <div
+          key={r.findingId}
+          role="option"
+          aria-selected={r.findingId === selected}
+          tabIndex={0}
+          data-finding={r.findingId}
+          data-tag={r.tag}
+          data-resolved={r.run}
+          onClick={() => onChooseResolved(r)}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onChooseResolved(r))}
+          className={rowClass(r.findingId, r.tag)}
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex items-center gap-2">
+              <Check className="size-2.5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
+              <b className="truncate font-medium text-muted-foreground">{r.title}</b>
+              <span className="font-mono text-[11.5px]">{r.tag}</span>
+              <span className="inline-flex h-[18px] shrink-0 items-center rounded-[4px] border border-ok-edge bg-ok-tint px-1.5 text-[10.5px] font-medium text-ok" data-testid="resolved-mark">
+                Resolved, run {r.run}
+              </span>
+            </span>
+            <span className="flex min-w-0 items-center gap-2 pl-4 text-[11px] text-muted-foreground">
+              <span className="shrink-0 font-mono whitespace-nowrap">{r.findingId.split("/")[0]}</span>
+              {r.label && (
+                <span className="truncate">
+                  {r.label}
+                  {r.unit && ` · ${formatUnit(r.unit)}`}
+                </span>
+              )}
+            </span>
+          </div>
+          {r.after.length > 0 && (
+            <div className="flex shrink-0 gap-1">
+              {r.after.map((s) => (
+                <ValueCell key={s.system} system={s.system as keyof typeof SYSTEM_LABEL} value={s.value} differs={false} />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
+  )
+}
+
+function ValueCell({ system, value, differs }: { system: keyof typeof SYSTEM_LABEL; value: Finding["sources"][number]["value"]; differs: boolean }) {
+  return (
+    <span data-testid={`cell-${system}`} className={`flex w-[68px] flex-col rounded-[4px] border px-1.5 py-0.5 ${differs ? "border-bad-edge bg-bad-tint" : "border-transparent"}`}>
+      <small className={`text-[10px] ${differs ? "text-bad" : "text-faint-foreground"}`}>{SYSTEM_LABEL[system]}</small>
+      <b className={`num truncate font-medium ${value === null ? "font-normal text-faint-foreground" : ""}`}>{formatValue(value)}</b>
+    </span>
   )
 }
