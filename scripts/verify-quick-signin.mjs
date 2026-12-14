@@ -37,6 +37,8 @@ function check(id, name, pass, detail) {
 }
 
 const APPS = ["shell", ...PANELS]
+// The ECL is on no use case's preset: its frame loads only once a presenter puts it on a stage.
+const LOADED = PANELS.filter((a) => a !== "ecl")
 const servers = devServers(APPS)
 if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree(APPS.map((a) => ORIGINS[a]))
@@ -122,7 +124,7 @@ try {
   const quickRows = () => page.getByTestId("persona-sessions").locator("li").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.panel, e.dataset.quick ?? null])))
 
   // ---- off by default: the tray shows the native popup persona switch ---------------------------------
-  await Promise.all(PANELS.map((a) => status(a).and(page.locator('[data-auth="signed-out"]')).waitFor({ state: "attached", timeout: 90_000 })))
+  await Promise.all(LOADED.map((a) => status(a).and(page.locator('[data-auth="signed-out"]')).waitFor({ state: "attached", timeout: 90_000 })))
   await openTray()
   const switchOff = (await page.getByTestId("quick-switch").getAttribute("aria-checked")) === "false"
   const popupControls = await page.getByTestId("persona-package-engineer").isVisible()
@@ -131,11 +133,10 @@ try {
 
   // ---- a panel taken out now joins later, while the mode is on ----------------------------------------
   await closeTray()
-  await page.getByTestId("drawer-registry").click()
+  await page.getByTestId(`panel-menu-${LATE}`).click()
   await page.getByTestId(`remove-${LATE}`).click()
   await page.locator(`[data-panel="${LATE}"]`).waitFor({ state: "detached" })
-  await page.getByTestId("drawer-registry").click()
-  const early = PANELS.filter((a) => a !== LATE)
+  const early = LOADED.filter((a) => a !== LATE)
 
   // ---- on: one click signs every panel in, each inside its own frame through its own server ----------
   await openTray()
@@ -213,10 +214,9 @@ try {
 
   // ---- a panel added while the mode is on signs itself in the same way ----------------------------------
   await closeTray()
-  await page.getByTestId("drawer-registry").click()
+  await page.getByTestId("add-panel").click()
   await page.getByTestId(`add-${LATE}`).click()
   await signedInAs([LATE], "Package engineer")
-  await page.getByTestId("drawer-registry").click()
   await collectCookies()
   const lateCode = codeCalls.filter((c) => c.app === LATE)
   check("joins-signed-in", `${LATE} added to the workspace while quick sign-in is on signs itself in as Package engineer through its own server, with no window`, popups.length - pagesBefore === 0 && lateCode.length >= 1 && lateCode.every((c) => c.framed), { lateCode, windows: popups.length - pagesBefore })
@@ -225,7 +225,7 @@ try {
   await openTray()
   await pick("quick-persona-register", "approver")
   await signedInAs(["register"], "Approver")
-  const others = PANELS.filter((a) => a !== "register")
+  const others = LOADED.filter((a) => a !== "register")
   const othersKept = (await Promise.all(others.map((a) => status(a).textContent()))).every((t) => t.includes("Package engineer"))
   await collectCookies()
   await shot("04-override-register-approver-1920.png")
@@ -255,26 +255,26 @@ try {
   await page.getByTestId("drawer-log").click()
   messageLog = await log()
   const results = messageLog.filter((l) => l.includes("command.result") && l.includes("session issued by the app's own server"))
-  const resultFrom = PANELS.filter((a) => results.some((l) => l.includes(`from ${a}`)))
+  const resultFrom = LOADED.filter((a) => results.some((l) => l.includes(`from ${a}`)))
   const commands = messageLog.filter((l) => l.includes("shell.command") && l.includes('"sign-in"'))
   await page.getByTestId("drawer-score").click()
   await page.getByTestId("scorecard").waitFor()
   await page.waitForTimeout(400)
-  const issued = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await page.getByTestId(`score-issued-${a}`).count()])))
+  const issued = Object.fromEntries(await Promise.all(LOADED.map(async (a) => [a, await page.getByTestId(`score-issued-${a}`).count()])))
   await shot("06-scorecard-own-server-1920.png")
   await page.getByTestId("drawer-score").click()
   check(
     "log-scorecard",
     "the message log holds a shell.command sign-in naming only a persona, and from every app a command.result saying its own server issued the session; the scorecard marks each signed-in app's session as issued by its own server",
-    resultFrom.length === PANELS.length && commands.length >= PANELS.length && commands.every((l) => /\{"command":"sign-in","persona":"[a-z-]+"\}/.test(l)) && PANELS.every((a) => issued[a] === 1),
+    resultFrom.length === LOADED.length && commands.length >= LOADED.length && commands.every((l) => /\{"command":"sign-in","persona":"[a-z-]+"\}/.test(l)) && LOADED.every((a) => issued[a] === 1),
     { resultFrom, signInCommands: commands.length, sample: commands[0], issued }
   )
 
   // ---- Sign out all: each app ends its session through its own server ----------------------------------
   await openTray()
   await page.getByTestId("quick-sign-out-all").click()
-  await signedOut(PANELS)
-  const after = Object.fromEntries(await frameSessions(PANELS))
+  await signedOut(LOADED)
+  const after = Object.fromEntries(await frameSessions(LOADED))
   const cookiesLeft = []
   for (const a of PANELS) for (const c of await context.cookies(ORIGINS[a])) if (c.name.endsWith("_session") && c.value) cookiesLeft.push(a)
   await page.waitForTimeout(500)
@@ -282,12 +282,12 @@ try {
   await shot("07-sign-out-all-1920.png")
   // Nothing signs back in: a frame that loads again stays signed out.
   await page.reload()
-  await signedOut(PANELS)
+  await signedOut(LOADED)
   const reloaded = Object.fromEntries(await frameSessions(["register", "docs"]))
   check(
     "sign-out-all",
     "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, no session cookie is left, and after a reload nothing signs back in",
-    PANELS.every((a) => after[a] === "signed-out") && cookiesLeft.length === 0 && ended.length >= PANELS.length && reloaded.register === "signed-out" && reloaded.docs === "signed-out",
+    LOADED.every((a) => after[a] === "signed-out") && cookiesLeft.length === 0 && ended.length >= LOADED.length && reloaded.register === "signed-out" && reloaded.docs === "signed-out",
     { after, cookiesLeft, endedResults: ended.length, reloaded }
   )
 
@@ -310,7 +310,7 @@ try {
   check(
     "no-leak",
     "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
-    needles.length >= PANELS.length * 2 && leaks.length === 0,
+    needles.length >= LOADED.length * 2 && leaks.length === 0,
     { secretsSearchedFor: needles.length, searched: { shellInbox: inbox.length, messageLog: messageLog.length, urls: urls.length, shellResponses: shellBodies.length, console: consoleLines.length, serverLog: serverLog.length }, leaks }
   )
 } catch (error) {
