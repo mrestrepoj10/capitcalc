@@ -23,6 +23,7 @@
     "verify:shell": "node scripts/verify-shell.mjs",
     "verify:cms": "node scripts/verify-cms.mjs",
     "verify:tray": "node scripts/verify-tray.mjs",
+    "verify:quick-signin": "node scripts/verify-quick-signin.mjs",
     "verify:tracking": "node scripts/verify-tracking.mjs",
     "verify:schedule": "node scripts/verify-schedule.mjs",
     "tour": "node scripts/tour.mjs"

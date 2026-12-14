@@ -1,0 +1,275 @@
+{
+  "ranAt": "2026-12-14T03:09:12.018Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "http://localhost:4200",
+    "register": "http://127.0.0.1:4301",
+    "docs": "http://127.0.0.2:4302",
+    "pid": "http://127.0.0.3:4303",
+    "twin": "http://127.0.0.4:4304",
+    "falkor": "http://127.0.0.5:4305",
+    "ecl": "http://127.0.0.6:4306",
+    "findings": "http://127.0.0.7:4307",
+    "cms": "http://127.0.0.8:4308",
+    "tracking": "http://127.0.0.9:4309",
+    "schedule": "http://127.0.0.10:4310"
+  },
+  "checks": [
+    {
+      "id": "off-by-default",
+      "name": "on load quick sign-in is off: the tray shows the native popup persona switch and no quick controls",
+      "pass": true,
+      "detail": {
+        "switchOff": true,
+        "popupControls": true,
+        "quickHidden": true
+      }
+    },
+    {
+      "id": "sign-in-all",
+      "name": "one click on Sign in all as Package engineer signs every panel in with no window: each app's own frame asks its own server for a one-time code and redeems it there; every header says Signed in as Package engineer",
+      "pass": true,
+      "detail": {
+        "escapeKeepsTray": true,
+        "windowsOpened": 0,
+        "allInMs": 11636,
+        "codeCalls": [
+          "twin framed=true",
+          "findings framed=true",
+          "falkor framed=true",
+          "register framed=true",
+          "pid framed=true",
+          "tracking framed=true",
+          "ecl framed=true",
+          "cms framed=true"
+        ],
+        "rows": {
+          "register": "signed-in",
+          "pid": "signed-in",
+          "twin": "signed-in",
+          "falkor": "signed-in",
+          "ecl": "signed-in",
+          "findings": "signed-in",
+          "cms": "signed-in",
+          "tracking": "signed-in"
+        }
+      }
+    },
+    {
+      "id": "own-cookie",
+      "name": "each app holds exactly one session cookie of its own name on its own origin, HttpOnly, Secure, SameSite=None and Partitioned (keyed to the shell's site), and no two apps share a value",
+      "pass": true,
+      "detail": {
+        "thirdPartyCookiesBlocked": true,
+        "shellSite": "http://localhost",
+        "cookies": {
+          "falkor": [
+            {
+              "name": "falkor_session",
+              "domain": "127.0.0.5",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "twin": [
+            {
+              "name": "twin_session",
+              "domain": "127.0.0.4",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "pid": [
+            {
+              "name": "pid_session",
+              "domain": "127.0.0.3",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "register": [
+            {
+              "name": "register_session",
+              "domain": "127.0.0.1",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "ecl": [
+            {
+              "name": "ecl_session",
+              "domain": "127.0.0.6",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "findings": [
+            {
+              "name": "findings_session",
+              "domain": "127.0.0.7",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "cms": [
+            {
+              "name": "cms_session",
+              "domain": "127.0.0.8",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "tracking": [
+            {
+              "name": "tracking_session",
+              "domain": "127.0.0.9",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "top-level-signed-out",
+      "name": "each app opened top-level in the same browser is signed out: the quick session lives only in its frame's partition under the shell",
+      "pass": true,
+      "detail": {
+        "topLevel": {
+          "falkor": "signed-out",
+          "twin": "signed-out",
+          "pid": "signed-out",
+          "register": "signed-out",
+          "ecl": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
+        },
+        "registerTopLevel": "Signed out"
+      }
+    },
+    {
+      "id": "joins-signed-in",
+      "name": "docs added to the workspace while quick sign-in is on signs itself in as Package engineer through its own server, with no window",
+      "pass": true,
+      "detail": {
+        "lateCode": [
+          {
+            "app": "docs",
+            "framed": true,
+            "frameUrl": "http://127.0.0.2:4302/",
+            "topUrl": "http://localhost:4200/"
+          }
+        ],
+        "windows": 0
+      }
+    },
+    {
+      "id": "override",
+      "name": "a per-app override signs only the register in, as Approver and then Project reviewer, through its own server; the other panels stay Package engineer; the register's server refuses the reviewer's submit with 403",
+      "pass": true,
+      "detail": {
+        "othersKept": true,
+        "reviewerStatus": 403,
+        "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: blank."
+      }
+    },
+    {
+      "id": "log-scorecard",
+      "name": "the message log holds a shell.command sign-in naming only a persona, and from every app a command.result saying its own server issued the session; the scorecard marks each signed-in app's session as issued by its own server",
+      "pass": true,
+      "detail": {
+        "resultFrom": [
+          "falkor",
+          "twin",
+          "pid",
+          "register",
+          "docs",
+          "ecl",
+          "findings",
+          "cms",
+          "tracking"
+        ],
+        "signInCommands": 11,
+        "sample": "03:07:48.692 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "issued": {
+          "falkor": 1,
+          "twin": 1,
+          "pid": 1,
+          "register": 1,
+          "docs": 1,
+          "ecl": 1,
+          "findings": 1,
+          "cms": 1,
+          "tracking": 1
+        }
+      }
+    },
+    {
+      "id": "sign-out-all",
+      "name": "Sign out all ends every panel's session through its own server: every header says Signed out, every app's server says signed out, no session cookie is left, and after a reload nothing signs back in",
+      "pass": true,
+      "detail": {
+        "after": {
+          "falkor": "signed-out",
+          "twin": "signed-out",
+          "pid": "signed-out",
+          "register": "signed-out",
+          "docs": "signed-out",
+          "ecl": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
+        },
+        "cookiesLeft": [],
+        "endedResults": 9,
+        "reloaded": {
+          "register": "signed-out",
+          "docs": "signed-out"
+        }
+      }
+    },
+    {
+      "id": "off-again",
+      "name": "turning quick sign-in off brings back the native popup persona switch",
+      "pass": true,
+      "detail": {
+        "offAgain": true
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 22,
+        "searched": {
+          "shellInbox": 36,
+          "messageLog": 83,
+          "urls": 792,
+          "shellResponses": 59,
+          "console": 64,
+          "serverLog": 239
+        },
+        "leaks": []
+      }
+    }
+  ]
+}
