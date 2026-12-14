@@ -1,16 +1,17 @@
 {
-  "ranAt": "2026-12-13T17:22:23.236Z",
+  "ranAt": "2026-12-14T00:54:27.069Z",
   "origins": {
-    "shell": "http://localhost:3000",
-    "register": "http://127.0.0.1:3101",
-    "docs": "http://127.0.0.2:3102",
-    "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108",
-    "tracking": "http://127.0.0.9:3109"
+    "shell": "http://localhost:3500",
+    "register": "http://127.0.0.1:3601",
+    "docs": "http://127.0.0.2:3602",
+    "pid": "http://127.0.0.3:3603",
+    "twin": "http://127.0.0.4:3604",
+    "falkor": "http://127.0.0.5:3605",
+    "ecl": "http://127.0.0.6:3606",
+    "findings": "http://127.0.0.7:3607",
+    "cms": "http://127.0.0.8:3608",
+    "tracking": "http://127.0.0.9:3609",
+    "schedule": "http://127.0.0.10:3610"
   },
   "checks": [
     {
@@ -73,17 +74,29 @@
       }
     },
     {
+      "id": "titles",
+      "name": "each panel header names the product the RFP names for it: iPIMS Asset Register, iPIMS DMS, SmartPlant P&ID, 3D viewer, Falkor Surface",
+      "pass": true,
+      "detail": {
+        "falkor": "Falkor Surface",
+        "twin": "3D viewer",
+        "pid": "SmartPlant P&ID",
+        "register": "iPIMS Asset Register",
+        "docs": "iPIMS DMS"
+      }
+    },
+    {
       "id": "enter-syncs",
       "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
       "pass": true,
       "detail": {
-        "select": "17:20:54.397 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 2805 ms",
+        "select": "00:51:47.955 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 2309 ms",
         "acks": {
-          "falkor": "17:20:56.112 ✓ context.ack from falkor {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"falkor\",\"handled\":true} 1715 ms",
-          "twin": "17:20:57.202 ✓ context.ack from twin {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"twin\",\"handled\":true} 2805 ms",
-          "pid": "17:20:55.799 ✓ context.ack from pid {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"pid\",\"handled\":true} 1402 ms",
-          "register": "17:20:55.434 ✓ context.ack from register {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"register\",\"handled\":true} 1037 ms",
-          "docs": "17:20:55.680 ✓ context.ack from docs {\"selection\":\"5c3a18b1-7155-4fb0-9aed-274998ed460f\",\"panel\":\"docs\",\"handled\":true} 1283 ms"
+          "falkor": "00:51:50.264 ✓ context.ack from falkor {\"selection\":\"13302f68-d488-4f25-9e99-a87c8b8bc4de\",\"panel\":\"falkor\",\"handled\":true} 2309 ms",
+          "twin": "00:51:50.106 ✓ context.ack from twin {\"selection\":\"13302f68-d488-4f25-9e99-a87c8b8bc4de\",\"panel\":\"twin\",\"handled\":true} 2151 ms",
+          "pid": "00:51:49.739 ✓ context.ack from pid {\"selection\":\"13302f68-d488-4f25-9e99-a87c8b8bc4de\",\"panel\":\"pid\",\"handled\":true} 1784 ms",
+          "register": "00:51:49.380 ✓ context.ack from register {\"selection\":\"13302f68-d488-4f25-9e99-a87c8b8bc4de\",\"panel\":\"register\",\"handled\":true} 1425 ms",
+          "docs": "00:51:49.619 ✓ context.ack from docs {\"selection\":\"13302f68-d488-4f25-9e99-a87c8b8bc4de\",\"panel\":\"docs\",\"handled\":true} 1664 ms"
         }
       }
     },
@@ -97,13 +110,40 @@
       }
     },
     {
+      "id": "travel-bold",
+      "name": "mid-travel each band is a 9 px yellow road between ink edges across its 1 px seam, not a hairline (shot 04: the travel must read on a projector)",
+      "pass": true,
+      "detail": [
+        {
+          "thick": 9,
+          "fill": "rgb(255, 230, 0)",
+          "edge": "rgb(11, 11, 12) 0px 0px 0px 1px"
+        },
+        {
+          "thick": 9,
+          "fill": "rgb(255, 230, 0)",
+          "edge": "rgb(11, 11, 12) 0px 0px 0px 1px"
+        },
+        {
+          "thick": 9,
+          "fill": "rgb(255, 230, 0)",
+          "edge": "rgb(11, 11, 12) 0px 0px 0px 1px"
+        },
+        {
+          "thick": 9,
+          "fill": "rgb(255, 230, 0)",
+          "edge": "rgb(11, 11, 12) 0px 0px 0px 1px"
+        }
+      ]
+    },
+    {
       "id": "drawer-alone",
       "name": "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
       "pass": true,
       "detail": {
-        "frames": 68,
+        "frames": 58,
         "panelFramesInMotion": 0,
-        "framesSlidingOverStage": 25,
+        "framesSlidingOverStage": 14,
         "layoutChangedAt": [
           "open",
           "closing"
@@ -116,18 +156,18 @@
       "pass": true,
       "detail": {
         "chips": {
-          "falkor": "SCS-P-2101A 1715 ms",
-          "twin": "SCS-P-2101A 2805 ms",
-          "pid": "SCS-P-2101A 1402 ms",
-          "register": "SCS-P-2101A 1037 ms",
-          "docs": "SCS-P-2101A 1283 ms"
+          "falkor": "SCS-P-2101A 2309 ms",
+          "twin": "SCS-P-2101A 2151 ms",
+          "pid": "SCS-P-2101A 1784 ms",
+          "register": "SCS-P-2101A 1425 ms",
+          "docs": "SCS-P-2101A 1664 ms"
         },
         "logAckMs": {
-          "falkor": "1715 ms",
-          "twin": "2805 ms",
-          "pid": "1402 ms",
-          "register": "1037 ms",
-          "docs": "1283 ms"
+          "falkor": "2309 ms",
+          "twin": "2151 ms",
+          "pid": "1784 ms",
+          "register": "1425 ms",
+          "docs": "1664 ms"
         }
       }
     },
@@ -142,8 +182,8 @@
         "shown": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "5c3a18b1-7155-4fb0-9aed-274998ed460f",
-          "ts": 1797182454397,
+          "id": "13302f68-d488-4f25-9e99-a87c8b8bc4de",
+          "ts": 1797209507955,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -157,8 +197,8 @@
         "receivedByRegister": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "5c3a18b1-7155-4fb0-9aed-274998ed460f",
-          "ts": 1797182454397,
+          "id": "13302f68-d488-4f25-9e99-a87c8b8bc4de",
+          "ts": 1797209507955,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -176,8 +216,46 @@
       "name": "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks",
       "pass": true,
       "detail": {
-        "panelsActive": "5of 5 registered",
-        "p50": "1402ms p50"
+        "panelsActive": "7of 7 registered",
+        "p50": "1884ms p50"
+      }
+    },
+    {
+      "id": "scorecard-legible",
+      "name": "the latency chart says what its bars are and its top value in ms; every origin in the sign-in table is shown whole (shot 15)",
+      "pass": true,
+      "detail": {
+        "axis": "last 7 acks, newest right top 2309 ms",
+        "origins": [
+          {
+            "text": "127.0.0.1:3601",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.2:3602",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.3:3603",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.4:3604",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.5:3605",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.9:3609",
+            "cut": false
+          },
+          {
+            "text": "127.0.0.10:3610",
+            "cut": false
+          }
+        ]
       }
     },
     {
@@ -187,7 +265,7 @@
       "detail": {
         "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
         "provenance": "INFERRED 0.98",
-        "select": "17:21:12.682 ✓ context.select from shell to register, docs, pid, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 2133 ms",
+        "select": "00:52:09.604 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 1774 ms",
         "activePill": "tag NKS-P-69838 → SCS-P-2101B",
         "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
       }
@@ -201,20 +279,20 @@
           "SCS-P-2101A",
           "SCS-P-2101B"
         ],
-        "selectsBefore": 12,
-        "selectsAfter": 12
+        "selectsBefore": 16,
+        "selectsAfter": 16
       }
     },
     {
       "id": "origin",
-      "name": "a selection made in the register marks its chip 'origin' and every other chip acks",
+      "name": "a selection made in the register marks its chip 'from here' and every other chip acks",
       "pass": true,
       "detail": {
-        "falkor": "SCS-P-2101A 653 ms",
-        "twin": "SCS-P-2101A 1901 ms",
-        "pid": "SCS-P-2101A 246 ms",
-        "register": "SCS-P-2101A origin",
-        "docs": "SCS-P-2101A 132 ms"
+        "falkor": "SCS-P-2101A 1327 ms",
+        "twin": "SCS-P-2101A 1538 ms",
+        "pid": "SCS-P-2101A 592 ms",
+        "register": "SCS-P-2101A from here",
+        "docs": "SCS-P-2101A 280 ms"
       }
     },
     {
@@ -224,26 +302,28 @@
       "detail": {
         "uc1Visible": [
           "docs",
-          "twin"
+          "twin",
+          "schedule"
         ],
         "uc1Chips": {
-          "docs": "SCS-P-2101A 132 ms",
-          "twin": "SCS-P-2101A 1901 ms"
+          "docs": "SCS-P-2101A 280 ms",
+          "twin": "SCS-P-2101A 1538 ms",
+          "schedule": "SCS-P-2101A held"
         },
         "pillsBefore": [
           "tag\nSCS-P-2101A",
-          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
-          "no match\nSCS-P-9999"
+          "no match\nSCS-P-9999",
+          "tag\nSCS-P-2101B"
         ],
         "pillsAfter": [
           "tag\nSCS-P-2101A",
-          "tag\nNKS-P-69838\n→\nSCS-P-2101B",
-          "no match\nSCS-P-9999"
+          "no match\nSCS-P-9999",
+          "tag\nSCS-P-2101B"
         ],
-        "selectsAtSwitch": 13,
-        "selectsAfterSwitch": 13,
+        "selectsAtSwitch": 17,
+        "selectsAfterSwitch": 17,
         "layoutAnimationsByKey": 0,
-        "layoutAnimationsByPointer": 4
+        "layoutAnimationsByPointer": 5
       }
     },
     {
@@ -251,119 +331,196 @@
       "name": "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
       "pass": true,
       "detail": {
-        "frames": 30,
-        "panelFrames": 92,
+        "frames": 33,
+        "panelFrames": 103,
         "scaled": 0,
         "dimmed": 0,
-        "translatedPanelFrames": 34,
-        "clippedPanelFrames": 51
+        "translatedPanelFrames": 26,
+        "clippedPanelFrames": 39
       }
     },
     {
-      "id": "pill-in-place",
-      "name": "clicking the SCS-P-2101B pill makes it the context, and every pill, the clicked one included, keeps its x position and width",
+      "id": "pills-history",
+      "name": "the bar holds one yellow pill, the context, left of the field; past contexts sit after the field under \"Recent\", unfilled; clicking recent SCS-P-2101B makes it the context and puts SCS-P-2101A in its place, and a click on that same spot flips back",
       "pass": true,
       "detail": {
-        "before": [
-          {
-            "text": "SCS-P-2101A",
-            "active": true,
-            "x": 903.4,
-            "w": 151
-          },
-          {
-            "text": "SCS-P-2101B",
-            "active": false,
-            "x": 1058.4,
-            "w": 257
-          },
-          {
-            "text": "SCS-P-9999",
-            "active": false,
-            "x": 1319.4,
-            "w": 178
-          }
-        ],
-        "after": [
-          {
-            "text": "SCS-P-2101A",
-            "active": false,
-            "x": 903.4,
-            "w": 151
-          },
-          {
-            "text": "SCS-P-2101B",
-            "active": true,
-            "x": 1058.4,
-            "w": 257
-          },
-          {
-            "text": "SCS-P-9999",
-            "active": false,
-            "x": 1319.4,
-            "w": 178
-          }
-        ]
+        "before": {
+          "inputX": 967.421875,
+          "groupX": 1307.421875,
+          "clipped": false,
+          "label": "Recent",
+          "pills": [
+            {
+              "text": "SCS-P-2101A",
+              "active": true,
+              "recent": false,
+              "x": 833.4,
+              "right": 961.4,
+              "fill": "rgb(255, 230, 0)"
+            },
+            {
+              "text": "SCS-P-9999",
+              "active": false,
+              "recent": true,
+              "x": 1363.4,
+              "right": 1527.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "text": "SCS-P-2101B",
+              "active": false,
+              "recent": true,
+              "x": 1529.4,
+              "right": 1667.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            }
+          ]
+        },
+        "afterPick": {
+          "inputX": 1073.421875,
+          "groupX": 1307.421875,
+          "clipped": false,
+          "label": "Recent",
+          "pills": [
+            {
+              "text": "SCS-P-2101B",
+              "active": true,
+              "recent": false,
+              "x": 833.4,
+              "right": 1067.4,
+              "fill": "rgb(255, 230, 0)"
+            },
+            {
+              "text": "SCS-P-9999",
+              "active": false,
+              "recent": true,
+              "x": 1363.4,
+              "right": 1527.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "text": "SCS-P-2101A",
+              "active": false,
+              "recent": true,
+              "x": 1529.4,
+              "right": 1667.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            }
+          ]
+        },
+        "afterSameSpot": {
+          "inputX": 967.421875,
+          "groupX": 1307.421875,
+          "clipped": false,
+          "label": "Recent",
+          "pills": [
+            {
+              "text": "SCS-P-2101A",
+              "active": true,
+              "recent": false,
+              "x": 833.4,
+              "right": 953.7,
+              "fill": "rgb(255, 230, 0)"
+            },
+            {
+              "text": "SCS-P-9999",
+              "active": false,
+              "recent": true,
+              "x": 1363.4,
+              "right": 1527.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "text": "SCS-P-2101B",
+              "active": false,
+              "recent": true,
+              "x": 1529.4,
+              "right": 1667.4,
+              "fill": "rgba(0, 0, 0, 0)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "share-uc1",
+      "name": "with JIC-NKS-VM-2101 opened after SCS-P-2101A, UC1's Share context links the use case and the tag whose outstanding CMS items the step is about (uc=uc1&tag=SCS-P-2101A), names it above the link and says the document is left out; UC0 links the document itself",
+      "pass": true,
+      "detail": {
+        "uc1": {
+          "url": "http://localhost:3500/?uc=uc1&tag=SCS-P-2101A",
+          "carries": "Completions on tag SCS-P-2101A",
+          "note": "Context link Completions on tag SCS-P-2101A Document JIC-NKS-VM-2101 is left out: Completions links to what is outstanding for a tag or a sub-system. No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see."
+        },
+        "uc0": {
+          "url": "http://localhost:3500/?uc=uc0&document=JIC-NKS-VM-2101",
+          "carries": "Core on document JIC-NKS-VM-2101",
+          "note": "Context link Core on document JIC-NKS-VM-2101 No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see."
+        }
       }
     },
     {
       "id": "travel-holds",
-      "name": "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
+      "name": "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then narrows into its seam as it fades",
       "pass": true,
       "detail": {
-        "samples": 98,
-        "syncAt": 168,
+        "samples": 100,
+        "syncAt": 238,
         "capMs": 1500,
         "seams": [
           {
             "seam": "falkor twin",
             "ackAt": {
-              "falkor": 2517,
-              "twin": 2617
+              "falkor": 3802,
+              "twin": 2688
             },
-            "lastAck": 2617,
-            "shownAt": 168,
-            "holdingSamples": 3,
-            "fadeAt": 2533,
+            "lastAck": 3802,
+            "shownAt": 238,
+            "holdingSamples": 1,
+            "fadeAt": 2552,
+            "narrows": true,
             "pass": true
           },
           {
             "seam": "twin pid",
             "ackAt": {
-              "twin": 2617,
-              "pid": 1359
+              "twin": 2688,
+              "pid": 2506
             },
-            "lastAck": 2617,
-            "shownAt": 168,
-            "holdingSamples": 3,
-            "fadeAt": 2533,
+            "lastAck": 2688,
+            "shownAt": 238,
+            "holdingSamples": 1,
+            "fadeAt": 2552,
+            "narrows": true,
             "pass": true
           },
           {
             "seam": "falkor twin pid register docs",
             "ackAt": {
-              "falkor": 2517,
-              "twin": 2617,
-              "pid": 1359,
-              "register": 1359,
-              "docs": 1359
+              "falkor": 3802,
+              "twin": 2688,
+              "pid": 2506,
+              "register": 2506,
+              "docs": 2506
             },
-            "lastAck": 2617,
-            "shownAt": 168,
-            "holdingSamples": 3,
-            "fadeAt": 2533,
+            "lastAck": 3802,
+            "shownAt": 238,
+            "holdingSamples": 1,
+            "fadeAt": 2552,
+            "narrows": true,
             "pass": true
           },
           {
             "seam": "register docs",
             "ackAt": {
-              "register": 1359,
-              "docs": 1359
+              "register": 2506,
+              "docs": 2506
             },
-            "lastAck": 1359,
-            "shownAt": 168,
+            "lastAck": 2506,
+            "shownAt": 238,
             "holdingSamples": 1,
-            "fadeAt": 1359,
+            "fadeAt": 2210,
+            "narrows": true,
             "pass": true
           }
         ]
@@ -394,8 +551,8 @@
             "startsAt": [
               0,
               499,
-              691,
-              497
+              844,
+              448
             ],
             "by": 0
           },
@@ -456,17 +613,18 @@
     },
     {
       "id": "reduced-motion",
-      "name": "with prefers-reduced-motion the seams never animate and no panel travels, while every chip still takes the new tag",
+      "name": "with prefers-reduced-motion no band travels or narrows (each seam's band only fades in, holds and fades out) and no panel travels, while every chip still takes the new tag",
       "pass": true,
       "detail": {
-        "seamAnimations": 0,
+        "seamTransformAnimations": 0,
+        "seamFades": 6,
         "layoutMoves": 0,
         "chips": {
-          "falkor": "SCS-P-2101B 1988 ms",
-          "twin": "SCS-P-2101B 1374 ms",
-          "pid": "SCS-P-2101B 1243 ms",
-          "register": "SCS-P-2101B 968 ms",
-          "docs": "SCS-P-2101B 1120 ms"
+          "falkor": "SCS-P-2101B 2036 ms",
+          "twin": "SCS-P-2101B 1558 ms",
+          "pid": "SCS-P-2101B 1306 ms",
+          "register": "SCS-P-2101B 1017 ms",
+          "docs": "SCS-P-2101B 1158 ms"
         }
       }
     },
@@ -475,11 +633,23 @@
       "name": "the 3D model's chip shows its own late ack: the twin acks only after its 600 ms flight to the tag",
       "pass": true,
       "detail": {
-        "falkor": "1715 ms",
-        "twin": "2805 ms",
-        "pid": "1402 ms",
-        "register": "1037 ms",
-        "docs": "1283 ms"
+        "falkor": "2309 ms",
+        "twin": "2151 ms",
+        "pid": "1784 ms",
+        "register": "1425 ms",
+        "docs": "1664 ms"
+      }
+    },
+    {
+      "id": "tray-origins",
+      "name": "the presenter tray names each app's own origin under its session: five different sites (shot 01)",
+      "pass": true,
+      "detail": {
+        "falkor": "127.0.0.5:3605",
+        "twin": "127.0.0.4:3604",
+        "pid": "127.0.0.3:3603",
+        "register": "127.0.0.1:3601",
+        "docs": "127.0.0.2:3602"
       }
     },
     {
@@ -491,14 +661,16 @@
           "trigger": "popover-trigger",
           "content": "popover-content",
           "focusOnOpen": "input#context-link-url",
-          "url": "http://localhost:3000/?uc=uc0&tag=SCS-P-2101B",
+          "url": "http://localhost:3500/?uc=uc0&tag=SCS-P-2101B",
           "focusOnClose": "button#context-link-button[popover-trigger]"
         },
         "replace": {
           "trigger": "menu-trigger",
           "items": [
-            "3D Model",
-            "Falkor Surface"
+            "3D viewer",
+            "Falkor Surface",
+            "Material tracking",
+            "Primavera"
           ],
           "highlighted": 1,
           "focusOnClose": "button#replace-pid[menu-trigger]"
@@ -534,9 +706,9 @@
         },
         "animatedByFrameKey": 0,
         "named": [
-          "17:22:05.102 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
-          "17:22:05.531 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
-          "17:22:05.781 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
+          "00:53:18.280 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
+          "00:53:18.581 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
+          "00:53:18.964 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
         ]
       }
     },
@@ -553,6 +725,95 @@
       }
     },
     {
+      "id": "rejoin-attribute",
+      "name": "the register picks SCS-P-2101A's discharge pressure (context with attribute discharge_pressure_barg); the DMS goes offline and comes back, and the shell re-sends it the held context whole, attribute included, so the DMS marks the value again",
+      "pass": true,
+      "detail": {
+        "picked": "00:53:23.646 ✓ context.select from register to docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} 730 ms",
+        "resent": "00:53:28.941 ✓ context.select from shell to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} ",
+        "markedAgain": true
+      }
+    },
+    {
+      "id": "uc2-widths",
+      "name": "UC2 at 1920: twin, tracking, Primavera and the register each get at least their floor (no frame scaled), the register's title row is one line, and no header cuts its persona or overflows; at 1440 the frames scale and the register's title row is still one line",
+      "pass": true,
+      "detail": {
+        "at1920": {
+          "panels": {
+            "twin": {
+              "w": 1094,
+              "scale": null,
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "tracking": {
+              "w": 825,
+              "scale": null,
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "schedule": {
+              "w": 1075,
+              "scale": null,
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "register": {
+              "w": 844,
+              "scale": null,
+              "personaCut": false,
+              "headerOverflow": false
+            }
+          },
+          "register": {
+            "titleH": 27,
+            "rowH": 48,
+            "lines": [
+              28,
+              28
+            ]
+          }
+        },
+        "at1440": {
+          "panels": {
+            "twin": {
+              "w": 820,
+              "scale": null,
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "tracking": {
+              "w": 619,
+              "scale": "0.755",
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "schedule": {
+              "w": 806,
+              "scale": "0.828",
+              "personaCut": false,
+              "headerOverflow": false
+            },
+            "register": {
+              "w": 633,
+              "scale": "0.754",
+              "personaCut": false,
+              "headerOverflow": false
+            }
+          },
+          "register": {
+            "titleH": 27,
+            "rowH": 48,
+            "lines": [
+              28,
+              28
+            ]
+          }
+        }
+      }
+    },
+    {
       "id": "switcher-1440",
       "name": "at 1440 px only the active use case shows its name",
       "pass": true,
@@ -563,13 +824,22 @@
       }
     },
     {
+      "id": "system-pill",
+      "name": "a context of kind system reads 'sub-system 21-01' for a sub-system and 'system 21 Liquid Pumping' for the whole system (shot 18)",
+      "pass": true,
+      "detail": {
+        "21-01": "sub-system 21-01",
+        "21 Liquid Pumping": "system 21 Liquid Pumping"
+      }
+    },
+    {
       "id": "no-key",
       "name": "the shell's backbone key appears in no response the browser received, no URL and no message",
       "pass": true,
       "detail": {
-        "responsesSearched": 31,
-        "urlsSearched": 436,
-        "messages": 83,
+        "responsesSearched": 93,
+        "urlsSearched": 1093,
+        "messages": 162,
         "leaks": 0
       }
     }
