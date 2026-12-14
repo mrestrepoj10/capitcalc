@@ -1,17 +1,18 @@
 {
-  "ranAt": "2026-12-13T16:08:44.905Z",
+  "ranAt": "2026-12-14T00:32:31.788Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3000",
-    "register": "http://127.0.0.1:3101",
-    "docs": "http://127.0.0.2:3102",
-    "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108",
-    "tracking": "http://127.0.0.9:3109"
+    "shell": "http://localhost:3700",
+    "register": "http://127.0.0.1:3801",
+    "docs": "http://127.0.0.2:3802",
+    "pid": "http://127.0.0.3:3803",
+    "twin": "http://127.0.0.4:3804",
+    "falkor": "http://127.0.0.5:3805",
+    "ecl": "http://127.0.0.6:3806",
+    "findings": "http://127.0.0.7:3807",
+    "cms": "http://127.0.0.8:3808",
+    "tracking": "http://127.0.0.9:3809",
+    "schedule": "http://127.0.0.10:3810"
   },
   "seed": {
     "late": 26,
@@ -45,7 +46,7 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedProcurement feed as of 13 Dec 2026· synced 16 h ago"
+        "trust": "DerivedProcurement 13 Dec 2026· synced 25 h ago"
       }
     },
     {
@@ -64,7 +65,49 @@
           "unknown": 6
         },
         "listed": 33,
-        "strip": "Procurement as of 13 Dec 2026 Schedule as of 13 Dec 2026 Completions as of 13 Dec 2026 Rules M-01–M-07 Package engineer Escalate"
+        "strip": "Procurement, schedule and completions as of 13 Dec 2026 Rules M-01–M-07 Package engineer Can escalate"
+      }
+    },
+    {
+      "id": "watch-readable",
+      "name": "lines of one order with the same status and dates fold into one row with their count (PO-4500023: 13 late lines) that opens to every line; each line's eight-milestone track sits beside its text with how many are confirmed; no context mark floats in the tab row unless it filters the list",
+      "pass": true,
+      "detail": {
+        "groups": [
+          {
+            "po": "PO-4500023",
+            "count": 13,
+            "open": 0
+          },
+          {
+            "po": "PO-4500013",
+            "count": 13,
+            "open": 0
+          },
+          {
+            "po": "PO-4500002",
+            "count": 3,
+            "open": 0
+          }
+        ],
+        "opened": 13,
+        "expectedPo": 13,
+        "gap": 9,
+        "caption": "2 of 8",
+        "pill": 0
+      }
+    },
+    {
+      "id": "story-in-view",
+      "name": "TIE-PLET-4162 opens with its vendor action, the installation activity it is needed for and an Escalate control on screen without scrolling (RFP 3.5 steps 4 and 5), and names its state one way: On hold, delivery at risk as the consequence",
+      "pass": true,
+      "detail": {
+        "installation": true,
+        "vendorAction": true,
+        "escalate": true,
+        "risk": "On hold, delivery at risk",
+        "held": "On hold",
+        "release": "On hold"
       }
     },
     {
@@ -144,11 +187,11 @@
       "name": "clicking TIE-PLET-4162 sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
       "pass": true,
       "detail": {
-        "sent": "16:07:56.374 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 2454 ms",
+        "sent": "00:30:43.171 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 2914 ms",
         "acks": {
-          "register": "16:07:57.147 ✓ context.ack from register {\"selection\":\"745746a1-ab51-4701-88fc-5a8ca3bc20c2\",\"panel\":\"register\",\"handled\":true} 773 ms",
-          "twin": "16:07:58.828 ✓ context.ack from twin {\"selection\":\"745746a1-ab51-4701-88fc-5a8ca3bc20c2\",\"panel\":\"twin\",\"handled\":true} 2454 ms",
-          "docs": "16:07:57.302 ✓ context.ack from docs {\"selection\":\"745746a1-ab51-4701-88fc-5a8ca3bc20c2\",\"panel\":\"docs\",\"handled\":true} 928 ms"
+          "register": "00:30:45.443 ✓ context.ack from register {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"register\",\"handled\":true} 2272 ms",
+          "twin": "00:30:46.085 ✓ context.ack from twin {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"twin\",\"handled\":true} 2914 ms",
+          "docs": "00:30:45.709 ✓ context.ack from docs {\"selection\":\"417f2d08-4443-4b8c-9ebd-0a11baffbea8\",\"panel\":\"docs\",\"handled\":true} 2538 ms"
         },
         "registerVendorTag": "TSS-PLET-82058",
         "feedVendorTag": "TSS-PLET-82058"
@@ -197,8 +240,8 @@
       "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
       "pass": true,
       "detail": {
-        "docAck": "16:08:09.887 ✓ context.ack from docs {\"selection\":\"fb6ac832-d34c-447d-842d-48e942d72c68\",\"panel\":\"docs\",\"handled\":true} 2087 ms",
-        "poSent": "16:08:11.104 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 254 ms",
+        "docAck": "00:31:15.954 ✓ context.ack from docs {\"selection\":\"0b4a54a2-7091-4c73-b88c-277cb764032b\",\"panel\":\"docs\",\"handled\":true} 2659 ms",
+        "poSent": "00:31:19.044 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 349 ms",
         "poRows": 13
       }
     },
@@ -207,10 +250,48 @@
       "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
       "pass": true,
       "detail": {
-        "inAck": "16:08:15.123 ✓ context.ack from tracking {\"selection\":\"2efbed3e-a602-4198-b3e6-a08c40ef2acf\",\"panel\":\"tracking\",\"handled\":true} 666 ms",
+        "inAck": "00:31:28.990 ✓ context.ack from tracking {\"selection\":\"e1ad05da-eebf-4c6c-8461-899ebf8f009c\",\"panel\":\"tracking\",\"handled\":true} 1117 ms",
         "inRisk": "Late for required-on-site",
-        "missAck": "16:08:20.117 ◐ context.ack from tracking {\"selection\":\"5af9c4fd-7b11-4410-b3fc-aa5403cc0fbc\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 431 ms",
+        "missAck": "00:31:36.433 ◐ context.ack from tracking {\"selection\":\"1f2a4627-ad95-46a7-90a4-feba76c85502\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 968 ms",
         "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
+      }
+    },
+    {
+      "id": "sync-activity",
+      "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
+      "pass": true,
+      "detail": {
+        "ack": "00:31:37.956 ✓ context.ack from tracking {\"selection\":\"a9a0607e-df0c-4dad-8271-7ef919a8e862\",\"panel\":\"tracking\",\"handled\":true} 517 ms",
+        "tags": [
+          "DN200-PL-4153",
+          "TIE-HC-4153A",
+          "TIE-HC-4153B"
+        ],
+        "expected": [
+          "DN200-PL-4153",
+          "TIE-HC-4153A",
+          "TIE-HC-4153B"
+        ]
+      }
+    },
+    {
+      "id": "header-fit",
+      "name": "the tracking strip keeps every feed's as-of date, the persona and its rights whole in UC4 and in UC2's narrower panel; the rights read as a permission (Can escalate), and the shell's trust badge carries the short source version (Procurement 13 Dec 2026)",
+      "pass": true,
+      "detail": {
+        "uc4": {
+          "width": 998,
+          "whoInside": true,
+          "feedsWhole": true,
+          "role": "Can escalate"
+        },
+        "uc2": {
+          "width": 768,
+          "whoInside": true,
+          "feedsWhole": true,
+          "role": "Can escalate"
+        },
+        "trust": "Derived Procurement 13 Dec 2026 · synced 25 h ago"
       }
     },
     {
@@ -263,7 +344,7 @@
       "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
       "pass": true,
       "detail": {
-        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 13 Dec, 16:08. Source records are unchanged.",
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 00:32. Source records are unchanged.",
         "decided": {
           "status": "agreed",
           "mitigation": "accelerate-vendor-action",
@@ -288,14 +369,14 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3000",
-          "/signin": "frame-ancestors http://localhost:3000",
-          "/api/summary": "frame-ancestors http://localhost:3000",
-          "/api/escalations": "frame-ancestors http://localhost:3000"
+          "/": "frame-ancestors http://localhost:3700",
+          "/signin": "frame-ancestors http://localhost:3700",
+          "/api/summary": "frame-ancestors http://localhost:3700",
+          "/api/escalations": "frame-ancestors http://localhost:3700"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.9:3109/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3000\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.9:3809/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3700\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/summary": 401,
@@ -313,10 +394,10 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 65,
-          "urls": 454,
-          "console": 25,
-          "serverLog": 155
+          "messageLog": 69,
+          "urls": 500,
+          "console": 29,
+          "serverLog": 193
         },
         "leaks": []
       }
