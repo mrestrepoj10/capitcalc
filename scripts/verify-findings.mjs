@@ -4,7 +4,7 @@
 // finding names its source record, revision, attribute, PO and rule; selecting it brings every
 // panel to the tag; a proposed validated value is decided in the panel's own server, by its rights.
 //
-//   node scripts/verify-findings.mjs           starts shell, register, docs, pid and findings, runs, stops them
+//   node scripts/verify-findings.mjs           starts shell, register, docs, pid, findings and ecl, runs, stops them
 //   node scripts/verify-findings.mjs --reuse   uses servers already running on the origins below, starts the rest
 //
 // Resets the findings reviews to the seed first. Writes screenshots and result.json to
@@ -15,7 +15,7 @@ import { join } from "node:path"
 
 import { assertFree, devServers, launchBrowser, localOrigin, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
-const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, findings: FINDINGS } = ORIGINS
+const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID, findings: FINDINGS, ecl: ECL } = ORIGINS
 const PUMP_A = "SCS-P-2101A"
 const PUMP_B = "SCS-P-2101B"
 const STORY = `R-04/${PUMP_B}/discharge_pressure_barg`
@@ -30,12 +30,14 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 600)}`)
 }
 
-const APPS = ["shell", "register", "docs", "pid", "findings"]
+// The ECL is registered one click away, as in production, and joins the layout from the registry.
+const APPS = ["shell", "register", "docs", "pid", "findings", "ecl"]
 const PANELS = [
   { id: "register", origin: REGISTER },
   { id: "docs", origin: DOCS },
   { id: "pid", origin: PID },
   { id: "findings", origin: FINDINGS },
+  { id: "ecl", origin: ECL },
 ]
 const serving = (app) => fetch(ORIGINS[app]).then(() => true, () => false)
 const reused = process.argv.includes("--reuse") ? (await Promise.all(APPS.map(async (a) => ((await serving(a)) ? a : null)))).filter(Boolean) : []
@@ -155,8 +157,7 @@ try {
   await markLog()
   await openFinding(STORY)
   await f.register.getByTestId("detail-tag").filter({ hasText: PUMP_B }).waitFor({ timeout: 30_000 })
-  // At this width the P&ID folds its properties pane away; the record is there all the same.
-  await f.pid.getByTestId("props-title").filter({ hasText: "P-2101B" }).waitFor({ state: "attached", timeout: 30_000 })
+  await f.pid.getByTestId("props-title").filter({ hasText: "P-2101B" }).waitFor({ timeout: 30_000 })
   await f.docs.locator('[data-testid="document-detail"][data-number="JIC-SCS-ME-DS-P2101B"]').waitFor({ timeout: 30_000 })
   await f.pid.locator('svg[data-loaded="true"]').waitFor({ timeout: 30_000 })
   for (const app of ["register", "pid", "docs"]) await waitNew(`context.ack from ${app}`)
@@ -204,6 +205,105 @@ try {
     sent.includes(`"id":"${PUMP_B}"`) && Object.values(acks).every((a) => a.includes('"handled":true')) && panels.register === "(blank)" && panels.pid === "110 barg" && panels.docs === "JIC-SCS-ME-DS-P2101B",
     { sent, acks, panels }
   )
+
+  // ---- RFP 3.4 step 3, side by side in the source panels: the selection carries the attribute, and the
+  // P&ID shows its own value of it, marked, at its UC3 slot size (tour shot 33) ----
+  {
+    const frameBox = await page.locator(`iframe[src^="${PID}"]`).boundingBox()
+    const pane = await f.pid.getByTestId("side-pane").boundingBox()
+    const marked = f.pid.locator('.kv[data-context="true"]')
+    const box = (await marked.count()) === 1 ? await marked.boundingBox() : null
+    const inside = (b, o) => Boolean(b && o) && b.x >= o.x && b.y >= o.y && b.x + b.width <= o.x + o.width + 0.5 && b.y + b.height <= o.y + o.height + 0.5
+    const hot = await f.pid.getByTestId(`hotspot-${PUMP_B}`).boundingBox()
+    const canvas = await f.pid.getByTestId("sheet-canvas").boundingBox()
+    const seen = {
+      slot: frameBox && { width: Math.round(frameBox.width), height: Math.round(frameBox.height) },
+      paneWidth: pane && Math.round(pane.width),
+      marked: box ? (await marked.innerText()).replace(/\s+/g, " ") : null,
+      markedInPane: inside(box, pane) && inside(box, frameBox),
+      hotspotInCanvas: inside(hot, canvas) && inside(hot, frameBox),
+    }
+    await page.locator(`iframe[src^="${PID}"]`).screenshot({ path: join(evidence, "02a-pid-record-marked.png") })
+    check(
+      "uc3-pid-side-by-side",
+      `the finding's selection carries the attribute; the P&ID, in its UC3 slot, shows Properties beside the drawing with its discharge pressure (110 barg) marked in the context colour and in view, and the pump's hotspot in view`,
+      sent.includes('"attribute":"discharge_pressure_barg"') && seen.slot?.width < 700 && seen.paneWidth > 150 && seen.marked === "Discharge pressure 110 barg" && seen.markedInPane && seen.hotspotInCanvas,
+      { sent, ...seen }
+    )
+  }
+
+  // ---- the panel reads on a projector (tour shots 32 to 34) ----
+  {
+    const strip = (await f.findings.getByTestId("run-strip").innerText()).replace(/\s+/g, " ")
+    const role = await f.findings.getByTestId("role").innerText()
+    const [refresh] = run.run.refresh.split("; ")
+    check(
+      "run-strip",
+      "the run strip shows the run time, the refresh approach and every source version apart from the findings (RFP 3.4), and the role as a permission, not a button",
+      strip.includes("Run 13 Dec 02:00") && strip.includes(`Refresh ${refresh}`) && ["Register export 2026-12-13", "DMS index 2026-12-13", "P&ID export 2026-12-13", "ECL ECL-SYN 3.2"].every((t) => strip.includes(t)) && role === "Can propose",
+      { strip, role }
+    )
+    const list = f.findings.getByTestId("finding-list")
+    const rows = await list.evaluate((box) => {
+      const tops = [...box.querySelectorAll('[role="option"]')].map((r) => r.offsetTop)
+      return { scrollTop: Math.round(box.scrollTop), wholeTop: tops.some((t) => Math.abs(t - box.scrollTop) < 1) }
+    })
+    const meta = (await f.findings.locator(`[data-finding="${STORY}"][role="option"]`).getByTestId("attribute").innerText()).trim()
+    const listText = await list.innerText()
+    const strayPill = await f.findings.getByTestId("context-tag").count()
+    check(
+      "list-reads",
+      "a finding names its attribute and unit, not the property identifier; the list's top row is whole after the open finding scrolled into view; no unlabelled context chip floats in the tab row",
+      meta === "Discharge pressure · barg" && !listText.includes("DischargePressure_barg") && rows.wholeTop && strayPill === 0,
+      { meta, rows, strayPill }
+    )
+    const head = await detail.locator(":scope > div").first().innerText()
+    const chip = await detail.getByTestId("group-chip").getAttribute("data-group")
+    const fit = await detail.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }))
+    check(
+      "detail-reads",
+      "the open finding states its class as a marked chip, words its rule as an expectation, and is sized to its content (nothing cut, no empty band)",
+      chip === "confirmed" && head.includes("Confirmed") && story.rule.includes("Expected: Datasheet and P&ID database agree") && fit.scroll <= fit.client + 1,
+      { chip, rule: story.rule, fit }
+    )
+  }
+
+  // ---- the ECL joins from the registry with the held context (tour shot 35) ----
+  {
+    await page.getByTestId("drawer-registry").click()
+    await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+    await page.getByTestId("add-ecl").click()
+    await page.getByRole("button", { name: "Close the drawer" }).click()
+    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+    await signIn("ecl", "Package engineer")
+    await f.ecl.getByTestId("context-attribute").waitFor({ timeout: 30_000 })
+    await page.waitForTimeout(800) // the layout change
+    const eclMark = (await f.ecl.getByTestId("context-attribute").innerText()).trim()
+    const eclRow = f.ecl.getByTestId("attr-discharge_pressure_barg")
+    const eclBox = await page.locator(`iframe[src^="${ECL}"]`).boundingBox()
+    const rowBox = await eclRow.boundingBox()
+    const eclRowLines = await f.ecl.locator('[data-testid="attributes"] tbody tr').evaluateAll((trs) => trs.map((tr) => tr.getBoundingClientRect().height))
+    const fit = await detail.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }))
+    const review = await detail.getByTestId("review").boundingBox()
+    const findingsBox = await page.locator(`iframe[src^="${FINDINGS}"]`).boundingBox()
+    const listSliver = await f.findings.getByTestId("finding-list").evaluate((box) => {
+      const row = box.querySelector('[aria-selected="true"]')
+      return { height: box.clientHeight, visible: getComputedStyle(box).visibility === "visible", sliver: getComputedStyle(box).visibility === "visible" && row ? box.clientHeight < row.offsetHeight : false }
+    })
+    await page.screenshot({ path: join(evidence, "02b-uc3-ecl-joined.png") })
+    check(
+      "ecl-joins",
+      "the ECL added from the registry opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
+      eclMark === "Discharge pressure" && rowBox && eclBox && rowBox.y + rowBox.height <= eclBox.y + eclBox.height && Math.max(...eclRowLines) < 32 && fit.scroll <= fit.client + 1 && review && findingsBox && review.y + review.height <= findingsBox.y + findingsBox.height && !listSliver.sliver,
+      { eclMark, eclRowHeights: [...new Set(eclRowLines.map(Math.round))], fit, listSliver }
+    )
+    await page.getByTestId("drawer-registry").click()
+    await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+    await page.getByTestId("remove-ecl").click()
+    await page.getByRole("button", { name: "Close the drawer" }).click()
+    await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+    await page.waitForTimeout(800)
+  }
 
   // ---- a tag chosen in another panel narrows the findings to it -----------------------------------
   await markLog()

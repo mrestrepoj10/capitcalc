@@ -1,16 +1,18 @@
 {
-  "ranAt": "2026-12-13T14:34:08.035Z",
+  "ranAt": "2026-12-14T00:14:21.715Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3000",
-    "register": "http://127.0.0.1:3101",
-    "docs": "http://127.0.0.2:3102",
-    "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108"
+    "shell": "http://localhost:3800",
+    "register": "http://127.0.0.1:3901",
+    "docs": "http://127.0.0.2:3902",
+    "pid": "http://127.0.0.3:3903",
+    "twin": "http://127.0.0.4:3904",
+    "falkor": "http://127.0.0.5:3905",
+    "ecl": "http://127.0.0.6:3906",
+    "findings": "http://127.0.0.7:3907",
+    "cms": "http://127.0.0.8:3908",
+    "tracking": "http://127.0.0.9:3909",
+    "schedule": "http://127.0.0.10:3910"
   },
   "checks": [
     {
@@ -39,7 +41,7 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedValidation run 13 Dec 02:00, ECL-SYN 3.2· synced 13 h ago",
+        "trust": "DerivedValidation run 13 Dec 02:00, ECL-SYN 3.2· synced 22 h ago",
         "panelStatus": "PESigned in as Package engineer"
       }
     },
@@ -48,7 +50,7 @@
       "name": "the SCS-P-2101B discharge pressure finding names rule R-04, the attribute, the ECL requirement (required, critical, ECL-SYN 3.2, datasheet of record), PO-4500008, and all three sources with record, revision, value and provenance: register OBJ-101327 blank, datasheet JIC-SCS-ME-DS-P2101B C3 125 barg, P&ID JIC-SCS-PR-PID-2102 C3 110 barg",
       "pass": true,
       "detail": {
-        "rule": "R-04 Datasheet equals P&ID · Datasheet and P&ID database agree on shared attributes.",
+        "rule": "R-04 Datasheet equals P&ID · Expected: Datasheet and P&ID database agree on shared attributes.",
         "attribute": "Discharge pressure DischargePressure_barg · barg",
         "ecl": "Required, critical for class Pump in ECL-SYN 3.2 (2026-09-01) · deliverable of record: Equipment datasheet (iPIMS DMS). Vendor equipment data: the approved datasheet revision is the engineering deliverable of record",
         "po": "PO-4500008",
@@ -77,11 +79,11 @@
       "name": "clicking the finding sends context.select for SCS-P-2101B; the register, the P&ID and the DMS open it and ack handled true, and their own values agree with the finding (register blank, P&ID 110 barg, DMS on the datasheet)",
       "pass": true,
       "detail": {
-        "sent": "14:33:46.116 ✓ context.select from findings to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"findings\"} 645 ms",
+        "sent": "00:12:57.626 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2172 ms",
         "acks": {
-          "register": "14:33:46.651 ✓ context.ack from register {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"register\",\"handled\":true} 535 ms",
-          "pid": "14:33:46.761 ✓ context.ack from pid {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"pid\",\"handled\":true} 645 ms",
-          "docs": "14:33:46.729 ✓ context.ack from docs {\"selection\":\"b501228d-dc2d-4d6e-8e92-54a852e540f7\",\"panel\":\"docs\",\"handled\":true} 613 ms"
+          "register": "00:12:59.369 ✓ context.ack from register {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"register\",\"handled\":true} 1743 ms",
+          "pid": "00:12:59.719 ✓ context.ack from pid {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"pid\",\"handled\":true} 2093 ms",
+          "docs": "00:12:59.554 ✓ context.ack from docs {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"docs\",\"handled\":true} 1928 ms"
         },
         "panels": {
           "register": "(blank)",
@@ -91,11 +93,82 @@
       }
     },
     {
+      "id": "uc3-pid-side-by-side",
+      "name": "the finding's selection carries the attribute; the P&ID, in its UC3 slot, shows Properties beside the drawing with its discharge pressure (110 barg) marked in the context colour and in view, and the pump's hotspot in view",
+      "pass": true,
+      "detail": {
+        "sent": "00:12:57.626 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2172 ms",
+        "slot": {
+          "width": 633,
+          "height": 522
+        },
+        "paneWidth": 200,
+        "marked": "Discharge pressure 110 barg",
+        "markedInPane": true,
+        "hotspotInCanvas": true
+      }
+    },
+    {
+      "id": "run-strip",
+      "name": "the run strip shows the run time, the refresh approach and every source version apart from the findings (RFP 3.4), and the role as a permission, not a button",
+      "pass": true,
+      "detail": {
+        "strip": "Run 13 Dec 02:00 Refresh Nightly, and on demand after a source change Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
+        "role": "Can propose"
+      }
+    },
+    {
+      "id": "list-reads",
+      "name": "a finding names its attribute and unit, not the property identifier; the list's top row is whole after the open finding scrolled into view; no unlabelled context chip floats in the tab row",
+      "pass": true,
+      "detail": {
+        "meta": "Discharge pressure · barg",
+        "rows": {
+          "scrollTop": 750,
+          "wholeTop": true
+        },
+        "strayPill": 0
+      }
+    },
+    {
+      "id": "detail-reads",
+      "name": "the open finding states its class as a marked chip, words its rule as an expectation, and is sized to its content (nothing cut, no empty band)",
+      "pass": true,
+      "detail": {
+        "chip": "confirmed",
+        "rule": "R-04 Datasheet equals P&ID · Expected: Datasheet and P&ID database agree on shared attributes.",
+        "fit": {
+          "client": 380,
+          "scroll": 380
+        }
+      }
+    },
+    {
+      "id": "ecl-joins",
+      "name": "the ECL added from the registry opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
+      "pass": true,
+      "detail": {
+        "eclMark": "Discharge pressure",
+        "eclRowHeights": [
+          21
+        ],
+        "fit": {
+          "client": 380,
+          "scroll": 380
+        },
+        "listSliver": {
+          "height": 15,
+          "visible": false,
+          "sliver": false
+        }
+      }
+    },
+    {
       "id": "inbound",
       "name": "selecting SCS-P-2101A in the register narrows the findings to its 1, opens the first, and acks handled true",
       "pass": true,
       "detail": {
-        "inboundAck": "14:33:50.299 ✓ context.ack from findings {\"selection\":\"25141baf-b55b-43b1-97fc-b0311c9627e6\",\"panel\":\"findings\",\"handled\":true} 164 ms",
+        "inboundAck": "00:13:31.694 ✓ context.ack from findings {\"selection\":\"f366a0fe-b29a-408a-95e3-6d137610efd4\",\"panel\":\"findings\",\"handled\":true} 1505 ms",
         "inboundRows": [
           "R-01/SCS-P-2101A/discharge_pressure_barg"
         ],
@@ -154,7 +227,7 @@
       "name": "the approver approves the engineer's proposal: the finding reads Validated 125 barg from datasheet C3 with who proposed and who approved, routes the correction to the register and the P&ID owners, and no source record changed (the register is still blank)",
       "pass": true,
       "detail": {
-        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 13 Dec, 14:34. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
+        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 14 Dec, 00:14. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
         "routes": [
           "route-register",
           "route-pid"
@@ -203,15 +276,15 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3000",
-          "/signin": "frame-ancestors http://localhost:3000",
-          "/api/run": "frame-ancestors http://localhost:3000",
-          "/api/reviews": "frame-ancestors http://localhost:3000"
+          "/": "frame-ancestors http://localhost:3800",
+          "/signin": "frame-ancestors http://localhost:3800",
+          "/api/run": "frame-ancestors http://localhost:3800",
+          "/api/reviews": "frame-ancestors http://localhost:3800"
         },
         "stranger": {
-          "origin": "http://127.0.0.9:3999",
+          "origin": "http://127.0.0.9:4799",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.7:3107/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3000\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.7:3907/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3800\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/run": 401,
@@ -227,12 +300,12 @@
       "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 12,
+        "secretsSearchedFor": 14,
         "searched": {
-          "messageLog": 52,
-          "urls": 390,
-          "console": 15,
-          "serverLog": 158
+          "messageLog": 58,
+          "urls": 486,
+          "console": 52,
+          "serverLog": 190
         },
         "leaks": []
       }

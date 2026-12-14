@@ -3,7 +3,7 @@
 import { X } from "lucide-react"
 import { useState } from "react"
 
-import { formatTime, formatValue, GROUP_LABEL, GroupGlyph, kindTitle, ProvenanceBadge, ReviewMark, SYSTEM_LABEL, SYSTEM_PRODUCT } from "@/app/ui"
+import { formatTime, formatUnit, formatValue, GroupChip, kindTitle, ProvenanceBadge, ReviewMark, SYSTEM_LABEL, SYSTEM_PRODUCT } from "@/app/ui"
 import { callJson } from "@/lib/fetch"
 import type { Finding, Review, Run, SourceSystem } from "@/lib/types"
 
@@ -47,16 +47,15 @@ export function FindingDetail({
   }
 
   return (
-    <section aria-label="Finding" className="fade-in flex max-h-[58%] min-h-[46%] shrink-0 flex-col overflow-auto border-t border-border-strong" data-testid="finding-detail" data-finding={f.id}>
+    <section aria-label="Finding" className="fade-in flex max-h-full shrink-0 flex-col overflow-auto border-t border-border-strong" data-testid="finding-detail" data-finding={f.id}>
       <div className="flex items-start gap-2 px-3 pt-2.5">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2">
-            <GroupGlyph group={f.group} />
             <b className="text-[13px] font-semibold">{kindTitle(f)}</b>
             <button type="button" onClick={() => onOpenTag(f.tag)} className="press hover-muted rounded-[3px] px-0.5 font-mono font-medium underline decoration-border-strong underline-offset-2" title="Select this tag in every panel">
               {f.tag}
             </button>
-            <span className="text-muted-foreground">{GROUP_LABEL[f.group]}</span>
+            <GroupChip group={f.group} />
           </span>
           <p className="text-muted-foreground" data-testid="summary">
             {f.summary}
@@ -71,14 +70,14 @@ export function FindingDetail({
         <dt className="text-faint-foreground">Rule</dt>
         <dd data-testid="fact-rule">
           <span className="font-mono">{f.rule}</span> {rule?.name}
-          <span className="text-muted-foreground"> · {rule?.description}</span>
+          {rule && <span className="text-muted-foreground"> · Expected: {rule.description}</span>}
         </dd>
         {f.attribute && (
           <>
             <dt className="text-faint-foreground">Attribute</dt>
             <dd data-testid="fact-attribute">
               {f.attribute.label} <span className="font-mono text-muted-foreground">{f.attribute.property}</span>
-              {unit && <span className="text-muted-foreground"> · {unit}</span>}
+              {unit && <span className="text-muted-foreground"> · {formatUnit(unit)}</span>}
             </dd>
             <dt className="text-faint-foreground">ECL</dt>
             <dd data-testid="fact-ecl">

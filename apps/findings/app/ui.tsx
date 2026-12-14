@@ -1,4 +1,4 @@
-// Small marks every view shares: the finding-class glyph, the provenance badge, the context pill.
+// Small marks every view shares: the finding-class glyph and chip, the provenance badge.
 import { KINDS } from "@/lib/kinds"
 import type { Finding, Group, Provenance, Review, SourceSystem, Value } from "@/lib/types"
 
@@ -34,6 +34,16 @@ export function GroupGlyph({ group, className = "" }: { group: Group; className?
   return <i aria-hidden className={`inline-block size-2 shrink-0 ${shape} ${className}`} style={{ background: GROUP_COLOR[group], borderColor: GROUP_COLOR[group] }} />
 }
 
+/** A finding's class as a chip: the glyph and the word, as the filter chips show it. */
+export function GroupChip({ group }: { group: Group }) {
+  return (
+    <span className="inline-flex h-5 items-center gap-1.5 rounded-full border border-border-strong bg-background px-2 font-medium" data-testid="group-chip" data-group={group}>
+      <GroupGlyph group={group} />
+      {GROUP_LABEL[group]}
+    </span>
+  )
+}
+
 /** PROVIDED solid; INFERRED with its confidence, dashed amber. Dashed means "not from the source as given". */
 export function ProvenanceBadge({ provenance, testId }: { provenance: Provenance; testId?: string }) {
   const inferred = provenance.kind === "inferred"
@@ -51,18 +61,14 @@ export function ProvenanceBadge({ provenance, testId }: { provenance: Provenance
   )
 }
 
-/** The shared-context mark: a yellow fill held by an ink hairline, ink text. */
-export function CtxPill({ tag }: { tag: string }) {
-  return (
-    <span key={tag} className="ctx-in inline-flex h-5 items-center rounded-[4px] border border-ctx-edge bg-ctx px-1.5 font-mono font-medium text-ctx-foreground" data-testid="context-tag">
-      {tag}
-    </span>
-  )
+/** A unit as an engineer writes it: the class library's `degC` is °C. */
+export function formatUnit(unit: string): string {
+  return unit === "degC" ? "°C" : unit
 }
 
 export function formatValue(v: Value, unit: string | null = null): string {
   if (v === null) return "blank"
-  if (typeof v === "number") return `${v.toLocaleString("en-US", { maximumFractionDigits: 3 })}${unit ? ` ${unit}` : ""}`
+  if (typeof v === "number") return `${v.toLocaleString("en-US", { maximumFractionDigits: 3 })}${unit ? ` ${formatUnit(unit)}` : ""}`
   return v
 }
 
