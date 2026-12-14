@@ -541,6 +541,54 @@ try {
     opening
   )
 
+  // ---- at 1920 the top bar keeps two Recent pills whole beside a long context, with a guide running ----------------
+  await tab("uc1")
+  for (const tag of ["SCS-PT-1191A", PUMP_A]) {
+    await page.locator(".brand").click()
+    await page.keyboard.press("/")
+    await page.getByTestId("command-input").pressSequentially(tag, { delay: 10 })
+    await page.locator('[data-testid="command-input"][data-resolved="one"]').waitFor()
+    await page.keyboard.press("Enter")
+    await contextIs(tag)
+  }
+  await page.getByTestId("guide-button").click()
+  await page.getByTestId("guide-start-uc1").click()
+  await page.getByTestId("guide-intro-start").click()
+  await stepIs(1, 7)
+  await page.getByTestId("callout-do").click() // system 21 Liquid Pumping, the longest context of the stories' first steps
+  await contextIs("21 Liquid Pumping")
+  await page.mouse.move(60, 24)
+  await page.waitForTimeout(400)
+  const room = await page.evaluate(() => {
+    const group = document.querySelector('[data-testid="recent-pills"]').getBoundingClientRect()
+    const pills = [...document.querySelectorAll('[data-testid="recent-pills"] [data-testid="pill"]')].map((p) => {
+      const r = p.getBoundingClientRect()
+      return { text: p.textContent.replace(/\s+/g, " ").trim(), whole: r.top >= group.top - 1 && r.bottom <= group.bottom + 1 && r.right <= group.right + 0.5 }
+    })
+    const field = document.querySelector('[data-testid="command-input"]')
+    const label = document.createRange()
+    const button = document.querySelector('[data-testid="guide-button"]')
+    label.selectNodeContents([...button.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()))
+    const text = label.getBoundingClientRect()
+    const dot = button.querySelector("i")?.getBoundingClientRect()
+    const placeholder = document.createElement("span")
+    placeholder.style.cssText = `position:absolute;visibility:hidden;font:${getComputedStyle(field, "::placeholder").font};font-family:var(--font-sans)`
+    placeholder.textContent = field.placeholder
+    document.body.append(placeholder)
+    const fits = placeholder.getBoundingClientRect().width <= field.getBoundingClientRect().width
+    placeholder.remove()
+    return { pills, dotClearOfLabel: !!dot && (dot.right <= text.left || dot.left >= text.right || dot.bottom <= text.top || dot.top >= text.bottom), placeholderWhole: fits }
+  })
+  await page.screenshot({ path: join(evidence, "12-top-bar-recent-1920.png"), clip: { x: 0, y: 0, width: 1920, height: 48 } })
+  await page.getByTestId("guide-exit").click()
+  await page.getByTestId("step-bar").waitFor({ state: "detached" })
+  check(
+    "top-bar-room",
+    "at 1920 in Ready sign-in, with system 21 Liquid Pumping as the context and a guide running, the top bar shows both Recent pills whole (tag SCS-P-2101A, tag SCS-PT-1191A), the field's placeholder whole, and the Guide button's running dot clear of its label (shot 12)",
+    room.pills.length === 2 && room.pills.every((p) => p.whole) && room.placeholderWhole && room.dotClearOfLabel,
+    room
+  )
+
   messageLog = await logLines()
   check("no-errors", "the shell logged no error and threw nothing while the guide ran", shellErrors.length === 0, shellErrors)
 } catch (error) {
