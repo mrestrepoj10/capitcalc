@@ -20,10 +20,10 @@ The accent colour means one thing: **the shared context**. It appears on the act
 | `--faint-foreground` | `#8b8b95` | Units, keyboard hints, 3.4:1, never for body text | M-5 |
 | `--border` | `#e4e4e8` | Every hairline | M-1 |
 | `--border-strong` | `#cfcfd6` | Input edges, neutral pill | M-3 |
-| `--ctx` | `#ffe600` | The context. A fill on light: the active pill, the sync chip, the seam band. The mark itself on dark: the 3D scene, Falkor Surface | see below |
+| `--ctx` | `#ffe600` | The context. A fill on light: the active pill, an acked sync chip. The mark itself on dark: the 3D scene, Falkor Surface | see below |
 | `--ctx-foreground` | `#0b0b0c` | Text and glyphs on a `--ctx` fill | ey-pilot `--brand-foreground` |
 | `--ctx-edge` | ink at 55% | The hairline that holds a `--ctx` fill on light | ey-pilot `--brand-edge` |
-| `--ctx-line` | `#0b0b0c` | A thin context mark on light: an outline, the edge of the seam band | ey-pilot `--brand-line` |
+| `--ctx-line` | `#0b0b0c` | A thin context mark on light: an outline | ey-pilot `--brand-line` |
 | `--ctx-tint` | `--ctx` at 30% on white | Typed-token highlight | HI (tinted token with an edge) |
 
 The context tokens live in one file, `packages/contract/src/context.css`, which every app imports. Changing the accent is one edit to `--ctx` there. The shell, the P&ID, the 3D Model and Falkor Surface derive every context mark from it; the 3D viewer reads `--ctx` from the page when it starts.
@@ -36,8 +36,8 @@ The context tokens live in one file, `packages/contract/src/context.css`, which 
 
 The operator approved direction A with EY colours: the context accent is EY yellow `#ffe600`. It stays swappable from one token (above). Pass 2 had chosen magenta by elimination; that reasoning still names the risks yellow carries, and each one has a rule.
 
-- **Yellow on white has almost no contrast** (1.2:1), so on a light ground yellow is never a line or text. It is a fill, held by an ink hairline (`--ctx-edge`), with ink text on it (`--ctx-foreground`). This is ey-pilot's light rule for `--brand`, `--brand-edge` and `--brand-line`. Thin marks on light (outlines, the edge of the seam band, focus) are ink.
-- **The seam travel must read from across a room.** A 1 px line cannot do that in yellow, so the travelling mark is a 3 px yellow band between two 1 px ink edges.
+- **Yellow on white has almost no contrast** (1.2:1), so on a light ground yellow is never a line or text. It is a fill, held by an ink hairline (`--ctx-edge`), with ink text on it (`--ctx-foreground`). This is ey-pilot's light rule for `--brand`, `--brand-edge` and `--brand-line`. Thin marks on light (outlines, a waiting chip's ring, focus) are ink.
+- **The sync must read from across a room.** A waiting chip is hollow, an ink ring on white; an acked chip is a yellow fill. Nothing thin is drawn in yellow.
 - **On dark grounds yellow is the mark itself.** Falkor Surface pins, outlines and labels, and the 3D selection, are plain `--ctx`.
 - **The model's structural steel is yellow.** The 3D selection is a lighter, purer yellow than the steel and sits on grey equipment, and the focus chip names the tag in yellow on dark. Watch this on a projector: if the highlighted pump does not separate from its frame, the scene needs its own treatment (ghosting the rest), not another hue.
 - **Yellow is never a warning or a status.** Warnings stay amber (`--warn`, `#9a6200`), darker and browner than the accent, and always carry a word.
@@ -117,7 +117,6 @@ Tokens:
 | `--d-press` | 120 ms | `scale(0.97)` on every pressable |
 | `--d-pop` | 150 ms | Menus, command results, context card, in-app context marks |
 | `--d-pill` | 180 ms | A pill entering |
-| `--d-sync` | 300 ms | The sync travel's growth, first seam to last. Each band then holds until its neighbours ack (at most 1.5 s) and fades in 100 ms |
 | `--d-layout` | 280 ms | The use-case layout change |
 | `--d-drawer` | 320 ms | Drawer opening, the documented exception to 300 ms. It closes in 200 ms |
 | `--d-camera` | 600 ms | Fly-to, which is the viewer's own move and not shell motion |
@@ -130,29 +129,40 @@ Rules, all from Emil:
 - Exits are faster than entrances (100 ms against 150 ms).
 - Hover styles sit behind `(hover: hover) and (pointer: fine)`.
 - Anything started from the keyboard does not animate: pills committed with Enter, results opening as you type, use cases switched with 1 to 5. The page tracks the last input in `html[data-input]`, as ey-pilot does.
-- `prefers-reduced-motion` removes travel, the layout move and the camera glide. State still changes, with opacity only.
+- `prefers-reduced-motion` removes the layout move and the camera glide. State still changes, with opacity only.
 - Splitter drags are 1:1 with the pointer and never animate.
 
-### Signature moment 1: the selection travels
+### Signature moment 1: the chips fill in ack order
 
-Purpose: state indication. Four separate sites acknowledged one message, and the trace shows the order they did it in.
+Purpose: state indication. Four separate sites acknowledged one message, and the headers show the order they did it in. (2026-12-14: replaces the seam travel band, which fired on every selection, competed with each app's own selection colour and made a slow panel look like stutter.)
 
 | Element | Role | Starts | Duration | Motion | Relationship |
 |---|---|---|---|---|---|
-| Seams between panels | Lead | 0 to 40 ms by distance from the origin | 260 ms growth, then held | A yellow band with ink edges grows along the seam from the point nearest the origin (`--ease-out`), stays until the panels on both sides of that seam have acked (at most 1.5 s), then fades in 100 ms (`--ease-out`) | Together, one wave; each band lets go with its own neighbours' acks |
-| Sync chip, origin panel | Support | 0 ms | instant | Text and tint change, reads "origin" | Together with the seams |
-| Sync chips, other panels | Support | 45, 80, 105 ms by distance (30, 70, 100, 122 from the bar) | instant | Tag and ms appear | Overlap, shrinking gaps |
-| In-app mark (row, hotspot, cell) | Support | With its chip | 150 ms | Overlay fades in | Together with its chip |
-| 3D camera | Viewer's own | With its chip | 600 ms | Fly-to, then the bracket fades in | Sequence inside the viewer |
+| Sync chips, other panels | Lead | 0 ms, all at once | instant | Turn hollow: an ink ring, the new tag, "…" | Together |
+| Each of those chips | Lead | On its own panel's context.ack | 120 ms | Fills yellow and shows its ms (fill opacity and text colour only) | Sequence on real events: the real ack order is the stagger |
+| Sync chip, origin panel | Support | 0 ms | 120 ms | Fills, reads "from here" | Together with the hollow chips |
+| In-app mark (row, hotspot, cell) | Support | With its app's ack | 150 ms | Overlay fades in | Together with its chip |
+| 3D camera | Viewer's own | After its ack | 600 ms | Fly-to, then the bracket fades in | Sequence inside the viewer |
 | Command bar pill | Static | 0 ms | none | Already yellow | |
 
-What does not move: panel headers, panel bodies, the top bar, the bottom bar. The count in the bottom bar updates without animation. A per-header underline was built in pass 1 and cut in pass 2, because seams plus chips already say it.
+What does not move: panel headers, panel bodies, the seams, the top bar, the bottom bar. No choreographed stagger: the order the chips fill in (the register in under 200 ms, the 3D model last) is measured, not designed.
 
-The hold is state, not motion: a band is still because its neighbours have not answered yet, so the twin's late ack keeps its seams lit while the register's seam has already gone. A new context taking over a band still on screen grows on from where the band is. A panel the context was not sent to (offline, or not listening) is not waited for.
+Feel check: shot `docs/evidence/shell/02-sync-chips-filling-1920.png`, taken as the first chip fills: hollow and filled chips side by side, readable at projector distance.
 
-The travel plays for keyboard commits too. It is not an animation of the keypress. It shows acknowledgements arriving, and nothing waits for it. This is the one place the shell departs from "keyboard actions do not animate", and it is an open choice for the operator.
+### Stage changes: add, remove, replace
 
-Feel check: scrub `pass-2/shots/13-sync-travel-midframe` against the live file. The cross of seams should read as one pulse leaving the origin panel, not four lines.
+Purpose: spatial consistency and proof. The panel the presenter acts on moves; every other panel stays still, and its stillness is the "no other panel changed" evidence.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+|---|---|---|---|---|---|
+| Panel put on stage | Lead | 0 ms | 200 ms | Opacity 0 to 1 and a clip opening from the seam it shares with the panel that made room (`--ease-out`) | Together with the survivors |
+| Panels whose rect changes | Support | 0 ms | 280 ms | The layout move: translate plus clip from the current visual rect (`--ease-in-out`) | Together |
+| Panel taken off stage | Support | 0 ms | 150 ms | Fades where it is, lifted out of the layout at once, then leaves the DOM with its frame | Together: its neighbours close over it while it fades |
+| Replace, outgoing body | Support | 0 ms | 150 ms | Fades, same rect | |
+| Replace, incoming body | Lead | On its panel.hello | 150 ms | Fades in | Sequence on a real event |
+| Untouched panels and their frames | Static | | | | |
+
+Reduced motion: rects snap; the arriving and leaving panels keep a 150 ms fade. Keyboard-made changes do not animate. Undo mid-fade turns back from where the panel is.
 
 ### Signature moment 2: the tag command bar
 
