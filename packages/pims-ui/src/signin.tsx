@@ -70,7 +70,9 @@ export function usePopupSignIn(messageType: string, onSession: (session: Session
       if (data?.type !== messageType || typeof data.code !== "string") return
       const code = data.code
       setError(null)
+      // The session this code replaces ends in the same step, so no sign-out can land after it.
       void serial(async () => {
+        await post("/api/auth/signout")
         const session = await exchange(code)
         if (!session) return setError("Sign-in failed. Try again.")
         latest.current(session)

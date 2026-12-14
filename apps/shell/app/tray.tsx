@@ -74,7 +74,6 @@ export interface PersonaRun {
   targets: string[]
   /** Panels whose sign-in window the browser blocked; each click on Continue opens the next. */
   blocked: string[]
-  signOut: string | null
 }
 
 export interface ResetRun {

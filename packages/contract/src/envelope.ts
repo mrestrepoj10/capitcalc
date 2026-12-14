@@ -127,6 +127,12 @@ export const Command = z.discriminatedUnion("command", [
   z.strictObject({ command: z.literal("sign-in"), persona: PersonaKey }),
   /** Return the app to its seeded state through its own server. Running it twice changes nothing more. */
   z.strictObject({ command: z.literal("reset") }),
+  /**
+   * Send panel.status again as it is. Chrome drops a framed panel's messages to the shell while
+   * the shell opens a window, so once the persona switch has opened its sign-in windows the shell
+   * asks each panel for its session again.
+   */
+  z.strictObject({ command: z.literal("report-status") }),
 ])
 export type Command = z.infer<typeof Command>
 

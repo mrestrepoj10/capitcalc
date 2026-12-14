@@ -186,8 +186,7 @@ async function closeTray() {
 }
 /**
  * Every panel signs in as `who` through the tray's quick sign-in: each app mints and redeems its
- * own one-time code inside its own frame. Not the tray's popup switch: in Chrome its sign-out
- * command reaches the frames after the popups' code exchange and signs most of them out again.
+ * own one-time code inside its own frame, with no window per panel.
  */
 async function persona(who, { keepOpen = false } = {}) {
   const [key, label] = PERSONA[who]
@@ -346,7 +345,7 @@ try {
   await page.locator(".split").first().waitFor({ timeout: 60_000 })
 
   // ---- the shell, signed in ------------------------------------------------------------------------
-  await moment(1, "shell", "presenter-tray-quick-signin", "The presenter tray (Ctrl+Shift+.) with quick sign-in on: one Sign in all as Package engineer signs every panel in with no window, each app minting and redeeming its own one-time code inside its own frame; sessions and source links listed per panel. (The tray's popup persona switch, quick sign-in off, is not used: in Chrome it leaves most panels signed out.)", "RFP 2, 4, 5 (per-panel sign-in, no credential in the shell); demo tooling", async () => {
+  await moment(1, "shell", "presenter-tray-quick-signin", "The presenter tray (Ctrl+Shift+.) with quick sign-in on: one Sign in all as Package engineer signs every panel in with no window, each app minting and redeeming its own one-time code inside its own frame; sessions and source links listed per panel.", "RFP 2, 4, 5 (per-panel sign-in, no credential in the shell); demo tooling", async () => {
     await persona("engineer", { keepOpen: true })
     await modelReady()
     await drawn()

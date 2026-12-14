@@ -88,9 +88,11 @@ export function usePanel({
   const panelId = PanelId.parse(id)
   const handler = useRef(onSelect)
   const signedIn = useRef(status.auth.state === "signed-in")
+  const latestStatus = useRef(status)
   useEffect(() => {
     handler.current = onSelect
     signedIn.current = status.auth.state === "signed-in"
+    latestStatus.current = status
   })
 
   useEffect(() => {
@@ -103,6 +105,9 @@ export function usePanel({
         void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
         )
+      } else if (envelope.topic === "shell.command" && envelope.payload.command === "report-status") {
+        c.send("panel.status", latestStatus.current)
+        c.send("command.result", { request: envelope.id as MessageId, panel: panelId, ok: true, changed: false, detail: "status sent again" })
       } else if (envelope.topic === "shell.command") {
         void run(envelope.payload, signedIn.current)
           .catch((error: unknown): Outcome => ({ ok: false, reason: String(error).slice(0, 200) }))

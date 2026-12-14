@@ -350,7 +350,7 @@ export function Workspace({
       }
     : null
 
-  // ---- personas: each app signs out through its own server, then signs in through its own popup ----
+  // ---- personas: each app's own popup signs it in; the app ends the session it replaces in the same step ----
   const [personaRun, setPersonaRun] = useState<PersonaRun | null>(null)
   /** Opens each app's own sign-in window with the persona as a login hint. Returns the ones the browser blocked. */
   const openSignIns = (ids: string[], persona: string) => {
@@ -362,18 +362,29 @@ export function Workspace({
     }
     return []
   }
+  /**
+   * Chrome drops a framed panel's messages to the shell while the shell opens a window, so a panel
+   * that signed in meanwhile may never have reported it. Once the windows are open, each reports again.
+   */
+  const reportAgain = (ids: string[]) =>
+    setTimeout(() => {
+      const to = ids.filter(takesCommands)
+      if (to.length) broker.send("shell.command", { command: "report-status" }, to.map((id) => PanelId.parse(id)))
+    })
+  /**
+   * No sign-out command goes with the windows: Chrome forwards a cross-site postMessage only once
+   * this click's task ends, after every window.open, so a sign-out reached most frames after their
+   * window had signed them in. Each frame ends its old session itself when its code arrives.
+   */
   const switchPersona = (persona: string) => {
     const targets = panels.filter((p) => presence.get(p.id)?.link !== "offline" && states.get(p.id)?.phase === "connected").map((p) => p.id)
-    const commandable = targets.filter((id) => {
-      const s = states.get(id)
-      return s?.phase === "connected" && s.manifest.subscribes.includes("shell.command")
-    })
-    const signOut = commandable.length ? broker.send("shell.command", { command: "sign-out" }, commandable.map((id) => PanelId.parse(id))) : null
     const blocked = openSignIns(targets, persona)
-    setPersonaRun({ persona, startedAt: Date.now(), targets, blocked, signOut: signOut?.id ?? null })
+    reportAgain(targets)
+    setPersonaRun({ persona, startedAt: Date.now(), targets, blocked })
   }
   const continueSignIns = () => {
     if (!personaRun?.blocked.length) return
+    reportAgain(personaRun.blocked)
     setPersonaRun({ ...personaRun, blocked: openSignIns(personaRun.blocked, personaRun.persona) })
   }
   const signEveryoneOut = () => {

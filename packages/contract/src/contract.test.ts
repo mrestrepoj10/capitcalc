@@ -242,13 +242,15 @@ describe("shell commands", () => {
     const shortcut = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "presenter-tray" })
     const useCase = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "use-case-3" })
     const bar = createEnvelope(REGISTER, "shell.shortcut", { shortcut: "command-bar" })
-    for (const envelope of [command, signIn, result, shortcut, useCase, bar]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    const report = createEnvelope(SHELL_ID, "shell.command", { command: "report-status" })
+    for (const envelope of [command, signIn, result, shortcut, useCase, bar, report]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
     const bad = [
       { ...command, payload: { command: "sign-in" } },
       { ...command, payload: { command: "sign-in", persona: "admin" } },
       { ...command, payload: { command: "sign-in", persona: "approver", code: "abc" } },
       { ...command, payload: { command: "sign-in", persona: "approver", token: "abc" } },
       { ...command, payload: { command: "sign-out", token: "abc" } },
+      { ...command, payload: { command: "report-status", status: "signed-in" } },
       { ...result, payload: { ...result.payload, panel: DOCS } },
       { ...shortcut, payload: { shortcut: "presenter-tray", keys: "ctrl+shift+." } },
       { ...useCase, payload: { shortcut: "use-case-6" } },

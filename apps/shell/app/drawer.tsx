@@ -310,7 +310,7 @@ function MessageLog({ log, panels }: { log: ReadonlyArray<LogEntry>; panels: Pan
 
 /**
  * Each panel's session from a quick sign-in, as the app answered it: the time its own server
- * issued the session. A later sign-out command clears it.
+ * issued the session. A later sign-out clears it, and so does a popup persona switch (its report-status).
  */
 function quickSessions(log: ReadonlyArray<LogEntry>) {
   const signIns = new Set<string>()
@@ -319,7 +319,7 @@ function quickSessions(log: ReadonlyArray<LogEntry>) {
     if (e.kind !== "relayed") continue
     const { envelope } = e
     if (envelope.topic === "shell.command" && envelope.payload.command === "sign-in") signIns.add(envelope.id)
-    else if (envelope.topic === "shell.command" && envelope.payload.command === "sign-out") for (const id of e.to) issued.delete(id)
+    else if (envelope.topic === "shell.command" && (envelope.payload.command === "sign-out" || envelope.payload.command === "report-status")) for (const id of e.to) issued.delete(id)
     else if (envelope.topic === "command.result" && envelope.payload.ok && signIns.has(envelope.payload.request)) issued.set(envelope.from, e.at)
   }
   return issued
