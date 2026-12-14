@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-14T00:11:54.189Z",
+  "ranAt": "2026-12-14T01:36:18.572Z",
   "chromium": "156.0.8078.4",
   "origins": {
-    "shell": "http://localhost:3800",
-    "register": "http://127.0.0.1:3901",
-    "docs": "http://127.0.0.2:3902",
-    "pid": "http://127.0.0.3:3903",
-    "twin": "http://127.0.0.4:3904",
-    "falkor": "http://127.0.0.5:3905",
-    "ecl": "http://127.0.0.6:3906",
-    "findings": "http://127.0.0.7:3907",
-    "cms": "http://127.0.0.8:3908",
-    "tracking": "http://127.0.0.9:3909",
-    "schedule": "http://127.0.0.10:3910"
+    "shell": "http://localhost:4000",
+    "register": "http://127.0.0.1:4101",
+    "docs": "http://127.0.0.2:4102",
+    "pid": "http://127.0.0.3:4103",
+    "twin": "http://127.0.0.4:4104",
+    "falkor": "http://127.0.0.5:4105",
+    "ecl": "http://127.0.0.6:4106",
+    "findings": "http://127.0.0.7:4107",
+    "cms": "http://127.0.0.8:4108",
+    "tracking": "http://127.0.0.9:4109",
+    "schedule": "http://127.0.0.10:4110"
   },
   "checks": [
     {
@@ -27,7 +27,7 @@
           "dischargePressure": "125 barg"
         },
         "hotspotInCanvas": true,
-        "ack": "00:10:42.923 ✓ context.ack from pid {\"selection\":\"f7950755-6c60-47c1-aa8b-9576a908a572\",\"panel\":\"pid\",\"handled\":true} 676 ms"
+        "ack": "01:35:38.158 ✓ context.ack from pid {\"selection\":\"d9d96764-f7bc-4887-8c4e-c33c78c364d7\",\"panel\":\"pid\",\"handled\":true} 532 ms"
       }
     },
     {
@@ -154,12 +154,12 @@
       "name": "clicking the PT-2102A hotspot selects SCS-PT-2102A in the register and the DMS",
       "pass": true,
       "detail": {
-        "select": "00:11:03.870 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 6303 ms",
+        "select": "01:35:57.606 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1713 ms",
         "registerDetail": "SCS-PT-2102A",
         "dmsDocument": "JIC-SCS-IC-DS-PT2102A",
         "acks": {
-          "register": "00:11:08.558 ✓ context.ack from register {\"selection\":\"a7d2a3d4-d38a-479f-ab2f-512a95765209\",\"panel\":\"register\",\"handled\":true} 4688 ms",
-          "docs": "00:11:09.019 ✓ context.ack from docs {\"selection\":\"a7d2a3d4-d38a-479f-ab2f-512a95765209\",\"panel\":\"docs\",\"handled\":true} 5149 ms"
+          "register": "01:35:59.083 ✓ context.ack from register {\"selection\":\"ee29d110-f54e-48a9-a391-8da0be2cbcf8\",\"panel\":\"register\",\"handled\":true} 1477 ms",
+          "docs": "01:35:59.178 ✓ context.ack from docs {\"selection\":\"ee29d110-f54e-48a9-a391-8da0be2cbcf8\",\"panel\":\"docs\",\"handled\":true} 1572 ms"
         }
       }
     },
@@ -171,7 +171,7 @@
         "itemTag": "PT-2102A",
         "plantTag": "SCS-PT-2102A",
         "bubbleOpen": true,
-        "select": "00:11:03.870 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 6303 ms"
+        "select": "01:35:57.606 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1713 ms"
       }
     },
     {
@@ -179,7 +179,7 @@
       "name": "Show in Model sends context.select for the item's plant tag with its native tag",
       "pass": true,
       "detail": {
-        "select": "00:11:17.546 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 2779 ms"
+        "select": "01:36:00.945 ✓ context.select from pid to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PT-2102A\"},\"resolvedFrom\":\"PT-2102A\",\"origin\":\"pid\"} 1430 ms"
       }
     },
     {
@@ -216,7 +216,7 @@
         "drawing": "JIC-SCS-PR-PID-3102",
         "state": "Not on a generated drawingE-3102 is on JIC-SCS-PR-PID-3102 rev C1. No sheet has been generated for this drawing yet; its P&ID record is in Properties.",
         "pidDesignPressure": "250 barg",
-        "ack": "00:11:33.557 ✓ context.ack from pid {\"selection\":\"147bc21b-513e-4c30-86a2-0191f95c4aad\",\"panel\":\"pid\",\"handled\":true} 935 ms"
+        "ack": "01:36:07.047 ✓ context.ack from pid {\"selection\":\"2590a9c3-76f7-466f-808a-8112bb1658dc\",\"panel\":\"pid\",\"handled\":true} 197 ms"
       }
     },
     {
@@ -252,9 +252,9 @@
       "name": "every source app sends frame-ancestors with the shell origin only",
       "pass": true,
       "detail": {
-        "register": "frame-ancestors http://localhost:3800",
-        "docs": "frame-ancestors http://localhost:3800",
-        "pid": "frame-ancestors http://localhost:3800"
+        "register": "frame-ancestors http://localhost:4000",
+        "docs": "frame-ancestors http://localhost:4000",
+        "pid": "frame-ancestors http://localhost:4000"
       }
     },
     {
@@ -265,8 +265,8 @@
         "secretsSearchedFor": 8,
         "searched": {
           "messageLog": 83,
-          "urls": 451,
-          "serverLog": 122
+          "urls": 449,
+          "serverLog": 123
         },
         "leaks": []
       }
