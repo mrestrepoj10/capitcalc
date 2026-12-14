@@ -1,25 +1,35 @@
 {
   "messageLog": [
-    "17:06:33.619 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "17:06:33.658 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "17:06:33.696 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "17:06:33.734 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "17:06:35.393 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "17:06:36.516 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} ",
-    "17:06:42.763 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "17:06:42.795 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "17:06:42.822 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "17:06:42.847 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "17:06:44.142 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "17:06:44.737 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
-    "17:06:45.329 ✓ context.select from register {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} "
+    "00:03:56.133 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:03:56.256 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:03:56.329 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:03:56.374 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:03:56.465 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:03:56.487 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:03:56.521 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:03:56.598 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:03:58.745 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "00:03:59.490 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 223 ms",
+    "00:03:59.713 ◐ context.ack from docs {\"selection\":\"e5caffde-9f8b-4248-b240-592f3e7b37f0\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 223 ms",
+    "00:04:04.156 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:04:04.225 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:04:04.371 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:04:04.443 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:04:11.412 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:04:11.507 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "00:04:11.604 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "00:04:11.688 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "00:04:14.656 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "00:04:15.552 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
+    "00:04:16.328 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 66 ms",
+    "00:04:16.394 ◐ context.ack from docs {\"selection\":\"b1054e4b-31fe-45ee-96d4-2b9a113a9a27\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 66 ms"
   ],
   "shellReceived": [
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "310f0d28-2b37-48ad-b400-79d052275124",
-      "ts": 1797181593583,
+      "id": "84257fdc-ab0e-4dc9-878e-1a7114e63228",
+      "ts": 1797206636038,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -38,8 +48,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "ef3c88ee-12f7-4c4d-93b0-0c14e856f742",
-      "ts": 1797181593590,
+      "id": "6cfecf33-14c9-4ce2-bdf1-3bc3b2f7f822",
+      "ts": 1797206636054,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -52,8 +62,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "7cd4b2ca-0065-4f62-bb9a-979b69d10b46",
-      "ts": 1797181593602,
+      "id": "4300c106-b115-4fc1-ba70-aa8ce766e3c4",
+      "ts": 1797206636074,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -72,8 +82,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "dd172468-72e9-4def-be9d-43f22d8e2492",
-      "ts": 1797181593602,
+      "id": "c469f533-9219-4a89-abe9-8dbbf4bb2b6a",
+      "ts": 1797206636075,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -86,8 +96,76 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "62688d30-4676-4761-b6af-dcfe55ec2f6d",
-      "ts": 1797181595361,
+      "id": "922a1bb8-5a58-4589-b680-d13f183c7ca4",
+      "ts": 1797206636439,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0a78577a-fbeb-4800-a3c0-0b1f7ee6b2e6",
+      "ts": 1797206636440,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e53920b0-d22d-4dce-8bfe-5ff956422e0e",
+      "ts": 1797206636450,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "8ee7a7bc-1416-429d-8a3b-63ec4c9bacba",
+      "ts": 1797206636451,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a7896bc2-7cd2-4c7c-9f7a-b6d95c62464b",
+      "ts": 1797206638675,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -103,8 +181,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "8d57316b-635e-4db3-910c-c3e1f02074ab",
-      "ts": 1797181596472,
+      "id": "e5caffde-9f8b-4248-b240-592f3e7b37f0",
+      "ts": 1797206639456,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -118,8 +196,90 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "d72bdb61-d5ef-4176-ad15-64cd9a0f6986",
-      "ts": 1797181602496,
+      "id": "d8c0c683-df9a-4bd6-978b-358e25051d25",
+      "ts": 1797206639582,
+      "from": "docs",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "e5caffde-9f8b-4248-b240-592f3e7b37f0",
+        "panel": "docs",
+        "handled": false,
+        "reason": "not signed in to the Document Register; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0c4f6354-8ddf-4571-85cc-4ae4e4e4c7d7",
+      "ts": 1797206644127,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e5e60102-bdc1-4e58-9f28-83ed53c4aecc",
+      "ts": 1797206644127,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "886bbd9b-d1ea-4624-aba4-74632c01d9ab",
+      "ts": 1797206644133,
+      "from": "docs",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "docs",
+        "title": "Document Register",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a30823ec-ec8b-4ce3-9226-c170ef678b14",
+      "ts": 1797206644133,
+      "from": "docs",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "18ac4f62-7087-4b50-bad7-7167d03af299",
+      "ts": 1797206650830,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -138,8 +298,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "73d7b0ae-feb9-42f5-a8da-39b7c55c0224",
-      "ts": 1797181602496,
+      "id": "cbff65c2-7a77-43ee-9031-c2d39ff3f6fa",
+      "ts": 1797206650830,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -155,8 +315,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "52a8c8ea-ec7a-4c9f-bcbc-64cb2c3a8a9d",
-      "ts": 1797181602542,
+      "id": "3e3da180-2363-4fa4-a4d1-47e04b6dcdbf",
+      "ts": 1797206650899,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -175,8 +335,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "db3da62c-7704-4158-9a3c-67b31a53b939",
-      "ts": 1797181602543,
+      "id": "7d4f319b-2c0e-4ef2-8bb5-ff4a2169b76b",
+      "ts": 1797206650900,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -192,8 +352,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "97177134-1e4a-4d94-8ba1-026220ce1fed",
-      "ts": 1797181604139,
+      "id": "ae291715-3e82-4760-b498-6b5a9fc3e5d4",
+      "ts": 1797206654650,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -206,8 +366,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e030ea75-89bb-4694-b41d-61c2b56a5bf6",
-      "ts": 1797181604736,
+      "id": "50d4d910-d0ae-4377-a3f3-8e3a5fa45c85",
+      "ts": 1797206655550,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -223,8 +383,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "9264e34a-f8d8-45ec-829a-db926dbdff9b",
-      "ts": 1797181605296,
+      "id": "b1054e4b-31fe-45ee-96d4-2b9a113a9a27",
+      "ts": 1797206656295,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -233,6 +393,20 @@
           "id": "SCS-P-2101B"
         },
         "origin": "register"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "60327f66-8a96-442e-8511-6b12dd6cc768",
+      "ts": 1797206656361,
+      "from": "docs",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "b1054e4b-31fe-45ee-96d4-2b9a113a9a27",
+        "panel": "docs",
+        "handled": false,
+        "reason": "not signed in to the Document Register; selection kept for after sign-in"
       }
     }
   ]

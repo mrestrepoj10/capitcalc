@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-13T17:06:46.765Z",
+  "ranAt": "2026-12-14T00:04:19.079Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
-  "shell": "http://localhost:3000",
-  "register": "http://127.0.0.1:3101",
+  "shell": "http://localhost:3600",
+  "register": "http://127.0.0.1:3701",
   "checks": [
     {
       "id": "a",
@@ -13,8 +13,8 @@
         "browserSent": "cross-site",
         "secFetchDest": "iframe",
         "registerServerSaw": "cross-site",
-        "shell": "http://localhost:3000",
-        "register": "http://127.0.0.1:3101"
+        "shell": "http://localhost:3600",
+        "register": "http://127.0.0.1:3701"
       }
     },
     {
@@ -23,7 +23,7 @@
       "pass": true,
       "detail": {
         "contentDocument": "null",
-        "documentAccess": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://localhost:3000\" from accessing a cross-origin frame."
+        "documentAccess": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://localhost:3600\" from accessing a cross-origin frame."
       }
     },
     {
@@ -32,7 +32,7 @@
       "pass": true,
       "detail": {
         "status": 200,
-        "shown": "Suction pressure 61 barg submitted for approval. The value changes when an approver approves it."
+        "shown": "Submitted for approval: 61 barg. The value changes when an approver approves it."
       }
     },
     {
@@ -47,7 +47,7 @@
         "httpOnly": true,
         "setCookieAttributes": [
           "path=/",
-          "expires=mon, 14 dec 2026 01:06:35 gmt",
+          "expires=mon, 14 dec 2026 08:03:58 gmt",
           "max-age=28800",
           "secure",
           "httponly",
@@ -72,7 +72,7 @@
       "detail": {
         "viaUi": {
           "status": 403,
-          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: 1600 kW."
         },
         "directFetch": {
           "status": 403,
@@ -89,19 +89,23 @@
       "detail": {
         "secretsSearchedFor": 5,
         "searched": {
-          "messageLog": 13,
-          "shellReceived": 13,
-          "urls": 209,
-          "serverLog": 31
+          "messageLog": 23,
+          "shellReceived": 23,
+          "urls": 262,
+          "serverLog": 0
         },
         "statusEntries": [
-          "17:06:33.658 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "17:06:33.734 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "17:06:35.393 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "17:06:42.795 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "17:06:42.847 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "17:06:44.142 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "17:06:44.737 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
+          "00:03:56.256 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:03:56.374 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:03:56.487 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:03:56.598 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:03:58.745 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "00:04:04.225 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:04:04.443 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:04:11.507 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "00:04:11.688 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "00:04:14.656 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "00:04:15.552 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
         ],
         "leaks": []
       }

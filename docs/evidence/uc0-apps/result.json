@@ -1,18 +1,19 @@
 {
-  "ranAt": "2026-12-13T17:08:37.745Z",
+  "ranAt": "2026-12-14T00:01:51.854Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
-    "shell": "http://localhost:3000",
-    "register": "http://127.0.0.1:3101",
-    "docs": "http://127.0.0.2:3102",
-    "pid": "http://127.0.0.3:3103",
-    "twin": "http://127.0.0.4:3104",
-    "falkor": "http://127.0.0.5:3105",
-    "ecl": "http://127.0.0.6:3106",
-    "findings": "http://127.0.0.7:3107",
-    "cms": "http://127.0.0.8:3108",
-    "tracking": "http://127.0.0.9:3109"
+    "shell": "http://localhost:3600",
+    "register": "http://127.0.0.1:3701",
+    "docs": "http://127.0.0.2:3702",
+    "pid": "http://127.0.0.3:3703",
+    "twin": "http://127.0.0.4:3704",
+    "falkor": "http://127.0.0.5:3705",
+    "ecl": "http://127.0.0.6:3706",
+    "findings": "http://127.0.0.7:3707",
+    "cms": "http://127.0.0.8:3708",
+    "tracking": "http://127.0.0.9:3709",
+    "schedule": "http://127.0.0.10:3710"
   },
   "checks": [
     {
@@ -23,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "17:07:32.377 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 591 ms",
-          "17:07:32.968 ✓ context.ack from docs {\"selection\":\"2e354271-eb5b-4e4c-bb28-69b2696f3c4b\",\"panel\":\"docs\",\"handled\":true} 591 ms"
+          "23:59:31.700 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 931 ms",
+          "23:59:32.631 ✓ context.ack from docs {\"selection\":\"0b02acf3-dd10-4001-a057-c1f7339b8e26\",\"panel\":\"docs\",\"handled\":true} 931 ms"
         ]
       }
     },
@@ -35,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "17:07:36.216 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 1296 ms",
-          "17:07:37.512 ✓ context.ack from register {\"selection\":\"8e29d418-e26d-4d61-942b-45dd8c2d3ecf\",\"panel\":\"register\",\"handled\":true} 1296 ms"
+          "23:59:36.976 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 1763 ms",
+          "23:59:38.739 ✓ context.ack from register {\"selection\":\"25273722-d8c5-4c6b-9040-d8164638500e\",\"panel\":\"register\",\"handled\":true} 1763 ms"
         ]
       }
     },
@@ -70,25 +71,93 @@
         "status": 200,
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "logEntries": [
-          "13.12.2026 17:07ApproverApprovedDischarge pressure(blank)125 barg",
-          "13.12.2026 17:07Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "14.12.2026 00:00ApproverApprovedDischarge pressure(blank)125 barg",
+          "13.12.2026 23:59Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
     {
       "id": "reviewer-403",
-      "name": "the reviewer's submit is refused with 403 by the server, through the UI and a direct call",
+      "name": "the reviewer's submit is refused with 403 by the server, through the UI and a direct call; the UI shows it at the field, out of edit mode, with the stored value",
       "pass": true,
       "detail": {
         "viaUi": {
           "status": 403,
-          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access. Nothing was submitted."
+          "shown": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: 125 barg.",
+          "atField": true,
+          "editModeLeft": true,
+          "storedAfter": "125 barg",
+          "inView": true
         },
         "directFetch": {
           "status": 403,
           "body": {
             "error": "your role (Project reviewer) has read-only access"
           }
+        }
+      }
+    },
+    {
+      "id": "attribute-context",
+      "name": "picking discharge pressure in the register carries the attribute; the DMS marks the datasheet's value in view, at least 16 px tall, and it reads 125 (OCR)",
+      "pass": true,
+      "detail": {
+        "registerRowMarked": "true",
+        "messageCarriesAttribute": true,
+        "dmsListGivesWay": "true",
+        "mark": {
+          "x": 1828.875,
+          "y": 585.296875,
+          "width": 31.59375,
+          "height": 21.0625,
+          "inDmsFrame": true
+        },
+        "ocr": "125"
+      }
+    },
+    {
+      "id": "session-keeps-context",
+      "name": "after each app signs out and in again, the register shows the tag and the DMS its datasheet: a handled ack still holds",
+      "pass": true,
+      "detail": {
+        "register": true,
+        "docs": true
+      }
+    },
+    {
+      "id": "subsystem-documents",
+      "name": "a sub-system selection lists the sub-system's documents in the DMS and chooses none",
+      "pass": true,
+      "detail": {
+        "rows": 54,
+        "expected": 54,
+        "selected": 0
+      }
+    },
+    {
+      "id": "story-previews",
+      "name": "every document the tour lands on has a generated preview, served as an image",
+      "pass": true,
+      "detail": {
+        "JIC-SCS-IC-DS-PT1191A": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-SCS-EL-DS-PM2101A": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-NKS-VM-2101": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-TIE-SU-DS-PLET4162": {
+          "preview": true,
+          "image": "200 image/png"
+        },
+        "JIC-SCS-ME-DS-K1101B": {
+          "preview": true,
+          "image": "200 image/png"
         }
       }
     },
@@ -113,6 +182,16 @@
       }
     },
     {
+      "id": "frame-scroll",
+      "name": "at a panel's size an outside selection scrolls the grid to the row and leaves the app bar in place",
+      "pass": true,
+      "detail": {
+        "documentScrollTop": 0,
+        "appBarTop": 0,
+        "rowInGrid": true
+      }
+    },
+    {
       "id": "deep-links",
       "name": "deep links select by URL in both apps; a document without a generated preview says so",
       "pass": true,
@@ -133,8 +212,8 @@
       "name": "both apps send frame-ancestors with the shell origin only",
       "pass": true,
       "detail": {
-        "register": "frame-ancestors http://localhost:3000",
-        "docs": "frame-ancestors http://localhost:3000"
+        "register": "frame-ancestors http://localhost:3600",
+        "docs": "frame-ancestors http://localhost:3600"
       }
     },
     {
@@ -153,11 +232,11 @@
       "name": "no message, URL or server log line carries a sign-in code or session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 12,
+        "secretsSearchedFor": 16,
         "searched": {
-          "messageLog": 36,
-          "urls": 658,
-          "serverLog": 154
+          "messageLog": 44,
+          "urls": 838,
+          "serverLog": 0
         },
         "leaks": []
       }
