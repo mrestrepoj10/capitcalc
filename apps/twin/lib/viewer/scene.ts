@@ -146,6 +146,8 @@ export interface Scene {
   setCamera(position: number[], target: number[]): void
   /** The target's bounding box on screen (a tag by its name), clipped to the panel. For the scripted checks of what the selection paints. */
   boundsOf(target: string | Target): { x0: number; y0: number; x1: number; y1: number } | null
+  /** The share of the panel (a grid of points) where the first thing a click would reach is the model's sea-surface reference. For the scripted checks of framing. */
+  seaSurfaceCover(): number
   destroy(): void
 }
 
@@ -636,6 +638,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   }
   let hidden: number[] = []
 
+  // ---- sea-surface reference ------------------------------------------------------------
+  /** The storey of the translucent disc at mean sea level and the north arrow on it: navigation aids, not physical items. */
+  const surfaceNodes = [...names].filter(([name]) => SEA_SURFACE.test(name)).flatMap(([, dbIds]) => dbIds)
+  const surfaceIds = new Set<number>()
+  for (const node of surfaceNodes) tree.enumNodeChildren(node, (dbId: number) => void surfaceIds.add(dbId), true)
+
   let overlayScene: unknown = null
   const groupDbIds = ({ subsystems = [], workPacks = [] }: Group) => {
     const within = new Set(subsystems)
@@ -759,6 +767,18 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
         y1: clamp(Math.max(...corners.map((c) => c.y)), height),
       }
     },
+    seaSurfaceCover() {
+      const [width, height] = [viewer.container.clientWidth, viewer.container.clientHeight]
+      const [columns, rows] = [32, 20]
+      let covered = 0
+      for (let i = 0; i < columns; i++) {
+        for (let j = 0; j < rows; j++) {
+          const hit = viewer.clientToWorld(((i + 0.5) * width) / columns, ((j + 0.5) * height) / rows, false) as { dbId?: number } | null
+          if (hit?.dbId !== undefined && surfaceIds.has(hit.dbId)) covered++
+        }
+      }
+      return covered / (columns * rows)
+    },
     async drawn() {
       // Two frames for the viewer to take in a change, then its final frame.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -790,6 +810,9 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
   }
 }
+
+/** The model's storey of the sea-surface reference, "SEA Sea surface reference (hide to see the hull)", as its viewpoints name it. */
+const SEA_SURFACE = /^SEA Sea surface reference\b/
 
 /** The overlay scene the assumption volumes are drawn in. */
 const VOLUMES = "capitcalc-volumes"

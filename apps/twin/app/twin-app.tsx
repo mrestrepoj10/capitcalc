@@ -766,6 +766,7 @@ function acquireScene(element: HTMLElement, model: ModelInfo, events: Parameters
           const rect = element.getBoundingClientRect()
           return box && { x0: rect.left + box.x0, y0: rect.top + box.y0, x1: rect.left + box.x1, y1: rect.top + box.y1 }
         },
+        seaSurfaceCover: () => s.seaSurfaceCover(),
       }
       return s
     })

@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { place, USE_CASES } from "../apps/shell/lib/layout.ts"
 import { finishOf, installsWorkPack, startOf } from "../packages/seed/src/xer.ts"
 import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, root, waitUp } from "./lib/dev-servers.mjs"
 
@@ -329,6 +330,13 @@ try {
     await page.mouse.click(point.x, point.y, { button })
   }
 
+  /**
+   * The share of the 3D Model panel the model's sea-surface reference (the disc at mean sea level and the
+   * north arrow on it) covers after each way the model frames work, read once the camera is at rest.
+   */
+  const seaSurface = []
+  const surfaceAfter = async (twinFrame, path) => seaSurface.push({ path, cover: Number((await twinFrame.evaluate(() => window.capitcalcTwin.seaSurfaceCover())).toFixed(4)) })
+
   await signIn("register", "Package engineer")
   await signIn("docs", "Package engineer")
   await signIn("pid", "Package engineer")
@@ -353,6 +361,7 @@ try {
   const ackA = messages.filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
   const selectA = await measures(since)
   await shot("02-select-pump-a.png")
+  await surfaceAfter(frameOf("twin"), `fly-to: ${PUMP_A} selected in the register`)
   const paintA = selectionPaint(join(evidence, "02-select-pump-a.png"), await boundsOf(PUMP_A))
   check("select-fly", `selecting ${PUMP_A} in the register selects it in the model and flies to it; the GlobalId matches the register`, ackA.includes('"handled":true') && globalId === twinData.tags[PUMP_A].globalId && selectA.some((m) => m.name === "twin:select-to-settled"), {
     ack: ackA,
@@ -848,6 +857,7 @@ try {
     await drawnOut()
     const flown = await cam()
     await shot("34-zoom-off-go-to.png")
+    await surfaceAfter(frameOf("twin"), `Go to ${PUMP_B} on the focus chip`)
     const boxFlown = await boundsOf(PUMP_B)
     check(
       "zoom-off",
@@ -858,6 +868,52 @@ try {
     // Back to the defaults for the checks that follow: these toggles are remembered in this browser.
     await zoom.click()
     await frames.twin.locator('[data-testid="toggle-zoom"][aria-pressed="true"]').waitFor()
+
+    // A click on a ghost selects what it ghosts: with Ghost others on and PUMP_B selected, PUMP_A is see-through,
+    // and a click where it is drawn picks it, at once. The point is where a click reaches PUMP_A with Ghost others off.
+    {
+      let point = await clickPoint(page, PUMP_A)
+      if (!point) {
+        await frames.twin.getByRole("button", { name: "Home view" }).click()
+        await drawnOut()
+        point = await clickPoint(page, PUMP_A)
+      }
+      await ghost.click()
+      await page.mouse.move(0, 0)
+      await drawnOut()
+      const selectedBefore = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
+      const messagesBefore = (await log()).length
+      if (point) await page.mouse.click(point.x, point.y)
+      const picked = await frames.twin
+        .getByTestId("focus-tag")
+        .filter({ hasText: PUMP_A })
+        .waitFor({ timeout: 15_000 })
+        .then(() => true, () => false)
+      const registerFollowed = await frames.register
+        .getByTestId("detail-tag")
+        .filter({ hasText: PUMP_A })
+        .waitFor({ timeout: 15_000 })
+        .then(() => true, () => false)
+      const sent = (await log()).slice(messagesBefore).filter((l) => l.includes("context.select from twin"))
+      const chip = (await frames.twin.getByTestId("focus-tag").count()) ? (await frames.twin.getByTestId("focus-tag").innerText()).trim() : null
+      await page.mouse.move(0, 0)
+      await drawnOut()
+      await shot("35-ghost-click.png")
+      const paint = selectionPaint(join(evidence, "35-ghost-click.png"), await boundsOf(PUMP_A))
+      await ghost.click()
+      await frames.twin.locator('[data-testid="toggle-ghost"][aria-pressed="false"]').waitFor()
+      // The checks that follow start from a selection.
+      if (!picked) {
+        await openTag(PUMP_A)
+        await frames.twin.getByTestId("focus-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
+      }
+      check(
+        "ghost-click",
+        `with Ghost others on and ${selectedBefore} selected, one click on ${PUMP_A}'s ghost selects ${PUMP_A}: the chip names it, it is drawn in the viewer's blue, and the twin sends context.select so the register follows`,
+        point !== null && picked && registerFollowed && sent.some((l) => l.includes(PUMP_A)) && paint.blueInBox >= 20,
+        { point, selectedBefore, chip, registerFollowed, sentByTwin: sent, paint }
+      )
+    }
   }
 
   // ---- the completion overlay over the whole model: painted, timed, and taken off cleanly --------
@@ -869,6 +925,7 @@ try {
     await frames.twin.getByRole("button", { name: "Home view" }).click()
     await drawnOut()
     await shot("11-before-overlay.png")
+    await surfaceAfter(frameOf("twin"), "Home")
     const toggle = frames.twin.getByTestId("overlay-completion")
     // Alternate on and off: each paint is the whole model's elements, or none.
     for (let i = 0; i < PAINT_ROUNDS * 2; i++) {
@@ -915,6 +972,40 @@ try {
       clearMs: stats(ms(false, "twin:overlay-paint")),
       clearToDrawnMs: stats(ms(false, "twin:overlay-drawn")),
     })
+  }
+
+  // ---- the late-material overlay frames what it flags (RFP 3.5 step 1, tour shot 59) ------------------
+  // Turned on from the Home view, the camera frames every element it gives a status (late, at risk or
+  // unknown), as a system selection frames its scope; the selection stays as it was.
+  {
+    const materials = JSON.parse(readFileSync(join(root, "apps/twin/data/overlays/materials.json"), "utf8"))
+    const flagged = Object.keys(materials.byTag)
+    await frames.twin.getByRole("button", { name: "Home view" }).click()
+    await drawnOut()
+    const focusBefore = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
+    await frames.twin.getByTestId("overlay-materials").click()
+    await frames.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
+    await drawnOut()
+    await shot("36-materials-framed.png")
+    await surfaceAfter(frameOf("twin"), "the late-material overlay turned on")
+    const legendLeft = await frames.twin.getByTestId("overlay-legend").evaluate((el) => el.getBoundingClientRect().left)
+    const seen = await frameOf("twin").evaluate((tags) => Object.fromEntries(tags.map((t) => [t, window.capitcalcTwin.boundsOf(t)])), flagged)
+    const inModel = flagged.filter((t) => seen[t])
+    // On screen: some of its box inside the panel, left of the legend.
+    const offScreen = inModel.filter((t) => !(seen[t].x1 > seen[t].x0 && seen[t].y1 > seen[t].y0 && seen[t].x0 < legendLeft))
+    const colours = Object.fromEntries(materials.statuses.map((s) => [s.key, s.colour]))
+    const frameBox = await page.locator('[data-panel="twin"] iframe').boundingBox()
+    const crop = ["-crop", `${Math.floor(legendLeft - 4)}x${Math.floor(frameBox.height)}+0+0`]
+    const pixels = chroma(join(evidence, "36-materials-framed.png"), [colours.late, colours["at-risk"]], crop)
+    const focusAfter = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
+    await frames.twin.getByTestId("overlay-close").click()
+    await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
+    check(
+      "materials-frames",
+      `turned on from the Home view, the late or at-risk material overlay frames every element it gives a status: all ${inModel.length} flagged tags with a model object are on screen, clear of the legend, late and at-risk colours show, and the selection (${focusBefore}) stays`,
+      inModel.length > 0 && offScreen.length === 0 && pixels[colours.late] >= 50 && pixels[colours["at-risk"]] >= 5 && focusAfter === focusBefore,
+      { flagged: flagged.length, withModelObject: inModel.length, offScreen, pixels, focusBefore, focusAfter }
+    )
   }
 
   // ---- a new session shows the context the last one showed (shot 24: a persona switch) ------------
@@ -1144,6 +1235,7 @@ try {
       const framed = await cam()
       await uc1.waitForTimeout(3000)
       await twinShot("18c-uc1-go-to.png")
+      await surfaceAfter(twinFrame(), `Go to sub-system ${SUBSYSTEM} (UC1, Zoom to selection off)`)
       const legendStill = await legend.getAttribute("data-scope")
       check(
         "uc1-toggles",
@@ -1151,6 +1243,54 @@ try {
         flights === 0 && moved(shown, home) < 0.01 && ghostOn.stage >= 200 && ghostOn.steel < 0.3 * ghostOff.steel && ghostOff.stage >= 200 && fit.length > 0 && moved(home, framed) > 1 && legendStill === SUBSYSTEM,
         { flightsMeasured: flights, cameraToHomeM: moved(shown, home), ghostOn, ghostOff, goTo: { fitToSettledMs: fit, cameraMovedM: moved(home, framed) }, legendScope: legendStill }
       )
+
+      // The focus chip with Go to, at the width the 3D Model panel has in the UC0, UC1 and UC4 layouts on a
+      // 1920 by 1200 screen with every panel present: the sub-system's name wraps (two lines at most) and is
+      // never cut, and the chip stays inside the panel, clear of the toolbar and the legend.
+      {
+        const iframe = uc1.locator('[data-panel="twin"] iframe')
+        const stage = await uc1.getByTestId("stage").boundingBox()
+        const viewport = uc1.viewportSize()
+        const bodyInset = (await uc1.locator('section.panel[data-panel="twin"]').boundingBox()).height - (await iframe.boundingBox()).height
+        const box = { x: 0, y: 0, w: 1920 - (viewport.width - stage.width), h: 1200 - (viewport.height - stage.height) }
+        const saved = await iframe.evaluate((el) => ({ width: el.style.width, height: el.style.height }))
+        const fits = {}
+        for (const uc of ["uc0", "uc1", "uc4"]) {
+          const rect = place(USE_CASES.find((u) => u.id === uc).tree, box).rects.twin
+          const size = { width: rect.w, height: Math.round(rect.h - bodyInset) }
+          await iframe.evaluate((el, { width, height }) => Object.assign(el.style, { width: `${width}px`, height: `${height}px` }), size)
+          await twin.getByTestId("focus-go-to").waitFor()
+          await uc1.waitForTimeout(500)
+          fits[uc] = {
+            ...size,
+            ...(await twinFrame().evaluate(() => {
+              const chip = document.querySelector('[data-testid="focus-chip"]')
+              const name = chip.querySelector('[data-testid="focus-tag"]')
+              const range = document.createRange()
+              range.selectNodeContents(name)
+              const c = chip.getBoundingClientRect()
+              const overlap = (b) => Boolean(b) && c.left < b.right && b.left < c.right && c.top < b.bottom && b.top < c.bottom
+              return {
+                name: name.textContent,
+                lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+                cut: name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1,
+                goTo: chip.querySelector('[data-testid="focus-go-to"]') !== null,
+                inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight,
+                overToolbar: overlap(document.querySelector('[role="toolbar"]')?.getBoundingClientRect()),
+                overLegend: overlap(document.querySelector('[data-testid="overlay-legend"]')?.getBoundingClientRect()),
+              }
+            })),
+          }
+          await twinShot(`18d-uc1-chip-${uc}-width.png`)
+        }
+        await iframe.evaluate((el, s) => Object.assign(el.style, s), saved)
+        check(
+          "chip-fit",
+          `with Go to shown, the focus chip's "${fits.uc0.name}" is never cut at the 3D Model's width in the UC0, UC1 and UC4 layouts (${Object.values(fits).map((f) => f.width).join(", ")} px at 1920 by 1200): at most two lines, inside the panel, clear of the toolbar and the legend`,
+          Object.values(fits).every((f) => f.goTo && !f.cut && f.lines <= 2 && f.inside && !f.overToolbar && !f.overLegend),
+          fits
+        )
+      }
       // Back to the defaults for the checks that follow.
       await twin.getByTestId("toggle-zoom").click()
       await twin.locator('[data-testid="toggle-zoom"][aria-pressed="true"]').waitFor()
@@ -1214,6 +1354,7 @@ try {
     await uc2.waitForFunction(() => document.querySelector('[data-testid="message-log"]')?.textContent?.includes("context.ack from twin"), null, { timeout: 20_000 })
     await uc2.waitForTimeout(5000)
     await twinShot("20-uc2-activity-selected.png")
+    await surfaceAfter(twinFrame(), `activity ${WORK_PACK_ACTIVITY} (UC2 context link)`)
     const workPack = byId.get(WORK_PACK_ACTIVITY)
     const chipText = await chip.innerText()
     const ack = (await uc2Log()).filter((l) => l.includes("context.ack from twin")).at(-1) ?? ""
@@ -1419,6 +1560,7 @@ try {
       }
       await uc2.waitForTimeout(5000)
       await twinShot("24b-uc2-4d-conflict-in-model.png")
+      await surfaceAfter(twinFrame(), `conflict ${resolvedId} opened in the 4D review`)
       const inCurrent = { marks: await marksOf(), labels: await labelsOf(), conflictToSettledMs: framed }
       const assumptions = (l) => temporary.every((id) => l.some((x) => x.id === id && x.tone === "assumption" && /demonstration assumption/.test(x.text)))
       const conflictLabel = (l, struck) => l.some((x) => x.id === resolvedId && x.tone === "conflict" && x.struck === String(struck) && /derived|resolved/.test(x.text))
@@ -1466,6 +1608,7 @@ try {
     })
     await uc2.waitForTimeout(4000)
     await twinShot("25-uc2-4d-look-ahead.png")
+    await surfaceAfter(twinFrame(), `the 1-month look-ahead, after ${clicked} picked in the compare list`)
     // RFP 3.3 step 1: the look-ahead marks the work planned to start inside it that has not started yet.
     {
       const inWindow = installs.filter((a) => keyAt(a.activityId, "current", lookAhead.from) === "not-started" && dates[a.activityId].current[0] >= lookAhead.from && dates[a.activityId].current[0] <= lookAhead.to)
@@ -1706,6 +1849,7 @@ try {
       const flown = await cam()
       await uc2.waitForTimeout(4000)
       await twinShot("28d-uc2-4d-zoom-off-go-to.png")
+      await surfaceAfter(twinFrame(), "Go to an activity on the 4D overlay")
       const legendShown = await twin.getByTestId("overlay-legend").getAttribute("data-overlay")
       check(
         "uc2-toggles",
@@ -1783,6 +1927,16 @@ try {
     messageLog.push(...(await uc2Log()))
     await uc2.close()
   }
+
+  // ---- the sea-surface reference never stands between the camera and the work ----------------------
+  // In the compact layout the water is shallow: a camera framing a group from above stood above the sea
+  // surface, and the disc and the north arrow on it covered the work (tour shot 34).
+  check(
+    "sea-surface",
+    `after every way the model frames work (${seaSurface.map((r) => r.path).join("; ")}), no part of the panel shows the sea-surface reference in front of it`,
+    seaSurface.length >= 9 && seaSurface.every((r) => r.cover === 0),
+    seaSurface
+  )
 
   // ---- deep link, top level -------------------------------------------------------------------
   // Top level is another cookie partition than the frame in the shell: sign in again, as a person would.
