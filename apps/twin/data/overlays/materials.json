@@ -15,10 +15,26 @@
    "colour": "#ffb02e",
    "meaning": "On hold: Fabrication is complete and the vendor inspection release is held by an outstanding vendor action; At risk: Forecast arrival is fewer than 14 days before the required-on-site date",
    "source": "M-03, M-05"
+  },
+  {
+   "key": "unknown",
+   "label": "Unknown",
+   "colour": "#eceef0",
+   "meaning": "Receipt records are missing or contradict each other; never counted as delivered, or no forecast arrival is reported",
+   "source": "M-01"
   }
  ],
+ "noStatus": {
+  "label": "On plan or not tracked",
+  "meaning": "Delivered, on track or behind plan with float to spare, or no material line in the procurement feed"
+ },
  "bySubsystem": {},
  "byTag": {
+  "SCS-PT-1107A": "unknown",
+  "DN300-PG-1125": "unknown",
+  "SCS-ZT-1113B": "unknown",
+  "SCS-VT-1105B": "unknown",
+  "SCS-FT-1141": "unknown",
   "TIE-PLET-4162": "at-risk",
   "DN900-PG-4161": "late",
   "TIE-HV-4162": "late",
@@ -33,6 +49,7 @@
   "TIE-HC-4163": "late",
   "TIE-PT-4164": "late",
   "TIE-ZT-4164": "late",
+  "FCS-CP-6151D": "unknown",
   "FCS-VSD-6111C": "late",
   "FCS-CU-6113C": "late",
   "FCS-TX-6112C": "late",

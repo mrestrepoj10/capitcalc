@@ -1,6 +1,6 @@
 {
  "id": "schedule",
- "source": "Primavera JIC-SYN, data date 2026-12-13; seed at model 0ba6787",
+ "source": "Primavera JIC-SYN, data date 2026-12-13; model version 0ba6787",
  "statuses": [
   {
    "key": "not-started",
@@ -13306,7 +13306,7 @@
    {
     "id": "CF-02",
     "kind": "work_area_overlap",
-    "description": "Installation of 41-02 Rigid Tie-in Spools with CSV Ningaloo Venture overlaps live completion work of 1 other sub-systems on TIE",
+    "description": "Installation of 41-02 Rigid Tie-in Spools with CSV Ningaloo Venture overlaps live completion work of 1 other sub-system on TIE",
     "from": "2026-12-10",
     "to": "2026-12-14",
     "activities": [
@@ -13359,7 +13359,7 @@
    {
     "id": "CF-04",
     "kind": "work_area_overlap",
-    "description": "Installation of 55-02 HV Jumpers with CSV Ningaloo Venture overlaps live completion work of 1 other sub-systems on TIE",
+    "description": "Installation of 55-02 HV Jumpers with CSV Ningaloo Venture overlaps live completion work of 1 other sub-system on TIE",
     "from": "2026-12-27",
     "to": "2027-01-01",
     "activities": [
@@ -13386,7 +13386,7 @@
    {
     "id": "CF-05",
     "kind": "work_area_overlap",
-    "description": "Installation of 61-05 Compressor Drive C with PSV Dampier Supply overlaps live completion work of 1 other sub-systems on FCS",
+    "description": "Installation of 61-05 Compressor Drive C with PSV Dampier Supply overlaps live completion work of 1 other sub-system on FCS",
     "from": "2027-01-16",
     "to": "2027-01-27",
     "activities": [

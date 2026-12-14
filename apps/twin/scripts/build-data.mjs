@@ -71,6 +71,15 @@ for (const link of links) {
   linksByTag.get(link.tag).push(link)
 }
 
+// RFP 3.2 step 3: the card names a tag's check sheets by type and opens them in the iPIMS CMS.
+// Only the counts, which completing a sheet never changes; their status is the CMS's to show.
+const checksheetsByTag = new Map()
+for (const c of readFileSync(join(here, "../../../packages/seed/data/cms/cms_checksheets.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))) {
+  const counts = checksheetsByTag.get(c.tag) ?? { A: 0, B: 0 }
+  counts[c.type] = (counts[c.type] ?? 0) + 1
+  checksheetsByTag.set(c.tag, counts)
+}
+
 const tags = {}
 const aliases = {}
 for (const r of register) {
@@ -112,6 +121,7 @@ for (const r of register) {
       vendorTag: r.vendor_tag,
       purchaseOrder: material ? { number: material.po_number, line: material.po_line, stage: material.stage } : null,
     },
+    checksheets: checksheetsByTag.get(r.tag) ?? null,
     drawings,
     documents: (linksByTag.get(r.tag) ?? [])
       .filter((l) => !drawn.has(l.document))
@@ -182,7 +192,7 @@ function buildCompletion() {
   }
   return {
     id: "completion",
-    source: `iPIMS CMS, seed at model ${seedCommit}`,
+    source: `iPIMS CMS, model version ${seedCommit}`,
     // The seed's stage colours, the CMS's own swatches (packages/seed/src/cms.ts).
     statuses: statuses.map((s) => ({ key: s.stage, label: s.stage, colour: s.colour, meaning: s.meaning, source: s.sourceRule })),
     bySubsystem: Object.fromEntries(subsystems.map((s) => [s.subsystem, s.stage])),
@@ -196,7 +206,7 @@ function buildCompletion() {
  * grey and from the selection blue under protanopia and deuteranopia (validator run in
  * docs/evidence/tracking/overlay-palette.txt). Red is late; amber is at risk of it.
  */
-const EXPOSURE_COLOUR = { late: "#ff4d5e", "at-risk": "#ffb02e" }
+const EXPOSURE_COLOUR = { late: "#ff4d5e", "at-risk": "#ffb02e", unknown: "#eceef0" }
 
 /**
  * UC4 (RFP 3.5 step 1): every tag whose material is late for its need date or at risk of it, by
@@ -209,21 +219,34 @@ function buildMaterials() {
   const byTag = {}
   const unmodelled = {}
   for (const s of deriveMaterials(feeds)) {
-    if (!s.risk.exposure) continue
-    byTag[s.tag] = s.risk.exposure
+    // Unknown is the tracking panel's own count (rule M-01 and no forecast): records missing or
+    // contradicting each other, never folded into on plan (RFP 3.5).
+    const key = s.risk.exposure ?? (s.risk.status === "Unknown" ? "unknown" : null)
+    if (!key) continue
+    byTag[s.tag] = key
     if (!facts.get(s.materialId).hasModelObject) (unmodelled[s.subsystem.split(" ")[0]] ??= []).push(s.tag)
   }
   const rules = (exposure) => RISK_RULES.filter((r) => r.exposure === exposure)
   return {
     id: "materials",
     source: `tracking rules over the procurement feed as of ${asOf}`,
-    statuses: ["late", "at-risk"].map((key) => ({
-      key,
-      label: key === "late" ? "Late for need date" : "At risk",
-      colour: EXPOSURE_COLOUR[key],
-      meaning: rules(key).map((r) => `${r.status}: ${r.when}`).join("; "),
-      source: rules(key).map((r) => r.id).join(", "),
-    })),
+    statuses: [
+      ...["late", "at-risk"].map((key) => ({
+        key,
+        label: key === "late" ? "Late for need date" : "At risk",
+        colour: EXPOSURE_COLOUR[key],
+        meaning: rules(key).map((r) => `${r.status}: ${r.when}`).join("; "),
+        source: rules(key).map((r) => r.id).join(", "),
+      })),
+      {
+        key: "unknown",
+        label: "Unknown",
+        colour: EXPOSURE_COLOUR.unknown,
+        meaning: `${RISK_RULES.find((r) => r.status === "Unknown").when}, or no forecast arrival is reported`,
+        source: RISK_RULES.filter((r) => r.status === "Unknown").map((r) => r.id).join(", "),
+      },
+    ],
+    noStatus: { label: "On plan or not tracked", meaning: "Delivered, on track or behind plan with float to spare, or no material line in the procurement feed" },
     bySubsystem: {},
     byTag,
     unmodelled,
@@ -287,7 +310,7 @@ function buildSchedule() {
   const records = schedule.records
   return {
     id: "schedule",
-    source: `Primavera ${current.shortName}, data date ${current.dataDate}; seed at model ${seedCommit}`,
+    source: `Primavera ${current.shortName}, data date ${current.dataDate}; model version ${seedCommit}`,
     statuses: Object.entries(STATE_LABEL).map(([key, label]) => ({
       key,
       label,
@@ -318,7 +341,8 @@ function buildSchedule() {
       conflicts: records.conflicts.map((c) => ({
         id: c.id,
         kind: c.kind,
-        description: c.description,
+        // The model writes "of 1 other sub-systems"; the count decides the noun.
+        description: c.description.replace(/\b1 other sub-systems\b/, "1 other sub-system"),
         from: c.from,
         to: c.to,
         activities: c.activities,

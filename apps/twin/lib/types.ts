@@ -17,6 +17,8 @@ export interface TagRecord {
   aliases: { alias: string; type: string; provenance: "given" | "derived" }[]
   critical: { library: string; attributes: { key: string; label: string; unit: string | null; value: number | string | null }[] } | null
   vendor: { name: string | null; vendorTag: string | null; purchaseOrder: { number: string; line: number; stage: string } | null }
+  /** Check sheets the iPIMS CMS holds for the tag, by type (A, B); null for none. */
+  checksheets: { A: number; B: number } | null
   /** `grid` is the zone where the generated sheet placed the tag; null when no sheet is generated. */
   drawings: { number: string; kind: "P&ID" | "Layout"; revision: string | null; grid: string | null }[]
   documents: {
