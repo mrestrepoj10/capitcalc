@@ -200,6 +200,18 @@ function sendSelect(p, target) {
   )
 }
 
+/**
+ * The 3D Model panel's pixels, once the viewer has drawn its final frame of what it shows: on a loaded
+ * machine software WebGL can take longer than any fixed wait, and the shot showed the frame before.
+ */
+async function panelShot(p, file) {
+  const twin = p.frames().find((f) => f.url().startsWith(TWIN))
+  await twin
+    ?.evaluate(() => Promise.race([window.capitcalcTwin?.drawn(), new Promise((r) => setTimeout(r, 90_000))]))
+    .catch(() => {})
+  await p.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file), timeout: 120_000 })
+}
+
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null
@@ -233,7 +245,7 @@ try {
   }
   const origin = { register: REGISTER, docs: DOCS, pid: PID, twin: TWIN }
   const frameOf = (app) => page.frames().find((f) => f.url().startsWith(origin[app]))
-  const shot = (file) => page.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
+  const shot = (file) => panelShot(page, file)
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   // Software WebGL draws the full scene over several seconds after the camera rests;
   // screenshots wait for it so they show the model, not a half-drawn frame.
@@ -350,6 +362,62 @@ try {
       selectToHighlightMs: highlight,
       selectToSettledMs: settledMs,
       ack,
+    })
+    await drawnOut()
+  }
+
+  // ---- navigation stays on the object: orbit and zoom about what the camera looks at ---------------
+  // The viewer's own pivot stayed at the scene origin, about 4.7 km from the station, and its wheel
+  // dolly stepped by the distance to it: five notches moved the view 150 m and lost the pump. Now the pivot is
+  // what the camera looks at, and a wheel notch scales the distance to the point under the cursor.
+  {
+    const cam = () => frameOf("twin").evaluate(() => window.capitcalcTwin.camera())
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    const metres = (c) => ({ cameraToTarget: Number((dist(c.position, c.target) / c.metre).toFixed(2)), cameraToPivot: Number((dist(c.position, c.pivot) / c.metre).toFixed(2)), pivotToTarget: Number((dist(c.pivot, c.target) / c.metre).toFixed(2)) })
+    const panel = await page.locator('[data-panel="twin"] iframe').boundingBox()
+    const onScreen = async () => {
+      const b = await boundsOf(PUMP_A)
+      return Boolean(b && b.x1 - b.x0 >= 4 && b.y1 - b.y0 >= 4)
+    }
+    const selected = await cam()
+    // A 300 px orbit started on the seabed below the pump.
+    const x0 = panel.x + panel.width * 0.25
+    const y0 = panel.y + panel.height * 0.8
+    await page.mouse.move(x0, y0)
+    await page.mouse.down()
+    for (let i = 1; i <= 20; i++) {
+      await page.mouse.move(x0 + i * 15, y0 - i * 3)
+      await page.waitForTimeout(16)
+    }
+    await page.mouse.up()
+    await page.waitForTimeout(1000)
+    const orbited = await cam()
+    const orbitVisible = await onScreen()
+    // Wheel notches over the pump: four out, four in, the camera's distance read after each.
+    const over = (await frameOf("twin").evaluate((t) => window.capitcalcTwin.pointsOf(t), PUMP_A))[0]
+    if (over) await page.mouse.move(panel.x + over.x, panel.y + over.y)
+    const distances = [metres(await cam()).cameraToTarget]
+    for (const delta of [100, 100, 100, 100, -100, -100, -100, -100]) {
+      await page.mouse.wheel(0, delta)
+      await page.waitForTimeout(300)
+      distances.push(metres(await cam()).cameraToTarget)
+    }
+    const zoomVisible = await onScreen()
+    const ratios = distances.slice(1).map((d, i) => Number((d / distances[i]).toFixed(3)))
+    const [outs, ins] = [ratios.slice(0, 4), ratios.slice(4)]
+    const steady = (xs, lo, hi) => xs.every((r) => r >= lo && r <= hi) && Math.max(...xs) - Math.min(...xs) <= 0.02
+    await frames.twin.getByRole("button", { name: "Home view" }).click()
+    await page.waitForTimeout(2000)
+    const home = await cam()
+    const homeVisible = await onScreen()
+    const model = { x: Math.round((selected.model.max[0] - selected.model.min[0]) / selected.metre), y: Math.round((selected.model.max[1] - selected.model.min[1]) / selected.metre) }
+    const base = metres(selected).cameraToTarget
+    check("navigation", `with ${PUMP_A} selected the pivot is the point the camera looks at; a 300 px orbit keeps the pump on screen at its distance; each wheel notch over it scales the camera's distance by one steady ratio out (1.1 to 1.25) and in (0.8 to 0.9), four out and four in return to the start, and the pump stays on screen; Home frames the station (pivot under 1 km away) though the model spans ${model.x} by ${model.y} m`, metres(selected).pivotToTarget <= 1 && metres(orbited).cameraToPivot <= 1.5 * base && orbitVisible && over && steady(outs, 1.1, 1.25) && steady(ins, 0.8, 0.9) && Math.abs(distances.at(-1) / distances[0] - 1) <= 0.03 && zoomVisible && metres(home).cameraToPivot < 1000 && homeVisible, {
+      selected: metres(selected),
+      orbited: { ...metres(orbited), pumpOnScreen: orbitVisible },
+      wheel: { distances, outRatios: outs, inRatios: ins, pumpOnScreen: zoomVisible },
+      home: { ...metres(home), pumpOnScreen: homeVisible },
+      modelExtentMetres: model,
     })
     await drawnOut()
   }
@@ -621,7 +689,7 @@ try {
     const twin = uc1.frameLocator('[data-panel="twin"] iframe')
     const cms = uc1.frameLocator('[data-panel="cms"] iframe')
     const twinFrame = () => uc1.frames().find((f) => f.url().startsWith(TWIN))
-    const twinShot = (file) => uc1.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
+    const twinShot = (file) => panelShot(uc1, file)
     const uc1Log = () => uc1.getByTestId("message-log").locator("li").allTextContents()
     // The twin keeps its sign-in (same shell, same partition); the CMS signs in itself.
     await cms.getByRole("button", { name: "Sign in" }).and(cms.locator(":enabled")).waitFor({ timeout: 60_000 })
@@ -825,7 +893,7 @@ try {
     await uc2.goto(`${SHELL}/?uc=uc2&activity=${WORK_PACK_ACTIVITY}`)
     const twin = uc2.frameLocator('[data-panel="twin"] iframe')
     const twinFrame = () => uc2.frames().find((f) => f.url().startsWith(TWIN))
-    const twinShot = (file) => uc2.locator('[data-panel="twin"] iframe').screenshot({ path: join(evidence, file) })
+    const twinShot = (file) => panelShot(uc2, file)
     const uc2Log = () => uc2.getByTestId("message-log").locator("li").allTextContents()
     const chip = twin.getByTestId("focus-chip")
     await twin.locator('[data-model-state="ready"]').waitFor({ timeout: 180_000 })
