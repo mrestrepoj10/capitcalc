@@ -192,11 +192,10 @@ try {
   })
   await watchChips()
   await broadcast(PUMP_A)
-  // The header row only, so each shot is quick: the chips gone hollow, then as the first ones fill.
-  const headerRow = { x: 0, y: 48, width: 1920, height: 36 }
-  await page.screenshot({ path: join(evidence, "02a-sync-chips-hollow-closeup.png"), clip: headerRow, animations: "disabled" })
+  // The header row as the first chips fill. A shot takes long on a loaded machine, so the hollow
+  // state is proven by the recorded chip changes, not by this picture.
   await page.locator('[data-testid^="sync-chip-"][data-state="acked"]').first().waitFor({ timeout: 45_000 })
-  await page.screenshot({ path: join(evidence, "02b-sync-chips-filling-closeup.png"), clip: headerRow, animations: "disabled" })
+  await page.screenshot({ path: join(evidence, "02b-sync-chips-filling-closeup.png"), clip: { x: 0, y: 48, width: 1920, height: 36 }, animations: "disabled" })
   const midSync = await page.locator('[data-testid^="sync-chip-"]').evaluateAll((els) => els.map((e) => `${e.dataset.testid.slice(10)}:${e.dataset.state}`))
   const chips = await allAcked(PUMP_A)
   await shot("02-sync-chips-filled-1920.png")
@@ -862,8 +861,8 @@ try {
     () => ({ boxes: [...document.querySelectorAll(".panel:not([data-hidden]):not([data-leaving])")].map((e) => `${e.dataset.panel}@${[e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]}`), eclBody: document.querySelector('[data-panel="ecl"]')?.hasAttribute("data-awaiting") ?? null }),
     async () => {
       await page.getByTestId("replace-pid-with-ecl").click()
-      // Focus rests on the toast, which holds it, however long the ECL takes to load.
-      await page.getByTestId("toast").focus()
+      // The pointer rests on the toast, which holds it, however long the ECL takes to load (forced: mid-entry its list takes the pointer).
+      await page.getByTestId("toast").hover({ force: true })
       await page.locator('[data-panel="pid"]').waitFor({ state: "detached" })
       await page.locator('[data-panel="ecl"]:not([data-awaiting])').waitFor({ timeout: 60_000 })
       await page.locator('[data-testid="trust-ecl"]:not([data-trust="waiting"])').waitFor({ timeout: 60_000 }) // its hello
@@ -977,8 +976,8 @@ try {
       neighboursMoving: anims.filter((a) => a.effect.target !== ghost && /translate|inset/.test(JSON.stringify(a.effect.getKeyframes()))).map((a) => a.effect.target.dataset.panel),
     }
   })
-  // Focus rests on the toast, which holds it (and its Undo) however long the shot takes.
-  await page.getByTestId("toast").focus()
+  // The pointer rests on the toast, which holds it (and its Undo) however long the shot takes.
+  await page.getByTestId("toast").hover({ force: true })
   const removedMid = { ...leavingFrame, toast: await toastText() }
   await page.screenshot({ path: join(evidence, "22-remove-ecl-midframe-1920.png") })
   // 5. Undo mid-fade: the ECL turns back from where it is and loads again, in the very rect it had.
