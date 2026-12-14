@@ -21,7 +21,10 @@ const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)"
 const LAYOUT_MS = 280
 /** A seam's band holds until the panels on either side have acked, but never longer than this. */
 const HOLD_CAP_MS = 1500
-const FADE_MS = 100
+/** The band narrows into its 1 px seam as it fades: an exit, so quicker than the 300 ms travel. */
+const SETTLE_MS = 180
+/** The band is 9 px across; the seam it settles into is 1 px. */
+const SETTLED = 1 / 9
 const HEAD = 36
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -55,6 +58,7 @@ function neighboursOf(seam: Seam, rects: Record<string, Rect>): string[] {
 
 interface Band {
   el: HTMLElement
+  vertical: boolean
   neighbours: string[]
   grow: Animation
   fading: boolean
@@ -207,11 +211,16 @@ export function Stage({
     if (band.fading) return
     band.fading = true
     band.grow.finished.then(
-      () =>
+      () => {
+        // Narrows across the seam (its own axis stays full length), unless motion is reduced.
+        const across = band.vertical ? "scaleX" : "scaleY"
+        const along = band.vertical ? "scaleY(1)" : "scaleX(1)"
+        const keyframes = reduced() ? { opacity: [1, 0] } : { opacity: [1, 0], transform: [`${along} ${across}(1)`, `${along} ${across}(${SETTLED})`] }
         band.el
-          .animate({ opacity: [1, 0] }, { duration: FADE_MS, easing: EASE_OUT, fill: "forwards" })
+          .animate(keyframes, { duration: SETTLE_MS, easing: EASE_OUT, fill: "forwards" })
           .finished.then(() => band.el.getAnimations().forEach((a) => a.cancel()))
-          .catch(() => {}),
+          .catch(() => {})
+      },
       () => {} // a newer context took the band over
     )
   }
@@ -219,7 +228,9 @@ export function Stage({
     if (!sync || sync.id === lastSync.current) return
     lastSync.current = sync.id
     const stage = stageRef.current
-    if (!stage || reduced()) return
+    if (!stage) return
+    // Reduced motion: every band appears in place, full length, holds and fades; nothing travels.
+    const still = reduced()
     const box = stage.getBoundingClientRect()
     const originRect = layout.rects[sync.origin]
     let from: { x: number; y: number }
@@ -245,14 +256,16 @@ export function Stage({
       const scale = now.transform !== "none" ? new DOMMatrixReadOnly(now.transform)[vertical ? "d" : "a"] : 0
       band.getAnimations().forEach((a) => a.cancel())
       if (opacity === 0) band.style.transformOrigin = vertical ? `50% ${near * 100}%` : `${near * 100}% 50%`
-      const grow = band.animate(
-        [
-          { opacity: opacity > 0 ? opacity : 1, transform: `${axis}(${opacity > 0 ? scale : 0})` },
-          { opacity: 1, transform: `${axis}(1)` },
-        ],
-        { duration, delay: Math.min(maxDelay, dist / 30), easing: EASE_OUT, fill: "both" }
-      )
-      next.push({ el: band, neighbours: (split.dataset.neighbours ?? "").split(" ").filter(Boolean), grow, fading: false })
+      const grow = still
+        ? band.animate({ opacity: [opacity, 1] }, { duration: 150, easing: EASE_OUT, fill: "both" })
+        : band.animate(
+            [
+              { opacity: opacity > 0 ? opacity : 1, transform: `${axis}(${opacity > 0 ? scale : 0})` },
+              { opacity: 1, transform: `${axis}(1)` },
+            ],
+            { duration, delay: Math.min(maxDelay, dist / 30), easing: EASE_OUT, fill: "both" }
+          )
+      next.push({ el: band, vertical, neighbours: (split.dataset.neighbours ?? "").split(" ").filter(Boolean), grow, fading: false })
     }
     bands.current = next
     clearTimeout(cap.current)

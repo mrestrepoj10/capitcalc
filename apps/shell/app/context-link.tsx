@@ -8,7 +8,8 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 import { Link2 } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
-import { USE_CASES, type UseCaseId } from "@/lib/layout"
+import { USE_CASES, type UseCase, type UseCaseId } from "@/lib/layout"
+import { kindLabel, sameTarget, type Pills } from "@/lib/pills"
 
 import styles from "./context-link.module.css"
 
@@ -79,12 +80,23 @@ export function useRestoreContext({
   }, [allConnected, timedOut, onSelect])
 }
 
-/** The header button: copies the link to the current context and shows it. */
-export function ShareContext({ uc, target }: { uc: UseCaseId; target: SelectionTarget | null }) {
+/** The newest context, current or recent, of a kind the use case's link carries. */
+export function linkTarget(useCase: UseCase, { current, recent }: Pills): SelectionTarget | null {
+  for (const pill of [current, ...recent]) {
+    if (pill?.target && (!useCase.linkKinds || useCase.linkKinds.includes(pill.target.kind))) return pill.target
+  }
+  return null
+}
+
+/** The header button: copies the link to the use case's context and names what it carries. */
+export function ShareContext({ uc, pills }: { uc: UseCaseId; pills: Pills }) {
   const [href, setHref] = useState("")
   const [copied, setCopied] = useState(false)
 
   const useCase = USE_CASES.find((u) => u.id === uc)!
+  const target = linkTarget(useCase, pills)
+  const current = pills.current?.target ?? null
+  const passedOver = current && !sameTarget(current, target) ? current : null
   return (
     <Popover
       onOpenChange={(open) => {
@@ -104,16 +116,24 @@ export function ShareContext({ uc, target }: { uc: UseCaseId; target: SelectionT
       </PopoverTrigger>
       <PopoverContent className={`kit-pop ${styles.pop}`} side="bottom" align="end" sideOffset={6} data-testid="context-link">
         <PopoverTitle className={styles.title}>{copied ? "Link copied" : "Context link"}</PopoverTitle>
-        <input readOnly value={href} onFocus={(e) => e.currentTarget.select()} className={`${styles.url} mono`} aria-label="Context link" data-testid="context-link-url" />
-        <PopoverDescription className={styles.note}>
-          Opens {useCase.name}
+        <p className={styles.carries} data-testid="context-link-target">
           {target ? (
             <>
-              {" "}
-              on {target.kind} <span className="mono">{target.id}</span>
+              {useCase.name} on {kindLabel(target)} <span className="ctx-token mono">{target.id}</span>
             </>
-          ) : null}
-          . No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see.
+          ) : (
+            <>{useCase.name}, no selection</>
+          )}
+        </p>
+        <input readOnly value={href} onFocus={(e) => e.currentTarget.select()} className={`${styles.url} mono`} aria-label="Context link" data-testid="context-link-url" />
+        <PopoverDescription className={styles.note}>
+          {passedOver && (
+            <>
+              {kindLabel(passedOver)[0]!.toUpperCase() + kindLabel(passedOver).slice(1)} <span className="mono">{passedOver.id}</span> is left out: {useCase.name} links to what is outstanding for a
+              tag or a sub-system.{" "}
+            </>
+          )}
+          No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see.
         </PopoverDescription>
       </PopoverContent>
     </Popover>

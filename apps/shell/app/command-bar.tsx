@@ -1,20 +1,11 @@
 "use client"
 
-import type { SelectionTarget } from "@capitcalc/contract"
 import { Tag, X } from "lucide-react"
 import { useId, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react"
 
 import { Tip } from "@/app/tip"
+import { kindLabel, type Pill, type Pills } from "@/lib/pills"
 import { search, type Hit, type Result, type TagIndex } from "@/lib/search"
-
-export interface Pill {
-  key: number
-  /** Null for text that matched nothing: kept as a dashed pill, never broadcast. */
-  target: SelectionTarget | null
-  text: string
-  /** The alias the tag was resolved from, kept as the pill's chain. */
-  via?: string
-}
 
 const VISIBLE_ROWS = 7
 
@@ -42,11 +33,29 @@ function highlight(text: string, q: string): ReactNode {
   )
 }
 
+/** A recent pill drops its alias chain (its tooltip keeps it), so the Recent group fits the bar. */
+function PillBody({ p, chain = true }: { p: Pill; chain?: boolean }) {
+  return (
+    <>
+      <span className="k">{kindLabel(p.target)}</span>
+      {chain && p.via && (
+        <>
+          <span className="chain">{p.via}</span>
+          <span className="arrow" aria-label="resolves to">
+            →
+          </span>
+        </>
+      )}
+    </>
+  )
+}
+
 /**
  * The tag command bar. Typed text is resolved against the backbone as you type: one match
  * gets a yellow box behind it, several a grey one. Enter broadcasts the selected match to
- * every panel and keeps it as a pill; an alias keeps its chain. Text with no match becomes a
- * dashed pill and nothing is broadcast.
+ * every panel and it becomes the one yellow pill, the shared context, beside the field; an
+ * alias keeps its chain. The contexts it replaced wait apart, under "Recent", as quiet pills
+ * to pick again. Text with no match becomes a dashed recent pill and nothing is broadcast.
  */
 export function CommandBar({
   ref,
@@ -54,7 +63,6 @@ export function CommandBar({
   index,
   indexError,
   pills,
-  active,
   audience,
   onCommit,
   onPick,
@@ -64,8 +72,7 @@ export function CommandBar({
   inputRef: RefObject<HTMLInputElement | null>
   index: TagIndex | null
   indexError: boolean
-  pills: Pill[]
-  active: SelectionTarget | null
+  pills: Pills
   audience: number
   onCommit: (hit: Hit | null, text: string) => void
   onPick: (pill: Pill) => void
@@ -88,7 +95,6 @@ export function CommandBar({
     setSel(0)
   }
 
-  const isActive = (p: Pill) => !!p.target && !!active && p.target.kind === active.kind && p.target.id === active.id
 
   return (
     <div className="cmdwrap" ref={ref} data-testid="command-bar">
@@ -104,41 +110,16 @@ export function CommandBar({
         <span className="cmd-glyph" aria-hidden>
           <Tag size={15} />
         </span>
-        <div className="pills" data-testid="pills">
-          {pills.map((p) => {
-            const on = isActive(p)
-            return (
-              <span key={p.key} ref={enter} className={`pill${on ? " on" : ""}${p.target ? "" : " miss"}`} data-testid="pill" data-active={on || undefined}>
-                <span className="k">{p.target ? (p.target.kind === "tag" ? "tag" : p.target.kind) : "no match"}</span>
-                {p.via && (
-                  <>
-                    <span className="chain">{p.via}</span>
-                    <span className="arrow" aria-label="resolves to">
-                      →
-                    </span>
-                  </>
-                )}
-                {p.target ? (
-                  <Tip label={on ? "The shared context" : "Make this the shared context again"}>
-                    <button className="v" type="button" onClick={() => !on && onPick(p)}>
-                      {p.text}
-                    </button>
-                  </Tip>
-                ) : (
-                  <Tip label="Not in the backbone. Nothing was broadcast.">
-                    <button type="button" className="v tipped">
-                      {p.text}
-                    </button>
-                  </Tip>
-                )}
-                {/* The active pill keeps its remove slot, empty, so picking a pill moves no pill: only the yellow moves. */}
-                <button className="x" type="button" aria-label={`Remove ${p.text}`} disabled={on} aria-hidden={on || undefined} tabIndex={on ? -1 : undefined} onClick={() => onDrop(p)}>
-                  <X size={10} />
-                </button>
-              </span>
-            )
-          })}
-        </div>
+        {pills.current && (
+          <span key={pills.current.key} ref={enter} className="pill on" data-testid="pill" data-active>
+            <PillBody p={pills.current} />
+            <Tip label="The shared context: every panel was sent it">
+              <button className="v" type="button">
+                {pills.current.text}
+              </button>
+            </Tip>
+          </span>
+        )}
         <div className="cmd-field">
           <div className="cmd-mirror" aria-hidden>
             {result.kind === "one" ? <mark>{text}</mark> : result.kind === "many" ? <mark className="many">{text}</mark> : text}
@@ -176,12 +157,41 @@ export function CommandBar({
                 setText("")
                 e.currentTarget.blur()
               } else if (e.key === "Backspace" && !text) {
-                const last = [...pills].reverse().find((p) => !isActive(p))
+                const last = pills.recent[0]
                 if (last) onDrop(last)
               }
             }}
           />
         </div>
+        {pills.recent.length > 0 && (
+          <div className="recent" data-testid="recent-pills" role="group" aria-label="Recent">
+            <span className="recent-label" aria-hidden>
+              Recent
+            </span>
+            {pills.recent.map((p) => (
+              // The whole pill picks it; its value is the button the keyboard reaches.
+              <span key={p.key} className={`pill past${p.target ? "" : " miss"}`} data-testid="pill" onClick={(e) => p.target && !(e.target as HTMLElement).closest(".x") && onPick(p)}>
+                <PillBody p={p} chain={false} />
+                {p.target ? (
+                  <Tip label={p.via ? `Make this the shared context again (resolved from ${p.via})` : "Make this the shared context again"}>
+                    <button className="v" type="button">
+                      {p.text}
+                    </button>
+                  </Tip>
+                ) : (
+                  <Tip label="Not in the backbone. Nothing was broadcast.">
+                    <button type="button" className="v tipped">
+                      {p.text}
+                    </button>
+                  </Tip>
+                )}
+                <button className="x" type="button" aria-label={`Remove ${p.text}`} onClick={() => onDrop(p)}>
+                  <X size={10} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
         <span className="cmd-hint" aria-hidden>
           <kbd>/</kbd>
         </span>
@@ -194,7 +204,7 @@ export function CommandBar({
                 <b>Alias resolved.</b> {rows[0].alias.kind} of one tag.
               </>
             ) : (
-              <b>Exact tag.</b>
+              <b>Exact match</b>
             )}
           </div>
         )}
@@ -252,9 +262,7 @@ export function CommandBar({
                     {h.alias.provenance === "inferred" ? ` ${h.alias.confidence.toFixed(2)}` : ""}
                   </button>
                 </Tip>
-              ) : (
-                <span>{h.entry.subsystem?.split(" ")[0]}</span>
-              )}
+              ) : null}
             </span>
           </div>
         ))}

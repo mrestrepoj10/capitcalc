@@ -93,7 +93,7 @@ function SyncChip({ id, chip }: { id: string; chip: Chip }) {
   const tag = chip.state === "idle" ? "no context" : chip.id
   const lat =
     chip.state === "origin"
-      ? "origin"
+      ? "from here"
       : chip.state === "acked" || chip.state === "not-shown"
         ? `${chip.ms} ms`
         : chip.state === "held"

@@ -287,7 +287,8 @@ html[data-input="key"] .uc-active {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  max-width: 760px;
+  /* Room for the context pill, the field and the Recent group side by side at 1920. */
+  max-width: 900px;
   margin: 0 auto;
 }
 .cmd {
@@ -310,18 +311,10 @@ html[data-input="key"] .uc-active {
   color: var(--faint-foreground);
   display: flex;
 }
-.pills {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow: hidden;
-}
 .cmd-field {
   position: relative;
   flex: 1 1 120px;
-  min-width: 80px;
+  min-width: 64px;
   height: 26px;
 }
 .cmd-field input,
@@ -432,12 +425,52 @@ html[data-input="key"] .uc-active {
 .pill.on .v:hover {
   background: transparent;
 }
-.pill.on .x {
-  visibility: hidden;
-}
 .pill.miss {
   border-style: dashed;
   color: var(--muted-foreground);
+}
+/* Recent contexts: set apart after the field under their own label, quiet until hovered, so
+   the one yellow pill reads as the whole selection. */
+.recent {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.recent-label {
+  flex: none;
+  margin-right: 4px;
+  font: 500 var(--t-11) / 1 var(--font-sans);
+  color: var(--faint-foreground);
+}
+.pill.past {
+  cursor: pointer;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.pill.past .k {
+  background: transparent;
+  border-right: 0;
+  padding-right: 0;
+  color: var(--faint-foreground);
+  font-weight: 400;
+}
+.pill.past .x {
+  border-left: 0;
+  padding: 0 4px;
+}
+.pill.past.miss {
+  border-color: var(--border-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pill.past:hover {
+    border-color: var(--border-strong);
+  }
 }
 /* Results: attached to the bar; the panels stay readable behind it. */
 .pop {
@@ -739,13 +772,22 @@ html[data-input="key"] .pop {
 .pctx[data-state="not-shown"] i {
   background: var(--warn);
 }
+/* The persona is never cut: the trust badge's source version gives way first (it ellipsises),
+   then the container queries below drop words. */
 .who {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: var(--t-12);
   color: var(--muted-foreground);
+}
+.trust .version {
+  flex: 0 1 auto;
   min-width: 0;
+}
+.trust .num {
+  flex: none;
 }
 .who .av {
   width: 18px;
@@ -878,8 +920,10 @@ html[data-input="key"] .pop {
   border: 1px solid var(--border);
   pointer-events: none;
 }
-/* The travel band: yellow, three pixels wide between two ink edges, so it reads on white
-   from across a room. Only transform and opacity animate. */
+/* The travel band: a 9 px yellow road between two ink edges, centred on the 1 px seam and
+   lying 4 px into each panel while it travels, so it reads from the back of a room on white
+   and on Falkor's dark edge alike. Once its neighbours ack it narrows into the seam and fades.
+   Only transform and opacity animate. */
 .seam {
   position: absolute;
   background: var(--ctx);
@@ -888,14 +932,14 @@ html[data-input="key"] .pop {
   pointer-events: none;
 }
 .split.v .seam {
-  left: 1px;
-  width: 3px;
+  left: -2px;
+  width: 9px;
   top: 0;
   bottom: 0;
 }
 .split.h .seam {
-  top: 1px;
-  height: 3px;
+  top: -2px;
+  height: 9px;
   left: 0;
   right: 0;
 }
@@ -1191,7 +1235,8 @@ html[data-input="key"] .pop {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.9fr);
+  /* The sign-in table gets the room: its origins are the proof of separate sites. */
+  grid-template-columns: repeat(4, minmax(0, 0.8fr)) minmax(0, 2.6fr);
 }
 .tile {
   padding: 12px 14px;
@@ -1249,6 +1294,20 @@ html[data-input="key"] .pop {
 .hist i.p95 {
   background: var(--warn);
   opacity: 1;
+}
+.hist-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 2px;
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+  white-space: nowrap;
+}
+.p95-key {
+  color: var(--warn);
+  font-weight: 500;
 }
 .tile table {
   width: 100%;
@@ -1539,6 +1598,13 @@ html[data-input="key"] :is(.menu, .kit-pop) {
 }
 .tray-who .st {
   font-size: var(--t-11);
+}
+.tray-who .origin {
+  font-size: var(--t-11);
+  color: var(--faint-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tray-list .mark {
   color: var(--ok);

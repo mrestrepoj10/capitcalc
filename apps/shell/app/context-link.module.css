@@ -30,6 +30,11 @@
   font-size: var(--t-12);
   font-weight: 500;
 }
+.carries {
+  margin: 0 2px 6px;
+  font-size: var(--t-13);
+  font-weight: 500;
+}
 .url {
   display: block;
   width: 100%;

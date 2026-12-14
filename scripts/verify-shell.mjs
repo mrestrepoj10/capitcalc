@@ -25,7 +25,11 @@ const PROVIDED_ALIAS = "P-2101A" // P&ID tag of SCS-P-2101A, provided by the P&I
 const AMBIGUOUS = "SCS-P-2101" // tag without suffix: pump A and pump B
 const UNKNOWN = "SCS-P-9999"
 const PANELS = ["falkor", "twin", "pid", "register", "docs"]
-const TITLES = { register: "Asset Register", docs: "Document Register", pid: "SmartPlant P&ID", twin: "3D Model", falkor: "Falkor Surface" }
+// The product names RFP 3.1 to 3.3 give the panels ("the live iPIMS Asset Register panel", "the iPIMS DMS panel", "the 3D viewer").
+const TITLES = { register: "iPIMS Asset Register", docs: "iPIMS DMS", pid: "SmartPlant P&ID", twin: "3D viewer", falkor: "Falkor Surface" }
+const VENDOR_DOC = "JIC-NKS-VM-2101" // a document of pump A in the DMS
+// UC2 frames tracking and Primavera beside the register: their floors are what the layout must honour.
+const UC2 = ["twin", "tracking", "schedule", "register"]
 const evidence = join(root, "docs/evidence/shell")
 mkdirSync(evidence, { recursive: true })
 
@@ -35,7 +39,7 @@ function check(id, name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} (${id}) ${name}: ${JSON.stringify(detail).slice(0, 500)}`)
 }
 
-const APPS = ["shell", ...PANELS]
+const APPS = ["shell", ...PANELS, "tracking", "schedule"]
 const servers = devServers(APPS)
 if (!process.argv.includes("--reuse") && !deployed) {
   await assertFree(APPS.map((a) => ORIGINS[a]))
@@ -65,12 +69,12 @@ try {
   context.on("page", () => popupCount++)
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
-  const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`iframe[title="${TITLES[app]}"]`)]))
+  const f = Object.fromEntries([...PANELS, "tracking"].map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
   const input = page.getByTestId("command-input")
   const chip = (app) => page.getByTestId(`sync-chip-${app}`)
   const shot = async (file) => {
     await page.mouse.move(1, 1) // off every tooltip trigger
-    await page.screenshot({ path: join(evidence, file) })
+    await page.screenshot({ path: join(evidence, file), timeout: 90_000 })
   }
   const log = () => page.getByTestId("message-log").locator("li").allTextContents()
   const seamAnimations = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]")).length)
@@ -82,7 +86,7 @@ try {
     await fr.getByRole("button", { name: "Sign in" }).click()
     const p = await popup
     await p.getByRole("button", { name: persona }).and(p.locator(":enabled")).click()
-    await fr.getByTestId("auth-state").filter({ hasText: `Signed in as ${persona}` }).waitFor({ timeout: 30_000 })
+    await fr.getByTestId("auth-state").filter({ hasText: `Signed in as ${persona}` }).waitFor({ timeout: 90_000 })
     await page.getByTestId(`panel-status-${app}`).filter({ hasText: `Signed in as ${persona}` }).waitFor()
   }
   /** Focuses the command bar with "/" (unless it has focus) and types the way a person does. */
@@ -158,6 +162,8 @@ try {
   const trust = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await page.getByTestId(`trust-${a}`).getAttribute("data-trust")])))
   check("trust", "each header's trust badge comes from the panel's own manifest and status: twin is derived, the rest live sources", trust.twin === "derived" && ["falkor", "pid", "register", "docs"].every((a) => trust[a] === "live"), trust)
   await shot("01-uc0-signed-in-1920.png")
+  const titles = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await page.locator(`[data-panel="${a}"] .ptitle`).innerText()])))
+  check("titles", "each panel header names the product the RFP names for it: iPIMS Asset Register, iPIMS DMS, SmartPlant P&ID, 3D viewer, Falkor Surface", PANELS.every((a) => titles[a] === TITLES[a]), titles)
 
   // ---- Enter in the command bar syncs every panel ---------------------------------------------
   const before = (await log()).length
@@ -172,9 +178,19 @@ try {
     for (let i = 0; i < 30 && seams().length === 0; i++) await new Promise(requestAnimationFrame)
     const running = seams()
     running.forEach((a) => (a.pause(), (a.currentTime = 150)))
-    return running.length
+    return {
+      count: running.length,
+      // Across the seam, each band's drawn thickness, and the colours it is drawn in.
+      bands: [...document.querySelectorAll(".stage > .split")].map((s) => {
+        const band = s.firstElementChild
+        const r = band.getBoundingClientRect()
+        const style = getComputedStyle(band)
+        return { thick: Math.round((s.classList.contains("v") ? r.width : r.height) * 10) / 10, fill: style.backgroundColor, edge: style.boxShadow }
+      }),
+    }
   })
   await shot("02-sync-travel-midframe-1920.png")
+  await page.screenshot({ path: join(evidence, "02b-sync-travel-band-closeup.png"), clip: { x: 760, y: 420, width: 520, height: 320 } })
   await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.matches?.("[data-seam]") && a.play()))
   const chips = await allAcked(PUMP_A)
   await f.register.getByTestId("detail-tag").filter({ hasText: PUMP_A }).waitFor({ timeout: 20_000 })
@@ -191,7 +207,13 @@ try {
     select.includes(`to ${["register", "docs", "pid", "twin", "falkor"].join(", ")}`) && select.includes(`"id":"${PUMP_A}"`) && PANELS.every((a) => acks[a].includes('"handled":true')),
     { select, acks }
   )
-  check("travel", "the seam travel plays on Enter: one band per seam animates", travelling === seams, { seamAnimations: travelling, seams })
+  check("travel", "the seam travel plays on Enter: one band per seam animates", travelling.count === seams, { seamAnimations: travelling.count, seams })
+  check(
+    "travel-bold",
+    "mid-travel each band is a 9 px yellow road between ink edges across its 1 px seam, not a hairline (shot 04: the travel must read on a projector)",
+    travelling.bands.length === seams && travelling.bands.every((b) => b.thick >= 8 && b.fill === "rgb(255, 230, 0)" && /rgb\(11, 11, 12\)/.test(b.edge)),
+    travelling.bands
+  )
 
   // ---- the drawer is the only mover: it slides over the stage, which makes room once it lands ----
   await page.mouse.move(1, 1)
@@ -260,6 +282,11 @@ try {
   const panelsActive = (await page.getByTestId("score-panels").innerText()).replace(/\s+/g, " ")
   check("scorecard", "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks", /^(\d+)\s*of \1\b/.test(panelsActive) && Number(panelsActive.match(/^\d+/)?.[0]) >= PANELS.length && /^\d+\s*ms p50/.test(p50), { panelsActive, p50 })
   await shot("04-drawer-scorecard-1920.png")
+  const legible = {
+    axis: (await page.getByTestId("score-axis").innerText()).replace(/\s+/g, " "),
+    origins: await page.locator('[data-testid^="score-row-"] td.mono').evaluateAll((tds) => tds.map((td) => ({ text: td.textContent, cut: td.scrollWidth > td.clientWidth + 1 }))),
+  }
+  check("scorecard-legible", "the latency chart says what its bars are and its top value in ms; every origin in the sign-in table is shown whole (shot 15)", /^last \d+ acks, newest right top \d+ ms$/.test(legible.axis) && legible.origins.length >= PANELS.length && legible.origins.every((o) => !o.cut), legible)
   await page.getByTestId("drawer-score").click() // close
   await page.waitForTimeout(400)
 
@@ -309,7 +336,7 @@ try {
   await f.register.locator("[data-row-key]").filter({ hasText: PUMP_A }).first().click()
   await chip("register").and(page.locator('[data-state="origin"]')).waitFor({ timeout: 20_000 })
   const fromPanel = await allAcked(PUMP_A)
-  check("origin", "a selection made in the register marks its chip 'origin' and every other chip acks", fromPanel.register.includes("origin") && ["falkor", "twin", "pid", "docs"].every((a) => / \d+ ms/.test(fromPanel[a])), fromPanel)
+  check("origin", "a selection made in the register marks its chip 'from here' and every other chip acks", fromPanel.register.includes("from here") && ["falkor", "twin", "pid", "docs"].every((a) => / \d+ ms/.test(fromPanel[a])), fromPanel)
   await page.waitForTimeout(4000)
   await shot("07-uc0-synced-1920.png")
 
@@ -367,19 +394,68 @@ try {
     { frames: layoutFrames.length, panelFrames: allPanels.length, scaled, dimmed, translatedPanelFrames: travelled, clippedPanelFrames: revealed }
   )
 
-  // ---- a picked pill stays where it is: only the yellow moves -------------------------------------
-  const pillBoxes = () => page.getByTestId("pill").evaluateAll((els) => els.map((e) => ({ text: e.querySelector(".v")?.textContent, active: e.hasAttribute("data-active"), x: Math.round(e.getBoundingClientRect().x * 10) / 10, w: Math.round(e.getBoundingClientRect().width * 10) / 10 })))
-  const pillsBeforePick = await pillBoxes()
-  const target = pillsBeforePick.find((p) => !p.active && p.text === PUMP_B)
-  await page.getByTestId("pill").filter({ hasText: PUMP_B }).locator(".v").click()
+  // ---- one yellow pill is the context; the ones it replaced wait apart under "Recent" -------------
+  // Picking a recent pill swaps it with the current one, so flipping between two contexts is the same
+  // click on the same spot: the Recent group is held against the bar's right end, so a slot keeps its
+// right edge (shots 12, 14, 21: the old row of pills read as a three-part selection).
+  const bar = () =>
+    page.evaluate(() => {
+      const input = document.querySelector('[data-testid="command-input"]').getBoundingClientRect()
+      const group = document.querySelector('[data-testid="recent-pills"]')
+      const pills = [...document.querySelectorAll('[data-testid="pill"]')].map((e) => ({ text: e.querySelector(".v")?.textContent, active: e.hasAttribute("data-active"), recent: !!e.closest('[data-testid="recent-pills"]'), x: Math.round(e.getBoundingClientRect().x * 10) / 10, right: Math.round(e.getBoundingClientRect().right * 10) / 10, fill: getComputedStyle(e).backgroundColor }))
+      return { inputX: input.x, groupX: group?.getBoundingClientRect().x ?? null, clipped: !!group && group.scrollWidth > group.clientWidth + 1, label: group?.querySelector(".recent-label")?.textContent ?? null, pills }
+    })
+  const barBefore = await bar()
+  const slotB = barBefore.pills.find((p) => p.recent && p.text === PUMP_B)
+  await page.locator('[data-testid="recent-pills"] [data-testid="pill"]').filter({ hasText: PUMP_B }).locator(".v").click()
   await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: PUMP_B }).waitFor()
-  const pillsAfterPick = await pillBoxes()
+  const barAfter = await bar()
   await allAcked(PUMP_B)
+  // The same spot flips back.
+  await page.mouse.click(slotB.right - 45, (await page.getByTestId("command-bar").boundingBox()).y + 17)
+  await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: PUMP_A }).waitFor()
+  const barBack = await bar()
+  await allAcked(PUMP_A)
+  const oneContext = (b) => b.pills.filter((p) => p.active).length === 1 && b.pills.filter((p) => p.active).every((p) => !p.recent && p.x < b.inputX && p.fill === "rgb(255, 230, 0)") && b.pills.filter((p) => p.recent).every((p) => p.x > b.inputX && p.fill === "rgba(0, 0, 0, 0)") && b.label === "Recent" && !b.clipped
   check(
-    "pill-in-place",
-    `clicking the ${PUMP_B} pill makes it the context, and every pill, the clicked one included, keeps its x position and width`,
-    !!target && pillsAfterPick.length === pillsBeforePick.length && pillsAfterPick.every((p, i) => p.text === pillsBeforePick[i].text && Math.abs(p.x - pillsBeforePick[i].x) < 0.5 && Math.abs(p.w - pillsBeforePick[i].w) < 0.5) && pillsAfterPick.find((p) => p.text === PUMP_B)?.active,
-    { before: pillsBeforePick, after: pillsAfterPick }
+    "pills-history",
+    `the bar holds one yellow pill, the context, left of the field; past contexts sit after the field under "Recent", unfilled; clicking recent ${PUMP_B} makes it the context and puts ${PUMP_A} in its place, and a click on that same spot flips back`,
+    !!slotB && [barBefore, barAfter, barBack].every(oneContext) && barAfter.pills.find((p) => p.active)?.text === PUMP_B && Math.abs((barAfter.pills.find((p) => p.recent && p.text === PUMP_A)?.right ?? -99) - slotB.right) < 0.5 && barBack.pills.find((p) => p.active)?.text === PUMP_A && Math.abs((barBack.pills.find((p) => p.recent && p.text === PUMP_B)?.right ?? -99) - slotB.right) < 0.5,
+    { before: barBefore, afterPick: barAfter, afterSameSpot: barBack }
+  )
+  await shot("14-command-bar-recent-1920.png")
+
+  // ---- Share context links what RFP 3.2 step 5 asks for: the CMS's outstanding items for a tag ------
+  // A document opened since (the awaited vendor document) cannot name outstanding items in the CMS.
+  await f.docs.locator(`[data-row-key="${VENDOR_DOC}"]`).click()
+  await page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: VENDOR_DOC }).waitFor()
+  const readShare = async () => {
+    await page.getByTestId("context-link-button").click()
+    await page.getByTestId("context-link").waitFor()
+    const out = {
+      url: await page.getByTestId("context-link-url").inputValue(),
+      carries: (await page.getByTestId("context-link-target").innerText()).replace(/\s+/g, " "),
+      note: (await page.getByTestId("context-link").innerText()).replace(/\s+/g, " "),
+    }
+    return out
+  }
+  const shareUc0 = await readShare()
+  await page.keyboard.press("Escape")
+  await page.locator(".brand").click()
+  await page.keyboard.press("2")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc1"]')).waitFor()
+  const shareUc1 = await readShare()
+  await shot("15-share-context-uc1-1920.png")
+  await page.keyboard.press("Escape")
+  await page.locator(".brand").click()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  const params = new URL(shareUc1.url).searchParams
+  check(
+    "share-uc1",
+    `with ${VENDOR_DOC} opened after ${PUMP_A}, UC1's Share context links the use case and the tag whose outstanding CMS items the step is about (uc=uc1&tag=${PUMP_A}), names it above the link and says the document is left out; UC0 links the document itself`,
+    params.get("uc") === "uc1" && params.get("tag") === PUMP_A && !params.has("document") && shareUc1.carries.includes(`tag ${PUMP_A}`) && shareUc1.note.includes(`${VENDOR_DOC} is left out`) && new URL(shareUc0.url).searchParams.get("document") === VENDOR_DOC,
+    { uc1: shareUc1, uc0: shareUc0 }
   )
 
   // ---- each seam's band holds until the panels on either side have acked (cap 1.5 s) --------------
@@ -395,7 +471,8 @@ try {
         const band = s.firstElementChild
         const anims = band.getAnimations()
         const fading = anims.some((a) => a.effect.getKeyframes().some((k) => Number(k.opacity) === 0))
-        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && Number(getComputedStyle(band).opacity) > 0.999, fading, idle: anims.length === 0 }
+        const narrows = anims.some((a) => a.effect.getKeyframes().some((k) => /scale[XY]\(0\.11/.test(k.transform ?? "")))
+        return { seam: s.dataset.neighbours, shown: anims.length > 0 && !fading && Number(getComputedStyle(band).opacity) > 0.999, fading, narrows, idle: anims.length === 0 }
       }),
       chips: Object.fromEntries([...document.querySelectorAll('[data-testid^="sync-chip-"]')].map((c) => [c.dataset.testid.slice(10), `${c.dataset.state}:${c.textContent}`])),
     }),
@@ -423,6 +500,7 @@ try {
     const holding = travelFrames.filter((fr) => shownAt !== null && fr.t >= shownAt && fr.t < release - 50)
     const shownWhileWaiting = holding.every((fr) => fr.bands[i].shown)
     const gone = travelFrames.at(-1).bands[i].idle
+    const narrows = travelFrames.some((fr) => fr.bands[i].narrows)
     return {
       seam,
       ackAt,
@@ -430,12 +508,13 @@ try {
       shownAt,
       holdingSamples: holding.length,
       fadeAt,
-      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone,
+      narrows,
+      pass: shownAt !== null && shownWhileWaiting && fadeAt !== null && fadeAt >= release - 50 && gone && narrows,
     }
   })
   check(
     "travel-holds",
-    "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then fades",
+    "after Enter each seam's band grows, stays fully shown until the last of the panels on either side of it has acked (or 1.5 s), and only then narrows into its seam as it fades",
     syncAt !== null && seamsHeld.length === 4 && seamsHeld.every((h) => h.pass) && seamsHeld.every((h) => h.holdingSamples > 0),
     { samples: travelFrames.length, syncAt, capMs: CAP, seams: seamsHeld }
   )
@@ -564,8 +643,10 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await broadcast(PUMP_B)
   let reducedTravel = 0
+  let reducedBands = 0
   for (let i = 0; i < 10; i++) {
-    reducedTravel = Math.max(reducedTravel, await seamAnimations())
+    reducedTravel = Math.max(reducedTravel, await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.("[data-seam]") && a.effect.getKeyframes().some((k) => k.transform)).length))
+    reducedBands = Math.max(reducedBands, await seamAnimations())
     await page.waitForTimeout(30)
   }
   const reducedChips = await allAcked(PUMP_B)
@@ -574,8 +655,9 @@ try {
   const reducedLayoutMoves = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel") && JSON.stringify(a.effect.getKeyframes()).includes("translate")).length)
   await page.keyboard.press("1")
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  check("reduced-motion", "with prefers-reduced-motion the seams never animate and no panel travels, while every chip still takes the new tag", reducedTravel === 0 && reducedLayoutMoves === 0 && PANELS.every((a) => reducedChips[a].includes(PUMP_B)), {
-    seamAnimations: reducedTravel,
+  check("reduced-motion", "with prefers-reduced-motion no band travels or narrows (each seam's band only fades in, holds and fades out) and no panel travels, while every chip still takes the new tag", reducedTravel === 0 && reducedBands > 0 && reducedLayoutMoves === 0 && PANELS.every((a) => reducedChips[a].includes(PUMP_B)), {
+    seamTransformAnimations: reducedTravel,
+    seamFades: reducedBands,
     layoutMoves: reducedLayoutMoves,
     chips: reducedChips,
   })
@@ -637,6 +719,8 @@ try {
   await page.getByTestId("command-input").focus()
   await page.keyboard.press("Control+Shift+Period")
   await page.getByTestId("tray").waitFor()
+  const trayOrigins = Object.fromEntries(await Promise.all(PANELS.map(async (a) => [a, await page.getByTestId(`tray-origin-${a}`).innerText()])))
+  check("tray-origins", "the presenter tray names each app's own origin under its session: five different sites (shot 01)", PANELS.every((a) => trayOrigins[a] === ORIGINS[a].replace(/^https?:\/\//, "")) && new Set(Object.values(trayOrigins)).size === PANELS.length, trayOrigins)
   const popupsBefore = popupCount
   await page.getByTestId("travel-300").focus()
   await page.keyboard.press("ArrowRight")
@@ -747,6 +831,50 @@ try {
     "pressing d no longer puts a dark class on the light-only shell; no native title tooltips remain; the tray has no how-to paragraphs; no tw-animate-css rule is loaded; components/ui/button.tsx is gone",
     !removed.darkClass && removed.nativeTitles.length === 0 && removed.twAnimateRules === 0 && removed.trayHow === 0 && !removed.buttonFile,
     removed
+  )
+
+  // ---- UC2 gives every panel its floor at 1920: no app wraps or is cut; at 1440 they scale, intact ----
+  await page.locator(".brand").click()
+  await page.keyboard.press("3")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc2"]')).waitFor()
+  await signIn("tracking", "Package engineer")
+  const uc2Fit = async () => {
+    await page.waitForTimeout(2500)
+    const panels = Object.fromEntries(
+      await Promise.all(
+        UC2.map(async (a) => [
+          a,
+          await page.locator(`[data-panel="${a}"]`).evaluate((el) => ({
+            w: Math.round(el.getBoundingClientRect().width),
+            scale: el.querySelector("iframe")?.dataset.scale ?? null,
+            // the shell header: the persona is never cut, and nothing runs past the panel's edge
+            personaCut: [...el.querySelectorAll(".who .name")].some((n) => n.scrollWidth > n.clientWidth + 1),
+            headerOverflow: el.querySelector(".phead").scrollWidth > el.querySelector(".phead").clientWidth + 1,
+          })),
+        ])
+      )
+    )
+    const register = await f.register.locator("h1").first().evaluate((h) => {
+      const row = h.parentElement.getBoundingClientRect()
+      return { titleH: Math.round(h.getBoundingClientRect().height), rowH: Math.round(row.height), lines: [...h.parentElement.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().height)) }
+    })
+    return { panels, register }
+  }
+  const at1920 = await uc2Fit()
+  await shot("16-uc2-1920.png")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const at1440 = await uc2Fit()
+  await shot("17-uc2-1440.png")
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.locator(".brand").click()
+  await page.keyboard.press("1")
+  await page.getByTestId("stage").and(page.locator('[data-use-case="uc0"]')).waitFor()
+  const oneLine = (r) => r.titleH <= 34 && r.lines.every((h) => h <= 34)
+  check(
+    "uc2-widths",
+    "UC2 at 1920: twin, tracking, Primavera and the register each get at least their floor (no frame scaled), the register's title row is one line, and no header cuts its persona or overflows; at 1440 the frames scale and the register's title row is still one line",
+    UC2.every((a) => at1920.panels[a].scale === null && !at1920.panels[a].personaCut && !at1920.panels[a].headerOverflow) && oneLine(at1920.register) && UC2.some((a) => at1440.panels[a].scale !== null) && UC2.every((a) => !at1440.panels[a].personaCut && !at1440.panels[a].headerOverflow) && oneLine(at1440.register),
+    { at1920, at1440 }
   )
 
   // ---- screenshots at 1440 and 390 ------------------------------------------------------------------

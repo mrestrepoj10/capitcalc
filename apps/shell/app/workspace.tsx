@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
-import { CommandBar, type Pill } from "@/app/command-bar"
+import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { Stage, type LayoutMotion } from "@/app/stage"
@@ -11,6 +11,7 @@ import { Switcher } from "@/app/switcher"
 import { Tray, type PersonaRun, type ResetRun } from "@/app/tray"
 import { contextView } from "@/lib/context"
 import { leaves, USE_CASES, type UseCaseId } from "@/lib/layout"
+import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
 import { addPanel, presetTrees, removePanel, replacePanel, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
@@ -43,9 +44,6 @@ export interface RegistryChange {
 }
 
 const EMPTY: BrokerSnapshot = { panels: [], log: [] }
-const PILLS_KEPT = 3
-
-const sameTarget = (a: SelectionTarget | null, b: SelectionTarget | null) => !!a && !!b && a.kind === b.kind && a.id === b.id
 /** The presenter tray's shortcut, the same one every panel names to the shell. */
 export const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
 
@@ -207,37 +205,26 @@ export function Workspace({
     })
 
   // ---- context: pills in the command bar, broadcasts through the broker ----
-  const [pills, setPills] = useState<Pill[]>([])
+  const [pills, setPills] = useState<Pills>(NO_PILLS)
   const nextKey = useRef(0)
-  const keep = (list: Pill[]) => {
-    const tagged = list.filter((p) => p.target)
-    const drop = new Set(tagged.slice(0, Math.max(0, tagged.length - PILLS_KEPT)))
-    return list.filter((p) => !drop.has(p)).slice(-PILLS_KEPT - 1)
-  }
   const select = useCallback(
     (target: SelectionTarget, via?: string) => {
-      // A pill picked again stays where it is: only the yellow moves to it.
-      setPills((list) =>
-        list.some((p) => sameTarget(p.target, target))
-          ? list.map((p) => (sameTarget(p.target, target) && via && via !== p.via ? { ...p, via } : p))
-          : keep([...list, { key: nextKey.current++, target, text: target.id, via }])
-      )
       broker.select({ target, ...(via ? { resolvedFrom: via } : {}) })
     },
     [broker]
   )
   const commit = (hit: Hit | null, text: string) => {
     if (!hit) {
-      setPills((list) => keep([...list, { key: nextKey.current++, target: null, text: text.trim().toUpperCase() }]))
+      setPills((p) => miss(p, { key: nextKey.current++, target: null, text: text.trim().toUpperCase() }))
       return
     }
     select({ kind: "tag", id: TagId.parse(hit.entry.tag) }, hit.alias?.text)
   }
-  // A selection made inside a panel becomes a pill too, with the panel's own name for it.
+  // Every context, from the bar or made inside a panel, moves the pills: the log is the one source.
   const sync = view.sync
   useEffect(() => {
     if (!sync) return
-    setPills((list) => (list.some((p) => sameTarget(p.target, sync.target)) ? list : keep([...list, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.resolvedFrom }])))
+    setPills((p) => advance(p, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.resolvedFrom }))
   }, [sync])
 
   useRestoreContext({ snapshot, onUseCase: setUc, onSelect: select })
@@ -409,13 +396,12 @@ export function Workspace({
           index={index}
           indexError={indexError}
           pills={pills}
-          active={sync?.target ?? null}
           audience={panels.length}
           onCommit={commit}
           onPick={(pill) => pill.target && select(pill.target, pill.via)}
-          onDrop={(pill) => setPills((list) => list.filter((p) => p !== pill))}
+          onDrop={(pill) => setPills((p) => drop(p, pill))}
         />
-        <ShareContext uc={uc} target={sync?.target ?? null} />
+        <ShareContext uc={uc} pills={pills} />
       </header>
       <Stage
         panels={panels}

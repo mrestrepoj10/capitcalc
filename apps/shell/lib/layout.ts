@@ -3,6 +3,8 @@
 
 export type LayoutNode = string | { dir: "row" | "col"; kids: Array<{ size: number; node: LayoutNode }> }
 
+import type { SelectionTarget } from "@capitcalc/contract"
+
 export type UseCaseId = "uc0" | "uc1" | "uc2" | "uc3" | "uc4"
 
 export interface UseCase {
@@ -11,6 +13,8 @@ export interface UseCase {
   name: string
   long: string
   tree: LayoutNode
+  /** The kinds of context this use case's link may carry; any kind when unset. */
+  linkKinds?: readonly SelectionTarget["kind"][]
 }
 
 const row = (...kids: Array<[number, LayoutNode]>): LayoutNode => ({ dir: "row", kids: kids.map(([size, node]) => ({ size, node })) })
@@ -35,13 +39,18 @@ export const USE_CASES: readonly UseCase[] = [
     name: "Completions",
     long: "Systems completion and commissioning",
     tree: col([0.54, row([0.5, "twin"], [0.5, "cms"])], [0.46, row([0.6, "schedule"], [0.4, "docs"])]),
+    // RFP 3.2 step 5: the link goes to the outstanding items in the CMS, which are a tag's or a
+    // sub-system's check sheets; a document opened since (the awaited vendor document) is not one.
+    linkKinds: ["tag", "system"],
   },
   {
     id: "uc2",
     n: 2,
     name: "4D",
     long: "Critical path visualisation",
-    tree: col([0.55, row([0.6, "twin"], [0.4, "tracking"])], [0.45, row([0.64, "schedule"], [0.36, "register"])]),
+    // At 1920 every panel gets at least its floor: register 844 of 840, tracking 825 of 820,
+    // Primavera 1075 of 880, so no app wraps or is cut; narrower screens scale the frames.
+    tree: col([0.55, row([0.57, "twin"], [0.43, "tracking"])], [0.45, row([0.56, "schedule"], [0.44, "register"])]),
   },
   {
     id: "uc3",

@@ -376,8 +376,20 @@ function Scorecard({
             <i key={i} className={p95 !== null && v >= p95 && all.length > 4 ? "p95" : ""} style={{ height: `${Math.max(4, Math.round((v / max) * 100))}%` }} />
           ))}
         </div>
+        {recent.length > 0 && (
+          <div className="hist-axis num" data-testid="score-axis">
+            <span>last {recent.length} acks, newest right</span>
+            <span>top {max} ms</span>
+          </div>
+        )}
         <p>
           <span className="num">{p95 ?? "–"}</span> ms p95 over <span className="num">{all.length}</span> acknowledgements
+          {all.length > 4 && (
+            <>
+              {" "}
+              · <span className="p95-key">amber</span> at or above p95
+            </>
+          )}
         </p>
         <p className="how">Relay to acknowledgement, measured at the shell</p>
       </div>
@@ -410,9 +422,9 @@ function Scorecard({
         <h6>Sign-in, per application</h6>
         <table>
           <colgroup>
-            <col style={{ width: "30%" }} />
-            <col style={{ width: "34%" }} />
-            <col style={{ width: "36%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "44%" }} />
+            <col style={{ width: "28%" }} />
           </colgroup>
           <thead>
             <tr>

@@ -144,7 +144,7 @@ export function Tray({
       </section>
 
       <section className="tray-sec" aria-labelledby="tray-panels">
-        <h6 id="tray-panels">Sessions and source links</h6>
+        <h6 id="tray-panels">Sessions, each app on its own origin, and source links</h6>
         <ul className="tray-list panels" data-testid="persona-sessions">
           {sessions.map(({ panel, auth }) => {
             const asked = personaRun?.targets.includes(panel.id)
@@ -154,6 +154,9 @@ export function Tray({
               <li key={panel.id} data-panel={panel.id} data-auth={auth.key}>
                 <span className="tray-who">
                   <span>{panel.title}</span>
+                  <span className="origin mono" data-testid={`tray-origin-${panel.id}`}>
+                    {panel.origin.replace(/^https?:\/\//, "")}
+                  </span>
                   <span className="st" data-auth={auth.key}>
                     <i />
                     {auth.label}

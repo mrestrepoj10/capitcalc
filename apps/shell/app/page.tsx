@@ -4,19 +4,23 @@ import type { PanelEntry } from "@/app/workspace"
 /**
  * The allowlist: every app the workspace may frame, the environment variable that holds the
  * exact origin it is served from, and the narrowest width its own layout holds at. An app whose
- * origin is unset is not on it. The panel registry (the drawer) adds, removes and replaces
+ * origin is unset is not on it. A floor is measured on the app itself: the register's title row
+ * ("Object Register", Tasks, Approvals) holds on one line from 840 px, tracking's source strip
+ * from 820 px. A source app's title is the product name the RFP uses for its
+ * panel ("the live iPIMS Asset Register panel", "the iPIMS DMS panel", "the live iPIMS CMS
+ * panel", "the 3D viewer"), so an evaluator can tick each step against the panel it names. The panel registry (the drawer) adds, removes and replaces
  * panels from this list.
  */
 const REGISTRY: ReadonlyArray<Omit<PanelEntry, "origin"> & { env: string }> = [
-  { id: "register", title: "Asset Register", env: "REGISTER_ORIGIN", minWidth: 720 },
-  { id: "docs", title: "Document Register", env: "DOCS_ORIGIN", minWidth: 720 },
+  { id: "register", title: "iPIMS Asset Register", env: "REGISTER_ORIGIN", minWidth: 840 },
+  { id: "docs", title: "iPIMS DMS", env: "DOCS_ORIGIN", minWidth: 720 },
   { id: "pid", title: "SmartPlant P&ID", env: "PID_ORIGIN", minWidth: 560 },
-  { id: "twin", title: "3D Model", env: "TWIN_ORIGIN", minWidth: 480 },
+  { id: "twin", title: "3D viewer", env: "TWIN_ORIGIN", minWidth: 480 },
   { id: "falkor", title: "Falkor Surface", env: "FALKOR_ORIGIN", minWidth: 800 },
   { id: "ecl", title: "ECL", env: "ECL_ORIGIN", minWidth: 720 },
   { id: "findings", title: "Validation findings", env: "FINDINGS_ORIGIN", minWidth: 560 },
-  { id: "cms", title: "Completions", env: "CMS_ORIGIN", minWidth: 720 },
-  { id: "tracking", title: "Material tracking", env: "TRACKING_ORIGIN", minWidth: 640 },
+  { id: "cms", title: "iPIMS CMS", env: "CMS_ORIGIN", minWidth: 720 },
+  { id: "tracking", title: "Material tracking", env: "TRACKING_ORIGIN", minWidth: 820 },
   { id: "schedule", title: "Primavera", env: "SCHEDULE_ORIGIN", minWidth: 880 },
 ]
 
