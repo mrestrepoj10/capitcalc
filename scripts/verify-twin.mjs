@@ -945,27 +945,7 @@ try {
           return [day, { changedShare: changedShare(before, file, crop), steelShare: Number((steelPixels(file, crop) / steelBefore).toFixed(3)), completeTintPixels: tints[OLD_COMPLETE_TINT], latePixels: tints[lateHex] }]
         })
       )
-      // Before any installation, and during the seabed survey: a survey installs nothing, so the seabed and
-      // the existing trunkline draw as context in their own material. The scene is the one before the
-      // overlay but for the ghosted structure, and nothing is violet.
       const pixelsOfCrop = (legendAt.x - 4) * (Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)
-      const violetHex = statuses["in-progress"].colour
-      const context = {}
-      for (const day of CONTEXT_DATES) {
-        await goTo(day)
-        const legend = await legendOf()
-        await uc2.waitForTimeout(5000)
-        const file = join(evidence, `20c-uc2-4d-current-${day}.png`)
-        await twinShot(`20c-uc2-4d-current-${day}.png`)
-        context[day] = { legend, seed: expectedLegend("current", day), changedShare: changedShare(before, file, crop), violetPixels: chroma(file, [violetHex], crop)[violetHex] }
-      }
-      check(
-        "uc2-4d-context",
-        `at ${CONTEXT_DATES.join(" and ")} (before any installation, and during the seabed survey) the seabed and the existing trunkline draw in their own material, neither ghosted nor violet: the scene matches the one before the overlay, no pixel is in ${violetHex}, and the legend (survey objects under no installation activity, none in progress) equals the seed recomputed`,
-        Object.values(context).every((c) => same(c.legend, c.seed) && c.legend.none.objects > 0 && c.legend["in-progress"].objects === 0 && c.changedShare < 0.05 && c.violetPixels < 0.0005 * pixelsOfCrop),
-        context
-      )
-
       // A late tag at the data date, where it is on screen now: its box holds the late colour.
       await goTo(DATA_DATE)
       await uc2.waitForTimeout(5000)
@@ -1280,6 +1260,49 @@ try {
     timings.scrub = scrub
     const releasedOk = same(releasedLegend, expectedLegend("current", releasedDay))
     check("uc2-scrub-frames", `a scripted drag over the whole schedule (${DRAG_ROUNDS} runs of ${DRAG_MOVES} moves, alternating with a control drag where nothing changes state): each painted frame's main-thread time, no frame turns the ground shadow (the 231 ms frame of 2026-12-13), the control paints no frame, and on release the legend equals the seed at the released day`, [...warmup, ...runs.busy, ...runs.quiet].every((r) => r.released) && runs.busy.every((r) => r.frames.length > 0) && runs.quiet.every((r) => r.frames.length === 0) && releasedOk && scrub.busy.paintedFrames.p50 < 16.7 && scrub.busy.shadowTurns.length === 0, { ...scrub, releasedLegendMatchesSeed: releasedOk })
+
+    // Before any installation, and during the seabed survey: a survey installs nothing, so the seabed and the
+    // existing trunkline draw as context in their own material. Seen from the field corridor, where they fill
+    // the view (a selection framed close fills it with structure instead): the scene with the overlay at those
+    // dates is the one without it but for the ghosted cables, and nothing is violet.
+    {
+      await twin.getByTestId("model-browser-button").click()
+      // The list scrolls inside the browser panel as it pops in: a DOM click is the same press, without the wait for a still element.
+      await twin.getByTestId("viewpoint-corridor").dispatchEvent("click")
+      await twin.getByTestId("model-browser-button").click()
+      await twin.getByTestId("model-browser").waitFor({ state: "detached" })
+      await twin.getByTestId("overlay-close").click()
+      await twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
+      await uc2.waitForTimeout(5000)
+      await twinShot("20d-uc2-corridor-before-4d.png")
+      const before = join(evidence, "20d-uc2-corridor-before-4d.png")
+      await twin.getByTestId("overlay-schedule").click()
+      await twin.getByTestId("scrubber").waitFor()
+      const frameBox = await uc2.locator('[data-panel="twin"] iframe').boundingBox()
+      const boxIn = async (id) => twin.getByTestId(id).boundingBox().then((b) => b && { x: b.x - frameBox.x, y: b.y - frameBox.y })
+      const [legendAt, scrubberAt, chipAt] = await Promise.all([boxIn("overlay-legend"), boxIn("scrubber"), twin.getByTestId("focus-chip").count().then((n) => (n ? boxIn("focus-chip") : null))])
+      const crop = ["-crop", `${Math.floor(legendAt.x - 4)}x${Math.floor(Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)}+0+0`]
+      const pixelsOfCrop = (legendAt.x - 4) * (Math.min(scrubberAt.y, chipAt?.y ?? Infinity) - 4)
+      const violetHex = (await legendRows(twin)).find((r) => r.status === "in-progress").colour
+      // In this view the ground fills most of the frame: a ghosted seabed would take the terrain out of all of it,
+      // while the ghosted field cables, KP markers and mattresses change about 6% of the pixels (measured 2026-12-14).
+      const CORRIDOR_CHANGE = 0.15
+      const context = {}
+      for (const day of CONTEXT_DATES) {
+        await goTo(day)
+        const legend = await legendOf()
+        await uc2.waitForTimeout(5000)
+        const file = join(evidence, `20c-uc2-4d-current-${day}.png`)
+        await twinShot(`20c-uc2-4d-current-${day}.png`)
+        context[day] = { legend, seed: expectedLegend("current", day), changedShare: changedShare(before, file, crop), violetPixels: chroma(file, [violetHex], crop)[violetHex] }
+      }
+      check(
+        "uc2-4d-context",
+        `at ${CONTEXT_DATES.join(" and ")} (before any installation, and during the seabed survey) the seabed and the existing trunkline draw in their own material, neither ghosted nor violet: from the field corridor, where the ground fills the view, the scene is the one before the overlay but for the ghosted cables (under ${15}% of pixels changed), no pixel is in ${violetHex}, and the legend (survey objects under no installation activity, none in progress) equals the seed recomputed`,
+        Object.values(context).every((c) => same(c.legend, c.seed) && c.legend.none.objects > 0 && c.legend["in-progress"].objects === 0 && c.changedShare < CORRIDOR_CHANGE && c.violetPixels < 0.0005 * pixelsOfCrop),
+        context
+      )
+    }
 
     messageLog.push(...(await uc2Log()))
     await uc2.close()
