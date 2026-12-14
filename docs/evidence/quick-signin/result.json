@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T04:46:37.289Z",
+  "ranAt": "2026-12-14T08:46:43.478Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:4100",
-    "register": "http://127.0.0.1:4201",
-    "docs": "http://127.0.0.2:4202",
-    "pid": "http://127.0.0.3:4203",
-    "twin": "http://127.0.0.4:4204",
-    "falkor": "http://127.0.0.5:4205",
-    "ecl": "http://127.0.0.6:4206",
-    "findings": "http://127.0.0.7:4207",
-    "cms": "http://127.0.0.8:4208",
-    "tracking": "http://127.0.0.9:4209",
-    "schedule": "http://127.0.0.10:4210"
+    "shell": "http://localhost:4500",
+    "register": "http://127.0.0.1:4601",
+    "docs": "http://127.0.0.2:4602",
+    "pid": "http://127.0.0.3:4603",
+    "twin": "http://127.0.0.4:4604",
+    "falkor": "http://127.0.0.5:4605",
+    "ecl": "http://127.0.0.6:4606",
+    "findings": "http://127.0.0.7:4607",
+    "cms": "http://127.0.0.8:4608",
+    "tracking": "http://127.0.0.9:4609",
+    "schedule": "http://127.0.0.10:4610"
   },
   "checks": [
     {
@@ -33,14 +33,14 @@
       "detail": {
         "escapeKeepsTray": true,
         "windowsOpened": 0,
-        "allInMs": 10547,
+        "allInMs": 4612,
         "codeCalls": [
-          "twin framed=true",
           "register framed=true",
+          "pid framed=true",
+          "twin framed=true",
           "findings framed=true",
           "falkor framed=true",
           "cms framed=true",
-          "pid framed=true",
           "tracking framed=true"
         ],
         "rows": {
@@ -50,7 +50,8 @@
           "falkor": "signed-in",
           "findings": "signed-in",
           "cms": "signed-in",
-          "tracking": "signed-in"
+          "tracking": "signed-in",
+          "schedule": "signed-in"
         }
       }
     },
@@ -161,8 +162,8 @@
           {
             "app": "docs",
             "framed": true,
-            "frameUrl": "http://127.0.0.2:4202/",
-            "topUrl": "http://localhost:4100/"
+            "frameUrl": "http://127.0.0.2:4602/",
+            "topUrl": "http://localhost:4500/"
           }
         ],
         "windows": 0
@@ -193,8 +194,8 @@
           "cms",
           "tracking"
         ],
-        "signInCommands": 10,
-        "sample": "04:44:40.194 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "signInCommands": 11,
+        "sample": "08:46:02.407 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
         "issued": {
           "falkor": 1,
           "twin": 1,
@@ -223,7 +224,7 @@
           "tracking": "signed-out"
         },
         "cookiesLeft": [],
-        "endedResults": 8,
+        "endedResults": 9,
         "reloaded": {
           "register": "signed-out",
           "docs": "signed-out"
@@ -243,14 +244,14 @@
       "name": "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 20,
+        "secretsSearchedFor": 21,
         "searched": {
-          "shellInbox": 32,
-          "messageLog": 75,
-          "urls": 786,
+          "shellInbox": 36,
+          "messageLog": 85,
+          "urls": 767,
           "shellResponses": 63,
-          "console": 52,
-          "serverLog": 271
+          "console": 32,
+          "serverLog": 0
         },
         "leaks": []
       }

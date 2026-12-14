@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-14T00:04:19.079Z",
+  "ranAt": "2026-12-14T08:40:02.532Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
-  "shell": "http://localhost:3600",
-  "register": "http://127.0.0.1:3701",
+  "shell": "http://localhost:4500",
+  "register": "http://127.0.0.1:4601",
   "checks": [
     {
       "id": "a",
@@ -13,8 +13,8 @@
         "browserSent": "cross-site",
         "secFetchDest": "iframe",
         "registerServerSaw": "cross-site",
-        "shell": "http://localhost:3600",
-        "register": "http://127.0.0.1:3701"
+        "shell": "http://localhost:4500",
+        "register": "http://127.0.0.1:4601"
       }
     },
     {
@@ -23,7 +23,7 @@
       "pass": true,
       "detail": {
         "contentDocument": "null",
-        "documentAccess": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://localhost:3600\" from accessing a cross-origin frame."
+        "documentAccess": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://localhost:4500\" from accessing a cross-origin frame."
       }
     },
     {
@@ -47,7 +47,7 @@
         "httpOnly": true,
         "setCookieAttributes": [
           "path=/",
-          "expires=mon, 14 dec 2026 08:03:58 gmt",
+          "expires=mon, 14 dec 2026 16:39:39 gmt",
           "max-age=28800",
           "secure",
           "httponly",
@@ -89,23 +89,51 @@
       "detail": {
         "secretsSearchedFor": 5,
         "searched": {
-          "messageLog": 23,
-          "shellReceived": 23,
-          "urls": 262,
+          "messageLog": 95,
+          "shellReceived": 93,
+          "urls": 629,
           "serverLog": 0
         },
         "statusEntries": [
-          "00:03:56.256 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:03:56.374 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:03:56.487 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:03:56.598 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:03:58.745 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "00:04:04.225 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:04:04.443 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:04:11.507 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "00:04:11.688 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-          "00:04:14.656 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-          "00:04:15.552 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
+          "08:39:35.565 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:35.714 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:36.287 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:36.354 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:36.474 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:36.659 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:36.979 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.087 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.197 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.247 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.395 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.459 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:37.766 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:38.101 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:38.270 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:38.405 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:38.510 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:38.585 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:39.899 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "08:39:48.856 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:49.086 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:49.284 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:49.348 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:49.422 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:49.642 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:50.168 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:50.312 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:50.547 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:50.707 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:51.227 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:51.295 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:51.463 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:51.531 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:52.058 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:52.231 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:54.484 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "08:39:54.712 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+          "08:39:56.924 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+          "08:39:58.126 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} "
         ],
         "leaks": []
       }

@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T04:43:53.262Z",
+  "ranAt": "2026-12-14T08:28:43.720Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
-    "shell": "http://localhost:4100",
-    "register": "http://127.0.0.1:4201",
-    "docs": "http://127.0.0.2:4202",
-    "pid": "http://127.0.0.3:4203",
-    "twin": "http://127.0.0.4:4204",
-    "falkor": "http://127.0.0.5:4205",
-    "ecl": "http://127.0.0.6:4206",
-    "findings": "http://127.0.0.7:4207",
-    "cms": "http://127.0.0.8:4208",
-    "tracking": "http://127.0.0.9:4209",
-    "schedule": "http://127.0.0.10:4210"
+    "shell": "http://localhost:4500",
+    "register": "http://127.0.0.1:4601",
+    "docs": "http://127.0.0.2:4602",
+    "pid": "http://127.0.0.3:4603",
+    "twin": "http://127.0.0.4:4604",
+    "falkor": "http://127.0.0.5:4605",
+    "ecl": "http://127.0.0.6:4606",
+    "findings": "http://127.0.0.7:4607",
+    "cms": "http://127.0.0.8:4608",
+    "tracking": "http://127.0.0.9:4609",
+    "schedule": "http://127.0.0.10:4610"
   },
   "checks": [
     {
@@ -33,7 +33,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "http://127.0.0.1:4201 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"bf8d9f58-4e05-44a5-b3e6-d27b4b260941\",\"ts\":1797223171952,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "http://127.0.0.1:4601 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"0b79b61d-55ed-4124-b7d4-cfafda5875a4\",\"ts\":1797236753674,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -43,16 +43,44 @@
       "pass": true,
       "detail": {
         "popupUrls": [
-          "http://127.0.0.1:4201/signin?persona=package-engineer",
-          "http://127.0.0.2:4202/signin?persona=package-engineer",
-          "http://127.0.0.3:4203/signin?persona=package-engineer",
-          "http://127.0.0.4:4204/signin?persona=package-engineer",
-          "http://127.0.0.5:4205/signin?persona=package-engineer",
-          "http://127.0.0.7:4207/signin?persona=package-engineer",
-          "http://127.0.0.9:4209/signin?persona=package-engineer",
-          "http://127.0.0.8:4208/signin?persona=package-engineer"
+          "http://127.0.0.1:4601/signin?persona=package-engineer",
+          "http://127.0.0.2:4602/signin?persona=package-engineer",
+          "http://127.0.0.3:4603/signin?persona=package-engineer",
+          "http://127.0.0.4:4604/signin?persona=package-engineer",
+          "http://127.0.0.5:4605/signin?persona=package-engineer",
+          "http://127.0.0.7:4607/signin?persona=package-engineer",
+          "http://127.0.0.8:4608/signin?persona=package-engineer",
+          "http://127.0.0.9:4609/signin?persona=package-engineer",
+          "http://127.0.0.10:4610/signin?persona=package-engineer"
         ],
-        "stillOpen": 0
+        "stillOpen": 0,
+        "statuses": {
+          "register": "PESigned in as Package engineer",
+          "docs": "PESigned in as Package engineer",
+          "pid": "PESigned in as Package engineer",
+          "twin": "PESigned in as Package engineer",
+          "falkor": "PESigned in as Package engineer",
+          "findings": "PESigned in as Package engineer",
+          "cms": "PESigned in as Package engineer",
+          "tracking": "PESigned in as Package engineer",
+          "schedule": "PESigned in as Package engineer"
+        }
+      }
+    },
+    {
+      "id": "persona-switch-converges",
+      "name": "from every panel signed in as Package engineer, one tray click to Project reviewer leaves every panel signed in as Project reviewer once the windows have closed and 6 s have passed (in Chrome a late sign-out used to sign most of them out again)",
+      "pass": true,
+      "detail": {
+        "register": "PRSigned in as Project reviewer",
+        "docs": "PRSigned in as Project reviewer",
+        "pid": "PRSigned in as Project reviewer",
+        "twin": "PRSigned in as Project reviewer",
+        "falkor": "PRSigned in as Project reviewer",
+        "findings": "PRSigned in as Project reviewer",
+        "cms": "PRSigned in as Project reviewer",
+        "tracking": "PRSigned in as Project reviewer",
+        "schedule": "PRSigned in as Project reviewer"
       }
     },
     {
@@ -60,10 +88,32 @@
       "name": "switching to Project reviewer signs each app out through its own server first, then the register's server refuses the reviewer's submit with 403; back as Package engineer the same submit is 200",
       "pass": true,
       "detail": {
-        "signOutResults": 8,
+        "signedOutWithOwnServer": [
+          "register",
+          "docs",
+          "pid",
+          "twin",
+          "falkor",
+          "findings",
+          "cms",
+          "tracking",
+          "schedule"
+        ],
         "reviewerStatus": 403,
         "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: blank.",
+        "backToEngineer": true,
         "engineerStatus": 200
+      }
+    },
+    {
+      "id": "offstage-ack",
+      "name": "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on UC0 its chip shows that ack in under 5 s and the model shows the tag",
+      "pass": true,
+      "detail": {
+        "twinHidden": true,
+        "offStageAck": "08:26:56.444 ✓ context.ack from twin {\"selection\":\"da25d446-41ac-4d04-bae8-469e8b89564e\",\"panel\":\"twin\",\"handled\":true} 2563 ms",
+        "chipText": "SCS-P-2101B 2563 ms",
+        "focus": "SCS-P-2101B"
       }
     },
     {
@@ -108,6 +158,10 @@
           "tracking": {
             "result": "unchanged",
             "detail": "already at seed"
+          },
+          "schedule": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterFirst": {
@@ -147,6 +201,10 @@
           "tracking": {
             "result": "unchanged",
             "detail": "already at seed"
+          },
+          "schedule": {
+            "result": "unchanged",
+            "detail": "already at seed"
           }
         },
         "afterSecond": {
@@ -163,7 +221,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 189
+        "registerHellos1": 216
       }
     },
     {
@@ -176,14 +234,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 3510,
-        "scorePanels": "7of 8 registered",
+        "docsAckMs": 1317,
+        "scorePanels": "8of 9 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "04:42:06.721 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 3510 ms"
+        "selectTo": "08:27:45.107 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2651 ms"
       }
     },
     {
@@ -192,7 +250,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "SCS-P-2101B 735 ms"
+        "chip": "SCS-P-2101B 476 ms"
       }
     },
     {
@@ -206,6 +264,7 @@
           "register",
           "twin"
         ],
+        "twinGone": true,
         "twinBox": {
           "x": 1017,
           "y": 48,
@@ -233,10 +292,15 @@
           "register": 2,
           "docs": 2
         },
+        "othersChips": {
+          "falkor": "SCS-P-2101B 900 ms",
+          "register": "SCS-P-2101B 266 ms",
+          "docs": "SCS-P-2101B 1317 ms"
+        },
         "othersChipsAfter": {
-          "falkor": "SCS-P-2101B 2626 ms",
-          "register": "SCS-P-2101B 1533 ms",
-          "docs": "SCS-P-2101B 3510 ms"
+          "falkor": "SCS-P-2101B 900 ms",
+          "register": "SCS-P-2101B 266 ms",
+          "docs": "SCS-P-2101B 1317 ms"
         },
         "reloadedCounts": [
           "0",
@@ -244,17 +308,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "0.97 s",
-          "sync": "8.75 s"
+          "manifest": "0.90 s",
+          "sync": "1.18 s"
         },
-        "replaceWallMs": 14422,
+        "replaceWallMs": 7074,
         "added": {
-          "manifest": "0.73 s",
-          "sync": "5.62 s",
-          "total": "5.62s to first synced event"
+          "manifest": "0.99 s",
+          "sync": "5.73 s",
+          "total": "5.73s to first synced event"
         },
-        "addWallMs": 6497,
-        "scoreOnboarding": "5.62s to first synced event"
+        "addWallMs": 6637,
+        "scoreOnboarding": "5.73s to first synced event"
       }
     },
     {
@@ -289,14 +353,14 @@
       "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 64,
+        "secretsSearchedFor": 68,
         "searched": {
-          "shellInbox": 299,
-          "commandMessages": 126,
-          "messageLog": 48,
-          "urls": 2499,
-          "shellResponses": 39,
-          "serverLog": 570
+          "shellInbox": 338,
+          "commandMessages": 143,
+          "messageLog": 55,
+          "urls": 2708,
+          "shellResponses": 40,
+          "serverLog": 0
         },
         "leaks": []
       }
@@ -307,9 +371,7 @@
       "pass": true,
       "detail": {
         "shellErrors": [],
-        "frameErrors": [
-          "pageerror Uncaught (in promise) TypeError: Cannot read properties of null (reading '_externalInstanceMembership')\n    at n (https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.min.js:89:256295)\n    at enumNodeInstances (https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.min.js:89:256719)\n    at enumNodeFragments (https://developer.api.autodesk.com/modelderivati"
-        ]
+        "frameErrors": []
       }
     }
   ]

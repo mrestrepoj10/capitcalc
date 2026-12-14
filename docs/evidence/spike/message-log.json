@@ -1,35 +1,107 @@
 {
   "messageLog": [
-    "00:03:56.133 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:03:56.256 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:03:56.329 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:03:56.374 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:03:56.465 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:03:56.487 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:03:56.521 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:03:56.598 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:03:58.745 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "00:03:59.490 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 223 ms",
-    "00:03:59.713 ◐ context.ack from docs {\"selection\":\"e5caffde-9f8b-4248-b240-592f3e7b37f0\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 223 ms",
-    "00:04:04.156 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:04:04.225 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:04:04.371 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:04:04.443 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:04:11.412 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:04:11.507 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "00:04:11.604 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
-    "00:04:11.688 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
-    "00:04:14.656 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
-    "00:04:15.552 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
-    "00:04:16.328 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 66 ms",
-    "00:04:16.394 ◐ context.ack from docs {\"selection\":\"b1054e4b-31fe-45ee-96d4-2b9a113a9a27\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 66 ms"
+    "08:39:35.416 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:35.565 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:35.634 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:35.714 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:36.214 ✓ panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\",\"shell.view\"],\"contractVersions\":[1]} ",
+    "08:39:36.214 ✓ shell.view from shell to twin {\"useCase\":\"uc0\",\"onStage\":true} ",
+    "08:39:36.287 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:36.316 ✓ panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\",\"shell.view\"],\"contractVersions\":[1]} ",
+    "08:39:36.354 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:36.404 ✓ panel.hello from findings {\"id\":\"findings\",\"title\":\"Validation findings\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:36.474 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:36.542 ✓ panel.hello from findings {\"id\":\"findings\",\"title\":\"Validation findings\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:36.659 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:36.861 ✓ panel.hello from schedule {\"id\":\"schedule\",\"title\":\"Primavera\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:36.979 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.038 ✓ panel.hello from schedule {\"id\":\"schedule\",\"title\":\"Primavera\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.087 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.177 ✓ panel.hello from tracking {\"id\":\"tracking\",\"title\":\"Material tracking\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.197 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.222 ✓ panel.hello from tracking {\"id\":\"tracking\",\"title\":\"Material tracking\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.247 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.328 ✓ panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.395 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.438 ✓ panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.459 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.595 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:37.766 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:37.916 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:38.101 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:38.225 ✓ panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:38.270 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:38.358 ✓ panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:38.405 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:38.455 ✓ panel.hello from cms {\"id\":\"cms\",\"title\":\"Completions\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:38.510 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:38.550 ✓ panel.hello from cms {\"id\":\"cms\",\"title\":\"Completions\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:38.585 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:39.899 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "08:39:41.058 ✓ context.select from register to docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 912 ms",
+    "08:39:41.480 ◐ context.ack from docs {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 422 ms",
+    "08:39:41.625 ◐ context.ack from pid {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"pid\",\"handled\":false,\"reason\":\"not signed in to SmartPlant P&ID; selection kept for after sign-in\"} 567 ms",
+    "08:39:41.710 ◐ context.ack from twin {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"} 652 ms",
+    "08:39:41.783 ◐ context.ack from falkor {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"} 725 ms",
+    "08:39:41.819 ◐ context.ack from findings {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"findings\",\"handled\":false,\"reason\":\"not signed in to Validation findings; selection kept for after sign-in\"} 761 ms",
+    "08:39:41.858 ◐ context.ack from cms {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"cms\",\"handled\":false,\"reason\":\"not signed in to the CMS; selection kept for after sign-in\"} 800 ms",
+    "08:39:41.921 ◐ context.ack from tracking {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 863 ms",
+    "08:39:41.970 ◐ context.ack from schedule {\"selection\":\"ae5d972d-935f-46fb-ab51-1bf638559721\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 912 ms",
+    "08:39:48.458 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:48.856 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:48.995 ✓ panel.hello from docs {\"id\":\"docs\",\"title\":\"Document Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:49.086 ✓ panel.status from docs {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:49.223 ✓ panel.hello from findings {\"id\":\"findings\",\"title\":\"Validation findings\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:49.284 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:49.309 ✓ panel.hello from findings {\"id\":\"findings\",\"title\":\"Validation findings\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:49.348 ✓ panel.status from findings {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:49.382 ✓ panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:49.422 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:49.496 ✓ panel.hello from pid {\"id\":\"pid\",\"title\":\"SmartPlant P&ID\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:49.642 ✓ panel.status from pid {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:50.039 ✓ panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\",\"shell.view\"],\"contractVersions\":[1]} ",
+    "08:39:50.039 ✓ shell.view from shell to twin {\"useCase\":\"uc0\",\"onStage\":true} ",
+    "08:39:50.168 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:50.245 ✓ panel.hello from twin {\"id\":\"twin\",\"title\":\"3D Model\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\",\"shell.view\"],\"contractVersions\":[1]} ",
+    "08:39:50.312 ✓ panel.status from twin {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:50.399 ✓ panel.hello from cms {\"id\":\"cms\",\"title\":\"Completions\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:50.547 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:50.635 ✓ panel.hello from cms {\"id\":\"cms\",\"title\":\"Completions\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:50.707 ✓ panel.status from cms {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:50.894 ✓ panel.hello from tracking {\"id\":\"tracking\",\"title\":\"Material tracking\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:51.227 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:51.257 ✓ panel.hello from tracking {\"id\":\"tracking\",\"title\":\"Material tracking\",\"kind\":\"derived\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:51.295 ✓ panel.status from tracking {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:51.431 ✓ panel.hello from schedule {\"id\":\"schedule\",\"title\":\"Primavera\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:51.463 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:51.482 ✓ panel.hello from schedule {\"id\":\"schedule\",\"title\":\"Primavera\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:51.531 ✓ panel.status from schedule {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:51.964 ✓ panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:52.058 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:52.132 ✓ panel.hello from falkor {\"id\":\"falkor\",\"title\":\"Falkor Surface\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:52.231 ✓ panel.status from falkor {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:54.366 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:54.484 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "08:39:54.595 ✓ panel.hello from register {\"id\":\"register\",\"title\":\"Asset Register\",\"kind\":\"live\",\"subscribes\":[\"context.select\",\"shell.command\"],\"contractVersions\":[1]} ",
+    "08:39:54.712 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Package engineer\"}},\"health\":\"ok\"} ",
+    "08:39:56.924 ✓ panel.status from register {\"auth\":{\"state\":\"signed-out\"},\"health\":\"ok\"} ",
+    "08:39:58.126 ✓ panel.status from register {\"auth\":{\"state\":\"signed-in\",\"persona\":{\"displayName\":\"Project reviewer\"}},\"health\":\"ok\"} ",
+    "08:39:58.691 ✓ context.select from register to docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"register\"} 1130 ms",
+    "08:39:59.071 ◐ context.ack from docs {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"docs\",\"handled\":false,\"reason\":\"not signed in to the Document Register; selection kept for after sign-in\"} 380 ms",
+    "08:39:59.216 ◐ context.ack from pid {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"pid\",\"handled\":false,\"reason\":\"not signed in to SmartPlant P&ID; selection kept for after sign-in\"} 525 ms",
+    "08:39:59.414 ◐ context.ack from twin {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"} 723 ms",
+    "08:39:59.555 ◐ context.ack from falkor {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"} 864 ms",
+    "08:39:59.664 ◐ context.ack from findings {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"findings\",\"handled\":false,\"reason\":\"not signed in to Validation findings; selection kept for after sign-in\"} 973 ms",
+    "08:39:59.719 ◐ context.ack from cms {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"cms\",\"handled\":false,\"reason\":\"not signed in to the CMS; selection kept for after sign-in\"} 1028 ms",
+    "08:39:59.777 ◐ context.ack from tracking {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 1086 ms",
+    "08:39:59.821 ◐ context.ack from schedule {\"selection\":\"bb4232a3-d469-4fb2-89e7-565f810a2ce4\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 1130 ms"
   ],
   "shellReceived": [
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "84257fdc-ab0e-4dc9-878e-1a7114e63228",
-      "ts": 1797206636038,
+      "id": "27df1eaf-8757-4611-b61b-8527e3c92e0e",
+      "ts": 1797237575211,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -48,8 +120,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "6cfecf33-14c9-4ce2-bdf1-3bc3b2f7f822",
-      "ts": 1797206636054,
+      "id": "14cc174f-d760-45fe-a21d-0b3f8ab494b5",
+      "ts": 1797237575217,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -62,8 +134,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "4300c106-b115-4fc1-ba70-aa8ce766e3c4",
-      "ts": 1797206636074,
+      "id": "a2539a8d-cf6d-4c9d-9a3a-9148258893bd",
+      "ts": 1797237575226,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -82,8 +154,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "c469f533-9219-4a89-abe9-8dbbf4bb2b6a",
-      "ts": 1797206636075,
+      "id": "d6aba4de-401e-4f6f-940b-6fd81ada8768",
+      "ts": 1797237575227,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -96,8 +168,350 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "922a1bb8-5a58-4589-b680-d13f183c7ca4",
-      "ts": 1797206636439,
+      "id": "7776da49-09ca-490d-8603-6a3dc9653863",
+      "ts": 1797237576077,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command",
+          "shell.view"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d3101d7a-e86d-4003-9333-6bcc88f1e2be",
+      "ts": 1797237576079,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d99e1e9e-2a23-45d8-8209-f069a76a3d97",
+      "ts": 1797237576087,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command",
+          "shell.view"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a1207984-94a4-41e4-8220-7fa8b2d16a0b",
+      "ts": 1797237576087,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "9408a73c-3466-4848-87fb-4906e1b884f7",
+      "ts": 1797237576099,
+      "from": "findings",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "findings",
+        "title": "Validation findings",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "c01328b0-a955-4a72-9f6c-ae08d933bb9e",
+      "ts": 1797237576102,
+      "from": "findings",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "bb724e19-cb98-4c2e-b7f7-b92b0e7461b1",
+      "ts": 1797237576106,
+      "from": "findings",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "findings",
+        "title": "Validation findings",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "4bcfffe4-31f0-463b-997d-756c708f835b",
+      "ts": 1797237576106,
+      "from": "findings",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d715ebcc-7cb1-4a28-91da-2dbfcfb3ffb1",
+      "ts": 1797237576134,
+      "from": "schedule",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "schedule",
+        "title": "Primavera",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "007fce52-3bbd-4b13-a99b-8411cf9ea8ad",
+      "ts": 1797237576143,
+      "from": "schedule",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "726f3804-06e1-42a8-9b57-edf6ee4848e8",
+      "ts": 1797237576149,
+      "from": "schedule",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "schedule",
+        "title": "Primavera",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ba37ff52-9dcc-481d-8b8a-4268d2834062",
+      "ts": 1797237576149,
+      "from": "schedule",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "928dcf34-3a04-41c8-8cbf-ad94a8c1c91c",
+      "ts": 1797237576191,
+      "from": "tracking",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "tracking",
+        "title": "Material tracking",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "4bd9c6d8-db93-4b84-915a-00b62d6101a4",
+      "ts": 1797237576198,
+      "from": "tracking",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d55f30f9-d447-47a2-a0ac-437faf1a5f9b",
+      "ts": 1797237576206,
+      "from": "tracking",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "tracking",
+        "title": "Material tracking",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "6a30b737-6c4a-4ed7-b377-3c07739a449e",
+      "ts": 1797237576207,
+      "from": "tracking",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "bbc79eff-48ee-4b36-b101-9d6cd2b0d152",
+      "ts": 1797237576831,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0dbf2205-f39a-4a38-a17d-16f338430503",
+      "ts": 1797237576838,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0a4b9127-1517-45c2-a477-22a07f8a804d",
+      "ts": 1797237576847,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "affc91af-4075-4c79-bf1e-c8c85b9e3b13",
+      "ts": 1797237576847,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "bc0f1ae7-b7ef-400b-9622-b089802043c2",
+      "ts": 1797237577503,
       "from": "docs",
       "topic": "panel.hello",
       "payload": {
@@ -116,8 +530,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "0a78577a-fbeb-4800-a3c0-0b1f7ee6b2e6",
-      "ts": 1797206636440,
+      "id": "4a67400f-c1ad-4046-a69d-7fd607342ce6",
+      "ts": 1797237577505,
       "from": "docs",
       "topic": "panel.status",
       "payload": {
@@ -130,8 +544,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e53920b0-d22d-4dce-8bfe-5ff956422e0e",
-      "ts": 1797206636450,
+      "id": "49b8dee4-9a27-4576-8bc5-fa5370737e15",
+      "ts": 1797237577509,
       "from": "docs",
       "topic": "panel.hello",
       "payload": {
@@ -150,8 +564,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "8ee7a7bc-1416-429d-8a3b-63ec4c9bacba",
-      "ts": 1797206636451,
+      "id": "5169ef01-1195-4ee0-9db0-ddaa0aff8f95",
+      "ts": 1797237577510,
       "from": "docs",
       "topic": "panel.status",
       "payload": {
@@ -164,8 +578,144 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "a7896bc2-7cd2-4c7c-9f7a-b6d95c62464b",
-      "ts": 1797206638675,
+      "id": "2c1ac637-5ba7-4db0-a97d-2c0aeb08570f",
+      "ts": 1797237577523,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "9d6d3f18-99c4-4c74-8e13-88f864869cf7",
+      "ts": 1797237577525,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "c05ec332-c613-4c2d-8d8d-8226e3a6edf6",
+      "ts": 1797237577534,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "4ed8fe1a-592d-40bf-b154-ec1993351345",
+      "ts": 1797237577535,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "c8ff92d4-9fd3-43c9-85db-dbcb7bac59a3",
+      "ts": 1797237577559,
+      "from": "cms",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "cms",
+        "title": "Completions",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a8d6cb70-aa24-4741-8c90-9a482e02588f",
+      "ts": 1797237577568,
+      "from": "cms",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7399a5ea-d62d-4729-abad-0ad6fc4178d2",
+      "ts": 1797237577577,
+      "from": "cms",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "cms",
+        "title": "Completions",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7cec7e1b-017a-4292-a4a6-bebb9cd921e5",
+      "ts": 1797237577577,
+      "from": "cms",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "39f6e611-65a7-4eac-a8a3-014615fb6a09",
+      "ts": 1797237579852,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -181,8 +731,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e5caffde-9f8b-4248-b240-592f3e7b37f0",
-      "ts": 1797206639456,
+      "id": "ae5d972d-935f-46fb-ab51-1bf638559721",
+      "ts": 1797237581002,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -196,12 +746,12 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "d8c0c683-df9a-4bd6-978b-358e25051d25",
-      "ts": 1797206639582,
+      "id": "41026f03-f54a-44e3-a2b4-10dd2053983c",
+      "ts": 1797237581258,
       "from": "docs",
       "topic": "context.ack",
       "payload": {
-        "selection": "e5caffde-9f8b-4248-b240-592f3e7b37f0",
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
         "panel": "docs",
         "handled": false,
         "reason": "not signed in to the Document Register; selection kept for after sign-in"
@@ -210,8 +760,106 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "0c4f6354-8ddf-4571-85cc-4ae4e4e4c7d7",
-      "ts": 1797206644127,
+      "id": "43293599-667e-419b-a762-53b58050619b",
+      "ts": 1797237581264,
+      "from": "pid",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "pid",
+        "handled": false,
+        "reason": "not signed in to SmartPlant P&ID; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "b0d3d341-b8ad-4e74-866a-65f3070e4a2c",
+      "ts": 1797237581265,
+      "from": "twin",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "twin",
+        "handled": false,
+        "reason": "not signed in to the 3D viewer; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "f893bf03-1421-4716-8878-e29738308b1d",
+      "ts": 1797237581277,
+      "from": "falkor",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "falkor",
+        "handled": false,
+        "reason": "not signed in to Falkor Surface; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0aed5d70-9e33-4fb4-afa2-15c78c628707",
+      "ts": 1797237581282,
+      "from": "findings",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "findings",
+        "handled": false,
+        "reason": "not signed in to Validation findings; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "1229a8b5-ef8a-43eb-9470-cba55a822883",
+      "ts": 1797237581285,
+      "from": "cms",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "cms",
+        "handled": false,
+        "reason": "not signed in to the CMS; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "10712884-6f9d-46d7-8536-4069b1242f01",
+      "ts": 1797237581293,
+      "from": "tracking",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "tracking",
+        "handled": false,
+        "reason": "not signed in to Material tracking; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "4e65355b-16e7-421b-a74b-28dc0f70440c",
+      "ts": 1797237581306,
+      "from": "schedule",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "ae5d972d-935f-46fb-ab51-1bf638559721",
+        "panel": "schedule",
+        "handled": false,
+        "reason": "not signed in to Primavera; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "6d9ece81-9048-47ea-a7ed-9ac3cf809044",
+      "ts": 1797237588251,
       "from": "docs",
       "topic": "panel.hello",
       "payload": {
@@ -230,8 +878,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "e5e60102-bdc1-4e58-9f28-83ed53c4aecc",
-      "ts": 1797206644127,
+      "id": "1c98396d-2e4e-4691-ba7d-7354cb473260",
+      "ts": 1797237588251,
       "from": "docs",
       "topic": "panel.status",
       "payload": {
@@ -244,8 +892,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "886bbd9b-d1ea-4624-aba4-74632c01d9ab",
-      "ts": 1797206644133,
+      "id": "742dada7-075d-4630-99d6-b44a7c259bc5",
+      "ts": 1797237588257,
       "from": "docs",
       "topic": "panel.hello",
       "payload": {
@@ -264,8 +912,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "a30823ec-ec8b-4ce3-9226-c170ef678b14",
-      "ts": 1797206644133,
+      "id": "2ca4e047-6068-41fc-af03-590fcddc76f1",
+      "ts": 1797237588258,
       "from": "docs",
       "topic": "panel.status",
       "payload": {
@@ -278,8 +926,486 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "18ac4f62-7087-4b50-bad7-7167d03af299",
-      "ts": 1797206650830,
+      "id": "33fcc494-8703-4f84-9f88-32df30cf34d2",
+      "ts": 1797237588393,
+      "from": "findings",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "findings",
+        "title": "Validation findings",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "659d50b1-8216-46eb-81fa-40a8a8bdb437",
+      "ts": 1797237588393,
+      "from": "findings",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0f1c5599-222f-4963-9373-cd69f5d61b9a",
+      "ts": 1797237588394,
+      "from": "findings",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "findings",
+        "title": "Validation findings",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ffaabdba-ef97-4600-a924-303b8e7dc4c3",
+      "ts": 1797237588394,
+      "from": "findings",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7690bb01-54ad-4f9f-84a9-89e5f43b44c7",
+      "ts": 1797237588400,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "b86bf160-18e8-4431-bfc1-349b655cefa2",
+      "ts": 1797237588401,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "edd6d7ef-76d4-4359-a937-5377f48ac8b4",
+      "ts": 1797237588402,
+      "from": "pid",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "pid",
+        "title": "SmartPlant P&ID",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "46e4e83c-05cd-431f-afa2-1fcbcd4cfc17",
+      "ts": 1797237588403,
+      "from": "pid",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "5fdfca61-55b5-477a-8a7d-de0fe773393e",
+      "ts": 1797237589803,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command",
+          "shell.view"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e87430e6-71ab-4df2-bfa4-27e51adc1fda",
+      "ts": 1797237589812,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ecf5e8da-0378-46ed-8980-f5bbc6a02d63",
+      "ts": 1797237589813,
+      "from": "twin",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "twin",
+        "title": "3D Model",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command",
+          "shell.view"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "badeeaf1-037c-4b12-ad1d-aec9485e18fc",
+      "ts": 1797237589814,
+      "from": "twin",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "dc893138-96da-43a0-9d78-5aae3b408e84",
+      "ts": 1797237590025,
+      "from": "cms",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "cms",
+        "title": "Completions",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "95b199b0-e5a0-4481-9f8b-548d29ff6583",
+      "ts": 1797237590026,
+      "from": "cms",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "a1c7151d-8683-4667-b74e-f3391dba49e1",
+      "ts": 1797237590029,
+      "from": "cms",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "cms",
+        "title": "Completions",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "1f45bcc4-3773-4a9a-bce4-bc60df5b469d",
+      "ts": 1797237590029,
+      "from": "cms",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ebd1bc94-41ef-443a-b817-4d822b69a283",
+      "ts": 1797237590832,
+      "from": "tracking",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "tracking",
+        "title": "Material tracking",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2ce8fded-3d19-426b-853d-31d0806f278d",
+      "ts": 1797237590833,
+      "from": "tracking",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "f9f69e94-a222-4855-a79d-bdade18a863b",
+      "ts": 1797237590834,
+      "from": "tracking",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "tracking",
+        "title": "Material tracking",
+        "kind": "derived",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2f769a87-9cde-48c6-9c12-49bbe25387bd",
+      "ts": 1797237590834,
+      "from": "tracking",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d57fb7dc-6f50-4cc8-b2df-05823813d166",
+      "ts": 1797237591389,
+      "from": "schedule",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "schedule",
+        "title": "Primavera",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ced8a230-d699-4b5a-a998-b85de3ddca33",
+      "ts": 1797237591389,
+      "from": "schedule",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "efd96597-0ddf-4b55-a98f-54d80069c149",
+      "ts": 1797237591391,
+      "from": "schedule",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "schedule",
+        "title": "Primavera",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "f5760060-bbe0-44d7-8b18-9418d5c7a175",
+      "ts": 1797237591391,
+      "from": "schedule",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "e307c30d-09c2-4da8-a25e-6846869107a5",
+      "ts": 1797237591955,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "5ec3454c-3ebe-4c5b-94fd-3b8622521890",
+      "ts": 1797237591956,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "7f58319d-38c5-4bf5-9a27-834e356abb45",
+      "ts": 1797237591957,
+      "from": "falkor",
+      "topic": "panel.hello",
+      "payload": {
+        "id": "falkor",
+        "title": "Falkor Surface",
+        "kind": "live",
+        "subscribes": [
+          "context.select",
+          "shell.command"
+        ],
+        "contractVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "d8d7f63d-19d5-49ce-b7db-52931d0257b8",
+      "ts": 1797237591958,
+      "from": "falkor",
+      "topic": "panel.status",
+      "payload": {
+        "auth": {
+          "state": "signed-out"
+        },
+        "health": "ok"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "77f3da68-e243-4faf-960d-e528bacd477f",
+      "ts": 1797237594046,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -298,8 +1424,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "cbff65c2-7a77-43ee-9031-c2d39ff3f6fa",
-      "ts": 1797206650830,
+      "id": "d4580c7d-0ff5-4f19-aafc-cd28562a95e9",
+      "ts": 1797237594047,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -315,8 +1441,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "3e3da180-2363-4fa4-a4d1-47e04b6dcdbf",
-      "ts": 1797206650899,
+      "id": "27e0f70f-e792-4a45-bde3-fc36194219d2",
+      "ts": 1797237594113,
       "from": "register",
       "topic": "panel.hello",
       "payload": {
@@ -335,8 +1461,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "7d4f319b-2c0e-4ef2-8bb5-ff4a2169b76b",
-      "ts": 1797206650900,
+      "id": "7f2e74d7-9d91-4d45-a9ba-44c4a6f3a2a8",
+      "ts": 1797237594119,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -352,8 +1478,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "ae291715-3e82-4760-b498-6b5a9fc3e5d4",
-      "ts": 1797206654650,
+      "id": "121ff51f-3470-4936-9e19-317534b1aa89",
+      "ts": 1797237596921,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -366,8 +1492,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "50d4d910-d0ae-4377-a3f3-8e3a5fa45c85",
-      "ts": 1797206655550,
+      "id": "94cf3329-4276-481e-8fe4-571542455015",
+      "ts": 1797237598123,
       "from": "register",
       "topic": "panel.status",
       "payload": {
@@ -383,8 +1509,8 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "b1054e4b-31fe-45ee-96d4-2b9a113a9a27",
-      "ts": 1797206656295,
+      "id": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+      "ts": 1797237598642,
       "from": "register",
       "topic": "context.select",
       "payload": {
@@ -398,15 +1524,113 @@
     {
       "protocol": "capitcalc.context",
       "v": 1,
-      "id": "60327f66-8a96-442e-8511-6b12dd6cc768",
-      "ts": 1797206656361,
+      "id": "a1b488b1-85f2-432b-85d7-6273eba359b2",
+      "ts": 1797237598881,
       "from": "docs",
       "topic": "context.ack",
       "payload": {
-        "selection": "b1054e4b-31fe-45ee-96d4-2b9a113a9a27",
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
         "panel": "docs",
         "handled": false,
         "reason": "not signed in to the Document Register; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "ae0c0272-53b8-474d-b1d1-bf6b43042f8a",
+      "ts": 1797237598882,
+      "from": "pid",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "pid",
+        "handled": false,
+        "reason": "not signed in to SmartPlant P&ID; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "0760235f-9284-4b48-b679-9b3d97e53ece",
+      "ts": 1797237598883,
+      "from": "twin",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "twin",
+        "handled": false,
+        "reason": "not signed in to the 3D viewer; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "2638f7f8-cd5c-4cf1-8eb3-ed3f8b19b0b9",
+      "ts": 1797237598884,
+      "from": "falkor",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "falkor",
+        "handled": false,
+        "reason": "not signed in to Falkor Surface; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "dc94e10d-3975-41a8-bfa2-117eddb05d1b",
+      "ts": 1797237598885,
+      "from": "findings",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "findings",
+        "handled": false,
+        "reason": "not signed in to Validation findings; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "66aee1e2-8354-4713-9a29-e6b430957d1d",
+      "ts": 1797237598890,
+      "from": "cms",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "cms",
+        "handled": false,
+        "reason": "not signed in to the CMS; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "26e162b1-fdec-4728-9b96-253ac888c82d",
+      "ts": 1797237598891,
+      "from": "tracking",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "tracking",
+        "handled": false,
+        "reason": "not signed in to Material tracking; selection kept for after sign-in"
+      }
+    },
+    {
+      "protocol": "capitcalc.context",
+      "v": 1,
+      "id": "96c9d181-d421-4ddf-88bc-c2109fc2721f",
+      "ts": 1797237598897,
+      "from": "schedule",
+      "topic": "context.ack",
+      "payload": {
+        "selection": "bb4232a3-d469-4fb2-89e7-565f810a2ce4",
+        "panel": "schedule",
+        "handled": false,
+        "reason": "not signed in to Primavera; selection kept for after sign-in"
       }
     }
   ]
