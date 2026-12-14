@@ -65,5 +65,241 @@
   "FCS-CBL-6144C": "late",
   "SCS-PM-2101R": "at-risk"
  },
- "unmodelled": {}
+ "unmodelled": {},
+ "groups": [
+  {
+   "id": "41-03",
+   "name": "Existing Trunkline Tie-in",
+   "tags": [
+    {
+     "tag": "DN900-PG-4161",
+     "status": "late",
+     "word": "late",
+     "description": "Tie-in spool, trunkline west to manifold"
+    },
+    {
+     "tag": "TIE-HV-4162",
+     "status": "late",
+     "word": "late",
+     "description": "Trunkline west ROV isolation valve"
+    },
+    {
+     "tag": "TIE-HC-4162",
+     "status": "late",
+     "word": "late",
+     "description": "Termination vertical connector, trunkline west"
+    },
+    {
+     "tag": "TIE-HC-4161",
+     "status": "late",
+     "word": "late",
+     "description": "Spool end connector, trunkline west tie-in spool at the manifold hub"
+    },
+    {
+     "tag": "TIE-PT-4162",
+     "status": "late",
+     "word": "late",
+     "description": "Pressure transmitter, trunkline west at the termination"
+    },
+    {
+     "tag": "TIE-ZT-4162",
+     "status": "late",
+     "word": "late",
+     "description": "Position transmitter, pig signaller, trunkline west"
+    },
+    {
+     "tag": "TIE-PLET-4164",
+     "status": "late",
+     "word": "late",
+     "description": "Pipeline end termination, trunkline east"
+    },
+    {
+     "tag": "DN900-PG-4163",
+     "status": "late",
+     "word": "late",
+     "description": "Tie-in spool, trunkline east to manifold"
+    },
+    {
+     "tag": "TIE-HV-4164",
+     "status": "late",
+     "word": "late",
+     "description": "Trunkline east ROV isolation valve"
+    },
+    {
+     "tag": "TIE-HC-4164",
+     "status": "late",
+     "word": "late",
+     "description": "Termination vertical connector, trunkline east"
+    },
+    {
+     "tag": "TIE-HC-4163",
+     "status": "late",
+     "word": "late",
+     "description": "Spool end connector, trunkline east tie-in spool at the manifold hub"
+    },
+    {
+     "tag": "TIE-PT-4164",
+     "status": "late",
+     "word": "late",
+     "description": "Pressure transmitter, trunkline east at the termination"
+    },
+    {
+     "tag": "TIE-ZT-4164",
+     "status": "late",
+     "word": "late",
+     "description": "Position transmitter, pig signaller, trunkline east"
+    },
+    {
+     "tag": "TIE-PLET-4162",
+     "status": "at-risk",
+     "word": "on hold",
+     "description": "Pipeline end termination, trunkline west"
+    }
+   ]
+  },
+  {
+   "id": "61-05",
+   "name": "Compressor Drive C",
+   "tags": [
+    {
+     "tag": "FCS-VSD-6111C",
+     "status": "late",
+     "word": "late",
+     "description": "Compressor variable speed drive C"
+    },
+    {
+     "tag": "FCS-CU-6113C",
+     "status": "late",
+     "word": "late",
+     "description": "Drive C cooling unit"
+    },
+    {
+     "tag": "FCS-TX-6112C",
+     "status": "late",
+     "word": "late",
+     "description": "Compressor drive C output transformer"
+    },
+    {
+     "tag": "FCS-CP-6114C",
+     "status": "late",
+     "word": "late",
+     "description": "Compressor drive C control and protection cabinet"
+    },
+    {
+     "tag": "FCS-RX-6115C",
+     "status": "late",
+     "word": "late",
+     "description": "Compressor drive C output sine filter"
+    },
+    {
+     "tag": "FCS-TT-6117C",
+     "status": "late",
+     "word": "late",
+     "description": "Drive C converter cooling water temperature"
+    },
+    {
+     "tag": "FCS-FT-6118C",
+     "status": "late",
+     "word": "late",
+     "description": "Drive C cooling medium flow"
+    },
+    {
+     "tag": "FCS-CP-6151F",
+     "status": "late",
+     "word": "late",
+     "description": "Marshalling kiosk, transformer FCS-TX-6112C"
+    },
+    {
+     "tag": "FCS-TT-6152F",
+     "status": "late",
+     "word": "late",
+     "description": "Winding temperature, transformer FCS-TX-6112C"
+    },
+    {
+     "tag": "FCS-LT-6153F",
+     "status": "late",
+     "word": "late",
+     "description": "Oil level, transformer FCS-TX-6112C"
+    },
+    {
+     "tag": "FCS-PT-6154F",
+     "status": "late",
+     "word": "late",
+     "description": "Tank pressure relief monitor, transformer FCS-TX-6112C"
+    },
+    {
+     "tag": "FCS-CBL-6142C",
+     "status": "late",
+     "word": "late",
+     "description": "33 kV cable, switchgear to compressor drive C"
+    },
+    {
+     "tag": "FCS-CBL-6144C",
+     "status": "late",
+     "word": "late",
+     "description": "Drive C output cables to output transformer C"
+    }
+   ]
+  },
+  {
+   "id": "21-03",
+   "name": "Liquid Pump Replacement Motor",
+   "tags": [
+    {
+     "tag": "SCS-PM-2101R",
+     "status": "at-risk",
+     "word": "on hold",
+     "description": "Liquid pump B replacement drive motor, in transport frame"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "name": "Gas Compression",
+   "tags": [
+    {
+     "tag": "SCS-PT-1107A",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Pressure transmitter, compressor A seal gas"
+    },
+    {
+     "tag": "DN300-PG-1125",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Module B anti-surge cooler to recycle connector"
+    },
+    {
+     "tag": "SCS-ZT-1113B",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Position transmitter, compressor B recycle isolation valve position"
+    },
+    {
+     "tag": "SCS-VT-1105B",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Vibration transmitter, compressor B axial position"
+    },
+    {
+     "tag": "SCS-FT-1141",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Flow transmitter, station inlet flow"
+    }
+   ]
+  },
+  {
+   "id": "61-03",
+   "name": "Compressor Drive A",
+   "tags": [
+    {
+     "tag": "FCS-CP-6151D",
+     "status": "unknown",
+     "word": "unknown",
+     "description": "Marshalling kiosk, transformer FCS-TX-6112A"
+    }
+   ]
+  }
+ ]
 }

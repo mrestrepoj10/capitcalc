@@ -76,6 +76,18 @@ export interface OverlayData {
   timeline?: Timeline
   /** The overlay's own name and meaning for elements it gives no status, and how it draws them (NO_STATUS otherwise). */
   noStatus?: { label: string; meaning: string; look?: "own" }
+  /** What it flags, grouped where it is installed, worst first: labelled in the scene, so the whole-field view says what each flagged cluster is. */
+  groups?: FlaggedGroup[]
+}
+
+/** A sub-system's flagged tags, or a system's where its sub-systems flag one status (RFP 3.5 step 1): one label in the scene. */
+export interface FlaggedGroup {
+  /** The sub-system code, or the system code. */
+  id: string
+  /** Its name. */
+  name: string
+  /** Worst first: the overlay's status key, the source's own status word ("late", "on hold", "unknown") and what the tag is. */
+  tags: { tag: string; status: string; word: string; description: string }[]
 }
 
 /** Elements with no status in scope: greyed, and counted in the legend under this label. */

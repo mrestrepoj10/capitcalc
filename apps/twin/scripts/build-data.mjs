@@ -230,14 +230,35 @@ function buildMaterials() {
   const asOf = feeds.feeds.find((f) => f.feed === "procurement").asOf
   const byTag = {}
   const unmodelled = {}
+  const groups = new Map()
   for (const s of deriveMaterials(feeds)) {
     // Unknown is the tracking panel's own count (rule M-01 and no forecast): records missing or
     // contradicting each other, never folded into on plan (RFP 3.5).
     const key = s.risk.exposure ?? (s.risk.status === "Unknown" ? "unknown" : null)
     if (!key) continue
     byTag[s.tag] = key
-    if (!facts.get(s.materialId).hasModelObject) (unmodelled[s.subsystem.split(" ")[0]] ??= []).push(s.tag)
+    const code = s.subsystem.split(" ")[0]
+    if (!facts.get(s.materialId).hasModelObject) (unmodelled[code] ??= []).push(s.tag)
+    // The scene labels what is flagged by sub-system, where its material is installed; each tag keeps
+    // the tracking panel's own status, shortened ("on hold" is at risk, but says why).
+    const group = groups.get(code) ?? groups.set(code, { id: code, name: s.subsystem.slice(code.length + 1), tags: [] }).get(code)
+    group.tags.push({ tag: s.tag, status: key, word: s.risk.status === "Late for required-on-site" ? "late" : s.risk.status.toLowerCase(), description: facts.get(s.materialId).description })
   }
+  // Sub-systems of one system that flag one and the same status read as one label, named by the
+  // system: at the field's scale they stand together, and the tracking panel lists each line.
+  const systemOf = new Map(seedRows("cms/cms_subsystems.jsonl").map((s) => [s.subsystem, s.system]))
+  const sameWord = (g) => new Set(g.tags.map((t) => t.word)).size === 1
+  for (const [system, members] of Map.groupBy([...groups.values()].filter(sameWord), (g) => `${systemOf.get(g.id)}|${g.tags[0].word}`)) {
+    if (members.length < 2) continue
+    const name = system.split("|")[0]
+    const code = name.split(" ")[0]
+    for (const g of members) groups.delete(g.id)
+    groups.set(code, { id: code, name: name.slice(code.length + 1), tags: members.flatMap((g) => g.tags) })
+  }
+  // Worst first, by the legend's order: a group's tags, then the groups (more tags first among equals).
+  const rank = (key) => ["late", "at-risk", "unknown"].indexOf(key)
+  for (const g of groups.values()) g.tags.sort((a, b) => rank(a.status) - rank(b.status))
+  const sorted = [...groups.values()].sort((a, b) => rank(a.tags[0].status) - rank(b.tags[0].status) || b.tags.length - a.tags.length)
   const rules = (exposure) => RISK_RULES.filter((r) => r.exposure === exposure)
   return {
     id: "materials",
@@ -262,6 +283,7 @@ function buildMaterials() {
     bySubsystem: {},
     byTag,
     unmodelled,
+    groups: sorted,
   }
 }
 
