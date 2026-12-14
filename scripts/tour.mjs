@@ -609,7 +609,6 @@ try {
   // ---- UC4 (package engineer as materials coordinator) ----------------------------------------------
   await moment(58, "uc4", "late-at-risk-list", "UC4 Materials layout: material tracking's late, at-risk and unknown tiles and its watch list, each status naming its feed and as-of date, beside the 3D model, register and DMS.", "RFP 3.5 step 1", async () => {
     await useCase("uc4")
-    if (await f.twin.getByTestId("overlay-close").count()) await f.twin.getByTestId("overlay-close").click()
     const t = f.tracking
     if (await materialDetail().count()) await materialDetail().getByTestId("back").click()
     await t.getByTestId("tab-watch").click()
@@ -767,8 +766,6 @@ try {
   await moment(12, "uc0", "reviewer-refused", `Signed in as Project reviewer (after the approver accepted ${VALIDATED} barg): a submit of 130 barg on ${PUMP_A} is refused with 403 by the register's own server and shown in the panel as read-only.`, "RFP 3.1 step 7 (read-only access from the source app)", async () => {
     await persona("reviewer")
     await useCase("uc0")
-    // The planner left the 4D overlay open in the 3D Model; UC0 is about the tag, not the schedule.
-    if (await f.twin.getByTestId("overlay-close").count()) await f.twin.getByTestId("overlay-close").click()
     await openInRegister(PUMP_A)
     await f.register.getByTestId(`edit-button-${ATTR}`).click()
     await f.register.getByTestId(`edit-${ATTR}`).fill("130")

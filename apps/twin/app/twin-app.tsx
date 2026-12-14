@@ -379,8 +379,14 @@ export function TwinApp({
       return target.kind === "system" ? showSystem(target.id, since) : showTag(target.id, { fly: true, since })
     },
     onView: (next) => {
+      const was = shellView.current
       shellView.current = next
       void scene.current?.then((s) => s?.setOnScreen(next.onStage))
+      // An overlay answers the use case it was opened in: another use case opens on the plain model.
+      if (was && was.useCase !== next.useCase && shown.current) {
+        if (focus?.kind === "group") setFocus(null)
+        void showOverlay(null, { kind: "model" })
+      }
     },
   })
 
