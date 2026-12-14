@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T08:28:43.720Z",
+  "ranAt": "2026-12-14T17:39:03.570Z",
   "browser": "chromium 156.0.8078.4",
-  "thirdPartyCookiesBlocked": false,
+  "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:4500",
-    "register": "http://127.0.0.1:4601",
-    "docs": "http://127.0.0.2:4602",
-    "pid": "http://127.0.0.3:4603",
-    "twin": "http://127.0.0.4:4604",
-    "falkor": "http://127.0.0.5:4605",
-    "ecl": "http://127.0.0.6:4606",
-    "findings": "http://127.0.0.7:4607",
-    "cms": "http://127.0.0.8:4608",
-    "tracking": "http://127.0.0.9:4609",
-    "schedule": "http://127.0.0.10:4610"
+    "shell": "http://localhost:6700",
+    "register": "http://127.0.0.1:6801",
+    "docs": "http://127.0.0.2:6802",
+    "pid": "http://127.0.0.3:6803",
+    "twin": "http://127.0.0.4:6804",
+    "falkor": "http://127.0.0.5:6805",
+    "ecl": "http://127.0.0.6:6806",
+    "findings": "http://127.0.0.7:6807",
+    "cms": "http://127.0.0.8:6808",
+    "tracking": "http://127.0.0.9:6809",
+    "schedule": "http://127.0.0.10:6810"
   },
   "checks": [
     {
@@ -33,7 +33,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "http://127.0.0.1:4601 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"0b79b61d-55ed-4124-b7d4-cfafda5875a4\",\"ts\":1797236753674,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "http://127.0.0.1:6801 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"6ff5c674-1fc1-4a32-a8c5-6c2609791776\",\"ts\":1797269711225,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -43,15 +43,14 @@
       "pass": true,
       "detail": {
         "popupUrls": [
-          "http://127.0.0.1:4601/signin?persona=package-engineer",
-          "http://127.0.0.2:4602/signin?persona=package-engineer",
-          "http://127.0.0.3:4603/signin?persona=package-engineer",
-          "http://127.0.0.4:4604/signin?persona=package-engineer",
-          "http://127.0.0.5:4605/signin?persona=package-engineer",
-          "http://127.0.0.7:4607/signin?persona=package-engineer",
-          "http://127.0.0.8:4608/signin?persona=package-engineer",
-          "http://127.0.0.9:4609/signin?persona=package-engineer",
-          "http://127.0.0.10:4610/signin?persona=package-engineer"
+          "http://127.0.0.1:6801/signin?persona=package-engineer",
+          "http://127.0.0.2:6802/signin?persona=package-engineer",
+          "http://127.0.0.4:6804/signin?persona=package-engineer",
+          "http://127.0.0.3:6803/signin?persona=package-engineer",
+          "http://127.0.0.5:6805/signin?persona=package-engineer",
+          "http://127.0.0.7:6807/signin?persona=package-engineer",
+          "http://127.0.0.8:6808/signin?persona=package-engineer",
+          "http://127.0.0.9:6809/signin?persona=package-engineer"
         ],
         "stillOpen": 0,
         "statuses": {
@@ -62,8 +61,7 @@
           "falkor": "PESigned in as Package engineer",
           "findings": "PESigned in as Package engineer",
           "cms": "PESigned in as Package engineer",
-          "tracking": "PESigned in as Package engineer",
-          "schedule": "PESigned in as Package engineer"
+          "tracking": "PESigned in as Package engineer"
         }
       }
     },
@@ -79,8 +77,7 @@
         "falkor": "PRSigned in as Project reviewer",
         "findings": "PRSigned in as Project reviewer",
         "cms": "PRSigned in as Project reviewer",
-        "tracking": "PRSigned in as Project reviewer",
-        "schedule": "PRSigned in as Project reviewer"
+        "tracking": "PRSigned in as Project reviewer"
       }
     },
     {
@@ -96,8 +93,7 @@
           "falkor",
           "findings",
           "cms",
-          "tracking",
-          "schedule"
+          "tracking"
         ],
         "reviewerStatus": 403,
         "refusal": "Refused by the Asset Register: your role (Project reviewer) has read-only access (403). Stored value unchanged: blank.",
@@ -111,8 +107,8 @@
       "pass": true,
       "detail": {
         "twinHidden": true,
-        "offStageAck": "08:26:56.444 ✓ context.ack from twin {\"selection\":\"da25d446-41ac-4d04-bae8-469e8b89564e\",\"panel\":\"twin\",\"handled\":true} 2563 ms",
-        "chipText": "SCS-P-2101B 2563 ms",
+        "offStageAck": "17:36:31.840 ✓ context.ack from twin {\"selection\":\"ba5377c0-dd64-4f00-aeca-ebb47545693e\",\"panel\":\"twin\",\"handled\":true} 2450 ms",
+        "chipText": "3D SCS-P-2101B 2450 ms",
         "focus": "SCS-P-2101B"
       }
     },
@@ -158,10 +154,6 @@
           "tracking": {
             "result": "unchanged",
             "detail": "already at seed"
-          },
-          "schedule": {
-            "result": "unchanged",
-            "detail": "already at seed"
           }
         },
         "afterFirst": {
@@ -201,10 +193,6 @@
           "tracking": {
             "result": "unchanged",
             "detail": "already at seed"
-          },
-          "schedule": {
-            "result": "unchanged",
-            "detail": "already at seed"
           }
         },
         "afterSecond": {
@@ -221,7 +209,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 216
+        "registerHellos1": 200
       }
     },
     {
@@ -234,14 +222,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 1317,
-        "scorePanels": "8of 9 registered",
+        "docsAckMs": 1329,
+        "scorePanels": "7of 8 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "08:27:45.107 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2651 ms"
+        "selectTo": "17:37:45.386 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1614 ms"
       }
     },
     {
@@ -250,7 +238,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "SCS-P-2101B 476 ms"
+        "chip": "P&ID SCS-P-2101B 683 ms"
       }
     },
     {
@@ -293,14 +281,14 @@
           "docs": 2
         },
         "othersChips": {
-          "falkor": "SCS-P-2101B 900 ms",
-          "register": "SCS-P-2101B 266 ms",
-          "docs": "SCS-P-2101B 1317 ms"
+          "falkor": "FS SCS-P-2101B 682 ms",
+          "register": "REG SCS-P-2101B 336 ms",
+          "docs": "DMS SCS-P-2101B 1329 ms"
         },
         "othersChipsAfter": {
-          "falkor": "SCS-P-2101B 900 ms",
-          "register": "SCS-P-2101B 266 ms",
-          "docs": "SCS-P-2101B 1317 ms"
+          "falkor": "FS SCS-P-2101B 682 ms",
+          "register": "REG SCS-P-2101B 336 ms",
+          "docs": "DMS SCS-P-2101B 1329 ms"
         },
         "reloadedCounts": [
           "0",
@@ -308,17 +296,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "0.90 s",
-          "sync": "1.18 s"
+          "manifest": "1.06 s",
+          "sync": "1.51 s"
         },
-        "replaceWallMs": 7074,
+        "replaceWallMs": 9017,
         "added": {
-          "manifest": "0.99 s",
-          "sync": "5.73 s",
-          "total": "5.73s to first synced event"
+          "manifest": "0.98 s",
+          "sync": "7.69 s",
+          "total": "7.69s to first synced event"
         },
-        "addWallMs": 6637,
-        "scoreOnboarding": "5.73s to first synced event"
+        "addWallMs": 8651,
+        "scoreOnboarding": "7.69s to first synced event"
       }
     },
     {
@@ -353,14 +341,14 @@
       "name": "every message the shell window received (contract or not), every URL, every shell response and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 68,
+        "secretsSearchedFor": 64,
         "searched": {
-          "shellInbox": 338,
-          "commandMessages": 143,
-          "messageLog": 55,
-          "urls": 2708,
+          "shellInbox": 310,
+          "commandMessages": 128,
+          "messageLog": 49,
+          "urls": 2497,
           "shellResponses": 40,
-          "serverLog": 0
+          "serverLog": 639
         },
         "leaks": []
       }
