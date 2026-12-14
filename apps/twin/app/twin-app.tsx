@@ -504,7 +504,10 @@ export function TwinApp({
       if (failed || !OVERLAYS[id].framesFlagged) return
       // What it flags, as a system selection frames its scope; the selection stays.
       const data = await loadOverlay(id)
-      if (data && ready && shown.current?.id === id) void ready.fit({ tags: Object.keys(data.byTag), subsystems: Object.keys(data.bySubsystem) }, { since, reducedMotion: reducedMotion() })
+      // A frame for the legend to be laid out: the framing keeps clear of it.
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const covered = slot.current && legend.current ? slot.current.clientWidth - legend.current.offsetLeft : 0
+      if (data && ready && shown.current?.id === id) void ready.fit({ tags: Object.keys(data.byTag), subsystems: Object.keys(data.bySubsystem) }, { since, reducedMotion: reducedMotion(), covered })
     })
   }
 

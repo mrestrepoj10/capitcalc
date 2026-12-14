@@ -116,8 +116,8 @@ export interface Scene {
   workPackNodes(workPack: string): number
   /** Shows the elements of these sub-systems and work packs without selecting them, and flies to them unless `fly` is false. */
   frame(group: Group, options: { fly: boolean; since: number; reducedMotion: boolean }): Motion
-  /** Flies to frame a group's elements spread over the field, as close as keeps every one in view, leaving the selection, and what Ghost others keeps solid, as they are. */
-  fit(group: Group, options: { since: number; reducedMotion: boolean }): Motion
+  /** Flies to frame a group's elements spread over the field, as close as keeps every one in view left of `covered` pixels on the right (a legend), leaving the selection, and what Ghost others keeps solid, as they are. */
+  fit(group: Group, options: { since: number; reducedMotion: boolean; covered: number }): Motion
   /**
    * Ghosts everything but what was last shown (the selection, else the group framed) while on; nothing
    * when nothing is shown. It only adds ghosts: an overlay's stay.
@@ -333,7 +333,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
    * object, so the engineer sees what it sits in (ROOM.object), and little around a group, so its
    * members fill the panel (ROOM.group).
    */
-  function framing(dbIds: number[], room: Room) {
+  function framing(dbIds: number[], room: Room, covered = 0) {
     const box = boxOf(dbIds)
     if (box.isEmpty()) return null
     const center = box.getCenter(new THREE.Vector3())
@@ -348,30 +348,35 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const width = viewer.container.clientWidth || 1
     const height = viewer.container.clientHeight || 1
     const vertical = (nav.getVerticalFov() * Math.PI) / 180
-    let distance: number
-    if (room === "field") {
-      // Each corner in view: no further from the line of sight than the half-angles allow at its depth.
-      const tanV = Math.tan(vertical / 2)
-      const tanH = tanV * (width / height)
-      const right = new THREE.Vector3().crossVectors(back, new THREE.Vector3(0, 0, 1)).normalize()
-      const up = new THREE.Vector3().crossVectors(right, back)
-      distance = 0
-      // The corners of each object's own box: the box around them all has corners where nothing is.
-      for (const dbId of dbIds) {
-        const own = boxOf([dbId])
-        if (own.isEmpty()) continue
-        for (let i = 0; i < 8; i++) {
-          const q = new THREE.Vector3(i & 1 ? own.max.x : own.min.x, i & 2 ? own.max.y : own.min.y, i & 4 ? own.max.z : own.min.z).sub(center)
-          distance = Math.max(distance, q.dot(back) + Math.abs(q.dot(right)) / tanH, q.dot(back) + Math.abs(q.dot(up)) / tanV)
-        }
-      }
-      distance *= FIELD_MARGIN
-    } else {
+    if (room !== "field") {
       const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
       const fov = width < height ? 2 * Math.atan(Math.tan(vertical / 2) * (width / height)) : vertical
-      distance = (radius / Math.sin(fov / 2)) * ROOM[room]
+      const distance = (radius / Math.sin(fov / 2)) * ROOM[room]
+      return { position: center.clone().add(back.multiplyScalar(distance)), target: center, box }
     }
-    return { position: center.clone().add(back.multiplyScalar(distance)), target: center, box }
+    // Each corner in the part of the view the panel's chrome leaves (`covered` pixels on the right): the
+    // camera moves sideways by share a of the half-width at the target, so the target sits mid-way across
+    // that part, and a corner at lateral x and depth back.q (from the target) is in it once
+    // |x - a tanH back.q| <= (1 - a) tanH (d - back.q); vertically |y| <= tanV (d - back.q).
+    const tanV = Math.tan(vertical / 2)
+    const tanH = tanV * (width / height)
+    const a = Math.min(covered / width, 0.6)
+    const right = new THREE.Vector3(0, 0, 1).cross(back).normalize()
+    const up = new THREE.Vector3().crossVectors(back, right)
+    let distance = 0
+    // The corners of each object's own box: the box around them all has corners where nothing is.
+    for (const dbId of dbIds) {
+      const own = boxOf([dbId])
+      if (own.isEmpty()) continue
+      for (let i = 0; i < 8; i++) {
+        const q = new THREE.Vector3(i & 1 ? own.max.x : own.min.x, i & 2 ? own.max.y : own.min.y, i & 4 ? own.max.z : own.min.z).sub(center)
+        const depth = q.dot(back)
+        distance = Math.max(distance, depth + Math.abs(q.dot(right) - a * tanH * depth) / ((1 - a) * tanH), depth + Math.abs(q.dot(up)) / tanV)
+      }
+    }
+    distance *= FIELD_MARGIN
+    const target = center.clone().add(right.multiplyScalar(a * tanH * distance))
+    return { position: target.clone().add(back.multiplyScalar(distance)), target, box }
   }
 
   // ---- selection and overlay -------------------------------------------------------------
@@ -696,12 +701,12 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   element.addEventListener("contextmenu", onMenu)
 
   /** After a selection: the frame that draws it, then the flight to frame these objects (none: no flight). */
-  function travel(dbIds: number[], since: number, reducedMotion: boolean, room: Room = "group"): Motion {
+  function travel(dbIds: number[], since: number, reducedMotion: boolean, room: Room = "group", covered = 0): Motion {
     const turn = dbIds.length ? move + 1 : move
     const drawnAt = drawn()
     const settled = drawnAt.then(async (highlighted) => {
       const at = (settledAt: number, completed: boolean, steps: number) => ({ highlighted: highlighted - since, settled: settledAt - since, completed, steps })
-      const destination = dbIds.length ? framing(dbIds, room) : null
+      const destination = dbIds.length ? framing(dbIds, room, covered) : null
       if (!destination) return at(highlighted, true, 0)
       if (!nav.getCamera().isPerspective) nav.toPerspective()
       // Off before a flight that ends with the sea surface in front of the work; on again once one lands clear of it.
@@ -795,8 +800,8 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       select([], dbIds)
       return travel(fly ? dbIds : [], since, reducedMotion)
     },
-    fit(group, { since, reducedMotion }) {
-      return travel(groupDbIds(group), since, reducedMotion, "field")
+    fit(group, { since, reducedMotion, covered }) {
+      return travel(groupDbIds(group), since, reducedMotion, "field", covered)
     },
     setGhostOthers(on) {
       if (on === ghostOthers) return
