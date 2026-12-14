@@ -84,7 +84,7 @@ describe("tracking rules", () => {
   it.skipIf(!model)("count as late or at risk exactly the model's at-risk list", () => {
     const exposed = statuses.filter((s) => s.risk.exposure).map((s) => s.tag)
     expect(exposed.sort()).toEqual(model!.at_risk.map((a) => a.tag).sort())
-    expect(exposureCounts(statuses)).toEqual({ late: 26, atRisk: 1 })
+    expect(exposureCounts(statuses)).toEqual({ late: 26, atRisk: 2 })
   })
 
   it.skipIf(!stories.length)("agree with the UC4 stories' recorded facts", () => {

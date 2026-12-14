@@ -75,3 +75,4 @@
 {"wbsId":"50074","code":"JIC-SYN.75.03","shortName":"03","name":"Firewater and Deluge","parent":"50014","seq":30}
 {"wbsId":"50075","code":"JIC-SYN.75.04","shortName":"04","name":"Navigation Aids and Escape Routes","parent":"50014","seq":40}
 {"wbsId":"50076","code":"JIC-SYN.81.06","shortName":"06","name":"Mooring Equipment on the Hull","parent":"50015","seq":60}
+{"wbsId":"50077","code":"JIC-SYN.21.03","shortName":"03","name":"Liquid Pump Replacement Motor","parent":"50006","seq":30}

@@ -7062,6 +7062,10 @@
 {"relation":"document","tag":"SCS-ZT-1506","target":"JIC-SCS-ST-PID-1501","documentType":"PID","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"document","tag":"SCS-ZT-1506","target":"JIC-NKS-VM-1501","documentType":"VendorManual","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"document","tag":"SCS-ZT-1506","target":"JIC-SCS-IC-DS-ZT1506","documentType":"Datasheet","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"document","tag":"SCS-PM-2101R","target":"JIC-SCS-ST-GA-2103","documentType":"GADrawing","provenance":"inferred","source":"Tag callout on the drawing (OCR)","method":"Tag callout on the drawing (OCR)","confidence":0.97,"status":"inferred"}
+{"relation":"document","tag":"SCS-PM-2101R","target":"JIC-SCS-PR-PID-2103","documentType":"PID","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"document","tag":"SCS-PM-2101R","target":"JIC-SMV-VM-2103","documentType":"VendorManual","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"document","tag":"SCS-PM-2101R","target":"JIC-SCS-EL-DS-PM2101R","documentType":"Datasheet","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"document","tag":"SCMS-MF-4101","target":"JIC-SCMS-ST-GA-MF4101","documentType":"GADrawing","provenance":"inferred","source":"Tag callout on the drawing (OCR)","method":"Tag callout on the drawing (OCR)","confidence":0.97,"status":"inferred"}
 {"relation":"document","tag":"SCMS-MF-4101","target":"JIC-SCMS-PL-PID-4101","documentType":"PID","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"document","tag":"SCMS-MF-4101","target":"JIC-HFS-VM-4101","documentType":"VendorManual","provenance":"provided","source":"Asset register, DMS","method":null,"confidence":1,"status":"confirmed"}
@@ -12239,6 +12243,8 @@
 {"relation":"alias","tag":"SCS-ZT-1505","target":"ZT-1505","aliasType":"pid_tag","provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"alias","tag":"SCS-ZT-1506","target":"NKS-ZT-25010","aliasType":"vendor_tag","provenance":"provided","source":"Client alias register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"alias","tag":"SCS-ZT-1506","target":"ZT-1506","aliasType":"pid_tag","provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"alias","tag":"SCS-PM-2101R","target":"SMV-PM-88878","aliasType":"vendor_tag","provenance":"inferred","source":"Vendor datasheet title block","method":"Datasheet title block match","confidence":0.9,"status":"inferred"}
+{"relation":"alias","tag":"SCS-PM-2101R","target":"PM-2101R","aliasType":"pid_tag","provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"alias","tag":"SCMS-MF-4101","target":"HFS-MF-86041","aliasType":"vendor_tag","provenance":"provided","source":"Client alias register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"alias","tag":"SCMS-MF-4101","target":"MF-4101","aliasType":"pid_tag","provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"alias","tag":"DN900-PG-4111","target":"HFS-PG-80859","aliasType":"vendor_tag","provenance":"inferred","source":"Vendor datasheet title block","method":"Datasheet title block match","confidence":0.93,"status":"inferred"}
@@ -13930,6 +13936,7 @@
 {"relation":"alias","tag":"SCS-P-2101B","target":"SCS-P-2101","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
 {"relation":"alias","tag":"SCS-PM-2101A","target":"SCS-PM-2101","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
 {"relation":"alias","tag":"SCS-PM-2101B","target":"SCS-PM-2101","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
+{"relation":"alias","tag":"SCS-PM-2101R","target":"SCS-PM-2101","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
 {"relation":"alias","tag":"SCS-HC-2102A","target":"SCS-HC-2102","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
 {"relation":"alias","tag":"SCS-HC-2102B","target":"SCS-HC-2102","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
 {"relation":"alias","tag":"SCS-HC-2103A","target":"SCS-HC-2103","aliasType":"tag_without_suffix","provenance":"inferred","source":"Search index","method":null,"confidence":1,"status":"ambiguous"}
@@ -15844,6 +15851,7 @@
 {"relation":"subsystem","tag":"SCS-ZT-1504","target":"15-01 Station Foundation","system":"15 Compression Station Structure","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"subsystem","tag":"SCS-ZT-1505","target":"15-01 Station Foundation","system":"15 Compression Station Structure","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"subsystem","tag":"SCS-ZT-1506","target":"15-01 Station Foundation","system":"15 Compression Station Structure","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"subsystem","tag":"SCS-PM-2101R","target":"21-03 Liquid Pump Replacement Motor","system":"21 Liquid Pumping","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"subsystem","tag":"SCMS-MF-4101","target":"41-01 Compression Manifold Station","system":"41 Manifold and Tie-ins","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"subsystem","tag":"DN900-PG-4111","target":"41-01 Compression Manifold Station","system":"41 Manifold and Tie-ins","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"subsystem","tag":"DN900-PG-4112","target":"41-01 Compression Manifold Station","system":"41 Manifold and Tie-ins","provenance":"provided","source":"Asset register","method":null,"confidence":1,"status":"confirmed"}
@@ -17922,6 +17930,7 @@
 {"relation":"pid","tag":"SCS-ZT-1504","target":"JIC-SCS-ST-PID-1501","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"pid","tag":"SCS-ZT-1505","target":"JIC-SCS-ST-PID-1501","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"pid","tag":"SCS-ZT-1506","target":"JIC-SCS-ST-PID-1501","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"pid","tag":"SCS-PM-2101R","target":"JIC-SCS-PR-PID-2103","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"pid","tag":"SCMS-MF-4101","target":"JIC-SCMS-PL-PID-4101","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"pid","tag":"DN900-PG-4111","target":"JIC-SCMS-PL-PID-4101","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"pid","tag":"DN900-PG-4112","target":"JIC-SCMS-PL-PID-4101","grid":null,"provenance":"provided","source":"SmartPlant P&ID tag list","method":null,"confidence":1,"status":"confirmed"}
@@ -20003,6 +20012,7 @@
 {"relation":"model","tag":"SCS-ZT-1504","target":"3HsHf1WFXSSRMM2UniKO4w","modelObjects":1,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"model","tag":"SCS-ZT-1505","target":"2IIZiHuvnHGR0jY53$F1Bl","modelObjects":1,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"model","tag":"SCS-ZT-1506","target":"2YgekktBTK4uzumlcN7sNM","modelObjects":1,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
+{"relation":"model","tag":"SCS-PM-2101R","target":"1srrQZFEHLVvQKF4h2jkT0","modelObjects":26,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"model","tag":"SCMS-MF-4101","target":"2X4NvmohTIo912hXxD_aaY","modelObjects":459,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"model","tag":"DN900-PG-4111","target":"2wpzhrIFbHTx9DEgX$oiRJ","modelObjects":1,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
 {"relation":"model","tag":"DN900-PG-4112","target":"3QjfDlHUvGbPA57J4YeL4I","modelObjects":1,"provenance":"provided","source":"3D model","method":null,"confidence":1,"status":"confirmed"}
