@@ -314,7 +314,8 @@ html[data-input="key"] .uc-active {
 }
 .cmd-field {
   position: relative;
-  flex: 1 1 120px;
+  /* The field takes what is left: it narrows to its floor before the Recent group gives up a pill. */
+  flex: 1 1 0;
   min-width: 64px;
   height: 26px;
 }
