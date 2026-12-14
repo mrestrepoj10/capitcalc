@@ -1,18 +1,24 @@
 {
-  "ranAt": "2026-12-14T15:23:00.753Z",
-  "reused": [],
+  "ranAt": "2026-12-14T16:48:02.380Z",
+  "reused": [
+    "shell",
+    "twin",
+    "register",
+    "docs",
+    "tracking"
+  ],
   "origins": {
-    "shell": "http://localhost:5300",
-    "register": "http://127.0.0.1:5401",
-    "docs": "http://127.0.0.2:5402",
-    "pid": "http://127.0.0.3:5403",
-    "twin": "http://127.0.0.4:5404",
-    "falkor": "http://127.0.0.5:5405",
-    "ecl": "http://127.0.0.6:5406",
-    "findings": "http://127.0.0.7:5407",
-    "cms": "http://127.0.0.8:5408",
-    "tracking": "http://127.0.0.9:5409",
-    "schedule": "http://127.0.0.10:5410"
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
   },
   "seed": {
     "late": 26,
@@ -43,10 +49,10 @@
           "httpOnly": true,
           "secure": true,
           "sameSite": "None",
-          "partitionKey": "http://localhost"
+          "partitionKey": "https://capitcalc.vercel.app"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedProcurement 13 Dec 2026· synced 39 h ago"
+        "trust": "DerivedProcurement 13 Dec 2026· synced 41 h ago"
       }
     },
     {
@@ -187,11 +193,11 @@
       "name": "clicking SCS-PM-2101R sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
       "pass": true,
       "detail": {
-        "sent": "15:21:29.180 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101R\"},\"origin\":\"tracking\"} 1416 ms",
+        "sent": "16:46:04.345 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101R\"},\"origin\":\"tracking\"} 912 ms",
         "acks": {
-          "register": "15:21:30.357 ✓ context.ack from register {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"register\",\"handled\":true} 1177 ms",
-          "twin": "15:21:30.596 ✓ context.ack from twin {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"twin\",\"handled\":true} 1416 ms",
-          "docs": "15:21:30.529 ✓ context.ack from docs {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"docs\",\"handled\":true} 1349 ms"
+          "register": "16:46:04.929 ✓ context.ack from register {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"register\",\"handled\":true} 584 ms",
+          "twin": "16:46:05.257 ✓ context.ack from twin {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"twin\",\"handled\":true} 912 ms",
+          "docs": "16:46:05.175 ✓ context.ack from docs {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"docs\",\"handled\":true} 830 ms"
         },
         "inModel": true,
         "registerVendorTag": "SMV-PM-88878",
@@ -232,10 +238,10 @@
         "pixels": {
           "before": {
             "#ff4d5e": 0,
-            "#ffb02e": 254
+            "#ffb02e": 251
           },
           "after": {
-            "#ff4d5e": 1236,
+            "#ff4d5e": 1232,
             "#ffb02e": 181
           }
         },
@@ -247,8 +253,8 @@
       "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
       "pass": true,
       "detail": {
-        "docAck": "15:21:47.977 ✓ context.ack from docs {\"selection\":\"23eb68a6-e2e9-4d21-b3e4-231af2cb719e\",\"panel\":\"docs\",\"handled\":true} 2174 ms",
-        "poSent": "15:21:49.266 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 551 ms",
+        "docAck": "16:46:27.442 ✓ context.ack from docs {\"selection\":\"6afe30b5-87c9-43c7-b546-1487c43bf182\",\"panel\":\"docs\",\"handled\":true} 235 ms",
+        "poSent": "16:46:28.920 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 120 ms",
         "poRows": 13
       }
     },
@@ -257,9 +263,9 @@
       "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
       "pass": true,
       "detail": {
-        "inAck": "15:21:52.081 ✓ context.ack from tracking {\"selection\":\"7a8eb475-0d9b-4294-8c5e-196ef8e242c4\",\"panel\":\"tracking\",\"handled\":true} 787 ms",
+        "inAck": "16:46:35.041 ✓ context.ack from tracking {\"selection\":\"9330ecc9-8f26-4a05-a599-6d125e60fdbf\",\"panel\":\"tracking\",\"handled\":true} 680 ms",
         "inRisk": "Late for required-on-site",
-        "missAck": "15:21:56.155 ◐ context.ack from tracking {\"selection\":\"47177af0-9439-4561-b8b0-9782d56f9c35\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1941 ms",
+        "missAck": "16:46:42.921 ◐ context.ack from tracking {\"selection\":\"e4517898-8839-4d67-9f46-6c7d9ba00fac\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1478 ms",
         "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
       }
     },
@@ -268,7 +274,7 @@
       "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
       "pass": true,
       "detail": {
-        "ack": "15:21:56.540 ✓ context.ack from tracking {\"selection\":\"ff46bcbc-cf01-4ced-97cc-a8f80eee9d82\",\"panel\":\"tracking\",\"handled\":true} 126 ms",
+        "ack": "16:46:43.265 ✓ context.ack from tracking {\"selection\":\"d6718014-a889-4786-8d8f-90aec4d53e40\",\"panel\":\"tracking\",\"handled\":true} 215 ms",
         "tags": [
           "DN200-PL-4153",
           "TIE-HC-4153A",
@@ -287,22 +293,22 @@
       "pass": true,
       "detail": {
         "system": {
-          "ack": "15:22:00.289 ✓ context.ack from tracking {\"selection\":\"851f453e-cbdb-459d-9737-9f30853f70f5\",\"panel\":\"tracking\",\"handled\":true} 457 ms",
+          "ack": "16:46:54.364 ✓ context.ack from tracking {\"selection\":\"33d8f88a-cfa5-44aa-aaea-db6477e93c85\",\"panel\":\"tracking\",\"handled\":true} 452 ms",
           "tags": 97,
           "scope": "System 21 Liquid Pumping"
         },
         "code": {
-          "ack": "15:22:04.511 ✓ context.ack from tracking {\"selection\":\"e2a24932-f018-4b8c-98bb-24af74218c48\",\"panel\":\"tracking\",\"handled\":true} 870 ms",
+          "ack": "16:47:02.877 ✓ context.ack from tracking {\"selection\":\"f1bd695a-224f-499c-aac4-d7c6302986b5\",\"panel\":\"tracking\",\"handled\":true} 372 ms",
           "tags": 97,
           "scope": "System 21"
         },
         "subsystem": {
-          "ack": "15:22:07.010 ✓ context.ack from tracking {\"selection\":\"769e8ec4-fba9-43b6-9447-da3521b273dd\",\"panel\":\"tracking\",\"handled\":true} 298 ms",
+          "ack": "16:47:04.759 ✓ context.ack from tracking {\"selection\":\"34e0a758-2c52-47c8-97be-7ebf44ccb474\",\"panel\":\"tracking\",\"handled\":true} 123 ms",
           "tags": 48,
           "scope": "21-02 Liquid Pump Module B (48)"
         },
         "absent": {
-          "ack": "15:22:10.299 ◐ context.ack from tracking {\"selection\":\"435097c1-54c6-4fdb-b080-b027c7b36348\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1642 ms"
+          "ack": "16:47:08.469 ◐ context.ack from tracking {\"selection\":\"67d927ea-e4a1-4d77-8371-7ea12a083313\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1460 ms"
         },
         "expected": {
           "system": 97,
@@ -327,7 +333,7 @@
           "feedsWhole": true,
           "role": "Can escalate"
         },
-        "trust": "Derived Procurement 13 Dec 2026 · synced 39 h ago"
+        "trust": "Derived Procurement 13 Dec 2026 · synced 41 h ago"
       }
     },
     {
@@ -380,7 +386,7 @@
       "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
       "pass": true,
       "detail": {
-        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 15:22. Source records are unchanged.",
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 16:47. Source records are unchanged.",
         "decided": {
           "status": "agreed",
           "mitigation": "accelerate-vendor-action",
@@ -405,14 +411,14 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:5300",
-          "/signin": "frame-ancestors http://localhost:5300",
-          "/api/summary": "frame-ancestors http://localhost:5300",
-          "/api/escalations": "frame-ancestors http://localhost:5300"
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/summary": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/escalations": "frame-ancestors https://capitcalc.vercel.app"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.9:5409/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:5300\". The request has been blocked.\n"
+          "console": "Framing 'https://capitcalc-tracking.vercel.app/' violates the following Content Security Policy directive: \"frame-ancestors https://capitcalc.vercel.app\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/summary": 401,
@@ -430,10 +436,10 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 88,
-          "urls": 485,
-          "console": 26,
-          "serverLog": 191
+          "messageLog": 165,
+          "urls": 377,
+          "console": 14,
+          "serverLog": 0
         },
         "leaks": []
       }

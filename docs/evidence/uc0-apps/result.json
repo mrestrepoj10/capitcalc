@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T15:34:38.111Z",
+  "ranAt": "2026-12-14T16:31:47.489Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": false,
   "origins": {
@@ -24,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "15:32:07.413 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 453 ms",
-          "15:32:07.866 ✓ context.ack from docs {\"selection\":\"1c1a00cf-6a23-40a4-8ccf-99a6bee29e11\",\"panel\":\"docs\",\"handled\":true} 453 ms"
+          "16:29:21.045 ✓ context.select from register to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"register\"} 447 ms",
+          "16:29:21.492 ✓ context.ack from docs {\"selection\":\"1bd27302-e38d-489e-9909-dd2050e0b5cf\",\"panel\":\"docs\",\"handled\":true} 447 ms"
         ]
       }
     },
@@ -36,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "15:32:12.860 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 2028 ms",
-          "15:32:14.888 ✓ context.ack from register {\"selection\":\"0f61ee23-dfd6-42d1-9ecc-e3ded93427c5\",\"panel\":\"register\",\"handled\":true} 2028 ms"
+          "16:29:25.831 ✓ context.select from docs to register {\"target\":{\"kind\":\"document\",\"id\":\"JIC-SCS-ME-DS-P2101B\"},\"origin\":\"docs\"} 2183 ms",
+          "16:29:28.014 ✓ context.ack from register {\"selection\":\"d4373cad-9277-42c4-bdf4-667e0644f934\",\"panel\":\"register\",\"handled\":true} 2183 ms"
         ]
       }
     },
@@ -72,8 +72,8 @@
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "submitNoticeGoneOnceDecided": true,
         "logEntries": [
-          "14.12.2026 15:32ApproverApprovedDischarge pressure(blank)125 barg",
-          "14.12.2026 15:32Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "14.12.2026 16:29ApproverApprovedDischarge pressure(blank)125 barg",
+          "14.12.2026 16:29Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
@@ -258,8 +258,8 @@
         "secretsSearchedFor": 16,
         "searched": {
           "messageLog": 52,
-          "urls": 880,
-          "serverLog": 296
+          "urls": 869,
+          "serverLog": 280
         },
         "leaks": []
       }

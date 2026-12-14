@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T15:31:17.425Z",
+  "ranAt": "2026-12-14T16:28:47.463Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [],
   "origins": {
@@ -45,8 +45,8 @@
           "detailOpen": 0,
           "bHeader": true
         },
-        "sent": "15:28:51.654 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 2484 ms",
-        "ack": "15:28:54.138 ✓ context.ack from twin {\"selection\":\"51b3b7e0-92b7-4d29-808d-4d6dc7aa17d2\",\"panel\":\"twin\",\"handled\":true} 2484 ms",
+        "sent": "16:26:44.332 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 1843 ms",
+        "ack": "16:26:46.175 ✓ context.ack from twin {\"selection\":\"97edc417-ff1f-4b26-8033-8f16210c86b7\",\"panel\":\"twin\",\"handled\":true} 1843 ms",
         "legend": [
           {
             "status": "Not installed",
@@ -90,8 +90,8 @@
       "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 at full colour by its stage within its system (stages MC in progress, Not installed, Pre-commissioning), and every stage in the legend has the CMS's own swatch colour",
       "pass": true,
       "detail": {
-        "sent": "15:29:05.544 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 1031 ms",
-        "ack": "15:29:06.575 ✓ context.ack from twin {\"selection\":\"f3a69c8c-8c32-40d5-b47d-866012d6cf1c\",\"panel\":\"twin\",\"handled\":true} 1031 ms",
+        "sent": "16:26:54.079 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 622 ms",
+        "ack": "16:26:54.701 ✓ context.ack from twin {\"selection\":\"c2c19a3b-62e6-4304-9526-c5efb83e2612\",\"panel\":\"twin\",\"handled\":true} 622 ms",
         "cmsSwatch": {
           "stage": "Pre-commissioning",
           "colour": "#17b3cc"
@@ -185,12 +185,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "15:29:34.036 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 4939 ms",
+        "sent": "16:27:04.983 ✓ context.select from cms to register, docs, twin, falkor {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 3818 ms",
         "acks": {
-          "register": "15:29:35.764 ✓ context.ack from register {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"register\",\"handled\":true} 1728 ms",
-          "falkor": "15:29:38.975 ✓ context.ack from falkor {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"falkor\",\"handled\":true} 4939 ms",
-          "twin": "15:29:36.163 ✓ context.ack from twin {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"twin\",\"handled\":true} 2127 ms",
-          "docs": "15:29:35.974 ✓ context.ack from docs {\"selection\":\"5ed877ae-afd9-462e-bdd6-a378a8b3448b\",\"panel\":\"docs\",\"handled\":true} 1938 ms"
+          "register": "16:27:06.362 ✓ context.ack from register {\"selection\":\"0baa7033-f685-4656-a8ae-01e25b3d3d49\",\"panel\":\"register\",\"handled\":true} 1379 ms",
+          "falkor": "16:27:08.801 ✓ context.ack from falkor {\"selection\":\"0baa7033-f685-4656-a8ae-01e25b3d3d49\",\"panel\":\"falkor\",\"handled\":true} 3818 ms",
+          "twin": "16:27:06.755 ✓ context.ack from twin {\"selection\":\"0baa7033-f685-4656-a8ae-01e25b3d3d49\",\"panel\":\"twin\",\"handled\":true} 1772 ms",
+          "docs": "16:27:06.505 ✓ context.ack from docs {\"selection\":\"0baa7033-f685-4656-a8ae-01e25b3d3d49\",\"panel\":\"docs\",\"handled\":true} 1522 ms"
         }
       }
     },
@@ -199,7 +199,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "15:29:45.337 ✓ context.ack from docs {\"selection\":\"e6f44619-9486-434d-9e7e-8fa8cba0ada2\",\"panel\":\"docs\",\"handled\":true} 2288 ms"
+        "docAck": "16:27:18.988 ✓ context.ack from docs {\"selection\":\"98a8d2cd-9586-42d8-9c03-cec87883b219\",\"panel\":\"docs\",\"handled\":true} 2863 ms"
       }
     },
     {
@@ -207,7 +207,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "15:29:51.427 ✓ context.ack from cms {\"selection\":\"8a4eb840-1c7b-43a5-8022-7cd974b47ac2\",\"panel\":\"cms\",\"handled\":true} 1353 ms"
+        "cmsAck": "16:27:25.132 ✓ context.ack from cms {\"selection\":\"db4eb47f-0879-4096-89b0-72061cd7a408\",\"panel\":\"cms\",\"handled\":true} 789 ms"
       }
     },
     {
@@ -313,8 +313,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "14.12.2026 15:30\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "14.12.2026 15:30\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "14.12.2026 16:28\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "14.12.2026 16:27\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -425,9 +425,9 @@
         "secretsSearchedFor": 19,
         "searched": {
           "messageLog": 145,
-          "urls": 1274,
-          "console": 84,
-          "serverLog": 375
+          "urls": 1234,
+          "console": 62,
+          "serverLog": 335
         },
         "leaks": []
       }
