@@ -105,8 +105,13 @@ export interface Scene {
   paintNow(colourOf: Colouring): Omit<PaintTiming, "drawn">
   /** Elements that carry a work pack. */
   workPackNodes(workPack: string): number
-  /** Flies to the elements of these sub-systems and work packs without selecting them. */
-  frame(group: Group, options: { since: number; reducedMotion: boolean }): Motion
+  /** Shows the elements of these sub-systems and work packs without selecting them, and flies to them unless `fly` is false. */
+  frame(group: Group, options: { fly: boolean; since: number; reducedMotion: boolean }): Motion
+  /**
+   * Ghosts everything but what was last shown (the selection, else the group framed) while on; nothing
+   * when nothing is shown. It only adds ghosts: an overlay's stay.
+   */
+  setGhostOthers(on: boolean): void
   /** The world box (scene coordinates) around a group's elements, or null when it has none. */
   boxOf(group: Group): WorldBox | null
   /**
@@ -369,11 +374,20 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   }
   /** Elements the selection covers: never ghosted, so the viewer's blue shows on them. */
   let selected = new Set<number>()
+  /** Elements last shown, the selection or the group framed: what Ghost others keeps solid. */
+  let kept = new Set<number>()
+  let ghostOthers = false
+  const othersGhosted = () => ghostOthers && kept.size > 0
   /** Elements under the viewpoint's hidden storeys. */
   let viewHidden = new Set<number>()
+  /**
+   * Set while reveal() hides and shows. The viewer drops a node it hides from its selection, at once
+   * (Selector.deselectInvisible on its hide event): that is no pick, and reveal() selects it again.
+   */
+  let revealing: { dropped: boolean } | null = null
   /** Whether each element is hidden in the viewer now, as the calls below left it. */
   const hiddenNow = new Array<boolean>(elementRows.length).fill(false)
-  const wantHidden = (i: number) => viewHidden.has(i) || (layer?.draws[i] === "ghost" && !selected.has(i))
+  const wantHidden = (i: number) => viewHidden.has(i) || (!selected.has(i) && (layer?.draws[i] === "ghost" || (othersGhosted() && !kept.has(i))))
 
   /**
    * Hides or shows the elements at these indices (tree order) where the viewer differs from what
@@ -388,16 +402,24 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       else if (run.length) viewer.show(run, model)
       run = []
     }
-    for (const i of order) {
-      const want = wantHidden(i)
-      if (want === hiddenNow[i]) continue
-      if (want !== hiding) flush()
-      hiding = want
-      run.push(elementRows[i]!.dbId)
-      hiddenNow[i] = want
-      for (const j of descendants[i]!) hiddenNow[j] = want
+    revealing = { dropped: false }
+    try {
+      for (const i of order) {
+        const want = wantHidden(i)
+        if (want === hiddenNow[i]) continue
+        if (want !== hiding) flush()
+        hiding = want
+        run.push(elementRows[i]!.dbId)
+        hiddenNow[i] = want
+        for (const j of descendants[i]!) hiddenNow[j] = want
+      }
+      flush()
+    } finally {
+      const { dropped } = revealing
+      revealing = null
+      // Hiding a ghosted ancestor hid the selection for a moment, and the viewer dropped it from its selection.
+      if (dropped && applied.length) viewer.select(applied, model)
     }
-    flush()
   }
   const everyElement = () => elementRows.keys()
 
@@ -412,7 +434,8 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   function groundShadow() {
     // Once an overlay ghosts anything the shadow stays off until the overlay comes off: a timeline that
     // crosses the day its last ghost appears would otherwise rebuild it mid-drag (the 231 ms scrub frame).
-    const off = layer !== null && (layer.ghosts > 0 || shadowOff)
+    // Ghost others turns it off too, while it ghosts anything.
+    const off = othersGhosted() || (layer !== null && (layer.ghosts > 0 || shadowOff))
     if (off === shadowOff) return
     const start = performance.now()
     shadowOff = off
@@ -424,6 +447,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const start = performance.now()
     reveal(order)
     spent.reveal += performance.now() - start
+  }
+  /** Every element hidden or shown as it should be, and the ground shadow with them. */
+  function revealAll() {
+    timedReveal(everyElement())
+    groundShadow()
   }
 
   /** An element's theming colour as the overlay draws it: a tint, the dim outside its scope, or none. */
@@ -439,8 +467,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     if (layer?.partial || (!layer && applied.length)) viewer.setThemingColor(tree.getRootId(), dim, model, true)
     if (layer) for (let i = 0; i < elementRows.length; i++) if (layer.draws[i] !== null) themeElement(i)
     unthemeSelection()
-    timedReveal(everyElement())
-    groundShadow()
+    revealAll()
   }
   function unthemeSelection() {
     // The viewer takes undefined as "no theming"; its typings do not say so.
@@ -490,12 +517,16 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     return { set: performance.now() - start, painted, touched: touched.size, full: false, ...split() }
   }
 
-  /** The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the selection leads. */
-  function select(dbIds: number[]) {
+  /**
+   * The viewer's own selection colour on the target; the rest of the scene a little dimmed, so the
+   * selection leads. `shown` is what Ghost others keeps solid: the selection, or a group framed.
+   */
+  function select(dbIds: number[], shown: number[] = dbIds) {
     const previous = applied
     applied = dbIds
     appliedSet = new Set(dbIds)
     selected = elementsUnder(dbIds)
+    kept = shown === dbIds ? selected : elementsUnder(shown)
     if (layer) {
       theme()
       if (dbIds.length) viewer.select(dbIds, model)
@@ -505,16 +536,22 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     if (!dbIds.length) {
       viewer.clearSelection()
       viewer.clearThemingColors(model)
-      return
+    } else {
+      if (previous.length) for (const dbId of previous) viewer.setThemingColor(dbId, dim, model, true)
+      else viewer.setThemingColor(tree.getRootId(), dim, model, true)
+      // The viewer takes undefined as "no theming"; its typings do not say so.
+      for (const dbId of dbIds) viewer.setThemingColor(dbId, undefined as unknown as THREE.Vector4, model, true)
     }
-    if (previous.length) for (const dbId of previous) viewer.setThemingColor(dbId, dim, model, true)
-    else viewer.setThemingColor(tree.getRootId(), dim, model, true)
-    // The viewer takes undefined as "no theming"; its typings do not say so.
-    for (const dbId of dbIds) viewer.setThemingColor(dbId, undefined as unknown as THREE.Vector4, model, true)
-    viewer.select(dbIds, model)
+    // Without an overlay only Ghost others hides anything a selection changes.
+    if (ghostOthers) revealAll()
+    if (dbIds.length) viewer.select(dbIds, model)
   }
 
   viewer.addEventListener(Autodesk.Viewing.SELECTION_CHANGED_EVENT, (event: { dbIdArray: number[] }) => {
+    if (revealing) {
+      revealing.dropped = true
+      return
+    }
     if (sameAsApplied(event.dbIdArray)) return
     const tag = event.dbIdArray.length ? map.tagAt(event.dbIdArray[0]!) : undefined
     if (!tag) {
@@ -643,9 +680,15 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     paintNow,
     workPackNodes: (workPack) => byWorkPack.get(workPack)?.length ?? 0,
-    frame(group, { since, reducedMotion }) {
-      select([])
-      return travel(groupDbIds(group), since, reducedMotion)
+    frame(group, { fly, since, reducedMotion }) {
+      const dbIds = groupDbIds(group)
+      select([], dbIds)
+      return travel(fly ? dbIds : [], since, reducedMotion)
+    },
+    setGhostOthers(on) {
+      if (on === ghostOthers) return
+      ghostOthers = on
+      revealAll()
     },
     boxOf(group) {
       const box = boxOf(groupDbIds(group))

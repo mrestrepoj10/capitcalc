@@ -40,6 +40,7 @@ import {
 } from "@/lib/schedule"
 import { SIGNIN_MESSAGE } from "@/lib/signin"
 import type { Lookup, ModelInfo, TagRecord, Viewpoint } from "@/lib/types"
+import { readViewerPrefs, setViewerPrefs, useViewerPrefs } from "@/lib/viewer-prefs"
 import { createScene, type Group, type Motion, type PaintTiming, type Scene, type WorldBox } from "@/lib/viewer/scene"
 
 /** The view the model opens on and Home returns to: the station, where the UC0 pumps are. */
@@ -73,6 +74,7 @@ export function TwinApp({
   const [card, setCard] = useState<Card | null>(null)
   const [open, setOpen] = useState<"browser" | "search" | null>(null)
   const [view, setView] = useState<string>(HOME_VIEW)
+  const prefs = useViewerPrefs()
   const signedIn = session.state === "signed-in"
 
   const slot = useRef<HTMLDivElement>(null)
@@ -278,7 +280,7 @@ export function TwinApp({
    * (the one shown, else the first in the table) colours it, and the camera frames it.
    */
   const showSystem = useCallback(
-    async (id: string, since: number): Promise<SelectResult> => {
+    async (id: string, since: number, fly: boolean): Promise<SelectResult> => {
       const mine = ++turn.current
       setPicker(null)
       const loaded = await scene.current
@@ -298,7 +300,7 @@ export function TwinApp({
         const failed = await showOverlay(shown, painted)
         if (failed) return { handled: false, reason: failed }
       }
-      await shownBy(loaded.frame({ subsystems: framedSubsystems(painted) }, { since, reducedMotion: reducedMotion() }), since, { system: id })
+      await shownBy(loaded.frame({ subsystems: framedSubsystems(painted) }, { fly, since, reducedMotion: reducedMotion() }), since, { system: id }, fly)
       return { handled: true }
     },
     [model, overlay, showOverlay]
@@ -310,7 +312,7 @@ export function TwinApp({
    * activity has no model object.
    */
   const showActivity = useCallback(
-    async (id: string, since: number): Promise<SelectResult> => {
+    async (id: string, since: number, fly: boolean): Promise<SelectResult> => {
       const mine = ++turn.current
       setPicker(null)
       const loaded = await scene.current
@@ -342,7 +344,7 @@ export function TwinApp({
         }
         setBanner(null)
         setFocus({ kind: "activity", activity: id, name: activity.name, scope: "work_pack", nodes })
-        await shownBy(loaded.show({ kind: "workPack", workPack: activity.workPack! }, { fly: true, since, reducedMotion: reducedMotion() }), since, { activity: id })
+        await shownBy(loaded.show({ kind: "workPack", workPack: activity.workPack! }, { fly, since, reducedMotion: reducedMotion() }), since, { activity: id }, fly)
         return { handled: true }
       }
       const nodes = loaded.elements.filter((e) => e.subsystem === activity.subsystem).length
@@ -354,7 +356,7 @@ export function TwinApp({
       }
       setBanner(null)
       setFocus({ kind: "activity", activity: id, name: activity.name, scope: "subsystem", nodes })
-      await shownBy(loaded.frame({ subsystems: [activity.subsystem!] }, { since, reducedMotion: reducedMotion() }), since, { activity: id })
+      await shownBy(loaded.frame({ subsystems: [activity.subsystem!] }, { fly, since, reducedMotion: reducedMotion() }), since, { activity: id }, fly)
       return { handled: true }
     },
     [loadOverlay]
@@ -375,8 +377,10 @@ export function TwinApp({
         return { handled: false, reason: "not signed in to the 3D viewer; selection kept for after sign-in" }
       }
       setCard(null)
-      if (target.kind === "activity") return showActivity(target.id, since)
-      return target.kind === "system" ? showSystem(target.id, since) : showTag(target.id, { fly: true, since })
+      // Zoom to selection off: the selection is shown where the camera is, and the chip offers Go to.
+      const fly = readViewerPrefs().zoomToSelection
+      if (target.kind === "activity") return showActivity(target.id, since, fly)
+      return target.kind === "system" ? showSystem(target.id, since, fly) : showTag(target.id, { fly, since })
     },
     onView: (next) => {
       const was = shellView.current
@@ -476,9 +480,10 @@ export function TwinApp({
     if (load.state !== "ready" || !pending.current) return
     const target = pending.current
     pending.current = null
-    if (target.kind === "system") void showSystem(target.id, performance.now())
-    else if (target.kind === "activity") void showActivity(target.id, performance.now())
-    else void showTag(target.id, { fly: true })
+    const fly = readViewerPrefs().zoomToSelection
+    if (target.kind === "system") void showSystem(target.id, performance.now(), fly)
+    else if (target.kind === "activity") void showActivity(target.id, performance.now(), fly)
+    else void showTag(target.id, { fly })
   }, [load.state, showTag, showSystem, showActivity])
 
   useEffect(() => {
@@ -512,7 +517,7 @@ export function TwinApp({
     (id: string) => {
       setCard(null)
       last.current = { kind: "activity", id }
-      void showActivity(id, performance.now())
+      void showActivity(id, performance.now(), true)
       broadcast({ kind: "activity", id: ActivityId.parse(id) })
     },
     [showActivity, broadcast]
@@ -547,9 +552,27 @@ export function TwinApp({
     setConflictPick(id)
     const conflict = data?.conflicts.find((c) => c.id === id)
     if (!conflict || !data || !ready) return
-    void ready.frame(groupOf(data, conflict.activities), { since, reducedMotion: reducedMotion() }).settled.then((t) => {
+    void ready.frame(groupOf(data, conflict.activities), { fly: true, since, reducedMotion: reducedMotion() }).settled.then((t) => {
       if (t.completed) performance.measure("twin:conflict-to-settled", { start: since, duration: t.settled, detail: { conflict: id, steps: t.steps } })
     })
+  }
+
+  // Ghost others holds for every selection while on, whatever shows it.
+  useEffect(() => {
+    ready?.setGhostOthers(prefs.ghostOthers)
+  }, [ready, prefs.ghostOthers])
+
+  /** Fit and the chip's Go to: the camera flies to what the context shows, which stays as it is. */
+  function flyToFocus() {
+    if (focus?.kind === "tag") void showTag(focus.shownFor ?? focus.tag, { fly: true })
+    if (focus?.kind === "subsystem") void showTag(focus.shownFor, { fly: true })
+    if (focus?.kind === "activity") void showActivity(focus.activity, performance.now(), true)
+    if (focus?.kind === "group") {
+      const since = performance.now()
+      void ready?.frame({ subsystems: framedSubsystems(focus.scope) }, { fly: true, since, reducedMotion: reducedMotion() }).settled.then((t) => {
+        if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled, detail: { steps: t.steps } })
+      })
+    }
   }
 
   function goTo(v: Viewpoint) {
@@ -609,7 +632,7 @@ export function TwinApp({
           {open === "browser" && model && <ModelBrowser model={model} active={view} onPick={goTo} onClose={() => setOpen(null)} />}
           {load.state === "loading" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/70">Loading the model…</p>}
           {load.state === "error" && <p className="absolute inset-0 grid place-items-center text-[12px] text-white/80">{load.message}</p>}
-          {focus && <FocusChip focus={focus} status={focusStatus} raised={Boolean(timeline)} />}
+          {focus && <FocusChip focus={focus} status={focusStatus} raised={Boolean(timeline)} onGoTo={prefs.zoomToSelection ? null : flyToFocus} />}
           {timeline && (
             <Scrubber
               timeline={timeline.data}
@@ -664,16 +687,9 @@ export function TwinApp({
             }}
             onSearch={() => setOpen(open === "search" ? null : "search")}
             onBrowse={() => setOpen(open === "browser" ? null : "browser")}
-            onFit={() => {
-              if (focus?.kind === "tag") void showTag(focus.tag, { fly: true })
-              if (focus?.kind === "activity") void showActivity(focus.activity, performance.now())
-              if (focus?.kind === "group") {
-                const since = performance.now()
-                void ready?.frame({ subsystems: framedSubsystems(focus.scope) }, { since, reducedMotion: reducedMotion() }).settled.then((t) => {
-                  if (t.completed) performance.measure("twin:fit-to-settled", { start: since, duration: t.settled, detail: { steps: t.steps } })
-                })
-              }
-            }}
+            onFit={flyToFocus}
+            prefs={prefs}
+            onPrefs={setViewerPrefs}
             overlay={overlay?.id ?? null}
             onOverlay={toggleOverlay}
             onSignOut={signOut}

@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, CircleUser, Focus as FocusIcon, Home, LayoutGrid, Search, X } from "lucide-react"
+import { Box, BoxDashed, CircleUser, Focus as FocusIcon, Home, LayoutGrid, LocateFixed, Search, X } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
@@ -9,6 +9,7 @@ import { MARK_KINDS, MARKS, type MarkKind, type When } from "@/lib/schedule"
 import type { Scene } from "@/lib/viewer/scene"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import type { ViewerPrefs } from "@/lib/viewer-prefs"
 
 /** What the model shows for the shared context. */
 export type Focus =
@@ -29,6 +30,16 @@ export interface ShownOverlay {
 }
 
 const chrome = "bg-[var(--scene-chrome)] text-white/90 backdrop-blur"
+/**
+ * A press scales a control down a little; under reduced motion it darkens instead. A key press changes
+ * it at once: the button is marked while a key works it, and loses the mark on the next pointer press.
+ */
+const press =
+  "transition-[background-color,scale] duration-150 ease-[var(--ease-out)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:active:bg-white/25 data-keyboard:transition-none data-keyboard:active:scale-100"
+const keyboardPress = {
+  onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => e.currentTarget.setAttribute("data-keyboard", ""),
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => e.currentTarget.removeAttribute("data-keyboard"),
+}
 
 export function SignedOut({ onSignIn, error }: { onSignIn: () => void; error: string | null }) {
   return (
@@ -67,16 +78,31 @@ export function Banner({ text, onDismiss }: { text: string; onDismiss: () => voi
   )
 }
 
-export function FocusChip({ focus, status, raised }: { focus: Focus; status: OverlayStatus | null; raised: boolean }) {
+/** `onGoTo` is set while Zoom to selection is off: the camera stayed, and Go to flies it there. */
+export function FocusChip({ focus, status, raised, onGoTo }: { focus: Focus; status: OverlayStatus | null; raised: boolean; onGoTo: (() => void) | null }) {
   return (
     <div
       // Beside the model toolbar where the panel is wide enough, else above it, so the toolbar never cuts the GlobalId (shot 05).
-      className={cn("pop-in absolute left-3 max-w-[calc(100%-300px)] rounded-md px-3 py-2 font-mono min-[1000px]:max-w-[calc(50%-196px)]", raised ? "bottom-[150px]" : "bottom-14 min-[1000px]:bottom-3", chrome)}
+      className={cn("pop-in absolute left-3 max-w-[calc(100%-300px)] rounded-md px-3 py-2 font-mono min-[1000px]:max-w-[calc(50%-234px)]", raised ? "bottom-[150px]" : "bottom-14 min-[1000px]:bottom-3", chrome)}
       data-testid="focus-chip"
       data-activity={focus.kind === "activity" ? focus.activity : undefined}
     >
-      <div className="truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
-        {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : focus.kind === "activity" ? focus.activity : scopeLabel(focus.scope)}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 truncate text-[13px] font-medium text-[var(--ctx)]" data-testid="focus-tag">
+          {focus.kind === "tag" ? focus.tag : focus.kind === "subsystem" ? focus.subsystem : focus.kind === "activity" ? focus.activity : scopeLabel(focus.scope)}
+        </div>
+        {onGoTo && (
+          <button
+            type="button"
+            onClick={onGoTo}
+            {...keyboardPress}
+            className={cn("ml-auto flex h-5 shrink-0 items-center gap-1 rounded bg-white/10 px-1.5 font-sans text-[11px] text-white/90 hover:bg-white/20", press)}
+            data-testid="focus-go-to"
+          >
+            <LocateFixed className="size-3" aria-hidden />
+            Go to
+          </button>
+        )}
       </div>
       {focus.kind === "activity" && (
         <div className="truncate font-sans text-[11.5px] text-white/85" data-testid="focus-activity-name">
@@ -115,12 +141,16 @@ export function Toolbar({
   onSearch,
   onBrowse,
   onFit,
+  prefs,
+  onPrefs,
   onSignOut,
   overlay,
   onOverlay,
 }: {
   overlay: OverlayId | null
   onOverlay: (id: OverlayId) => void
+  prefs: ViewerPrefs
+  onPrefs: (change: Partial<ViewerPrefs>) => void
   persona: string
   searching: boolean
   browsing: boolean
@@ -138,11 +168,9 @@ export function Toolbar({
       title={label}
       aria-pressed={pressed}
       onClick={onClick}
+      {...keyboardPress}
       data-testid={testId}
-      className={cn(
-        "grid size-7 place-items-center rounded transition-[background-color,transform] hover:bg-white/10 active:scale-[0.94]",
-        pressed && "bg-white/15 text-white"
-      )}
+      className={cn("grid size-7 place-items-center rounded hover:bg-white/10", press, pressed && "bg-white/15 text-white")}
     >
       {icon}
     </button>
@@ -153,6 +181,10 @@ export function Toolbar({
       {button("Search tags", <Search className="size-4" />, onSearch, searching, "search-button")}
       {button("Model browser", <LayoutGrid className="size-4" />, onBrowse, browsing)}
       {button("Fit the selection", <FocusIcon className="size-4" />, onFit)}
+      {/* How the model answers a selection, from this panel or another: remembered in this browser. */}
+      {button("Zoom to selection", <LocateFixed className="size-4" />, () => onPrefs({ zoomToSelection: !prefs.zoomToSelection }), prefs.zoomToSelection, "toggle-zoom")}
+      {button("Ghost others", <BoxDashed className="size-4" />, () => onPrefs({ ghostOthers: !prefs.ghostOthers }), prefs.ghostOthers, "toggle-ghost")}
+      <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden />
       {overlayIds.map((id) => {
         const Icon = OVERLAYS[id].icon
         return <span key={id}>{button(OVERLAYS[id].title, <Icon className="size-4" />, () => onOverlay(id), overlay === id, `overlay-${id}`)}</span>
