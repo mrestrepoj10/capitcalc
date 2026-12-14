@@ -262,8 +262,10 @@ try {
       page.evaluate(() => [...document.querySelectorAll('[data-testid="message-log"] li')].find((li) => !li.dataset.old && li.textContent.includes("context.ack from twin"))?.textContent ?? null)
     const acked = await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => !li.dataset.old && li.textContent.includes("context.ack from twin")), null, { timeout: 15_000 }).then(() => true, () => false)
     const offStageAck = await ackLine()
-    await page.locator('[data-uc="uc0"]').click()
-    await page.locator('[data-testid="stage"][data-use-case="uc0"]').waitFor()
+    // Back on a stage with the 3D model: UC1, which has no context of its own yet, so the shared one stays
+    // (UC0 would open on its own last context, the pump before).
+    await page.locator('[data-uc="uc1"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc1"]').waitFor()
     await chip("twin").filter({ hasText: "SCS-P-2101B" }).and(page.locator('[data-state="acked"]')).waitFor({ timeout: 60_000 }).catch(() => {})
     const chipText = (await chip("twin").innerText()).replace(/\s+/g, " ").trim()
     const ms = Number(/(\d+) ms/.exec(chipText)?.[1] ?? NaN)
@@ -271,10 +273,12 @@ try {
     const focus = await f.twin.getByTestId("focus-tag").textContent().catch(() => null)
     check(
       "offstage-ack",
-      "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on UC0 its chip shows that ack in under 5 s and the model shows the tag",
+      "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on a stage (UC1, which keeps the shared context) its chip shows that ack in under 5 s and the model shows the tag",
       twinHidden && acked && offStageAck?.includes('"handled":true') && ms < 5000 && focus === "SCS-P-2101B",
       { twinHidden, offStageAck: offStageAck?.slice(0, 300), chipText, focus }
     )
+    await page.locator('[data-uc="uc0"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc0"]').waitFor()
   }
 
   // ---- the approver approves, so reset has a value to restore -------------------------------------------

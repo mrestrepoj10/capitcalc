@@ -389,10 +389,20 @@ try {
   const pillsUc1 = await page.getByTestId("pill").allInnerTexts()
   const selectsUc1 = (await shellSelects()).length
   // The pointer animates: surviving panels travel, the rest fade.
+  // Read the moves as the layout commits and hold them at 140 ms for the shot: the switch also sends
+  // UC3's context, and the renders its acks cause can keep the page busy past the 280 ms move.
+  await page.evaluate(() => {
+    window.__moves = new Promise((resolve) =>
+      new MutationObserver((_, o) => {
+        o.disconnect()
+        const moves = document.getAnimations().filter((a) => a.effect?.target?.closest?.(".panel"))
+        moves.forEach((a) => (a.pause(), (a.currentTime = 140)))
+        resolve(moves.filter((a) => a.effect.target.matches(".panel")).length)
+      }).observe(document.querySelector('[data-testid="stage"]'), { attributes: true, attributeFilter: ["data-use-case"] })
+    )
+  })
   await page.locator('[data-uc="uc3"]').click()
-  await page.waitForTimeout(30)
-  const layoutAnimationsByPointer = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.matches?.(".panel")).length)
-  await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.closest?.(".panel") && (a.pause(), (a.currentTime = 140))))
+  const layoutAnimationsByPointer = await page.evaluate(() => window.__moves)
   await shot("08-layout-change-midframe-1920.png")
   await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.closest?.(".panel") && a.play()))
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
@@ -569,15 +579,20 @@ try {
     toggle()
     await until(() => phase() === "closed")
     await wait(800)
-    // The layout: UC0 to UC3, then UC2 before it lands.
-    document.querySelector('[data-uc="uc3"]').click()
+    // The layout: UC0 to UC3, then UC2 before it lands. Each move is read as its layout commits: a
+    // switch also sends the use case's context, and the renders its acks cause can outlast a move.
+    const onSwitch = (read) =>
+      new Promise((resolve) =>
+        new MutationObserver((_, o) => (o.disconnect(), resolve(read()))).observe(document.querySelector('[data-testid="stage"]'), { attributes: true, attributeFilter: ["data-use-case"] })
+      )
     const panels = [...document.querySelectorAll(".panel")]
-    await until(() => panels.some((p) => p.getAnimations().length))
-    pauseAt(panels, 120)
-    const before = Object.fromEntries(panels.filter((p) => p.getAnimations().length).map((p) => [p.dataset.panel, nowOf(p)]))
-    document.querySelector('[data-uc="uc2"]').click()
-    await wait(0)
-    const jumps = panels
+    const toUc3 = onSwitch(() => {
+      pauseAt(panels, 120)
+      return Object.fromEntries(panels.filter((p) => p.getAnimations().length).map((p) => [p.dataset.panel, nowOf(p)]))
+    })
+    document.querySelector('[data-uc="uc3"]').click()
+    const before = await toUc3
+    const toUc2 = onSwitch(() => panels
       .filter((p) => before[p.dataset.panel] && p.getAnimations().length && p.getAnimations().at(-1).effect.getKeyframes()[0].transform)
       .map((p) => {
         const [x, y, w, h] = before[p.dataset.panel]
@@ -585,7 +600,9 @@ try {
         // It starts where it was. A panel that shrinks is laid out at its new, smaller size, so it
         // may start smaller than it was, never larger.
         return { id: p.dataset.panel, from: [x, y, w, h], startsAt: [sx, sy, sw, sh], by: Math.max(Math.abs(sx - x), Math.abs(sy - y), sw - w, sh - h) }
-      })
+      }))
+    document.querySelector('[data-uc="uc2"]').click()
+    const jumps = await toUc2
     await wait(800)
     document.querySelector('[data-uc="uc0"]').click()
     await wait(1200)
