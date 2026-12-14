@@ -861,11 +861,34 @@ const MARGIN = 6
 const RISE = 14
 
 /**
+ * The free place nearest a label's own (above its point) for a box of w by h inside the panel, clear of
+ * every block: its own, or one beside, above or below a block, on either axis. Below its point costs
+ * double. Null when the panel has no room. A search over every block's edges, not a walk away from
+ * one block at a time, which a block hemmed in by others (the legend under the layout note) can trap.
+ */
+function freeSpot(own: { x: number; y: number }, w: number, h: number, point: number, blocks: Box[], panel: { width: number; height: number }) {
+  const xs = [own.x, ...blocks.flatMap((b) => [b.x0 - GAP - w, b.x1 + GAP])]
+  const ys = [own.y, ...blocks.flatMap((b) => [b.y0 - GAP - h, b.y1 + GAP])]
+  let best: { x: number; y: number; cost: number } | null = null
+  for (const x of xs) {
+    if (x < MARGIN || x + w > panel.width - MARGIN) continue
+    for (const y of ys) {
+      if (y < MARGIN || y + h > panel.height - MARGIN) continue
+      const cost = Math.hypot(x - own.x, y - own.y) * (y > point ? 2 : 1)
+      if (best && cost >= best.cost) continue
+      const box = { x0: x, y0: y, x1: x + w, y1: y + h }
+      if (!blocks.some((q) => overlaps(box, q, GAP))) best = { x, y, cost }
+    }
+  }
+  return best
+}
+
+/**
  * Labels pinned to points in the scene: a derived conflict where its work is, each temporary work's
  * volume (never as model data), the late or at-risk material in one place. They follow the camera
- * through transforms, outside React. A label stands above its point; one that would cover a label
- * already placed or the viewer's chrome (marked `data-scene-avoid`) takes the smallest step that
- * clears it inside the panel, and a leader joins it to its point. One with no room left is hidden.
+ * through transforms, outside React. A label stands above its point, or at the free place nearest it
+ * clear of the labels already placed and the viewer's chrome (marked `data-scene-avoid`), and a leader
+ * joins it to its point. One with no room left is hidden.
  */
 export function SceneLabels({ scene, labels, onPick }: { scene: Scene; labels: SceneLabel[]; onPick?: (tag: string) => void }) {
   const root = useRef<HTMLDivElement>(null)
@@ -893,29 +916,9 @@ export function SceneLabels({ scene, labels, onPick }: { scene: Scene; labels: S
         const w = el.offsetWidth
         const h = el.offsetHeight
         const inView = p.visible && p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height
-        let x = Math.min(Math.max(p.x - w / 2, MARGIN), width - MARGIN - w)
-        let y = p.y - RISE - h
-        let clear = false
-        for (let guard = 0; inView && guard < 4 * (labels.length + chrome.length); guard++) {
-          const box = { x0: x, y0: y, x1: x + w, y1: y + h }
-          const hit = [...chrome, ...placed].find((q) => overlaps(box, q, GAP))
-          if (!hit) {
-            clear = box.y0 >= MARGIN
-            break
-          }
-          // The smallest step that clears it inside the panel; below its point costs double.
-          const steps = [
-            { x, y: hit.y0 - GAP - h, cost: 1 },
-            { x: hit.x0 - GAP - w, y, cost: 1 },
-            { x: hit.x1 + GAP, y, cost: 1 },
-            { x, y: hit.y1 + GAP, cost: 2 },
-          ].filter((s) => s.x >= MARGIN && s.x + w <= width - MARGIN && s.y >= MARGIN && s.y + h <= height - MARGIN)
-          if (!steps.length) break
-          const cost = (s: (typeof steps)[number]) => Math.hypot(s.x - x, s.y - y) * s.cost
-          const best = steps.reduce((a, b) => (cost(b) < cost(a) ? b : a))
-          x = best.x
-          y = best.y
-        }
+        const spot = inView ? freeSpot({ x: Math.min(Math.max(p.x - w / 2, MARGIN), width - MARGIN - w), y: p.y - RISE - h }, w, h, p.y, [...chrome, ...placed], { width, height }) : null
+        const clear = spot !== null
+        const { x, y } = spot ?? { x: 0, y: 0 }
         el.style.visibility = clear ? "visible" : "hidden"
         if (leader) leader.style.display = clear ? "" : "none"
         if (!clear) continue
