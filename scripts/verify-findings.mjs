@@ -7,7 +7,8 @@
 //   node scripts/verify-findings.mjs           starts shell, register, docs, pid, findings and ecl, runs, stops them
 //   node scripts/verify-findings.mjs --reuse   uses servers already running on the origins below, starts the rest
 //
-// Resets the findings reviews to the seed first. Writes screenshots and result.json to
+// Resets the findings, the register and the P&ID to the seed first; the UC3 steps 5 to 7 walk
+// ends with the presenter tray's reset. Writes screenshots and result.json to
 // docs/evidence/findings/. Exits 1 if any check fails.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
@@ -43,7 +44,7 @@ const serving = (app) => fetch(ORIGINS[app]).then(() => true, () => false)
 const reused = process.argv.includes("--reuse") ? (await Promise.all(APPS.map(async (a) => ((await serving(a)) ? a : null)))).filter(Boolean) : []
 const servers = devServers(APPS.filter((a) => !reused.includes(a)))
 await assertFree(APPS.filter((a) => !reused.includes(a)).map((a) => ORIGINS[a]))
-seed("findings")
+for (const app of ["findings", "register", "pid"]) seed(app)
 servers.start()
 process.on("exit", servers.stop)
 
@@ -119,6 +120,8 @@ try {
   }
   async function openFinding(id) {
     const row = f.findings.locator(`[data-finding="${id}"][role="option"]`)
+    // A tag selected elsewhere narrows the list to it; the finding is opened from the whole list.
+    if (!(await row.count()) && (await f.findings.getByTestId("clear-context-filter").count())) await f.findings.getByTestId("clear-context-filter").click()
     await row.click()
     await f.findings.locator(`[data-testid="finding-detail"][data-finding="${id}"]`).waitFor()
   }
@@ -240,7 +243,7 @@ try {
     check(
       "run-strip",
       "the run strip shows the run time, the refresh approach and every source version apart from the findings (RFP 3.4), and the role as a permission, not a button",
-      strip.includes("Run 13 Dec 02:00") && strip.includes(`Refresh ${refresh}`) && ["Register export 2026-12-13", "DMS index 2026-12-13", "P&ID export 2026-12-13", "ECL ECL-SYN 3.2"].every((t) => strip.includes(t)) && role === "Can propose",
+      strip.includes("Run 1 · 13 Dec 02:00") && strip.includes(`Refresh ${refresh}`) && ["Register export 2026-12-13", "DMS index 2026-12-13", "P&ID export 2026-12-13", "ECL ECL-SYN 3.2"].every((t) => strip.includes(t)) && role === "Can propose",
       { strip, role }
     )
     const list = f.findings.getByTestId("finding-list")
@@ -424,6 +427,158 @@ try {
     pumpChain.includes("JIC-SCS-ME-DS-P2101B") && pumpChain.includes("Structured vendor data feed") && pumpValue === "provided" && aliasRow.includes("NKS-P-69838 → SCS-P-2101B INFERRED 0.98") && ocrBadge.kind === "inferred" && ocrBadge.text === "INFERRED 0.58",
     { pumpChain, pumpValue, alias: aliasRow.slice(0, 200), ocrBadge }
   )
+
+  // ---- RFP 3.4 steps 5 to 7: the register takes the validated value through its own approval, the
+  // engineering company is notified, its correction arrives as P&ID drop 2, and the re-run resolves
+  // the finding; then the presenter tray's reset returns every app to the seed ----
+  {
+    const ATTR = "discharge_pressure_barg"
+    const strip = () => f.findings.getByTestId("run-strip").innerText().then((t) => t.replace(/\s+/g, " "))
+    await f.findings.getByTestId("tab-findings").click()
+    await switchPersona("Package engineer")
+    await openFinding(STORY)
+    await f.register.getByTestId("detail-tag").filter({ hasText: PUMP_B }).waitFor({ timeout: 30_000 })
+    // The validated value is the datasheet's, as the finding shows it.
+    const validated = Number((await detail.getByTestId("source-datasheet").getByTestId("value").innerText()).replace(/[^\d.]/g, ""))
+
+    // Step 5: the engineer submits it in the register; the register's approver approves it there.
+    await f.register.getByTestId(`edit-button-${ATTR}`).click()
+    await f.register.getByTestId(`edit-${ATTR}`).fill(String(validated))
+    await f.register.getByTestId(`submit-${ATTR}`).click()
+    await f.register.getByTestId("submit-result").waitFor()
+    await f.register.getByRole("button", { name: "Sign out" }).click()
+    await f.register.getByTestId("signed-out-notice").waitFor()
+    await signIn("register", "Approver")
+    await f.register.getByTestId("open-approvals").click()
+    const decided = page.waitForResponse((r) => r.url().startsWith(`${REGISTER}/api/approvals/`) && r.request().method() === "POST")
+    await f.register.getByTestId(`approve-${PUMP_B}-${ATTR}`).click()
+    const decision = await decided
+    const registerDecision = `${decision.status()} ${(await decision.json()).status}`
+    await f.findings.getByTestId("sources-changed").filter({ hasText: "Register changed" }).waitFor({ timeout: 30_000 })
+    const afterStep5 = { strip: await strip(), decision: registerDecision }
+    await panelShot("12-step5-register-changed.png")
+
+    // Step 6: the reviewer may neither notify nor re-run; the engineer notifies the P&ID's owner.
+    await switchPersona("Project reviewer")
+    const reviewerNotify = await call("/api/notifications", { findingId: STORY })
+    await f.findings.getByTestId("rerun").click()
+    const reviewerRerunUi = await f.findings.getByTestId("notice").innerText()
+    const reviewerRerun = await call("/api/runs", {})
+    await switchPersona("Package engineer")
+    await openFinding(STORY)
+    await detail.getByTestId("notify").click()
+    const notification = detail.getByTestId("notification")
+    await notification.waitFor()
+    const sent = { status: await notification.getAttribute("data-status"), text: (await notification.innerText()).replace(/\s+/g, " ") }
+    await panelShot("13-step6-notified.png")
+    check(
+      "uc3-notify",
+      `step 6: after the register approved ${validated} barg the panel says the register changed; the reviewer's notify and re-run get 403 from the findings server; the engineer's notification names the engineering contractor, ${PUMP_B}, ${validated} barg and the datasheet revision, and awaits the correction`,
+      registerDecision === "200 approved" && afterStep5.strip.includes("Register changed") && reviewerNotify.status === 403 && reviewerRerun.status === 403 && reviewerRerunUi.startsWith("Refused") && sent.status === "sent" && [`Notified Engineering contractor`, PUMP_B, `${validated} barg`, "JIC-SCS-ME-DS-P2101B rev C3", "JIC-SCS-PR-PID-2102", "holds 110 barg", "Awaiting correction"].every((t) => sent.text.includes(t)),
+      { afterStep5, reviewerNotify: reviewerNotify.status, reviewerRerun: reviewerRerun.status, reviewerRerunUi, sent }
+    )
+
+    // Step 7: the engineering company's correction arrives as P&ID drop 2 (a presenter's demo event).
+    const staged = f.pid.getByTestId("staged-drop")
+    await staged.waitFor({ timeout: 30_000 })
+    const stagedText = (await staged.innerText()).replace(/\s+/g, " ")
+    await page.locator(`iframe[src^="${PID}"]`).screenshot({ path: join(evidence, "14-step7-drop-staged.png") })
+    await f.pid.getByTestId("apply-drop").click()
+    await f.pid.getByTestId(`prop-${ATTR}`).filter({ hasText: `${validated} barg` }).waitFor({ timeout: 30_000 })
+    const pidRecord = (await f.pid.getByTestId("props-record").innerText()).trim()
+    const sheetLabel = await frameOf(PID).evaluate(async ([tag, key]) => {
+      const svg = await (await fetch("/api/drawings/JIC-SCS-PR-PID-2102/sheet", { credentials: "include" })).text()
+      return new DOMParser().parseFromString(svg, "image/svg+xml").querySelector(`[data-key="${tag}:${key}"]`)?.textContent ?? null
+    }, [PUMP_B, ATTR])
+    await f.findings.getByTestId("sources-changed").filter({ hasText: "Register and P&ID changed" }).waitFor({ timeout: 30_000 })
+    await page.locator(`iframe[src^="${PID}"]`).screenshot({ path: join(evidence, "15-step7-drop-received.png") })
+
+    // The re-run, by the declared refresh approach: on demand after a source change.
+    await f.findings.getByTestId("rerun").click()
+    await f.findings.getByTestId("notice").filter({ hasText: "Run 2" }).waitFor({ timeout: 60_000 })
+    const runNote = await f.findings.getByTestId("notice").innerText()
+    const resolved = f.findings.getByTestId("resolved-detail")
+    await resolved.waitFor()
+    const change = async (system) => ({ before: await resolved.getByTestId(`change-${system}`).getByTestId("before").innerText(), after: await resolved.getByTestId(`change-${system}`).getByTestId("after").innerText(), changed: await resolved.getByTestId(`change-${system}`).getAttribute("data-changed") })
+    const lifecycle = {
+      summary: (await resolved.getByTestId("resolved-summary").innerText()).replace(/\s+/g, " "),
+      register: await change("register"),
+      datasheet: await change("datasheet"),
+      pid: await change("pid"),
+      by: await resolved.getByTestId("resolved-by").innerText(),
+      notified: await resolved.getByTestId("resolved-notification").innerText(),
+      row: await f.findings.locator(`[data-finding="${STORY}"][role="option"]`).getAttribute("data-resolved"),
+    }
+    await f.findings.getByTestId("run-number").click()
+    const log = await f.findings.getByTestId("run-log").locator("li").evaluateAll((els) => els.map((e) => ({ run: e.dataset.run, text: e.innerText.replace(/\s+/g, " ") })))
+    const after = { strip: await strip(), log }
+    await panelShot("16-step7-rerun-resolved.png")
+    await f.findings.getByTestId("run-number").click()
+    const live = await frameOf(FINDINGS).evaluate(async () => (await fetch("/api/run", { credentials: "include" })).json())
+    const other = live.findings.find((x) => x.id === OTHER)
+    const seedOther = run.findings.find((x) => x.id === OTHER)
+    const dms = await frameOf(DOCS).evaluate(async (key) => (await (await fetch("/api/documents/JIC-SCS-ME-DS-P2101B", { credentials: "include" })).json()).preview?.fields.find((x) => x.key === key)?.text ?? null, ATTR)
+    const values = {
+      register: (await f.register.getByTestId(`value-${ATTR}`).textContent())?.trim(),
+      pid: (await f.pid.getByTestId(`prop-${ATTR}`).textContent())?.trim(),
+      pidSheet: sheetLabel,
+      dms,
+    }
+    await page.screenshot({ path: join(evidence, "17-step7-sources-agree.png") })
+    check(
+      "uc3-rerun",
+      `step 7: drop 2, labelled a demo of the engineering company's correction, sets ${PUMP_B} 110 to ${validated} barg in the P&ID database (its record and its sheet label say so); the re-run is run 2 with its time and the new register and P&ID versions; the finding is resolved with before and after (register blank to ${validated}, P&ID 110 to ${validated}, datasheet unchanged) and the versions that resolved it; the notification reads corrected; ${run.findings.length - 1} findings remain and the rated power conflict is as it was; the register, the P&ID and the DMS datasheet all read ${validated}`,
+      stagedText.includes("Simulates the engineering company's correction") && stagedText.includes(`110 barg → ${validated} barg`) && stagedText.includes("JIC-SCS-ME-DS-P2101B rev C3") &&
+        pidRecord.startsWith("Drop 2") && pidRecord.includes("Engineering contractor") && sheetLabel === `${validated} barg` &&
+        runNote.includes("Run 2: 1 finding resolved, 0 raised") &&
+        after.strip.includes("Run 2 ·") && after.strip.includes("Register export 2026-12-13 + 1 approved change") && after.strip.includes("P&ID drop 2") &&
+        log.length === 2 && log[0].run === "2" && log[0].text.includes("On demand, by Package engineer") && log[0].text.includes("1 resolved") && log[1].text.includes("Nightly") &&
+        lifecycle.row === "2" && lifecycle.summary.includes(`reads ${validated} barg in every source`) &&
+        lifecycle.register.before === "blank" && lifecycle.register.after === `${validated} barg` && lifecycle.pid.before === "110 barg" && lifecycle.pid.after === `${validated} barg` && lifecycle.datasheet.changed === "false" &&
+        lifecycle.by.includes("Register export 2026-12-13 + 1 approved change") && lifecycle.by.includes("P&ID database drop 2") && lifecycle.notified.includes("corrected in drop 2, confirmed by run 2") &&
+        live.number === 2 && live.findings.length === run.findings.length - 1 && !live.findings.some((x) => x.id === STORY) && JSON.stringify(other?.sources.map((x) => x.value)) === JSON.stringify(seedOther.sources.map((x) => x.value)) &&
+        values.register === `${validated} barg` && values.pid === `${validated} barg` && values.dms === String(validated),
+      { stagedText, pidRecord, sheetLabel, runNote, after, lifecycle, remaining: live.findings.length, other: other?.summary, values }
+    )
+
+    // The presenter tray's reset: the drop undone, the register's value restored, the nightly run current again.
+    await page.keyboard.press("Control+Shift+Period")
+    await page.getByTestId("reset").click()
+    await page.waitForFunction(
+      () => ["register", "pid", "findings"].every((id) => {
+        const row = document.querySelector(`[data-testid="reset-results"] li[data-panel="${id}"]`)
+        return row && row.dataset.result !== "waiting"
+      }),
+      null,
+      { timeout: 120_000 }
+    )
+    const resets = Object.fromEntries(await page.getByTestId("reset-results").locator("li").evaluateAll((els) => els.filter((e) => ["register", "pid", "findings"].includes(e.dataset.panel)).map((e) => [e.dataset.panel, { result: e.dataset.result, detail: e.querySelector(".detail")?.textContent }])))
+    await page.keyboard.press("Escape")
+    // The reset puts the workspace back on its first use case; the presenter returns to UC3.
+    await page.locator('[data-uc="uc3"]').click()
+    await page.locator('[data-testid="stage"][data-use-case="uc3"]').waitFor()
+    await f.findings.getByTestId("run-number").filter({ hasText: "Run 1" }).waitFor({ timeout: 30_000 })
+    // The reset cleared the shared context too; the finding brings the pump back to every panel.
+    await openFinding(STORY)
+    await f.pid.getByTestId(`prop-${ATTR}`).filter({ hasText: "110 barg" }).waitFor({ timeout: 30_000 })
+    const back = {
+      strip: await strip(),
+      finding: await detail.getByTestId("source-pid").getByTestId("value").innerText(),
+      notifications: (await frameOf(FINDINGS).evaluate(async () => (await fetch("/api/notifications", { credentials: "include" })).json())).length,
+      staged: await f.pid.getByTestId("staged-drop").count(),
+      register: await frameOf(REGISTER).evaluate(async () => {
+        const res = await fetch("/api/objects/OBJ-101327", { credentials: "include" })
+        return res.ok ? (await res.json()).object.attributes.find((a) => a.key === "discharge_pressure_barg")?.value : `status ${res.status}`
+      }),
+    }
+    await panelShot("18-reset-seed-run.png")
+    check(
+      "uc3-reset",
+      "the presenter tray's reset returns every app to the seed: the P&ID's drop 2 undone and staged again (110 barg), the register's approved value restored (blank), the runs and the notification removed, and run 1 current with the finding open",
+      resets.pid?.result === "changed" && resets.findings?.result === "changed" && resets.register?.result === "changed" && back.strip.includes("Run 1 · 13 Dec 02:00") && back.strip.includes("P&ID export 2026-12-13") && back.finding === "110 barg" && back.notifications === 0 && back.staged === 1 && back.register === null,
+      { resets, back }
+    )
+  }
 
   // ---- frame-ancestors: only the shell may frame the app; data and writes only for its own signed-in pages ----
   const csp = {}

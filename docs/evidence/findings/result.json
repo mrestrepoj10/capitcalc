@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-14T00:14:21.715Z",
+  "ranAt": "2026-12-14T01:24:52.901Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3800",
-    "register": "http://127.0.0.1:3901",
-    "docs": "http://127.0.0.2:3902",
-    "pid": "http://127.0.0.3:3903",
-    "twin": "http://127.0.0.4:3904",
-    "falkor": "http://127.0.0.5:3905",
-    "ecl": "http://127.0.0.6:3906",
-    "findings": "http://127.0.0.7:3907",
-    "cms": "http://127.0.0.8:3908",
-    "tracking": "http://127.0.0.9:3909",
-    "schedule": "http://127.0.0.10:3910"
+    "shell": "http://localhost:4000",
+    "register": "http://127.0.0.1:4101",
+    "docs": "http://127.0.0.2:4102",
+    "pid": "http://127.0.0.3:4103",
+    "twin": "http://127.0.0.4:4104",
+    "falkor": "http://127.0.0.5:4105",
+    "ecl": "http://127.0.0.6:4106",
+    "findings": "http://127.0.0.7:4107",
+    "cms": "http://127.0.0.8:4108",
+    "tracking": "http://127.0.0.9:4109",
+    "schedule": "http://127.0.0.10:4110"
   },
   "checks": [
     {
@@ -41,7 +41,7 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedValidation run 13 Dec 02:00, ECL-SYN 3.2· synced 22 h ago",
+        "trust": "DerivedValidation run 1, 13 Dec 02:00, ECL-SYN 3.2· synced 23 h ago",
         "panelStatus": "PESigned in as Package engineer"
       }
     },
@@ -79,11 +79,11 @@
       "name": "clicking the finding sends context.select for SCS-P-2101B; the register, the P&ID and the DMS open it and ack handled true, and their own values agree with the finding (register blank, P&ID 110 barg, DMS on the datasheet)",
       "pass": true,
       "detail": {
-        "sent": "00:12:57.626 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2172 ms",
+        "sent": "01:23:05.153 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 1664 ms",
         "acks": {
-          "register": "00:12:59.369 ✓ context.ack from register {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"register\",\"handled\":true} 1743 ms",
-          "pid": "00:12:59.719 ✓ context.ack from pid {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"pid\",\"handled\":true} 2093 ms",
-          "docs": "00:12:59.554 ✓ context.ack from docs {\"selection\":\"43e0e407-d6f6-40b2-bf77-0740828a1d8f\",\"panel\":\"docs\",\"handled\":true} 1928 ms"
+          "register": "01:23:06.218 ✓ context.ack from register {\"selection\":\"c73083c2-513c-45f0-a99c-a583dfaec53f\",\"panel\":\"register\",\"handled\":true} 1065 ms",
+          "pid": "01:23:06.687 ✓ context.ack from pid {\"selection\":\"c73083c2-513c-45f0-a99c-a583dfaec53f\",\"panel\":\"pid\",\"handled\":true} 1534 ms",
+          "docs": "01:23:06.409 ✓ context.ack from docs {\"selection\":\"c73083c2-513c-45f0-a99c-a583dfaec53f\",\"panel\":\"docs\",\"handled\":true} 1256 ms"
         },
         "panels": {
           "register": "(blank)",
@@ -97,7 +97,7 @@
       "name": "the finding's selection carries the attribute; the P&ID, in its UC3 slot, shows Properties beside the drawing with its discharge pressure (110 barg) marked in the context colour and in view, and the pump's hotspot in view",
       "pass": true,
       "detail": {
-        "sent": "00:12:57.626 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2172 ms",
+        "sent": "01:23:05.153 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 1664 ms",
         "slot": {
           "width": 633,
           "height": 522
@@ -113,7 +113,7 @@
       "name": "the run strip shows the run time, the refresh approach and every source version apart from the findings (RFP 3.4), and the role as a permission, not a button",
       "pass": true,
       "detail": {
-        "strip": "Run 13 Dec 02:00 Refresh Nightly, and on demand after a source change Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
+        "strip": "Run 1 · 13 Dec 02:00 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
         "role": "Can propose"
       }
     },
@@ -168,7 +168,7 @@
       "name": "selecting SCS-P-2101A in the register narrows the findings to its 1, opens the first, and acks handled true",
       "pass": true,
       "detail": {
-        "inboundAck": "00:13:31.694 ✓ context.ack from findings {\"selection\":\"f366a0fe-b29a-408a-95e3-6d137610efd4\",\"panel\":\"findings\",\"handled\":true} 1505 ms",
+        "inboundAck": "01:23:27.430 ✓ context.ack from findings {\"selection\":\"cee718e7-0b38-41f9-9f55-a763a160f69f\",\"panel\":\"findings\",\"handled\":true} 659 ms",
         "inboundRows": [
           "R-01/SCS-P-2101A/discharge_pressure_barg"
         ],
@@ -227,7 +227,7 @@
       "name": "the approver approves the engineer's proposal: the finding reads Validated 125 barg from datasheet C3 with who proposed and who approved, routes the correction to the register and the P&ID owners, and no source record changed (the register is still blank)",
       "pass": true,
       "detail": {
-        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 14 Dec, 00:14. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
+        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 14 Dec, 01:23. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
         "routes": [
           "route-register",
           "route-pid"
@@ -271,20 +271,119 @@
       }
     },
     {
+      "id": "uc3-notify",
+      "name": "step 6: after the register approved 125 barg the panel says the register changed; the reviewer's notify and re-run get 403 from the findings server; the engineer's notification names the engineering contractor, SCS-P-2101B, 125 barg and the datasheet revision, and awaits the correction",
+      "pass": true,
+      "detail": {
+        "afterStep5": {
+          "strip": "Run 1 · 13 Dec 02:00 Refresh Nightly, and on demand after a source change Register changed Re-run Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
+          "decision": "200 approved"
+        },
+        "reviewerNotify": 403,
+        "reviewerRerun": 403,
+        "reviewerRerunUi": "Refused: your role (Project reviewer) has read-only access",
+        "sent": {
+          "status": "sent",
+          "text": "Notified Engineering contractor 14 Dec, 01:24 by Package engineer Awaiting correction SCS-P-2101B discharge pressure: 125 barg per JIC-SCS-ME-DS-P2101B rev C3; JIC-SCS-PR-PID-2102 rev C3 holds 110 barg. Correct the SmartPlant P&ID database and re-evaluate the associated process models."
+        }
+      }
+    },
+    {
+      "id": "uc3-rerun",
+      "name": "step 7: drop 2, labelled a demo of the engineering company's correction, sets SCS-P-2101B 110 to 125 barg in the P&ID database (its record and its sheet label say so); the re-run is run 2 with its time and the new register and P&ID versions; the finding is resolved with before and after (register blank to 125, P&ID 110 to 125, datasheet unchanged) and the versions that resolved it; the notification reads corrected; 89 findings remain and the rated power conflict is as it was; the register, the P&ID and the DMS datasheet all read 125",
+      "pass": true,
+      "detail": {
+        "stagedText": "DEMO EVENT Simulates the engineering company's correction: drop 2 from Engineering contractor sets Discharge pressure 110 barg → 125 barg per JIC-SCS-ME-DS-P2101B rev C3 Receive drop 2",
+        "pidRecord": "Drop 2, 14 Dec, 01:24, from Engineering contractor",
+        "sheetLabel": "125 barg",
+        "runNote": "Run 2: 1 finding resolved, 0 raised. Unresolved findings are as they were.",
+        "after": {
+          "strip": "Run 2 · 14 Dec, 01:24 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 Run 2 14 Dec, 01:24 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01) Run 1 13 Dec 02:00 Nightly 90 findings Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2 (2026-09-01)",
+          "log": [
+            {
+              "run": "2",
+              "text": "Run 2 14 Dec, 01:24 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01)"
+            },
+            {
+              "run": "1",
+              "text": "Run 1 13 Dec 02:00 Nightly 90 findings Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2 (2026-09-01)"
+            }
+          ]
+        },
+        "lifecycle": {
+          "summary": "Run 2 at 14 Dec, 01:24 no longer raises it: discharge pressure reads 125 barg in every source.",
+          "register": {
+            "before": "blank",
+            "after": "125 barg",
+            "changed": "true"
+          },
+          "datasheet": {
+            "before": "125 barg",
+            "after": "125 barg",
+            "changed": "false"
+          },
+          "pid": {
+            "before": "110 barg",
+            "after": "125 barg",
+            "changed": "true"
+          },
+          "by": "Register export 2026-12-13 + 1 approved change · P&ID database drop 2",
+          "notified": "Engineering contractor at 14 Dec, 01:24 by Package engineer · corrected in drop 2, confirmed by run 2",
+          "row": "2"
+        },
+        "remaining": 89,
+        "other": "Rated power (RatedPower_kW): register 1600 kW, datasheet 1800 kW, P&ID 1600 kW",
+        "values": {
+          "register": "125 barg",
+          "pid": "125 barg",
+          "pidSheet": "125 barg",
+          "dms": "125"
+        }
+      }
+    },
+    {
+      "id": "uc3-reset",
+      "name": "the presenter tray's reset returns every app to the seed: the P&ID's drop 2 undone and staged again (110 barg), the register's approved value restored (blank), the runs and the notification removed, and run 1 current with the finding open",
+      "pass": true,
+      "detail": {
+        "resets": {
+          "register": {
+            "result": "changed",
+            "detail": "1 approved value restored, 1 change and 2 log entries removed"
+          },
+          "pid": {
+            "result": "changed",
+            "detail": "drop 2 undone"
+          },
+          "findings": {
+            "result": "changed",
+            "detail": "2 reviews, 1 notification, 1 run removed"
+          }
+        },
+        "back": {
+          "strip": "Run 1 · 13 Dec 02:00 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
+          "finding": "110 barg",
+          "notifications": 0,
+          "staged": 1,
+          "register": null
+        }
+      }
+    },
+    {
       "id": "csp",
       "name": "every findings route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; the data routes refuse an anonymous caller and the review route refuses a cross-site write",
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3800",
-          "/signin": "frame-ancestors http://localhost:3800",
-          "/api/run": "frame-ancestors http://localhost:3800",
-          "/api/reviews": "frame-ancestors http://localhost:3800"
+          "/": "frame-ancestors http://localhost:4000",
+          "/signin": "frame-ancestors http://localhost:4000",
+          "/api/run": "frame-ancestors http://localhost:4000",
+          "/api/reviews": "frame-ancestors http://localhost:4000"
         },
         "stranger": {
-          "origin": "http://127.0.0.9:4799",
+          "origin": "http://127.0.0.9:4999",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.7:3907/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3800\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.7:4107/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:4000\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/run": 401,
@@ -300,12 +399,12 @@
       "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 14,
+        "secretsSearchedFor": 22,
         "searched": {
-          "messageLog": 58,
-          "urls": 486,
-          "console": 52,
-          "serverLog": 190
+          "messageLog": 48,
+          "urls": 918,
+          "console": 86,
+          "serverLog": 328
         },
         "leaks": []
       }
