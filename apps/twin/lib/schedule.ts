@@ -170,7 +170,7 @@ export const MARK_KINDS = Object.keys(MARKS) as MarkKind[]
 export interface Review {
   /** The version compared against, if any. */
   compare: VersionKey | null
-  /** The conflict picked in the review; the first active one when null or not active at the date. */
+  /** The conflict picked in the review; while comparing, the first active one when null or not active at the date. */
   conflict: string | null
   /** The look-ahead window, when the scrubber shows it. */
   window: { from: string; to: string } | null
@@ -203,7 +203,8 @@ export function marksAt(t: Timeline, when: When, review: Review): Marks {
     if (a.scope === "work_pack" && a.workPack && !byWorkPack.has(a.workPack)) byWorkPack.set(a.workPack, kind)
     if (a.scope === "subsystem" && a.subsystem && !bySubsystem.has(a.subsystem)) bySubsystem.set(a.subsystem, kind)
   }
-  const conflict = reviewedConflict(t, when, review.conflict)
+  // Drawn once the review asks: a conflict opened, or versions compared. The plain timeline stays the construction sequence.
+  const conflict = review.conflict || review.compare ? reviewedConflict(t, when, review.conflict) : null
   const resolved = Boolean(conflict && when.version !== "current" && conflict.resolvedBy === when.version)
   if (conflict && !resolved) for (const id of conflict.activities) mark(id, "conflict")
   if (review.compare && review.compare !== when.version) for (const d of differences(t, when, review.compare)) mark(d.id, "differs")

@@ -15,6 +15,10 @@ const DIM = [0.16, 0.17, 0.18, 0.35] as const
 const ROOM = { object: 2.5, group: 1.25 } as const
 /** The lowest a group is seen from, in radians above the horizon. */
 const GROUP_ELEVATION = (55 * Math.PI) / 180
+/** One wheel notch in brings the camera to this share of its distance to the point under the cursor; out, the inverse. */
+const WHEEL_STEP = 0.85
+/** The closest a wheel zoom brings the camera to the point it zooms about, in metres. */
+const WHEEL_NEAREST = 0.5
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
@@ -119,6 +123,10 @@ export interface Scene {
    * at the first point the page in front of the panel leaves uncovered.
    */
   pointsOf(tag: string): Array<{ x: number; y: number }>
+  /** Resolves once the viewer has drawn its final frame for what it shows now. For the scripted checks' screenshots. */
+  drawn(): Promise<void>
+  /** Where the camera is, looks and orbits, and the model's extent, in scene units. For the scripted checks of navigation. */
+  camera(): { position: number[]; target: number[]; pivot: number[]; model: { min: number[]; max: number[] }; metre: number }
   /** The target's bounding box on screen (a tag by its name), clipped to the panel. For the scripted checks of what the selection paints. */
   boundsOf(target: string | Target): { x0: number; y0: number; x1: number; y1: number } | null
   destroy(): void
@@ -147,6 +155,13 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   // The default mode widens a selection to the first composite (the module around a pump).
   // LAST_OBJECT keeps the innermost element node; picks are walked up to their tag by the tag map.
   viewer.setSelectionMode(Autodesk.Viewing.SelectionMode.LAST_OBJECT)
+  // Orbit works about the pivot, and the pivot is what the camera looks at: every camera move here sets
+  // it, a pick sets it to the picked object, a wheel step to the point under the cursor. The viewer had
+  // left it at the scene origin, kilometres from the station, so an orbit begun off the
+  // model swung the camera around that far point (Viewer3D setUsePivotAlways, Navigation setPivotPoint,
+  // Prefs3D.SELECTION_SETS_PIVOT). The wheel is handled below.
+  viewer.setUsePivotAlways(true)
+  viewer.prefs.set(Autodesk.Viewing.Private.Prefs3D.SELECTION_SETS_PIVOT, true)
 
   const tree = await new Promise<Autodesk.Viewing.InstanceTree>((resolve, reject) => model.getObjectTree(resolve, reject))
   const all: number[] = []
@@ -189,6 +204,13 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     }
   }
   await geometry
+  // Whether the viewer's progressive render has reached its final frame; a change starts a new one.
+  let finalFrame = false
+  const finalWaiters: Array<() => void> = []
+  viewer.addEventListener(Autodesk.Viewing.FINAL_FRAME_RENDERED_CHANGED_EVENT, (e: { value: { finalFrame: boolean } }) => {
+    finalFrame = e.value.finalFrame
+    if (finalFrame) for (const done of finalWaiters.splice(0)) done()
+  })
 
   // ---- camera ---------------------------------------------------------------------------
   const nav = viewer.navigation
@@ -209,6 +231,8 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     const turn = ++move
     nav.setCameraUpVector(new THREE.Vector3(0, 0, 1))
     if (cut) {
+      // The pivot first: setting it after the view left the view's change undrawn until something else redrew.
+      nav.setPivotPoint(target)
       nav.setView(position, target)
       return Promise.resolve({ landed: true, steps: 1 })
     }
@@ -221,7 +245,9 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
         if (turn !== move) return resolve({ landed: false, steps })
         const t = Math.min(1, (now - start) / CAMERA_MS)
         const k = ease(t)
-        nav.setView(fromPosition.clone().lerp(position, k), fromTarget.clone().lerp(target, k))
+        const looking = fromTarget.clone().lerp(target, k)
+        nav.setPivotPoint(looking)
+        nav.setView(fromPosition.clone().lerp(position, k), looking)
         steps++
         if (t < 1) requestAnimationFrame(frame)
         else resolve({ landed: true, steps })
@@ -478,6 +504,31 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     if (tag) events.onContext(tag, e.clientX, e.clientY)
   }
   const onMenu = (e: MouseEvent) => e.preventDefault()
+
+  // The wheel zooms about the point under the cursor, else the pivot: each notch scales the camera's
+  // distance to that point by WHEEL_STEP, so the step is relative to what is being looked at, the point
+  // stays under the cursor, and zooming in never passes it. The viewer's own dolly stepped by the distance
+  // to its pivot (kilometres away) and drifted off the object; it never sees the wheel.
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!e.deltaY) return
+    move++ // a wheel step stops a camera flight
+    const rect = element.getBoundingClientRect()
+    const hit = viewer.clientToWorld(e.clientX - rect.left, e.clientY - rect.top, true) as { point?: THREE.Vector3 } | null
+    const about = hit?.point ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : nav.getPivotPoint().clone()
+    const notches = (e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY) / 100
+    const position = nav.getPosition().clone()
+    const k = Math.pow(WHEEL_STEP, -notches)
+    const distance = position.distanceTo(about)
+    // Never closer than WHEEL_NEAREST metres to the point: zooming in slows to a stop instead of passing it.
+    const scale = Math.max(k, (WHEEL_NEAREST * unit) / Math.max(distance, 1e-6))
+    const next = about.clone().add(position.clone().sub(about).multiplyScalar(scale))
+    const target = about.clone().add(nav.getTarget().clone().sub(about).multiplyScalar(scale))
+    nav.setPivotPoint(about)
+    nav.setView(next, target)
+  }
+  element.addEventListener("wheel", onWheel, { capture: true, passive: false })
   element.addEventListener("pointerdown", onDown, true)
   element.addEventListener("pointerup", onUp, true)
   element.addEventListener("contextmenu", onMenu)
@@ -624,11 +675,23 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
         y1: clamp(Math.max(...corners.map((c) => c.y)), height),
       }
     },
+    async drawn() {
+      // Two frames for the viewer to take in a change, then its final frame.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      if (finalFrame) return
+      await new Promise<void>((resolve) => finalWaiters.push(resolve))
+    },
+    camera() {
+      const v = (p: THREE.Vector3) => [p.x, p.y, p.z]
+      const box = model.getBoundingBox()
+      return { position: v(nav.getPosition()), target: v(nav.getTarget()), pivot: v(nav.getPivotPoint()), model: { min: v(box.min), max: v(box.max) }, metre: unit }
+    },
     destroy() {
       move++
       element.removeEventListener("pointerdown", onDown, true)
       element.removeEventListener("pointerup", onUp, true)
       element.removeEventListener("contextmenu", onMenu)
+      element.removeEventListener("wheel", onWheel, { capture: true })
       viewer.finish()
     },
   }
