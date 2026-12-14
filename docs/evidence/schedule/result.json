@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-14T05:32:32.565Z",
+  "ranAt": "2026-12-14T17:17:26.749Z",
   "reused": [],
   "origins": {
-    "shell": "http://localhost:3900",
-    "register": "http://127.0.0.1:4001",
-    "docs": "http://127.0.0.2:4002",
-    "pid": "http://127.0.0.3:4003",
-    "twin": "http://127.0.0.4:4004",
-    "falkor": "http://127.0.0.5:4005",
-    "ecl": "http://127.0.0.6:4006",
-    "findings": "http://127.0.0.7:4007",
-    "cms": "http://127.0.0.8:4008",
-    "tracking": "http://127.0.0.9:4009",
-    "schedule": "http://127.0.0.10:4010"
+    "shell": "http://localhost:5300",
+    "register": "http://127.0.0.1:5401",
+    "docs": "http://127.0.0.2:5402",
+    "pid": "http://127.0.0.3:5403",
+    "twin": "http://127.0.0.4:5404",
+    "falkor": "http://127.0.0.5:5405",
+    "ecl": "http://127.0.0.6:5406",
+    "findings": "http://127.0.0.7:5407",
+    "cms": "http://127.0.0.8:5408",
+    "tracking": "http://127.0.0.9:5409",
+    "schedule": "http://127.0.0.10:5410"
   },
   "checks": [
     {
@@ -64,8 +64,8 @@
       "name": "clicking 4102-I03 in Primavera sends context.select kind activity; the 3D model selects the 48 objects of its work pack 41-02/spool.3, names it in its chip and acks handled",
       "pass": true,
       "detail": {
-        "sent": "05:31:19.634 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 1411 ms",
-        "twinAck": "05:31:21.045 ✓ context.ack from twin {\"selection\":\"0b2bf5f8-bf35-4274-b786-4121e407235b\",\"panel\":\"twin\",\"handled\":true} 1411 ms",
+        "sent": "17:15:53.525 ✓ context.select from schedule to register, twin, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 1504 ms",
+        "twinAck": "17:15:55.029 ✓ context.ack from twin {\"selection\":\"6b865f16-1113-4772-8d17-baeb68ca7587\",\"panel\":\"twin\",\"handled\":true} 1504 ms",
         "twinChip": "4102-I03 Install: DN200-PL-4153 Rigid spool, station liquid hub to manifold liquid hub 48 objects of its work pack selected"
       }
     },
@@ -74,7 +74,7 @@
       "name": "TIE-HVJ-5521 selected in the register filters Primavera to its 10 linked activities, opens its installation 5502-I01 and acks handled; SCMS-HV-4181, which no activity is linked to, acks handled false with the reason and a notice",
       "pass": true,
       "detail": {
-        "inAck": "05:31:26.795 ✓ context.ack from schedule {\"selection\":\"2c303b2d-c9ab-465b-8323-7d1e72c7afb3\",\"panel\":\"schedule\",\"handled\":true} 1230 ms",
+        "inAck": "17:16:00.757 ✓ context.ack from schedule {\"selection\":\"0030b2cc-7cac-4c90-8a94-d914dae07657\",\"panel\":\"schedule\",\"handled\":true} 1573 ms",
         "filter": "TIE-HVJ-5521",
         "filtered": [
           "5502-COM",
@@ -88,7 +88,7 @@
           "5502-RFSU",
           "5502-SHP"
         ],
-        "missAck": "05:31:34.535 ◐ context.ack from schedule {\"selection\":\"ffae76ea-ef97-48aa-9ae4-35f0e03de604\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 856 ms",
+        "missAck": "17:16:08.200 ◐ context.ack from schedule {\"selection\":\"810593be-06cf-4178-8b91-50298fb01267\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 962 ms",
         "notice": "No activity in the schedule is linked to SCMS-HV-4181."
       }
     },
@@ -100,8 +100,8 @@
         "2024-08-10": {
           "legend": {
             "not-started": {
-              "tags": 1583,
-              "objects": 8040
+              "tags": 1584,
+              "objects": 8066
             },
             "in-progress": {
               "tags": 182,
@@ -122,8 +122,8 @@
           },
           "expected": {
             "not-started": {
-              "tags": 1583,
-              "objects": 8040
+              "tags": 1584,
+              "objects": 8066
             },
             "in-progress": {
               "tags": 182,
@@ -146,8 +146,8 @@
         "2026-12-13": {
           "legend": {
             "not-started": {
-              "tags": 20,
-              "objects": 138
+              "tags": 21,
+              "objects": 164
             },
             "in-progress": {
               "tags": 0,
@@ -168,8 +168,8 @@
           },
           "expected": {
             "not-started": {
-              "tags": 20,
-              "objects": 138
+              "tags": 21,
+              "objects": 164
             },
             "in-progress": {
               "tags": 0,
@@ -204,8 +204,8 @@
               "objects": 12234
             },
             "late": {
-              "tags": 27,
-              "objects": 51
+              "tags": 28,
+              "objects": 77
             },
             "none": {
               "tags": 0,
@@ -226,8 +226,8 @@
               "objects": 12234
             },
             "late": {
-              "tags": 27,
-              "objects": 51
+              "tags": 28,
+              "objects": 77
             },
             "none": {
               "tags": 0,
@@ -244,6 +244,8 @@
       "detail": {
         "baseline vs S1": {
           "shown": [
+            "2103-FAT",
+            "2103-SHP",
             "4102-I03",
             "4102-MC",
             "4103-SHP",
@@ -253,6 +255,8 @@
             "6105-SHP"
           ],
           "xer": [
+            "2103-FAT",
+            "2103-SHP",
             "4102-I03",
             "4102-MC",
             "4103-SHP",
@@ -287,7 +291,7 @@
           "start": "2026-12-13",
           "percent": "5"
         },
-        "logEntry": "Package engineer 14-Dec-26 05:31 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
+        "logEntry": "Package engineer 14-Dec-26 17:16 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
       }
     },
     {
@@ -312,20 +316,20 @@
       "detail": {
         "before": {
           "trust": "live",
-          "chip": "TIE-HVJ-5521 1922 ms",
-          "ms": 1922
+          "chip": "P6 TIE-HVJ-5521 1804 ms",
+          "ms": 1804
         },
         "degraded": {
           "trust": "degraded",
-          "chip": "TIE-HVJ-5522C 3164 ms",
-          "ms": 3164
+          "chip": "P6 TIE-HVJ-5522C 5296 ms",
+          "ms": 5296
         },
         "live": {
           "trust": "live",
-          "chip": "TIE-HVJ-5522B 1918 ms",
-          "ms": 1918
+          "chip": "P6 TIE-HVJ-5522B 2227 ms",
+          "ms": 2227
         },
-        "hold": 1242
+        "hold": 3069
       }
     },
     {
@@ -354,14 +358,14 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3900",
-          "/signin": "frame-ancestors http://localhost:3900",
-          "/api/overview": "frame-ancestors http://localhost:3900",
-          "/api/activities/4102-I03": "frame-ancestors http://localhost:3900"
+          "/": "frame-ancestors http://localhost:5300",
+          "/signin": "frame-ancestors http://localhost:5300",
+          "/api/overview": "frame-ancestors http://localhost:5300",
+          "/api/activities/4102-I03": "frame-ancestors http://localhost:5300"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.10:4010/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3900\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.10:5410/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:5300\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/overview": 401,
@@ -379,10 +383,10 @@
       "detail": {
         "secretsSearchedFor": 10,
         "searched": {
-          "messageLog": 24,
-          "urls": 723,
-          "console": 50,
-          "serverLog": 191
+          "messageLog": 25,
+          "urls": 764,
+          "console": 63,
+          "serverLog": 211
         },
         "leaks": []
       }
