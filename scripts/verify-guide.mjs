@@ -209,7 +209,8 @@ try {
     glide.push(
       await page.evaluate((t) => {
         const b = document.querySelector('[data-testid="beacon"]')
-        const a = b.getAnimations().find((x) => x.transitionProperty === "transform")
+        // The same glide for both frames, even if the beacon is retargeted meanwhile.
+        const a = (window.__glide ??= b.getAnimations().find((x) => x.transitionProperty === "transform"))
         if (!a) return null
         a.pause()
         a.currentTime = t
@@ -221,7 +222,9 @@ try {
     )
     await page.screenshot({ path: join(evidence, `05-beacon-glide-${i + 1}-1920.png`) })
   }
-  await page.evaluate(() => document.querySelector('[data-testid="beacon"]').getAnimations().forEach((a) => a.play()))
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="beacon"]').getAnimations().forEach((a) => a.playState === "paused" && a.play())
+  })
   await stepIs(2, 7)
   const advancedMs = Date.now() - advanceFrom
   const log1 = await logLines()
@@ -232,7 +235,7 @@ try {
     do1 && fromFalkor,
     { do1, advancedMs, fromFalkor: fromFalkor?.slice(0, 120) }
   )
-  await page.waitForTimeout(400)
+  await page.waitForFunction(() => document.querySelector('[data-testid="beacon"]').getAnimations().length === 0, null, { timeout: 10_000 })
   const twinBox = await panelBox("twin")
   const end = await beacon()
   const [g40, g70] = glide
