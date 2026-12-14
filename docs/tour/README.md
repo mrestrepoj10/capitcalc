@@ -1,6 +1,6 @@
 # Demo tour
 
-42 screenshots of the deployed workspace (https://capitcalc.vercel.app), taken by `pnpm tour` (scripts/tour.mjs) in Chromium at 1920x1200 on 2026-12-13 22:38 UTC. Open index.html for the gallery.
+42 screenshots of the deployed workspace (https://capitcalc.vercel.app), taken by `pnpm tour` (scripts/tour.mjs) in Chromium at 1920x1200 on 2026-12-14 00:39 UTC. Open index.html for the gallery.
 
 ## Shell
 
