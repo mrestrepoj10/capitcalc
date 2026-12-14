@@ -1,7 +1,7 @@
 "use client"
 
 import { TagId, type PanelStatus, type SelectionTarget } from "@capitcalc/contract"
-import { usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
+import { useHydrated, usePanel, usePopupSignIn, type SelectResult, type SessionView } from "@capitcalc/pims-ui"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
 import { LogOut, X } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -30,6 +30,7 @@ export function EclApp({
   initialLibrary: Library | null
   opening: Opening | null
 }) {
+  const hydrated = useHydrated()
   const [session, setSession] = useState(initialSession)
   const [library, setLibrary] = useState(initialLibrary)
   const [open, setOpen] = useState<string | null>(opening?.kind === "class" ? opening.id : null)
@@ -162,7 +163,8 @@ export function EclApp({
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-[14px] font-semibold">Sign in to the class library</p>
             <p className="max-w-72 text-muted-foreground">Equipment classes and the attributes each one requires.</p>
-            <button type="button" onClick={signIn} className="h-7 rounded-[4px] bg-foreground px-4 font-medium text-background transition-transform duration-150 active:scale-[0.97]">
+            {/* Enabled once hydrated: a click on the server-rendered button would open no sign-in window. */}
+            <button type="button" onClick={signIn} disabled={!hydrated} className="h-7 rounded-[4px] bg-foreground px-4 font-medium text-background transition-transform duration-150 active:scale-[0.97] disabled:opacity-60">
               Sign in
             </button>
             {signInError && <p className="text-warn">{signInError}</p>}
