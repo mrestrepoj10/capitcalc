@@ -1,0 +1,253 @@
+{
+ "what": "Real X11 wheel buttons (xdotool click 4 and 5 under Xvfb) over SCS-P-2101A in the 3D Model, framed by the local shell in headed Chrome (Playwright's chromium channel), after verify:twin's setup; ratio is the camera's distance to what it looks at after the input over before. The surface rows put the camera 0.2 m in front of the point under the cursor first.",
+ "chrome": "156.0.8078.4",
+ "before": {
+  "commit": "c600731",
+  "rows": [
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.2153
+   },
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.2153
+   },
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.2153
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.8228
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.8228
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.8228
+   },
+   {
+    "label": "flick out, 3 notches 10 ms apart",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ],
+     [
+      240,
+      0,
+      -240
+     ]
+    ],
+    "ratio": 1.7951
+   },
+   {
+    "label": "flick in, 3 notches 10 ms apart",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ],
+     [
+      -240,
+      0,
+      240
+     ]
+    ],
+    "ratio": 0.5571
+   },
+   {
+    "label": "notch out, 0.2 m from the surface",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 2.4998
+   },
+   {
+    "label": "notch in, 0.2 m from the surface",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 2.4998
+   }
+  ]
+ },
+ "after": {
+  "rows": [
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.1765
+   },
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.1765
+   },
+   {
+    "label": "notch out",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.1765
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.85
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.85
+   },
+   {
+    "label": "notch in",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.85
+   },
+   {
+    "label": "flick out, 3 notches 10 ms apart",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ],
+     [
+      240,
+      0,
+      -240
+     ]
+    ],
+    "ratio": 1.6283
+   },
+   {
+    "label": "flick in, 3 notches 10 ms apart",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ],
+     [
+      -240,
+      0,
+      240
+     ]
+    ],
+    "ratio": 0.6141
+   },
+   {
+    "label": "notch out, 0.2 m from the surface",
+    "events": [
+     [
+      120,
+      0,
+      -120
+     ]
+    ],
+    "ratio": 1.1765
+   },
+   {
+    "label": "notch in, 0.2 m from the surface",
+    "events": [
+     [
+      -120,
+      0,
+      120
+     ]
+    ],
+    "ratio": 0.85
+   }
+  ]
+ }
+}

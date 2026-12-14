@@ -19,6 +19,10 @@ const GROUP_ELEVATION = (55 * Math.PI) / 180
 const WHEEL_STEP = 0.85
 /** The closest a wheel zoom brings the camera to the point it zooms about, in metres. */
 const WHEEL_NEAREST = 0.5
+/** A touchpad's pixel deltas zoom in proportion: this many pixels make one step. */
+const WHEEL_PIXELS_PER_STEP = 100
+/** A mouse notch scrolls at least this many pixels (100 in Chrome on Windows, 120 on Linux); a touchpad's ticks are a few. */
+const NOTCH_MIN_PIXELS = 50
 /** Pointer travel below which a right press is a click, not a pan. */
 const CLICK_SLOP_PX = 4
 
@@ -145,6 +149,19 @@ export interface SceneEvents {
   onPick(tag: string | null): void
   /** A right click (not a pan) on a tagged object, at client coordinates. */
   onContext(tag: string, clientX: number, clientY: number): void
+}
+
+/**
+ * The zoom steps a wheel event asks for, positive out. A mouse notch is one step whatever its pixels:
+ * the browser counts it as 120 of wheelDelta, at 100 px in Chrome on Windows and 120 px on Linux, and a
+ * fast spin merges notches into one event. A touchpad's pixel deltas, a few at a time, zoom in
+ * proportion, a step per WHEEL_PIXELS_PER_STEP.
+ */
+function wheelSteps(e: WheelEvent): number {
+  const pixels = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY
+  const notches = -((e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0) / 120
+  if (Number.isInteger(notches) && notches !== 0 && Math.abs(pixels / notches) >= NOTCH_MIN_PIXELS) return notches
+  return pixels / WHEEL_PIXELS_PER_STEP
 }
 
 export async function createScene(element: HTMLElement, urn: string, events: SceneEvents): Promise<Scene> {
@@ -527,8 +544,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
   // The wheel zooms about the point under the cursor, else the pivot: each notch scales the camera's
   // distance to that point by WHEEL_STEP, so the step is relative to what is being looked at, the point
-  // stays under the cursor, and zooming in never passes it. The viewer's own dolly stepped by the distance
-  // to its pivot (kilometres away) and drifted off the object; it never sees the wheel.
+  // stays under the cursor, and zooming in stops WHEEL_NEAREST short of it. A surface the camera is already
+  // nearer than that (it backed into it, or orbited up to it) is not what it zooms about, the pivot is:
+  // stretching the step to reach WHEEL_NEAREST from 0.2 m sent the point looked at 2.5 times as far each
+  // notch, in or out. The viewer's own dolly stepped by the distance to its pivot (kilometres away) and
+  // drifted off the object; it never sees the wheel.
   const onWheel = (e: WheelEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -536,13 +556,14 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     move++ // a wheel step stops a camera flight
     const rect = element.getBoundingClientRect()
     const hit = viewer.clientToWorld(e.clientX - rect.left, e.clientY - rect.top, true) as { point?: THREE.Vector3 } | null
-    const about = hit?.point ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : nav.getPivotPoint().clone()
-    const notches = (e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY) / 100
     const position = nav.getPosition().clone()
-    const k = Math.pow(WHEEL_STEP, -notches)
+    const point = hit?.point && new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z)
+    // 1% under WHEEL_NEAREST: a zoom that stopped there stays stopped.
+    const about = point && position.distanceTo(point) >= 0.99 * WHEEL_NEAREST * unit ? point : nav.getPivotPoint().clone()
+    const k = Math.pow(WHEEL_STEP, -wheelSteps(e))
     const distance = position.distanceTo(about)
-    // Never closer than WHEEL_NEAREST metres to the point: zooming in slows to a stop instead of passing it.
-    const scale = Math.max(k, (WHEEL_NEAREST * unit) / Math.max(distance, 1e-6))
+    // Zooming in slows to a stop WHEEL_NEAREST metres from the point instead of passing it; it never zooms out.
+    const scale = k > 1 ? k : Math.min(1, Math.max(k, (WHEEL_NEAREST * unit) / Math.max(distance, 1e-6)))
     const next = about.clone().add(position.clone().sub(about).multiplyScalar(scale))
     const target = about.clone().add(nav.getTarget().clone().sub(about).multiplyScalar(scale))
     nav.setPivotPoint(about)
