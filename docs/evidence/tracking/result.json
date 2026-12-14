@@ -1,28 +1,22 @@
 {
-  "ranAt": "2026-12-14T09:45:41.351Z",
-  "reused": [
-    "shell",
-    "twin",
-    "register",
-    "docs",
-    "tracking"
-  ],
+  "ranAt": "2026-12-14T15:23:00.753Z",
+  "reused": [],
   "origins": {
-    "shell": "http://localhost:4700",
-    "register": "http://127.0.0.1:4801",
-    "docs": "http://127.0.0.2:4802",
-    "pid": "http://127.0.0.3:4803",
-    "twin": "http://127.0.0.4:4804",
-    "falkor": "http://127.0.0.5:4805",
-    "ecl": "http://127.0.0.6:4806",
-    "findings": "http://127.0.0.7:4807",
-    "cms": "http://127.0.0.8:4808",
-    "tracking": "http://127.0.0.9:4809",
-    "schedule": "http://127.0.0.10:4810"
+    "shell": "http://localhost:5300",
+    "register": "http://127.0.0.1:5401",
+    "docs": "http://127.0.0.2:5402",
+    "pid": "http://127.0.0.3:5403",
+    "twin": "http://127.0.0.4:5404",
+    "falkor": "http://127.0.0.5:5405",
+    "ecl": "http://127.0.0.6:5406",
+    "findings": "http://127.0.0.7:5407",
+    "cms": "http://127.0.0.8:5408",
+    "tracking": "http://127.0.0.9:5409",
+    "schedule": "http://127.0.0.10:5410"
   },
   "seed": {
     "late": 26,
-    "at-risk": 1,
+    "at-risk": 2,
     "unknown": 6
   },
   "checks": [
@@ -52,25 +46,25 @@
           "partitionKey": "http://localhost"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedProcurement 13 Dec 2026· synced 34 h ago"
+        "trust": "DerivedProcurement 13 Dec 2026· synced 39 h ago"
       }
     },
     {
       "id": "counts",
-      "name": "the tiles' late, at-risk and unknown counts equal the counts recomputed here from the seed's 2078 material lines with the stated rules (late: forecast after required-on-site; at risk: held at inspection or under 14 days of float); the list holds exactly those materials; the strip shows each feed's as-of date",
+      "name": "the tiles' late, at-risk and unknown counts equal the counts recomputed here from the seed's 2079 material lines with the stated rules (late: forecast after required-on-site; at risk: held at inspection or under 14 days of float); the list holds exactly those materials; the strip shows each feed's as-of date",
       "pass": true,
       "detail": {
         "tiles": {
           "late": 26,
-          "atRisk": 1,
+          "atRisk": 2,
           "unknown": 6
         },
         "seed": {
           "late": 26,
-          "at-risk": 1,
+          "at-risk": 2,
           "unknown": 6
         },
-        "listed": 33,
+        "listed": 34,
         "strip": "Procurement, schedule and completions as of 13 Dec 2026 Rules M-01–M-07 Package engineer Can escalate"
       }
     },
@@ -105,7 +99,7 @@
     },
     {
       "id": "story-in-view",
-      "name": "TIE-PLET-4162 opens with its vendor action, the installation activity it is needed for and an Escalate control on screen without scrolling (RFP 3.5 steps 4 and 5), and names its state one way: On hold, delivery at risk as the consequence",
+      "name": "SCS-PM-2101R opens with its vendor action, the installation activity it is needed for and an Escalate control on screen without scrolling (RFP 3.5 steps 4 and 5), and names its state one way: On hold, delivery at risk as the consequence",
       "pass": true,
       "detail": {
         "installation": true,
@@ -118,20 +112,20 @@
     },
     {
       "id": "story-chain",
-      "name": "TIE-PLET-4162's eight milestones show the status, actual date, source and as-of date the seed gives (fabrication complete, vendor inspection held, the rest pending); it reads On hold under rule M-03 with the outstanding vendor action, required on site 11 Jan 2027, forecast 19 Jan 2027 (+8 d), clearance outstanding with its data book, release note and NCR, and installation 4103-I01",
+      "name": "SCS-PM-2101R's eight milestones show the status, actual date, source and as-of date the seed gives (fabrication complete, vendor inspection held, the rest pending); it reads On hold under rule M-03 with the outstanding vendor action, required on site 4 Jan 2027, forecast 5 Feb 2027 (+32 d), clearance outstanding with JIC-SMV-VDB-2103, IRN-4500056-1, NCR-4500056-001, and installation 2103-I01",
       "pass": true,
       "detail": {
         "chain": [
           {
             "key": "po_acknowledged",
             "status": "confirmed",
-            "actual": "10 Oct 2025",
+            "actual": "13 Mar 2026",
             "source": "Procurement system, as of 13 Dec 2026"
           },
           {
             "key": "fabrication_complete",
             "status": "confirmed",
-            "actual": "19 Jun 2026",
+            "actual": "9 Oct 2026",
             "source": "Vendor data feed, as of 13 Dec 2026"
           },
           {
@@ -173,39 +167,40 @@
         ],
         "facts": {
           "risk": "On hold",
-          "reason": "Inspection release held: Vendor to submit the EN 10204 3.2 material certificate for the re-machined hub and close the non-conformance on the seal surface · M-03 Fabrication is complete and the vendor inspection release is held by an outstanding vendor action",
-          "action": "Vendor to submit the EN 10204 3.2 material certificate for the re-machined hub and close the non-conformance on the seal surface",
-          "ros": "11 Jan 2027",
-          "forecast": "19 Jan 2027 +8 d",
-          "po": "PO-4500013",
+          "reason": "Inspection release held: Vendor to repeat the stator insulation resistance and polarisation index test after re-impregnation, submit the witnessed test record and close the non-conformance on the winding insulation · M-03 Fabrication is complete and the vendor inspection release is held by an outstanding vendor action",
+          "action": "Vendor to repeat the stator insulation resistance and polarisation index test after re-impregnation, submit the witnessed test record and close the non-conformance on the winding insulation",
+          "ros": "4 Jan 2027",
+          "forecast": "5 Feb 2027 +32 d",
+          "po": "PO-4500056",
           "clearance": "Outstanding",
           "requirements": [
-            "Document JIC-TSS-VDB-4103 Vendor data book not submitted",
-            "Inspection IRN-4500013-1 Inspection release note: hold",
-            "NCR NCR-4500013-001 Hub seal surface finish out of tolerance after final machining"
+            "Document JIC-SMV-VDB-2103 Vendor data book not submitted",
+            "Inspection IRN-4500056-1 Inspection release note: hold",
+            "NCR NCR-4500056-001 Stator insulation resistance below acceptance at the factory acceptance test (polarisation index 1.6 against a minimum of 2.0)"
           ],
-          "installation": "Activity 4103-I01 Install: Existing Trunkline Tie-in Dates baseline start 11 Jan 2027, forecast start 20 Jan 2027 · total float 56 d · CSV Ningaloo Venture · Manifold station Source Primavera, as of 13 Dec 2026"
+          "installation": "Activity 2103-I01 Change out into liquid pump module B: SCS-PM-2101R Liquid pump B replacement drive motor, in transport frame Dates baseline start 4 Jan 2027, forecast start 6 Feb 2027 · total float 76 d · CSV Ningaloo Venture · Compression station Source Primavera, as of 13 Dec 2026"
         }
       }
     },
     {
       "id": "sync-out",
-      "name": "clicking TIE-PLET-4162 sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
+      "name": "clicking SCS-PM-2101R sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
       "pass": true,
       "detail": {
-        "sent": "09:44:46.736 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"TIE-PLET-4162\"},\"origin\":\"tracking\"} 1504 ms",
+        "sent": "15:21:29.180 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101R\"},\"origin\":\"tracking\"} 1416 ms",
         "acks": {
-          "register": "09:44:47.718 ✓ context.ack from register {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"register\",\"handled\":true} 982 ms",
-          "twin": "09:44:48.240 ✓ context.ack from twin {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"twin\",\"handled\":true} 1504 ms",
-          "docs": "09:44:47.881 ✓ context.ack from docs {\"selection\":\"148c3d12-22c1-42df-bcb9-6ca6c843ac23\",\"panel\":\"docs\",\"handled\":true} 1145 ms"
+          "register": "15:21:30.357 ✓ context.ack from register {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"register\",\"handled\":true} 1177 ms",
+          "twin": "15:21:30.596 ✓ context.ack from twin {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"twin\",\"handled\":true} 1416 ms",
+          "docs": "15:21:30.529 ✓ context.ack from docs {\"selection\":\"730f3486-3ec8-4d27-ad69-a41fa46ca04f\",\"panel\":\"docs\",\"handled\":true} 1349 ms"
         },
-        "registerVendorTag": "TSS-PLET-82058",
-        "feedVendorTag": "TSS-PLET-82058"
+        "inModel": true,
+        "registerVendorTag": "SMV-PM-88878",
+        "feedVendorTag": "SMV-PM-88878"
       }
     },
     {
       "id": "overlay",
-      "name": "the 3D model's \"Late or at-risk material\" overlay counts 26 late and 1 at-risk tags, the counts recomputed here from the seed, names the feed's as-of date, and paints the late tie-in material around TIE-PLET-4162 in its colour (pixels of that colour appear only with the overlay on)",
+      "name": "the 3D model's \"Late or at-risk material\" overlay counts 26 late and 2 at-risk tags, the counts recomputed here from the seed, names the feed's as-of date, and paints the late material in its colour (pixels of that colour appear only with the overlay on)",
       "pass": true,
       "detail": {
         "legendRows": [
@@ -218,8 +213,8 @@
           {
             "status": "at-risk",
             "colour": "#ffb02e",
-            "tags": 1,
-            "objects": 1
+            "tags": 2,
+            "objects": 2
           },
           {
             "status": "unknown",
@@ -231,20 +226,20 @@
             "status": "none",
             "colour": "#5b6066",
             "tags": 2015,
-            "objects": 12719
+            "objects": 12744
           }
         ],
         "pixels": {
           "before": {
             "#ff4d5e": 0,
-            "#ffb02e": 0
+            "#ffb02e": 254
           },
           "after": {
-            "#ff4d5e": 2693,
-            "#ffb02e": 120
+            "#ff4d5e": 1236,
+            "#ffb02e": 181
           }
         },
-        "source": "r no material line in the procurement feed 2015 12719 Source: tracking rules over the procurement feed as of 2026-12-13."
+        "source": "r no material line in the procurement feed 2015 12744 Source: tracking rules over the procurement feed as of 2026-12-13."
       }
     },
     {
@@ -252,8 +247,8 @@
       "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
       "pass": true,
       "detail": {
-        "docAck": "09:44:57.767 ✓ context.ack from docs {\"selection\":\"c7fd34c6-df60-4961-99b2-592cf7a31827\",\"panel\":\"docs\",\"handled\":true} 1750 ms",
-        "poSent": "09:44:59.301 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 441 ms",
+        "docAck": "15:21:47.977 ✓ context.ack from docs {\"selection\":\"23eb68a6-e2e9-4d21-b3e4-231af2cb719e\",\"panel\":\"docs\",\"handled\":true} 2174 ms",
+        "poSent": "15:21:49.266 ✓ context.select from tracking to register, docs, twin {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 551 ms",
         "poRows": 13
       }
     },
@@ -262,9 +257,9 @@
       "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
       "pass": true,
       "detail": {
-        "inAck": "09:45:01.028 ✓ context.ack from tracking {\"selection\":\"100902c5-8b2f-45c2-a616-f85962350c39\",\"panel\":\"tracking\",\"handled\":true} 741 ms",
+        "inAck": "15:21:52.081 ✓ context.ack from tracking {\"selection\":\"7a8eb475-0d9b-4294-8c5e-196ef8e242c4\",\"panel\":\"tracking\",\"handled\":true} 787 ms",
         "inRisk": "Late for required-on-site",
-        "missAck": "09:45:04.648 ◐ context.ack from tracking {\"selection\":\"db1940a2-bef5-4aad-8f89-db13b0c76c8d\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1759 ms",
+        "missAck": "15:21:56.155 ◐ context.ack from tracking {\"selection\":\"47177af0-9439-4561-b8b0-9782d56f9c35\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1941 ms",
         "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
       }
     },
@@ -273,7 +268,7 @@
       "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
       "pass": true,
       "detail": {
-        "ack": "09:45:05.065 ✓ context.ack from tracking {\"selection\":\"ef3d7b5a-2dd7-4b9d-a50e-ac375cdbc4bc\",\"panel\":\"tracking\",\"handled\":true} 364 ms",
+        "ack": "15:21:56.540 ✓ context.ack from tracking {\"selection\":\"ff46bcbc-cf01-4ced-97cc-a8f80eee9d82\",\"panel\":\"tracking\",\"handled\":true} 126 ms",
         "tags": [
           "DN200-PL-4153",
           "TIE-HC-4153A",
@@ -288,29 +283,29 @@
     },
     {
       "id": "sync-system",
-      "name": "system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the 96 material lines of its sub-systems 21-01 and 21-02 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it",
+      "name": "system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the 97 material lines of its sub-systems 21-01, 21-02, 21-03 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it",
       "pass": true,
       "detail": {
         "system": {
-          "ack": "09:45:07.633 ✓ context.ack from tracking {\"selection\":\"25f68fcb-7468-4b88-889d-a7a4e9ba564b\",\"panel\":\"tracking\",\"handled\":true} 698 ms",
-          "tags": 96,
+          "ack": "15:22:00.289 ✓ context.ack from tracking {\"selection\":\"851f453e-cbdb-459d-9737-9f30853f70f5\",\"panel\":\"tracking\",\"handled\":true} 457 ms",
+          "tags": 97,
           "scope": "System 21 Liquid Pumping"
         },
         "code": {
-          "ack": "09:45:10.511 ✓ context.ack from tracking {\"selection\":\"2afa3c0f-e183-4ae9-a78d-060bf90e4f65\",\"panel\":\"tracking\",\"handled\":true} 325 ms",
-          "tags": 96,
+          "ack": "15:22:04.511 ✓ context.ack from tracking {\"selection\":\"e2a24932-f018-4b8c-98bb-24af74218c48\",\"panel\":\"tracking\",\"handled\":true} 870 ms",
+          "tags": 97,
           "scope": "System 21"
         },
         "subsystem": {
-          "ack": "09:45:12.639 ✓ context.ack from tracking {\"selection\":\"d084e76a-c742-43c4-9b70-dd5e381ab840\",\"panel\":\"tracking\",\"handled\":true} 510 ms",
+          "ack": "15:22:07.010 ✓ context.ack from tracking {\"selection\":\"769e8ec4-fba9-43b6-9447-da3521b273dd\",\"panel\":\"tracking\",\"handled\":true} 298 ms",
           "tags": 48,
           "scope": "21-02 Liquid Pump Module B (48)"
         },
         "absent": {
-          "ack": "09:45:15.847 ◐ context.ack from tracking {\"selection\":\"ab861208-0706-48e6-8a91-7caa99c79c3a\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1563 ms"
+          "ack": "15:22:10.299 ◐ context.ack from tracking {\"selection\":\"435097c1-54c6-4fdb-b080-b027c7b36348\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1642 ms"
         },
         "expected": {
-          "system": 96,
+          "system": 97,
           "subsystem": 48
         }
       }
@@ -332,7 +327,7 @@
           "feedsWhole": true,
           "role": "Can escalate"
         },
-        "trust": "Derived Procurement 13 Dec 2026 · synced 34 h ago"
+        "trust": "Derived Procurement 13 Dec 2026 · synced 39 h ago"
       }
     },
     {
@@ -341,9 +336,9 @@
       "pass": true,
       "detail": {
         "raised": {
-          "constraint": "Vendor to submit the EN 10204 3.2 material certificate for t",
-          "ros": "2027-01-11",
-          "activity": "4103-I01",
+          "constraint": "Vendor to repeat the stator insulation resistance and polari",
+          "ros": "2027-01-04",
+          "activity": "2103-I01",
           "stakeholders": [
             "Procurement",
             "Expediting",
@@ -385,7 +380,7 @@
       "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
       "pass": true,
       "detail": {
-        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 09:45. Source records are unchanged.",
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 15:22. Source records are unchanged.",
         "decided": {
           "status": "agreed",
           "mitigation": "accelerate-vendor-action",
@@ -397,11 +392,11 @@
     },
     {
       "id": "subsystem",
-      "name": "sub-system 41-03 Existing Trunkline Tie-in lists every one of its 14 tags with the eight states the seed gives",
+      "name": "sub-system 21-03 Liquid Pump Replacement Motor lists every one of its 1 tags with the eight states the seed gives",
       "pass": true,
       "detail": {
-        "rows": 14,
-        "expected": 14
+        "rows": 1,
+        "expected": 1
       }
     },
     {
@@ -410,20 +405,20 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:4700",
-          "/signin": "frame-ancestors http://localhost:4700",
-          "/api/summary": "frame-ancestors http://localhost:4700",
-          "/api/escalations": "frame-ancestors http://localhost:4700"
+          "/": "frame-ancestors http://localhost:5300",
+          "/signin": "frame-ancestors http://localhost:5300",
+          "/api/summary": "frame-ancestors http://localhost:5300",
+          "/api/escalations": "frame-ancestors http://localhost:5300"
         },
         "stranger": {
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.9:4809/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:4700\". The request has been blocked.\n"
+          "console": "Framing 'http://127.0.0.9:5409/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:5300\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/summary": 401,
           "/api/escalations": 401,
-          "/api/materials/TIE-PLET-4162": 401,
-          "/api/materials?po=PO-4500013": 401
+          "/api/materials/SCS-PM-2101R": 401,
+          "/api/materials?po=PO-4500056": 401
         },
         "crossSite": 403
       }
@@ -435,10 +430,10 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 183,
-          "urls": 593,
-          "console": 25,
-          "serverLog": 0
+          "messageLog": 88,
+          "urls": 485,
+          "console": 26,
+          "serverLog": 191
         },
         "leaks": []
       }

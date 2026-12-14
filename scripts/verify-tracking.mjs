@@ -339,6 +339,9 @@ try {
 
   // ---- the 3D model's late / at-risk overlay paints what the same rules say ---------------------------
   const twinFrame = page.locator(`iframe[src^="${TWIN}"]`)
+  // The overlay is about the whole model: from Home, not from the motor the camera last flew to.
+  await f.twin.getByRole("button", { name: "Home view" }).click()
+  await page.waitForTimeout(3000)
   await twinFrame.screenshot({ path: join(evidence, "10-twin-before-overlay.png") })
   await f.twin.getByTestId("overlay-materials").click()
   await f.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
@@ -454,7 +457,7 @@ try {
     const shows = (got, prefix, label) => got.ack.includes('"handled":true') && got.tags.length > 0 && JSON.stringify(got.tags) === JSON.stringify(tagsUnder(prefix)) && got.scope?.startsWith(label)
     check(
       "sync-system",
-      `system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the ${tagsUnder("21-").length} material lines of its sub-systems 21-01 and 21-02 under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it`,
+      `system 21 sent as the CMS sends it (21 Liquid Pumping), or as 21, opens the ${tagsUnder("21-").length} material lines of its sub-systems ${[...new Set(materials.filter((m) => m.subsystem.startsWith("21-")).map((m) => m.subsystem.split(" ")[0]))].sort().join(", ")} under a System scope and acks handled; sub-system 21-02 Liquid Pump Module B opens its own; a system the feed has no line for acks handled false naming it`,
       shows(system, "21-", "System 21 Liquid Pumping") && shows(code, "21-", "System 21") && shows(subsystem, "21-02 ", "21-02 Liquid Pump Module B") && absent.ack.includes('"handled":false') && absent.ack.includes("no system 99 No Such System"),
       { system: { ...system, tags: system.tags.length }, code: { ...code, tags: code.tags.length }, subsystem: { ...subsystem, tags: subsystem.tags.length }, absent: { ack: absent.ack }, expected: { system: tagsUnder("21-").length, subsystem: tagsUnder("21-02 ").length } }
     )
