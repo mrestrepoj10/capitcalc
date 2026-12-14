@@ -986,7 +986,12 @@ try {
     await frames.twin.getByTestId("overlay-materials").click()
     await frames.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
     await drawnOut()
+    // The model's own colours, without the labels (drawn in the same colours): then with them.
+    const labelLayer = (visibility) => frameOf("twin").evaluate((v) => document.querySelector('[data-testid="scene-labels"]')?.style.setProperty("visibility", v), visibility)
+    await labelLayer("hidden")
     await shot("36-materials-framed.png")
+    await labelLayer("")
+    await shot("36b-materials-labelled.png")
     await surfaceAfter(frameOf("twin"), "the late-material overlay turned on")
     const legendLeft = await frames.twin.getByTestId("overlay-legend").evaluate((el) => el.getBoundingClientRect().left)
     const seen = await frameOf("twin").evaluate((tags) => Object.fromEntries(tags.map((t) => [t, window.capitcalcTwin.boundsOf(t)])), flagged)
@@ -998,14 +1003,124 @@ try {
     const crop = ["-crop", `${Math.floor(legendLeft - 4)}x${Math.floor(frameBox.height)}+0+0`]
     const pixels = chroma(join(evidence, "36-materials-framed.png"), [colours.late, colours["at-risk"]], crop)
     const focusAfter = (await frames.twin.getByTestId("focus-tag").innerText()).trim()
-    await frames.twin.getByTestId("overlay-close").click()
-    await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
     check(
       "materials-frames",
       `turned on from the Home view, the late or at-risk material overlay frames every element it gives a status: all ${inModel.length} flagged tags with a model object are on screen, clear of the legend, late and at-risk colours show, and the selection (${focusBefore}) stays`,
       inModel.length > 0 && offScreen.length === 0 && pixels[colours.late] >= 50 && pixels[colours["at-risk"]] >= 5 && focusAfter === focusBefore,
       { flagged: flagged.length, withModelObject: inModel.length, offScreen, pixels, focusBefore, focusAfter }
     )
+
+    // ---- what each flagged cluster is (RFP 3.5 step 1, tour shot 59) ----------------------------------
+    // One label per group the overlay's data holds, its tags per status summing to the legend's counts,
+    // none over another label or the viewer's chrome, at this panel's size and at the 3D Model's in the
+    // UC0 and UC4 layouts on a 1920 by 1200 screen; a click selects its tag in every panel and marks it.
+    const groups = materials.groups.map((g) => `material-${g.id}`)
+    const sum = (rows) => rows.reduce((n, r) => ({ ...n, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (n[k] ?? 0) + v])) }), {})
+    const legendCounts = async () => Object.fromEntries((await legendRows(frames.twin)).filter((r) => r.status !== "none" && r.tags).map((r) => [r.status, r.tags]))
+    const dataCounts = Object.values(materials.byTag).reduce((n, k) => ({ ...n, [k]: (n[k] ?? 0) + 1 }), {})
+    /** The material labels and what they must keep clear of, in the panel's coordinates. */
+    const labelState = async () => {
+      const state = await frameOf("twin").evaluate(() => {
+        const box = (el) => {
+          const r = el.getBoundingClientRect()
+          return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }
+        }
+        return {
+          labels: [...document.querySelectorAll('[data-testid="scene-label"][data-tone="material"]')].map((e) => ({ id: e.dataset.label, tag: e.dataset.tag, lead: e.dataset.lead === "true", counts: JSON.parse(e.dataset.counts), shown: e.style.visibility !== "hidden", text: e.innerText.replace(/\s+/g, " ").trim(), box: box(e.firstElementChild) })),
+          chrome: [...document.querySelectorAll('[data-testid="overlay-legend"], [role="toolbar"], [data-testid="focus-chip"], [data-testid="model-browser-button"], [data-testid="model-layout"]')].map((el) => ({ what: el.dataset.testid ?? el.getAttribute("role"), box: box(el) })),
+          width: innerWidth,
+          height: innerHeight,
+        }
+      })
+      const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+      const shown = state.labels.filter((l) => l.shown)
+      const toolbar = state.chrome.find((c) => c.what === "toolbar").box
+      const legendBox = state.chrome.find((c) => c.what === "overlay-legend").box
+      return {
+        ...state,
+        size: `${state.width}x${state.height}`,
+        labels: state.labels.map(({ box, ...l }) => l),
+        oneEach: JSON.stringify(state.labels.map((l) => l.id).sort()) === JSON.stringify([...groups].sort()) && shown.length === groups.length,
+        counts: sum(state.labels.map((l) => l.counts)),
+        overLabel: shown.flatMap((a, i) => shown.slice(i + 1).filter((b) => meet(a.box, b.box)).map((b) => `${a.id}/${b.id}`)),
+        overChrome: shown.flatMap((l) => state.chrome.filter((c) => meet(l.box, c.box)).map((c) => `${l.id}/${c.what}`)),
+        outside: shown.filter((l) => l.box.x0 < 0 || l.box.y0 < 0 || l.box.x1 > state.width || l.box.y1 > state.height).map((l) => l.id),
+        toolbarOverLegend: meet(toolbar, legendBox),
+      }
+    }
+    const placedWell = (s) => s.oneEach && !s.overLabel.length && !s.overChrome.length && !s.outside.length && !s.toolbarOverLegend
+    const here = await labelState()
+    const legendHere = await legendCounts()
+    // At the 3D Model's size in the UC0 and UC4 layouts at 1920 by 1200, turned on again there, so it frames for that size.
+    const sized = {}
+    {
+      const iframe = page.locator('[data-panel="twin"] iframe')
+      const stage = await page.getByTestId("stage").boundingBox()
+      const viewport = page.viewportSize()
+      const bodyInset = (await page.locator('section.panel[data-panel="twin"]').boundingBox()).height - (await iframe.boundingBox()).height
+      const screen = { x: 0, y: 0, w: 1920 - (viewport.width - stage.width), h: 1200 - (viewport.height - stage.height) }
+      const saved = await iframe.evaluate((el) => ({ width: el.style.width, height: el.style.height }))
+      for (const uc of ["uc0", "uc4"]) {
+        const rect = place(USE_CASES.find((u) => u.id === uc).tree, screen).rects.twin
+        await iframe.evaluate((el, { width, height }) => Object.assign(el.style, { width: `${width}px`, height: `${height}px` }), { width: rect.w, height: Math.round(rect.h - bodyInset) })
+        await frames.twin.getByTestId("overlay-close").click()
+        await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
+        await frames.twin.getByTestId("overlay-materials").click()
+        await frames.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
+        await drawnOut()
+        await shot(`36c-materials-labelled-${uc}-width.png`)
+        sized[uc] = await labelState()
+      }
+      await iframe.evaluate((el, s) => Object.assign(el.style, s), saved)
+      await page.waitForTimeout(1000)
+    }
+    check(
+      "materials-labels",
+      `the late or at-risk material overlay labels each of its ${groups.length} groups where its objects are (${here.labels.map((l) => l.text).join("; ")}), one label each, every one shown at ${here.size} and at the 3D Model's size in the UC0 and UC4 layouts (${sized.uc0.size}, ${sized.uc4.size})`,
+      here.oneEach && sized.uc0.oneEach && sized.uc4.oneEach,
+      { groups, here: here.labels, uc0: sized.uc0.labels.map((l) => [l.id, l.shown]), uc4: sized.uc4.labels.map((l) => [l.id, l.shown]) }
+    )
+    check(
+      "materials-label-counts",
+      `the labels' tags per status add up to the legend's (${JSON.stringify(legendHere)}) and to the overlay's data, which follows the tracking rules`,
+      JSON.stringify(here.counts) === JSON.stringify(legendHere) && JSON.stringify(Object.entries(here.counts).sort()) === JSON.stringify(Object.entries(dataCounts).sort()),
+      { labels: here.counts, legend: legendHere, data: dataCounts }
+    )
+    check(
+      "materials-labels-clear",
+      `no label covers another, the legend, the toolbar, the focus chip or the model's chrome, and none leaves the panel, at ${here.size}, ${sized.uc0.size} (UC0) and ${sized.uc4.size} (UC4); the toolbar clears the legend at each`,
+      [here, sized.uc0, sized.uc4].every(placedWell),
+      Object.fromEntries(Object.entries({ here, uc0: sized.uc0, uc4: sized.uc4 }).map(([k, s]) => [k, { size: s.size, overLabel: s.overLabel, overChrome: s.overChrome, outside: s.outside, toolbarOverLegend: s.toolbarOverLegend }]))
+    )
+
+    // A label clicked: its tag goes to every panel and its label is the one marked.
+    {
+      await frames.twin.getByTestId("overlay-close").click()
+      await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
+      await frames.twin.getByTestId("overlay-materials").click()
+      await frames.twin.locator('[data-testid="overlay-legend"][data-overlay="materials"]').waitFor({ timeout: 60_000 })
+      await drawnOut()
+      const target = materials.groups.find((g) => g.tags[0].tag !== focusBefore && g.tags[0].status === "at-risk") ?? materials.groups.find((g) => g.tags[0].tag !== focusBefore)
+      const tag = target.tags[0].tag
+      await frames.twin.locator(`[data-testid="scene-label"][data-label="material-${target.id}"] button`).click()
+      await page.waitForFunction((tag) => [...document.querySelectorAll('[data-testid="message-log"] li')].some((li) => li.textContent.includes("context.select from twin") && li.textContent.includes(tag)), tag, { timeout: 20_000 }).catch(() => {})
+      const sent = (await log()).filter((l) => l.includes("context.select from twin")).find((l) => l.includes(tag)) ?? ""
+      await frames.twin.getByTestId("focus-tag").filter({ hasText: tag }).waitFor({ timeout: 30_000 }).catch(() => {})
+      await frames.twin.locator(`[data-testid="scene-label"][data-label="material-${target.id}"][data-lead="true"]`).waitFor({ timeout: 10_000 }).catch(() => {})
+      await drawnOut()
+      await shot("36d-materials-label-picked.png")
+      const after = await labelState()
+      const leads = after.labels.filter((l) => l.lead).map((l) => l.id)
+      const registerTag = await frames.register.getByTestId("detail-tag").innerText().catch(() => "")
+      check(
+        "materials-label-select",
+        `clicking the label of ${target.id} (${target.name}) sends context.select of ${tag} from the 3D Model, the register follows it, and that label alone is marked as the context's`,
+        sent.includes('"kind":"tag"') && sent.includes(tag) && registerTag.includes(tag) && JSON.stringify(leads) === JSON.stringify([`material-${target.id}`]),
+        { tag, message: sent, register: registerTag, leads }
+      )
+    }
+    await frames.twin.getByTestId("overlay-close").click()
+    await frames.twin.getByTestId("overlay-legend").waitFor({ state: "detached" })
   }
 
   // ---- a new session shows the context the last one showed (shot 24: a persona switch) ------------
@@ -1278,6 +1393,15 @@ try {
                 inside: c.left >= 0 && c.top >= 0 && c.right <= innerWidth && c.bottom <= innerHeight,
                 overToolbar: overlap(document.querySelector('[role="toolbar"]')?.getBoundingClientRect()),
                 overLegend: overlap(document.querySelector('[data-testid="overlay-legend"]')?.getBoundingClientRect()),
+                ...(() => {
+                  // The toolbar and the legend's source line (its footer), both whole and apart.
+                  const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+                  const toolbar = document.querySelector('[role="toolbar"]').getBoundingClientRect()
+                  const legend = document.querySelector('[data-testid="overlay-legend"]')?.getBoundingClientRect()
+                  const source = document.querySelector('[data-testid="overlay-legend"] footer')?.getBoundingClientRect()
+                  if (!legend || !source) return { toolbarOverLegend: null, sourceShown: false }
+                  return { toolbarOverLegend: meet(toolbar, legend), sourceShown: source.top >= legend.top && source.bottom <= legend.bottom + 0.5 && source.bottom <= innerHeight && !meet(toolbar, source) }
+                })(),
               }
             })),
           }
@@ -1289,6 +1413,12 @@ try {
           `with Go to shown, the focus chip's "${fits.uc0.name}" is never cut at the 3D Model's width in the UC0, UC1 and UC4 layouts (${Object.values(fits).map((f) => f.width).join(", ")} px at 1920 by 1200): at most two lines, inside the panel, clear of the toolbar and the legend`,
           Object.values(fits).every((f) => f.goTo && !f.cut && f.lines <= 2 && f.inside && !f.overToolbar && !f.overLegend),
           fits
+        )
+        check(
+          "toolbar-clears-legend",
+          `with the completion legend shown, the model's toolbar keeps clear of it and its source line shows whole at the 3D Model's width in the UC0, UC1 and UC4 layouts (${Object.values(fits).map((f) => f.width).join(", ")} px at 1920 by 1200)`,
+          Object.values(fits).every((f) => !f.toolbarOverLegend && f.sourceShown),
+          Object.fromEntries(Object.entries(fits).map(([uc, f]) => [uc, { width: f.width, height: f.height, toolbarOverLegend: f.toolbarOverLegend, sourceShown: f.sourceShown }]))
         )
       }
       // Back to the defaults for the checks that follow.
