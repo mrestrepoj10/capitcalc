@@ -204,7 +204,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         n: "2",
         quote: "Review the model colour-coded by sub-system completion beside the schedule, and identify a pump skid behind for Ready for Commissioning.",
         title: "Find the skid behind",
-        say: `The CMS names ${SUBSYSTEM} behind for RFC, its slip in red. Pick it: the model shows it at full colour, its sibling muted.`,
+        say: `The CMS names ${SUBSYSTEM} behind for RFC, its slip in red. Pick it: the model shows it at full colour, the system's other sub-systems muted.`,
         panels: ["cms", "twin", "schedule"],
         target: { panel: "cms", anchor: "rfc-behind" },
         at: { target: system(SYSTEM) },
