@@ -407,7 +407,8 @@ try {
   await page.evaluate(() => document.getAnimations().forEach((a) => a.effect?.target?.closest?.(".panel") && a.play()))
   await page.getByTestId("stage").and(page.locator('[data-use-case="uc3"]')).waitFor()
   // UC3's story starts on pump B: the shell sends it as an ordinary context.select, and every panel on the stage acks it.
-  const uc3Stage = await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))
+  // The ones this run signs in: deployed, UC3 also frames the findings panel, never signed in here, which holds the context.
+  const uc3Stage = (await page.locator(".panel:not([data-hidden])").evaluateAll((els) => els.map((e) => e.dataset.panel))).filter((a) => PANELS.includes(a))
   const uc3 = await allAcked(PUMP_B, uc3Stage).catch(() => ({}))
   const uc3Pill = await page.getByTestId("pill").and(page.locator("[data-active]")).innerText()
   await page.waitForTimeout(500)
