@@ -1,19 +1,21 @@
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
+import { AddPanel } from "@/app/panel-menus"
 import { Stage, type LayoutMotion } from "@/app/stage"
 import { Switcher } from "@/app/switcher"
 import { OPEN_LIST, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
+import { toast, Toasts } from "@/components/ui/toast"
 import { contextView } from "@/lib/context"
-import { leaves, USE_CASES, type UseCaseId } from "@/lib/layout"
+import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
 import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
-import { addPanel, presetTrees, removePanel, replacePanel, type Trees } from "@/lib/registry"
+import { addLeaf, presetTrees, readStoredTrees, removeLeaf, replaceLeaf, sameTree, storedTrees, storeTrees, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
 import { quickPersona, type QuickSignIn, type ShellSettings } from "@/lib/settings"
 
@@ -25,7 +27,7 @@ export interface PanelEntry {
   minWidth: number
 }
 
-/** One panel joining the workspace, timed from the moment it was added to its first synced event. */
+/** One panel whose frame a stage change loaded, timed from that moment to its first synced event. */
 export interface Onboarding {
   id: string
   /** The panel it replaced, if it took another's place. */
@@ -33,17 +35,22 @@ export interface Onboarding {
   startedAt: number
 }
 
-/** A registry change, kept to show that it touched no other panel. */
+/** A stage change, kept to show that it touched no other panel. Undo is a change too. */
 export interface RegistryChange {
-  kind: "add" | "remove" | "replace"
-  id: string
+  kind: "add" | "remove" | "replace" | "restore" | "reset"
+  uc: UseCaseId
+  /** The panel added, removed or restored, or the one that took another's place; none for a reset. */
+  id?: string
   replaced?: string
   at: number
-  /** The other panels in the workspace at that moment. */
+  /** The panels on that use case's stage before and after: the ones the change must not touch. */
   others: string[]
+  /** The panels whose frame loaded for it. */
+  joined: string[]
 }
 
 const EMPTY: BrokerSnapshot = { panels: [], log: [] }
+const noSubscription = () => () => {}
 /** The presenter tray's shortcut, the same one every panel names to the shell. */
 export const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
 
@@ -79,9 +86,27 @@ export function Workspace({
     [allowlist]
   )
 
-  // ---- the registry: which allowlisted panels are in the workspace, and each one's link ----
-  const [inWorkspace, setInWorkspace] = useState<string[]>(() => allowlist.map((p) => p.id))
-  const panels = useMemo(() => allowlist.filter((p) => inWorkspace.includes(p.id)), [allowlist, inWorkspace])
+  // ---- the stage: each use case's layout, and which panels have a frame loaded ----
+  const known = useMemo(() => new Set(allowlist.map((p) => p.id)), [allowlist])
+  const presets = useMemo(() => presetTrees(known), [known])
+  const [trees, setTrees] = useState<Trees>(presets)
+  const [uc, setUc] = useState<UseCaseId>("uc0")
+  // Every panel some use case places has its frame loaded from the start, so a switch is instant;
+  // it stays loaded until the presenter takes it off a stage. None until the layouts this browser
+  // keeps are read, so the server renders no frame.
+  const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set())
+  const kept = useSyncExternalStore(noSubscription, readStoredTrees, () => undefined)
+  const [restored, setRestored] = useState(false)
+  if (!restored && kept !== undefined) {
+    const start = storedTrees(kept, presets, known)
+    setRestored(true)
+    setTrees(start)
+    setMounted(new Set(USE_CASES.flatMap((u) => (start[u.id] ? leaves(start[u.id]!) : []))))
+  }
+  useEffect(() => {
+    if (restored) storeTrees(trees, presets)
+  }, [restored, trees, presets])
+  const panels = useMemo(() => allowlist.filter((p) => mounted.has(p.id)), [allowlist, mounted])
   // A frame loads after its first render, so its hello always comes after `since`.
   const [presence, setPresence] = useState<Map<string, Presence>>(() => {
     const since = Date.now()
@@ -141,57 +166,90 @@ export function Workspace({
     }
   }, [])
 
-  const [trees, setTrees] = useState<Trees>(() => presetTrees(new Set(allowlist.map((p) => p.id))))
-  const [uc, setUc] = useState<UseCaseId>("uc0")
   const [drawer, setDrawer] = useState<{ open: boolean; tab: DrawerTab }>({ open: false, tab: "log" })
-  const [motion, setMotion] = useState<LayoutMotion>({ seq: 0, animate: false })
+  const [motion, setMotion] = useState<LayoutMotion>({ seq: 0, animate: false, kind: "switch", at: 0 })
   /** Asks the stage to animate the next layout change, unless the keyboard made it. */
-  const requestMotion = () => setMotion((m) => ({ seq: m.seq + 1, animate: document.documentElement.dataset.input !== "key" }))
+  const requestMotion = (kind: LayoutMotion["kind"], incoming?: string) =>
+    setMotion((m) => ({ seq: m.seq + 1, animate: document.documentElement.dataset.input !== "key", kind, incoming, at: Date.now() }))
+  /** Frames that (re)load now: each one's hello is awaited from `at`. */
+  const arrive = (ids: string[], at: number) => {
+    if (!ids.length) return
+    setMounted((m) => new Set([...m, ...ids]))
+    setPresence((m) => {
+      const next = new Map(m)
+      for (const id of ids) next.set(id, { since: at, link: m.get(id)?.link ?? "live" })
+      return next
+    })
+  }
+  /** The use case on screen; a panel of its layout that was taken off another stage loads again. */
+  const show = (id: UseCaseId) => {
+    setUc(id)
+    const tree = trees[id]
+    arrive((tree ? leaves(tree) : []).filter((p) => !mounted.has(p)), Date.now())
+  }
   const switchTo = (id: UseCaseId) => {
     if (id === uc) return
-    requestMotion()
-    setUc(id)
+    requestMotion("switch")
+    show(id)
   }
   /** The drawer moves alone: the panels make room once it has landed, and take it back as it leaves. */
   const toggleDrawer = (tab?: DrawerTab) => setDrawer({ open: !drawer.open || (tab !== undefined && tab !== drawer.tab), tab: tab ?? drawer.tab })
 
-  // ---- registry changes: add, remove, replace; the rest of the workspace is not touched ----
+  // ---- stage changes: add, remove, replace, undo, reset; one use case, no other panel touched ----
   const [onboardings, setOnboardings] = useState<Onboarding[]>([])
   const [changes, setChanges] = useState<RegistryChange[]>([])
-  const present = useMemo(() => new Set(inWorkspace), [inWorkspace])
-  const record = (kind: RegistryChange["kind"], id: string, replaced?: string) => {
+  /**
+   * A use case's layout becomes `next`. A panel new to it whose frame is not loaded loads and is
+   * timed; one it lost that no stage on screen shows leaves the DOM. Returns the tree it replaced.
+   */
+  function applyLayout(target: UseCaseId, next: LayoutNode | null, made: Pick<RegistryChange, "kind" | "id" | "replaced">) {
+    const prev = trees[target]
+    const before = prev ? leaves(prev) : []
+    const after = next ? leaves(next) : []
+    const onScreen = target === uc ? after : trees[uc] ? leaves(trees[uc]!) : []
     const at = Date.now()
-    setChanges((list) => [...list, { kind, id, replaced, at, others: inWorkspace.filter((p) => p !== id && p !== replaced) }])
-    return at
+    const joined = after.filter((id) => !mounted.has(id))
+    const unloaded = before.filter((id) => !after.includes(id) && !onScreen.includes(id))
+    setTrees((t) => ({ ...t, [target]: next }))
+    setMounted((m) => new Set([...m].filter((id) => !unloaded.includes(id))))
+    arrive(joined, at)
+    setOnboardings((list) => [...list, ...joined.map((id) => ({ id, replaced: made.replaced, startedAt: at }))])
+    setChanges((list) => [...list, { ...made, uc: target, at, others: after.filter((id) => before.includes(id)), joined }])
+    if (target === uc) requestMotion("registry", made.kind === "replace" ? made.id : undefined)
+    return prev
   }
-  const join = (id: string, at: number, replaced?: string) => {
-    setPresence((m) => new Map(m).set(id, { since: at, link: "live" }))
-    setOnboardings((list) => [...list, { id, replaced, startedAt: at }])
+  // The toast's Undo runs after later renders: it commits with the trees as they are then.
+  const latestApply = useRef(applyLayout)
+  useLayoutEffect(() => {
+    latestApply.current = applyLayout
+  })
+  useEffect(() => () => toast.dismiss(), [])
+  const titleOf = (id: string) => allowlist.find((p) => p.id === id)?.title ?? id
+  const useCase = USE_CASES.find((u) => u.id === uc)!
+  const offerUndo = (title: string, target: UseCaseId, prev: LayoutNode | null, undo: Pick<RegistryChange, "kind" | "id" | "replaced">) => {
+    toast.dismiss()
+    toast({ title, duration: 6000, action: { label: "Undo", onAction: () => void latestApply.current(target, prev, undo) } })
   }
-  const registry = {
-    /** Onto the stage of the use case on screen; a panel not yet in the workspace joins it and is timed. */
+  const stageActions = {
     add(id: string) {
-      const at = record("add", id)
-      requestMotion()
-      setTrees((t) => addPanel(t, present, id, uc))
-      if (present.has(id)) return
-      setInWorkspace((list) => [...list, id])
-      join(id, at)
+      toast.dismiss()
+      applyLayout(uc, addLeaf(trees[uc], id, useCase.tree), { kind: "add", id })
     },
     remove(id: string) {
-      if (!present.has(id)) return
-      record("remove", id)
-      requestMotion()
-      setTrees((t) => removePanel(t, id))
-      setInWorkspace((list) => list.filter((p) => p !== id))
+      const tree = trees[uc]
+      if (!tree || leaves(tree).length < 2) return
+      const prev = applyLayout(uc, removeLeaf(tree, id), { kind: "remove", id })
+      offerUndo(`Removed ${titleOf(id)} from UC${useCase.n}`, uc, prev, { kind: "restore", id })
     },
     replace(outgoing: string, incoming: string) {
-      if (!present.has(outgoing) || outgoing === incoming) return
-      const at = record("replace", incoming, outgoing)
-      requestMotion()
-      setTrees((t) => replacePanel(t, present, outgoing, incoming, uc))
-      setInWorkspace((list) => [...list.filter((p) => p !== outgoing && p !== incoming), incoming])
-      if (!present.has(incoming)) join(incoming, at, outgoing)
+      const tree = trees[uc]
+      if (!tree) return
+      const prev = applyLayout(uc, replaceLeaf(tree, outgoing, incoming), { kind: "replace", id: incoming, replaced: outgoing })
+      offerUndo(`Replaced ${titleOf(outgoing)} with ${titleOf(incoming)}`, uc, prev, { kind: "replace", id: outgoing, replaced: incoming })
+    },
+    reset() {
+      toast.dismiss()
+      applyLayout(uc, presets[uc], { kind: "reset" })
     },
   }
 
@@ -227,7 +285,7 @@ export function Workspace({
     setPills((p) => advance(p, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.selection.resolvedFrom }))
   }, [sync])
 
-  useRestoreContext({ snapshot, onUseCase: setUc, onSelect: select })
+  useRestoreContext({ snapshot, onUseCase: show, onSelect: select })
 
   // ---- a panel that (re)joins: the held context is delivered to it, and a reset asks it back to its seed ----
   const greeted = useRef(new Set<string>())
@@ -364,7 +422,6 @@ export function Workspace({
 
   // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
-  const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   function runShortcut(shortcut: Shortcut["shortcut"]) {
     if (shortcut === "presenter-tray") onTray(!trayOpen)
@@ -414,6 +471,7 @@ export function Workspace({
 
   const tree = trees[uc]
   const visible = new Set(tree ? leaves(tree) : [])
+  const offStage = allowlist.filter((p) => !visible.has(p.id))
   return (
     <div className="shell">
       <header className="top">
@@ -429,7 +487,6 @@ export function Workspace({
         </div>
         <Switcher active={uc} trees={trees} onSwitch={switchTo} />
         <CommandBar
-          ref={barRef}
           inputRef={inputRef}
           index={index}
           indexError={indexError}
@@ -439,21 +496,24 @@ export function Workspace({
           onPick={(pill) => pill.target && select(pill.target, pill.via)}
           onDrop={(pill) => setPills((p) => drop(p, pill))}
         />
+        <AddPanel candidates={offStage} states={states} useCase={useCase} onAdd={stageActions.add} onReset={sameTree(tree, presets[uc]) ? null : stageActions.reset} />
         <ShareContext uc={uc} pills={pills} />
       </header>
       <Stage
-        panels={panels}
+        allowlist={allowlist}
+        mounted={mounted}
         states={states}
         health={health}
         presence={presence}
         load={load}
         view={view}
         tree={tree}
-        useCase={USE_CASES.find((u) => u.id === uc)!}
+        useCase={useCase}
         motion={motion}
-        settings={settings}
         frames={frames}
-        barRef={barRef}
+        offStage={offStage}
+        onRemove={stageActions.remove}
+        onReplace={stageActions.replace}
         onResize={(next) => setTrees((all) => ({ ...all, [uc]: next }))}
       />
       <Drawer
@@ -466,16 +526,15 @@ export function Workspace({
         health={health}
         snapshot={snapshot}
         view={view}
-        registry={{ ...registry, visible, useCase: USE_CASES.find((u) => u.id === uc)!, onboardings, changes }}
+        registry={{ visible, useCase, onboardings, changes }}
       />
+      <Toasts />
       {trayOpen && (
         <Tray
           onClose={() => onTray(false)}
           panels={panels}
           states={states}
           presence={presence}
-          settings={settings}
-          onSettings={onSettings}
           personaRun={personaRun}
           onPersona={switchPersona}
           onContinue={continueSignIns}

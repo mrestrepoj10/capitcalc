@@ -8,23 +8,28 @@ import type { PanelEntry } from "@/app/workspace"
 import { chipFor, type ContextView } from "@/lib/context"
 import { frameScale, leaves, place, resize, STACK_BELOW, stack, type LayoutNode, type Rect, type Seam, type UseCase } from "@/lib/layout"
 import type { Health, Presence } from "@/lib/presence"
-import type { ShellSettings } from "@/lib/settings"
 
 /** A layout change the workspace asked for; `seq` changes once per request. */
 export interface LayoutMotion {
   seq: number
   animate: boolean
+  /** A use-case switch, or a change to the stage on screen: add, remove, replace, undo, reset. */
+  kind: "switch" | "registry"
+  /** On a replace, the panel taking the other's place: its body shows once it says hello. */
+  incoming?: string
+  /** When it was asked for (Date.now). */
+  at: number
 }
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)"
 const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)"
 const LAYOUT_MS = 280
-/** A seam's band holds until the panels on either side have acked, but never longer than this. */
-const HOLD_CAP_MS = 1500
-/** The band narrows into its 1 px seam as it fades: an exit, so quicker than the 300 ms travel. */
-const SETTLE_MS = 180
-/** The band is 9 px across; the seam it settles into is 1 px. */
-const SETTLED = 1 / 9
+/** A panel the stage gains opens from the seam it shares with the panel that made room. */
+const ENTER_MS = 200
+/** A panel the stage loses fades where it is, quicker than one arrives, while the rest close over it. */
+const LEAVE_MS = 150
+/** A replacing panel's body fades in on its hello, or after this if no hello comes. */
+const HELLO_CAP_MS = 1500
 const HEAD = 36
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -44,34 +49,34 @@ function visualRect(el: HTMLElement, laidOut: Rect): Rect {
   return { x: laidOut.x + (m?.e ?? 0) + l, y: laidOut.y + (m?.f ?? 0) + t, w: laidOut.w - l - r, h: laidOut.h - t - b }
 }
 
-/** The panels that border a seam on either side: the ones whose acks the seam's band waits for. */
-function neighboursOf(seam: Seam, rects: Record<string, Rect>): string[] {
-  const along = (a0: number, a1: number) => a0 < (seam.vertical ? seam.y : seam.x) + seam.length && a1 > (seam.vertical ? seam.y : seam.x)
-  return Object.entries(rects)
-    .filter(([, r]) =>
-      seam.vertical
-        ? (r.x + r.w === seam.x || r.x === seam.x + 1) && along(r.y, r.y + r.h)
-        : (r.y + r.h === seam.y || r.y === seam.y + 1) && along(r.x, r.x + r.w)
-    )
-    .map(([id]) => id)
-}
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
-interface Band {
-  el: HTMLElement
-  vertical: boolean
-  neighbours: string[]
-  grow: Animation
-  fading: boolean
+/**
+ * The clip an arriving panel opens from: everything hidden but the edge on the seam it shares
+ * with a panel that gave up room for it. Null when no neighbour made room (it only fades).
+ */
+function seamClip(r: Rect, givers: Rect[]): string | null {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 2
+  for (const n of givers) {
+    const side = n.y < r.y + r.h && r.y < n.y + n.h
+    const stacked = n.x < r.x + r.w && r.x < n.x + n.w
+    if (side && near(n.x + n.w, r.x)) return `inset(0px ${r.w}px 0px 0px)`
+    if (side && near(r.x + r.w, n.x)) return `inset(0px 0px 0px ${r.w}px)`
+    if (stacked && near(n.y + n.h, r.y)) return `inset(0px 0px ${r.h}px 0px)`
+    if (stacked && near(r.y + r.h, n.y)) return `inset(${r.h}px 0px 0px 0px)`
+  }
+  return null
 }
 
 /**
- * The seams layout. Every panel in the workspace stays mounted while it is in the workspace (a
- * frame that left the DOM would reload and lose its app's state); a use case only decides which
- * ones are visible and where. A panel the registry removes leaves the DOM; one it adds loads
- * fresh. Panels sit edge to edge, split by 1 px seams.
+ * The seams layout. Every panel whose frame is loaded stays mounted (a frame that left the DOM
+ * would reload and lose its app's state); a use case only decides which ones are visible and
+ * where. A panel the presenter takes off the stage fades where it was and leaves the DOM, frame
+ * and all; one put on it loads fresh. Panels sit edge to edge, split by 1 px seams.
  */
 export function Stage({
-  panels,
+  allowlist,
+  mounted,
   states,
   health,
   presence,
@@ -80,12 +85,15 @@ export function Stage({
   tree,
   useCase,
   motion,
-  settings,
   frames,
-  barRef,
+  offStage,
+  onRemove,
+  onReplace,
   onResize,
 }: {
-  panels: PanelEntry[]
+  /** In allowlist order, so a frame's place among its siblings never changes (moving an iframe reloads it). */
+  allowlist: PanelEntry[]
+  mounted: ReadonlySet<string>
   states: ReadonlyMap<string, PanelState | undefined>
   health: ReadonlyMap<string, Health>
   presence: ReadonlyMap<string, Presence>
@@ -95,9 +103,11 @@ export function Stage({
   tree: LayoutNode | null
   useCase: UseCase
   motion: LayoutMotion
-  settings: ShellSettings
   frames: RefObject<Map<string, HTMLIFrameElement>>
-  barRef: RefObject<HTMLDivElement | null>
+  /** Allowlisted panels not on this stage: what a panel can be replaced with. */
+  offStage: PanelEntry[]
+  onRemove: (id: string) => void
+  onReplace: (outgoing: string, incoming: string) => void
   onResize: (tree: LayoutNode) => void
 }) {
   const stageRef = useRef<HTMLElement>(null)
@@ -118,18 +128,38 @@ export function Stage({
     return { ...place(tree, { x: 0, y: 0, w: size.w, h: size.h }), height: size.h }
   }, [size, tree, stacked])
 
+  // ---- a panel the presenter takes off the stage: it stays LEAVE_MS more, fading where it was ----
+  // A replaced panel's body fades over its successor's, whose header is already in place.
+  const [leaving, setLeaving] = useState<ReadonlyMap<string, "remove" | "replace">>(new Map())
+  /** Replacing panels whose body waits for their hello, with when they were put on stage. */
+  const [awaiting, setAwaiting] = useState<ReadonlyMap<string, number>>(new Map())
+  const [capped, setCapped] = useState<ReadonlySet<string>>(new Set())
+  const bodyReady = (id: string) => states.get(id)?.phase === "connected" || !mounted.has(id) || capped.has(`${id}@${awaiting.get(id)}`)
+  const [seen, setSeen] = useState({ mounted, seq: motion.seq, layout })
+  if (seen.mounted !== mounted || seen.seq !== motion.seq) {
+    const gone = [...seen.mounted].filter((id) => !mounted.has(id) && seen.layout.rects[id])
+    const kept = [...leaving].filter(([id]) => !mounted.has(id))
+    const fresh = seen.seq !== motion.seq && motion.animate && motion.kind === "registry"
+    if (fresh) for (const id of gone) kept.push([id, motion.incoming ? "replace" : "remove"])
+    setLeaving(new Map(kept))
+    const still = [...awaiting].filter(([id]) => !bodyReady(id))
+    setAwaiting(new Map(fresh && motion.incoming ? [...still, [motion.incoming, motion.at]] : still))
+    setSeen({ mounted, seq: motion.seq, layout })
+  } else if (seen.layout !== layout) setSeen({ ...seen, layout })
+  const rendered = allowlist.filter((p) => mounted.has(p.id) || leaving.has(p.id))
+
   // ---- layout motion: surviving panels travel from where they are, others fade -------------
   const els = useRef(new Map<string, HTMLElement>())
   const laidOut = useRef<Record<string, Rect>>({})
   const shown = useRef(new Set<string>())
-  const pending = useRef<{ seq: number; at: number; animate: boolean } | null>(null)
+  const pending = useRef<(LayoutMotion & { at: number }) | null>(null)
   const seenSeq = useRef(motion.seq)
   const moveRun = useRef(0)
   // Declared before the layout effect, so a request lands before the change it asked for.
   useLayoutEffect(() => {
     if (motion.seq === seenSeq.current) return
     seenSeq.current = motion.seq
-    pending.current = { seq: motion.seq, at: performance.now(), animate: motion.animate }
+    pending.current = { ...motion, at: performance.now() }
   }, [motion])
   // A panel that leaves the layout stays where it was last placed (it fades there, and comes back there).
   const [placedFor, setPlacedFor] = useState(layout)
@@ -138,6 +168,10 @@ export function Stage({
     setPlacedFor(layout)
     setPlaced({ ...placed, ...layout.rects })
   }
+  const leavingNow = useRef(leaving)
+  useLayoutEffect(() => {
+    leavingNow.current = leaving
+  })
   useLayoutEffect(() => {
     const before = laidOut.current
     const wasShown = shown.current
@@ -149,21 +183,27 @@ export function Stage({
     const request = pending.current
     const fresh = request && performance.now() - request.at < 600
     const animate = changed && !!fresh && request!.animate
+    const registry = request?.kind === "registry"
     if (changed && fresh) pending.current = null
     const still = reduced()
+    const givers = Object.keys(layout.rects).filter((id) => wasShown.has(id) && before[id] && layout.rects[id])
 
     const moves: Animation[] = []
     for (const [id, el] of els.current) {
       const next = layout.rects[id]
       const prev = before[id]
+      const ghost = leavingNow.current.get(id)
+      // A leaving panel already fading keeps fading, whatever else changes.
+      if (ghost && el.dataset.fading !== undefined) continue
       if (!animate) {
         if (changed || !next) el.getAnimations().forEach((a) => a.cancel())
         continue
       }
       // Read where it is before stopping what moves it, so an interrupted move turns from there.
       const from = prev ? visualRect(el, prev) : null
-      const { transform, clipPath } = getComputedStyle(el)
+      const { transform, clipPath, opacity } = getComputedStyle(el)
       el.getAnimations().forEach((a) => a.cancel())
+      delete el.dataset.fading
       if (next && wasShown.has(id) && from && !still) {
         if (from.x === next.x && from.y === next.y && from.w === next.w && from.h === next.h) continue
         // Laid out at its final size, so nothing in it stretches: it travels from where it was and
@@ -178,10 +218,33 @@ export function Stage({
           )
         )
       } else if (next && !wasShown.has(id)) {
-        el.animate({ opacity: [0, 1] }, { duration: still ? 150 : 220, delay: still ? 0 : 70, easing: EASE_OUT, fill: "backwards" })
-      } else if (!next && wasShown.has(id)) {
+        if (!registry) {
+          el.animate({ opacity: [0, 1] }, { duration: still ? 150 : 220, delay: still ? 0 : 70, easing: EASE_OUT, fill: "backwards" })
+          continue
+        }
+        // The replacing panel takes the rect as it is; its body waits for its hello.
+        if (request?.incoming === id) continue
+        // Opens from the seam it shares with the panel that made room, as that panel moves.
+        const clip = still ? null : seamClip(next, givers.filter((g) => overlaps(before[g]!, next)).map((g) => layout.rects[g]!))
+        const keyframes: Keyframe[] = [{ opacity: Number(opacity) < 1 ? Number(opacity) : 0, ...(clip ? { clipPath: clip } : {}) }, { opacity: 1, ...(clip ? { clipPath: "inset(0px 0px 0px 0px)" } : {}) }]
+        el.animate(keyframes, { duration: still ? LEAVE_MS : ENTER_MS, easing: EASE_OUT, fill: "backwards" })
+      } else if (!next && (wasShown.has(id) || ghost)) {
         // It fades where it is, mid-move included.
-        el.animate({ opacity: [1, 0], visibility: ["visible", "visible"], transform: [transform, transform], clipPath: [clipPath, clipPath] }, { duration: 120, easing: EASE_OUT })
+        const frames = { opacity: [Number(opacity), 0], visibility: ["visible", "visible"], transform: [transform, transform], clipPath: [clipPath, clipPath] }
+        if (!ghost) {
+          el.animate(frames, { duration: 120, easing: EASE_OUT })
+          continue
+        }
+        el.dataset.fading = ""
+        el.animate(frames, { duration: LEAVE_MS, easing: EASE_OUT, fill: "forwards" }).finished.then(
+          () =>
+            setLeaving((m) => {
+              const out = new Map(m)
+              out.delete(id)
+              return out
+            }),
+          () => {} // it came back before it had gone
+        )
       }
     }
     // The seams are drawn again once the panels have landed.
@@ -200,90 +263,21 @@ export function Stage({
     shown.current = new Set(Object.keys(layout.rects))
   }, [layout])
 
-  // ---- the seam travel: grows from the origin as a context goes out, then each seam's band
-  // holds until the panels on either side of it have acked, and fades ----------------------------
-  const sync = view.sync
-  const lastSync = useRef(sync?.id)
-  const bands = useRef<Band[]>([])
-  const cap = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(cap.current), [])
-  const fade = (band: Band) => {
-    if (band.fading) return
-    band.fading = true
-    band.grow.finished.then(
-      () => {
-        // Narrows across the seam (its own axis stays full length), unless motion is reduced.
-        const across = band.vertical ? "scaleX" : "scaleY"
-        const along = band.vertical ? "scaleY(1)" : "scaleX(1)"
-        const still = reduced()
-        const keyframes = still ? { opacity: [1, 0] } : { opacity: [1, 0], transform: [`${along} ${across}(1)`, `${along} ${across}(${SETTLED})`] }
-        // When and how the band let go, for the verifier (a settle lasts 180 ms; a busy machine may not sample it).
-        band.el.dataset.settledAt = String(performance.now())
-        band.el.dataset.settle = still ? "fade" : "narrow"
-        band.el
-          .animate(keyframes, { duration: SETTLE_MS, easing: EASE_OUT, fill: "forwards" })
-          .finished.then(() => band.el.getAnimations().forEach((a) => a.cancel()))
-          .catch(() => {})
-      },
-      () => {} // a newer context took the band over
-    )
-  }
+  // ---- a replacing panel's body fades in on its own hello (or after HELLO_CAP_MS) ----------------
+  const hiddenBodies = [...awaiting.keys()].filter((id) => !bodyReady(id))
+  const hiddenKey = hiddenBodies.join(" ")
   useEffect(() => {
-    if (!sync || sync.id === lastSync.current) return
-    lastSync.current = sync.id
-    const stage = stageRef.current
-    if (!stage) return
-    // Reduced motion: every band appears in place, full length, holds and fades; nothing travels.
-    const still = reduced()
-    const box = stage.getBoundingClientRect()
-    const originRect = layout.rects[sync.origin]
-    let from: { x: number; y: number }
-    if (originRect) from = { x: originRect.x + originRect.w / 2, y: originRect.y + originRect.h / 2 - stage.scrollTop }
-    else {
-      const bar = barRef.current?.getBoundingClientRect()
-      from = bar ? { x: bar.left + bar.width / 2 - box.left, y: bar.bottom - box.top } : { x: box.width / 2, y: 0 }
+    const timers = [...awaiting].map(([id, at]) => setTimeout(() => setCapped((s) => new Set(s).add(`${id}@${at}`)), Math.max(0, at + HELLO_CAP_MS - Date.now())))
+    return () => timers.forEach(clearTimeout)
+  }, [awaiting])
+  const bodiesHidden = useRef(new Set<string>())
+  useLayoutEffect(() => {
+    const now = new Set(hiddenKey ? hiddenKey.split(" ") : [])
+    for (const id of bodiesHidden.current) {
+      if (!now.has(id)) els.current.get(id)?.querySelector(".frame")?.animate({ opacity: [0, 1] }, { duration: LEAVE_MS, easing: EASE_OUT })
     }
-    const duration = Math.round(settings.travelMs * (260 / 300))
-    const maxDelay = settings.travelMs - duration
-    const next: Band[] = []
-    for (const split of stage.querySelectorAll<HTMLElement>(":scope > .split")) {
-      const band = split.firstElementChild as HTMLElement | null
-      if (!band) continue
-      const vertical = split.classList.contains("v")
-      const axis = vertical ? "scaleY" : "scaleX"
-      const r = { x: split.offsetLeft, y: split.offsetTop - stage.scrollTop, w: split.offsetWidth, h: split.offsetHeight }
-      const near = vertical ? Math.max(0, Math.min(1, (from.y - r.y) / r.h)) : Math.max(0, Math.min(1, (from.x - r.x) / r.w))
-      const dist = Math.hypot(r.x + r.w / 2 - from.x, r.y + r.h / 2 - from.y)
-      // A band still showing the last context grows on from where it is, never from nothing again.
-      const now = getComputedStyle(band)
-      const opacity = Number(now.opacity)
-      const scale = now.transform !== "none" ? new DOMMatrixReadOnly(now.transform)[vertical ? "d" : "a"] : 0
-      band.getAnimations().forEach((a) => a.cancel())
-      delete band.dataset.settledAt
-      delete band.dataset.settle
-      if (opacity === 0) band.style.transformOrigin = vertical ? `50% ${near * 100}%` : `${near * 100}% 50%`
-      const grow = still
-        ? band.animate({ opacity: [opacity, 1] }, { duration: 150, easing: EASE_OUT, fill: "both" })
-        : band.animate(
-            [
-              { opacity: opacity > 0 ? opacity : 1, transform: `${axis}(${opacity > 0 ? scale : 0})` },
-              { opacity: 1, transform: `${axis}(1)` },
-            ],
-            { duration, delay: Math.min(maxDelay, dist / 30), easing: EASE_OUT, fill: "both" }
-          )
-      next.push({ el: band, vertical, neighbours: (split.dataset.neighbours ?? "").split(" ").filter(Boolean), grow, fading: false })
-    }
-    bands.current = next
-    clearTimeout(cap.current)
-    cap.current = setTimeout(() => next.forEach(fade), HOLD_CAP_MS)
-  }, [sync, layout, settings.travelMs, barRef])
-  // Each band lets go once the last of its neighbours has acked. A panel the context was not sent
-  // to (offline, or not listening) is not waited for.
-  useEffect(() => {
-    if (!sync) return
-    const done = (id: string) => id === sync.origin || view.acks.has(id) || !sync.to.includes(id as (typeof sync.to)[number])
-    for (const band of bands.current) if (band.neighbours.every(done)) fade(band)
-  }, [sync, view.acks])
+    bodiesHidden.current = now
+  }, [hiddenKey])
 
   // ---- seam drag: panels resize 1:1, no animation ------------------------------------------
   const [dragging, setDragging] = useState(false)
@@ -311,6 +305,7 @@ export function Stage({
     el.addEventListener("pointercancel", up, { once: true })
   }
 
+  const onStage = Object.keys(layout.rects).length
   return (
     <main
       className="stage"
@@ -327,9 +322,10 @@ export function Stage({
           No panel for UC{useCase.n} {useCase.long.toLowerCase()} is registered in this workspace yet.
         </p>
       )}
-      {panels.map((panel) => {
+      {rendered.map((panel) => {
         const rect = layout.rects[panel.id] ?? placed[panel.id] ?? { x: 0, y: 0, w: size?.w ?? 0, h: size?.h ?? 0 }
-        const hidden = !layout.rects[panel.id]
+        const gone = leaving.get(panel.id)
+        const hidden = !layout.rects[panel.id] && !gone
         const bodyH = Math.max(0, rect.h - HEAD)
         const scale = frameScale(rect.w, bodyH, panel.minWidth)
         const state = states.get(panel.id)
@@ -341,8 +337,10 @@ export function Stage({
             className="panel"
             data-panel={panel.id}
             data-hidden={hidden || undefined}
-            aria-hidden={hidden || undefined}
-            inert={hidden}
+            data-leaving={gone}
+            data-awaiting={hiddenBodies.includes(panel.id) || undefined}
+            aria-hidden={hidden || !!gone || undefined}
+            inert={hidden || !!gone}
             aria-label={panel.title}
             ref={(node) => {
               if (node) els.current.set(panel.id, node)
@@ -350,7 +348,14 @@ export function Stage({
             }}
             style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
           >
-            <PanelHeader panel={panel} state={state} chip={chipFor(panel.id, view, state, here?.since, offline)} health={health.get(panel.id) ?? { kind: "ok" }} />
+            <PanelHeader
+              panel={panel}
+              state={state}
+              chip={chipFor(panel.id, view, state, here?.since, offline)}
+              health={health.get(panel.id) ?? { kind: "ok" }}
+              actions={{ useCase, offStage, lastOnStage: onStage < 2, onRemove: () => onRemove(panel.id), onReplace: (incoming) => onReplace(panel.id, incoming) }}
+              states={states}
+            />
             <div className="frame">
               {offline ? (
                 <div className="frame-down" data-testid={`offline-${panel.id}`}>
@@ -393,10 +398,7 @@ export function Stage({
           onPointerDown={(e) => startDrag(seam, e)}
           role="separator"
           aria-orientation={seam.vertical ? "vertical" : "horizontal"}
-          data-neighbours={neighboursOf(seam, layout.rects).join(" ")}
-        >
-          <i className="seam" data-seam />
-        </div>
+        />
       ))}
     </main>
   )

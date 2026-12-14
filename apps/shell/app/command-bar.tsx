@@ -1,7 +1,7 @@
 "use client"
 
 import { Tag, X } from "lucide-react"
-import { useId, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react"
+import { useId, useMemo, useState, type ReactNode, type RefObject } from "react"
 
 import { Tip } from "@/app/tip"
 import { kindLabel, type Pill, type Pills } from "@/lib/pills"
@@ -58,7 +58,6 @@ function PillBody({ p, chain = true }: { p: Pill; chain?: boolean }) {
  * to pick again. Text with no match becomes a dashed recent pill and nothing is broadcast.
  */
 export function CommandBar({
-  ref,
   inputRef,
   index,
   indexError,
@@ -68,7 +67,6 @@ export function CommandBar({
   onPick,
   onDrop,
 }: {
-  ref: Ref<HTMLDivElement>
   inputRef: RefObject<HTMLInputElement | null>
   index: TagIndex | null
   indexError: boolean
@@ -97,7 +95,7 @@ export function CommandBar({
 
 
   return (
-    <div className="cmdwrap" ref={ref} data-testid="command-bar">
+    <div className="cmdwrap" data-testid="command-bar">
       <div
         className="cmd"
         onMouseDown={(e) => {

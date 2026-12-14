@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react"
 import { authOf } from "@/app/panel-header"
 import type { CommandOutcome, PanelEntry } from "@/app/workspace"
 import type { Link, Presence } from "@/lib/presence"
-import { quickPersona, type QuickSignIn, type ShellSettings } from "@/lib/settings"
+import { quickPersona, type QuickSignIn } from "@/lib/settings"
 
 /**
  * The demo personas, by the key each app's own sign-in window takes as a login hint. Which
@@ -97,8 +97,6 @@ export function Tray({
   panels,
   states,
   presence,
-  settings,
-  onSettings,
   personaRun,
   onPersona,
   onContinue,
@@ -114,8 +112,6 @@ export function Tray({
   panels: PanelEntry[]
   states: ReadonlyMap<string, PanelState | undefined>
   presence: ReadonlyMap<string, Presence>
-  settings: ShellSettings
-  onSettings: (next: ShellSettings) => void
   personaRun: PersonaRun | null
   onPersona: (persona: string) => void
   onContinue: () => void
@@ -298,16 +294,6 @@ export function Tray({
         )}
       </section>
 
-      <section className="tray-sec" aria-labelledby="tray-travel">
-        <h6 id="tray-travel">Sync travel</h6>
-        <SegmentedControl className="seg" aria-label="Sync travel" value={String(settings.travelMs)} onValueChange={(next) => next && onSettings({ ...settings, travelMs: Number(next) as ShellSettings["travelMs"] })}>
-          {([300, 450] as const).map((ms) => (
-            <SegmentedControlItem key={ms} value={String(ms)} data-testid={`travel-${ms}`}>
-              <span className="num">{ms}</span> ms
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </section>
     </aside>
   )
 }

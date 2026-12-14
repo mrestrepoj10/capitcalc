@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { Tip } from "@/app/tip"
 import { authOf } from "@/app/panel-header"
-import { onboardingTimes, Registry, type RegistryControls } from "@/app/registry"
+import { ChangeProof, onboardingTimes, Registry, type RegistryControls } from "@/app/registry"
 import type { PanelEntry } from "@/app/workspace"
 import { percentile, type ContextView } from "@/lib/context"
 import type { Health } from "@/lib/presence"
@@ -91,6 +91,9 @@ export function Drawer({
   const p95 = percentile(view.latencies, 0.95)
   const sync = view.sync
   const slowestNow = sync ? Math.max(0, ...[...view.acks.values()].map((a) => a.ms)) : 0
+  // The last stage change holds the bar's line until the next context goes out.
+  const change = registry.changes.at(-1)
+  const proof = change && !(sync && sync.at > change.at) ? change : null
 
   // The drawer is the only thing that moves. A toggle mid-slide turns it around from where it is.
   const sheet = useRef<HTMLDivElement>(null)
@@ -168,7 +171,9 @@ export function Drawer({
           </span>
           <span className="sep" />
           <span className="last">
-            {sync ? (
+            {proof ? (
+              <ChangeProof change={proof} log={log} allowlist={allowlist} hasContext={!!sync} onOpen={() => onToggle("registry")} />
+            ) : sync ? (
               <>
                 <span className="topic">context.select</span> {sync.origin} → {sync.to.length} {sync.to.length === 1 ? "panel" : "panels"} <span className="ctx-token">{sync.target.id}</span>{" "}
                 {view.acks.size >= sync.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${sync.to.length} acked`}

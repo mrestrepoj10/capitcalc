@@ -635,6 +635,24 @@ html[data-input="key"] .pop {
   overflow: hidden;
   transform-origin: 0 0;
 }
+/* A removed panel fades under the ones closing over it; a replaced one's body fades over its
+   successor, whose header is already in place, and whose body shows once it says hello. */
+.panel {
+  z-index: 1;
+}
+.panel[data-leaving="remove"] {
+  z-index: 0;
+}
+.panel[data-leaving="replace"] {
+  z-index: 2;
+  background: transparent;
+}
+.panel[data-leaving="replace"] > .phead {
+  visibility: hidden;
+}
+.panel[data-awaiting] > .frame {
+  opacity: 0;
+}
 .panel[data-hidden] {
   visibility: hidden;
   pointer-events: none;
@@ -712,8 +730,14 @@ html[data-input="key"] .pop {
   color: var(--bad);
 }
 
-/* Sync chip: what this panel is on, and how long its acknowledgement took. */
+/* Sync chip: what this panel is on, and how long its acknowledgement took. On a broadcast every
+   chip but the origin's turns hollow (an ink ring, the tag, "…"); each fills yellow with its ms
+   when its own ack arrives, so the order they fill in is the real ack order. Only the fill's
+   opacity and the text colour change, in 120 ms; nothing moves. */
 .pctx {
+  position: relative;
+  isolation: isolate;
+  transition: color 120ms ease;
   flex: none;
   display: flex;
   align-items: center;
@@ -724,6 +748,17 @@ html[data-input="key"] .pop {
   font: 500 var(--t-12) / 1 var(--font-mono);
   color: var(--faint-foreground);
   min-width: 0;
+}
+.pctx::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ctx);
+  box-shadow: inset 0 0 0 1px var(--ctx-edge);
+  opacity: 0;
+  transition: opacity 120ms ease;
 }
 .pctx i {
   width: 6px;
@@ -738,14 +773,16 @@ html[data-input="key"] .pop {
 }
 .pctx .lat {
   font-weight: 400;
-  min-width: 38px;
+  min-width: 7ch;
   text-align: right;
 }
 .pctx[data-state="acked"],
 .pctx[data-state="origin"] {
   color: var(--ctx-foreground);
-  background: var(--ctx);
-  box-shadow: inset 0 0 0 1px var(--ctx-edge);
+}
+.pctx[data-state="acked"]::before,
+.pctx[data-state="origin"]::before {
+  opacity: 1;
 }
 .pctx[data-state="acked"] i,
 .pctx[data-state="origin"] i {
@@ -755,13 +792,14 @@ html[data-input="key"] .pop {
 .pctx[data-state="origin"] .lat {
   color: rgb(11 11 12 / 0.68);
 }
+/* Hollow: an ink ring on white, so waiting and acked tell apart from the back of a room. */
 .pctx[data-state="waiting"] {
-  color: var(--muted-foreground);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
 }
 .pctx[data-state="waiting"] i {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
 }
 .pctx[data-state="held"],
 .pctx[data-state="not-shown"] {
@@ -862,7 +900,7 @@ html[data-input="key"] .pop {
 }
 
 /* Splitters: 1 px seam, 5 px hit area (2 px into each panel, so a click near a panel's
-   edge still reaches the app). The travel band rides inside. */
+   edge still reaches the app). */
 .split {
   position: absolute;
   z-index: 6;
@@ -919,29 +957,6 @@ html[data-input="key"] .pop {
   z-index: 1;
   border: 1px solid var(--border);
   pointer-events: none;
-}
-/* The travel band: a 9 px yellow road between two ink edges, centred on the 1 px seam and
-   lying 4 px into each panel while it travels, so it reads from the back of a room on white
-   and on Falkor's dark edge alike. Once its neighbours ack it narrows into the seam and fades.
-   Only transform and opacity animate. */
-.seam {
-  position: absolute;
-  background: var(--ctx);
-  box-shadow: 0 0 0 1px var(--ctx-line);
-  opacity: 0;
-  pointer-events: none;
-}
-.split.v .seam {
-  left: -2px;
-  width: 9px;
-  top: 0;
-  bottom: 0;
-}
-.split.h .seam {
-  top: -2px;
-  height: 9px;
-  left: 0;
-  right: 0;
 }
 
 /* ---------- drawer ---------- */
@@ -1016,6 +1031,25 @@ html[data-input="key"] .pop {
 }
 .dbar .last .topic {
   color: var(--foreground);
+}
+/* After a stage change: what changed and that no other panel reloaded, until the next context. */
+.dbar .last .proof {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  color: var(--muted-foreground);
+  text-align: left;
+}
+.dbar .last .proof .what {
+  color: var(--foreground);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dbar .last .proof:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .drawer[data-open] .dbar .last {
   visibility: hidden;
@@ -1450,9 +1484,88 @@ html[data-input="key"] :is(.menu, .kit-pop) {
 .menu-item[data-highlighted] {
   background: var(--muted);
 }
+.menu-item[data-disabled] {
+  color: var(--faint-foreground);
+}
+.menu-item:has(> .menu-chev) {
+  gap: 16px;
+}
+.menu-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--faint-foreground);
+}
+.menu.panels {
+  min-width: 320px;
+}
+.panel-row {
+  gap: 8px;
+}
+.panel-row .kind {
+  margin: 0;
+}
+.panel-row .row-title {
+  font-weight: 500;
+}
+.panel-row .row-origin {
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: var(--t-11);
+  color: var(--muted-foreground);
+}
+.menu-sep {
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--border);
+}
+.menu-note {
+  padding: 6px 8px;
+  color: var(--muted-foreground);
+}
+/* The panel's own actions: always there, quiet until hovered or open. */
+.pmenu {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border-radius: var(--r-sm);
+  color: var(--faint-foreground);
+}
+.pmenu[data-open] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+/* "+ Panel", beside Share context and drawn like it. */
+.btn-top {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--h-control);
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn-top[data-open] {
+  border-color: var(--foreground);
+}
+.btn-top[aria-disabled="true"] {
+  color: var(--faint-foreground);
+}
 @media (hover: hover) and (pointer: fine) {
-  .btn-sm:hover {
+  .btn-sm:hover,
+  .btn-top:not([aria-disabled="true"]):hover,
+  .pmenu:hover {
     background: var(--muted);
+  }
+  .pmenu:hover {
+    color: var(--foreground);
   }
   .btn-sm.strong:hover {
     background: #2a2a2e;
@@ -1799,10 +1912,8 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   overflow: visible;
   padding-right: 0;
 }
-.dreg td.acts > :not([popover]) + :not([popover]) {
-  margin-left: 4px;
-}
-.dreg .kind {
+.kind {
+  flex: none;
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -1811,10 +1922,10 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   vertical-align: 1px;
   background: var(--border-strong);
 }
-.dreg .kind[data-kind="live"] {
+.kind[data-kind="live"] {
   background: var(--ok);
 }
-.dreg .kind[data-kind="derived"] {
+.kind[data-kind="derived"] {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--info);
 }
@@ -2006,7 +2117,63 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   }
 }
 
+/* ---------- toasts: what a stage change did, with Undo, above the drawer bar ---------- */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--h-bar) + 12px);
+  z-index: 40;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  border-radius: var(--r-md);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: var(--t-12);
+  box-shadow: var(--shadow-pop);
+  user-select: none;
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+}
+.toast[data-starting-style] {
+  opacity: 0;
+  translate: 0 8px;
+}
+.toast[data-ending-style] {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+.toast-title {
+  white-space: nowrap;
+}
+.toast-action {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  color: var(--ctx);
+}
+@media (hover: hover) and (pointer: fine) {
+  .toast-action:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition-property: opacity;
+  }
+  .toast[data-starting-style] {
+    translate: none;
+  }
   .uc-active,
   .pop,
   .menu,

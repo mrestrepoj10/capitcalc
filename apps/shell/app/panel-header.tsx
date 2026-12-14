@@ -3,6 +3,7 @@
 import type { PanelState } from "@capitcalc/contract"
 import { useEffect, useState } from "react"
 
+import { PanelMenu, type PanelActions } from "@/app/panel-menus"
 import { Tip } from "@/app/tip"
 import type { PanelEntry } from "@/app/workspace"
 import type { Chip } from "@/lib/context"
@@ -124,7 +125,21 @@ function SyncChip({ id, chip }: { id: string; chip: Chip }) {
   )
 }
 
-export function PanelHeader({ panel, state, chip, health }: { panel: PanelEntry; state: PanelState | undefined; chip: Chip; health: Health }) {
+export function PanelHeader({
+  panel,
+  state,
+  chip,
+  health,
+  actions,
+  states,
+}: {
+  panel: PanelEntry
+  state: PanelState | undefined
+  chip: Chip
+  health: Health
+  actions: PanelActions
+  states: ReadonlyMap<string, PanelState | undefined>
+}) {
   const auth = health.kind === "offline" ? { key: "refused", label: "Unreachable", initials: "!", title: health.why } : authOf(state)
   return (
     <header className="phead">
@@ -141,6 +156,7 @@ export function PanelHeader({ panel, state, chip, health }: { panel: PanelEntry;
           </span>
         </button>
       </Tip>
+      <PanelMenu panel={panel} actions={actions} states={states} />
     </header>
   )
 }

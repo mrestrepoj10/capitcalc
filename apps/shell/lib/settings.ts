@@ -15,13 +15,10 @@ export interface QuickSignIn {
 }
 
 export interface ShellSettings {
-  /** The seam travel on sync, first seam to last: 300 ms, or 450 ms to read across a large room. */
-  travelMs: 300 | 450
   quick: QuickSignIn
 }
 
 export const DEFAULT_SETTINGS: ShellSettings = {
-  travelMs: 300,
   quick: { on: false, persona: "package-engineer", overrides: {}, active: false },
 }
 
