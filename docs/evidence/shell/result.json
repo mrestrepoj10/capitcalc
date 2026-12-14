@@ -1,17 +1,17 @@
 {
-  "ranAt": "2026-12-14T20:59:14.042Z",
+  "ranAt": "2026-12-14T21:25:14.375Z",
   "origins": {
-    "shell": "http://localhost:5900",
-    "register": "http://127.0.0.1:6001",
-    "docs": "http://127.0.0.2:6002",
-    "pid": "http://127.0.0.3:6003",
-    "twin": "http://127.0.0.4:6004",
-    "falkor": "http://127.0.0.5:6005",
-    "ecl": "http://127.0.0.6:6006",
-    "findings": "http://127.0.0.7:6007",
-    "cms": "http://127.0.0.8:6008",
-    "tracking": "http://127.0.0.9:6009",
-    "schedule": "http://127.0.0.10:6010"
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
   },
   "checks": [
     {
@@ -90,13 +90,13 @@
       "name": "typing SCS-P-2101A and Enter broadcasts from the shell to all five panels; each acks handled true and shows the pump",
       "pass": true,
       "detail": {
-        "select": "20:54:15.556 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 4666 ms",
+        "select": "21:22:46.903 ✓ context.select from shell to register, docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"shell\"} 618 ms",
         "acks": {
-          "falkor": "20:54:20.222 ✓ context.ack from falkor {\"selection\":\"aa585453-141e-4f63-9b67-3fc56128a4b1\",\"panel\":\"falkor\",\"handled\":true} 4666 ms",
-          "twin": "20:54:17.962 ✓ context.ack from twin {\"selection\":\"aa585453-141e-4f63-9b67-3fc56128a4b1\",\"panel\":\"twin\",\"handled\":true} 2406 ms",
-          "pid": "20:54:17.667 ✓ context.ack from pid {\"selection\":\"aa585453-141e-4f63-9b67-3fc56128a4b1\",\"panel\":\"pid\",\"handled\":true} 2111 ms",
-          "register": "20:54:17.003 ✓ context.ack from register {\"selection\":\"aa585453-141e-4f63-9b67-3fc56128a4b1\",\"panel\":\"register\",\"handled\":true} 1447 ms",
-          "docs": "20:54:17.419 ✓ context.ack from docs {\"selection\":\"aa585453-141e-4f63-9b67-3fc56128a4b1\",\"panel\":\"docs\",\"handled\":true} 1863 ms"
+          "falkor": "21:22:47.521 ✓ context.ack from falkor {\"selection\":\"56bbfc1d-459e-4585-bab7-c07084519b9b\",\"panel\":\"falkor\",\"handled\":true} 618 ms",
+          "twin": "21:22:47.330 ✓ context.ack from twin {\"selection\":\"56bbfc1d-459e-4585-bab7-c07084519b9b\",\"panel\":\"twin\",\"handled\":true} 427 ms",
+          "pid": "21:22:47.225 ✓ context.ack from pid {\"selection\":\"56bbfc1d-459e-4585-bab7-c07084519b9b\",\"panel\":\"pid\",\"handled\":true} 322 ms",
+          "register": "21:22:47.144 ✓ context.ack from register {\"selection\":\"56bbfc1d-459e-4585-bab7-c07084519b9b\",\"panel\":\"register\",\"handled\":true} 241 ms",
+          "docs": "21:22:47.206 ✓ context.ack from docs {\"selection\":\"56bbfc1d-459e-4585-bab7-c07084519b9b\",\"panel\":\"docs\",\"handled\":true} 303 ms"
         }
       }
     },
@@ -120,11 +120,11 @@
           "falkor"
         ],
         "filledAt": {
-          "falkor": 5392,
-          "twin": 2949,
-          "pid": 2769,
-          "register": 2117,
-          "docs": 2539
+          "falkor": 900,
+          "twin": 723,
+          "pid": 604,
+          "register": 529,
+          "docs": 588
         },
         "hollowFirst": {
           "falkor": true,
@@ -195,9 +195,9 @@
       "name": "opening and closing the drawer moves no panel: no panel animates in any frame; the sheet slides over the stage, which changes size once as the drawer lands and once as it starts to leave",
       "pass": true,
       "detail": {
-        "frames": 54,
+        "frames": 47,
         "panelFramesInMotion": 0,
-        "framesSlidingOverStage": 13,
+        "framesSlidingOverStage": 14,
         "layoutChangedAt": [
           "open",
           "closing"
@@ -210,18 +210,18 @@
       "pass": true,
       "detail": {
         "chips": {
-          "falkor": "FS SCS-P-2101A 4666 ms",
-          "twin": "3D SCS-P-2101A 2406 ms",
-          "pid": "P&ID SCS-P-2101A 2111 ms",
-          "register": "REG SCS-P-2101A 1447 ms",
-          "docs": "DMS SCS-P-2101A 1863 ms"
+          "falkor": "FS SCS-P-2101A 618 ms",
+          "twin": "3D SCS-P-2101A 427 ms",
+          "pid": "P&ID SCS-P-2101A 322 ms",
+          "register": "REG SCS-P-2101A 241 ms",
+          "docs": "DMS SCS-P-2101A 303 ms"
         },
         "logAckMs": {
-          "falkor": "4666 ms",
-          "twin": "2406 ms",
-          "pid": "2111 ms",
-          "register": "1447 ms",
-          "docs": "1863 ms"
+          "falkor": "618 ms",
+          "twin": "427 ms",
+          "pid": "322 ms",
+          "register": "241 ms",
+          "docs": "303 ms"
         }
       }
     },
@@ -236,8 +236,8 @@
         "shown": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "aa585453-141e-4f63-9b67-3fc56128a4b1",
-          "ts": 1797281655556,
+          "id": "56bbfc1d-459e-4585-bab7-c07084519b9b",
+          "ts": 1797283366903,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -251,8 +251,8 @@
         "receivedByRegister": {
           "protocol": "capitcalc.context",
           "v": 1,
-          "id": "aa585453-141e-4f63-9b67-3fc56128a4b1",
-          "ts": 1797281655556,
+          "id": "56bbfc1d-459e-4585-bab7-c07084519b9b",
+          "ts": 1797283366903,
           "from": "shell",
           "topic": "context.select",
           "payload": {
@@ -270,8 +270,8 @@
       "name": "the scorecard shows measured values: every registered panel active (at least the five UC0 panels) and a p50 from the acks",
       "pass": true,
       "detail": {
-        "panelsActive": "7of 7 registered",
-        "p50": "2293ms p50"
+        "panelsActive": "9of 9 registered",
+        "p50": "352ms p50"
       }
     },
     {
@@ -279,34 +279,42 @@
       "name": "the latency chart says what its bars are and its top value in ms; every origin in the sign-in table is shown whole (shot 15)",
       "pass": true,
       "detail": {
-        "axis": "last 7 acks, newest right top 4666 ms",
+        "axis": "last 9 acks, newest right top 618 ms",
         "origins": [
           {
-            "text": "127.0.0.1:6001",
+            "text": "capitcalc-register.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.2:6002",
+            "text": "capitcalc-docs.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.3:6003",
+            "text": "capitcalc-pid.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.4:6004",
+            "text": "capitcalc-twin.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.5:6005",
+            "text": "capitcalc-falkor.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.9:6009",
+            "text": "capitcalc-findings.vercel.app",
             "cut": false
           },
           {
-            "text": "127.0.0.10:6010",
+            "text": "capitcalc-completions.vercel.app",
+            "cut": false
+          },
+          {
+            "text": "capitcalc-tracking.vercel.app",
+            "cut": false
+          },
+          {
+            "text": "capitcalc-schedule.vercel.app",
             "cut": false
           }
         ]
@@ -319,7 +327,7 @@
       "detail": {
         "option": "SCS-P-2101B NKS-P-69838 → vendor tag, Vendor datasheet title block INFERRED 0.98",
         "provenance": "INFERRED 0.98",
-        "select": "20:54:46.001 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 3422 ms",
+        "select": "21:23:00.491 ✓ context.select from shell to register, docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"resolvedFrom\":\"NKS-P-69838\",\"origin\":\"shell\"} 349 ms",
         "activePill": "tag NKS-P-69838 → SCS-P-2101B",
         "provided": "SCS-P-2101A P-2101A → p&id tag, SmartPlant P&ID tag list PROVIDED"
       }
@@ -333,8 +341,8 @@
           "SCS-P-2101A",
           "SCS-P-2101B"
         ],
-        "selectsBefore": 16,
-        "selectsAfter": 16
+        "selectsBefore": 11,
+        "selectsAfter": 11
       }
     },
     {
@@ -342,11 +350,11 @@
       "name": "a selection made in the register marks its chip 'from here' and every other chip acks",
       "pass": true,
       "detail": {
-        "falkor": "FS SCS-P-2101A 914 ms",
-        "twin": "3D SCS-P-2101A 642 ms",
-        "pid": "P&ID SCS-P-2101A 450 ms",
+        "falkor": "FS SCS-P-2101A 150 ms",
+        "twin": "3D SCS-P-2101A 120 ms",
+        "pid": "P&ID SCS-P-2101A 79 ms",
         "register": "REG SCS-P-2101A from here",
-        "docs": "DMS SCS-P-2101A 292 ms"
+        "docs": "DMS SCS-P-2101A 54 ms"
       }
     },
     {
@@ -357,11 +365,13 @@
         "uc1Visible": [
           "docs",
           "twin",
+          "cms",
           "schedule"
         ],
         "uc1Chips": {
-          "docs": "DMS SCS-P-2101A 292 ms",
-          "twin": "3D SCS-P-2101A 642 ms",
+          "docs": "DMS SCS-P-2101A 54 ms",
+          "twin": "3D SCS-P-2101A 120 ms",
+          "cms": "CMS SCS-P-2101A held",
           "schedule": "P6 SCS-P-2101A held"
         },
         "pillsBefore": [
@@ -376,17 +386,17 @@
         ],
         "uc3Pill": "tag\nNKS-P-69838\n→\nSCS-P-2101B",
         "uc3": {
-          "register": "REG SCS-P-2101B 2589 ms",
-          "docs": "DMS SCS-P-2101B 2824 ms",
-          "pid": "P&ID SCS-P-2101B 2990 ms"
+          "register": "REG SCS-P-2101B 204 ms",
+          "docs": "DMS SCS-P-2101B 221 ms",
+          "pid": "P&ID SCS-P-2101B 621 ms"
         },
         "pillsAfter": "tag\nSCS-P-2101A",
         "sent": [
-          "20:55:02.646 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\"",
-          "20:55:15.467 ✓ context.select from shell to register, docs, pid, twin, falkor, tracking, schedule {\""
+          "21:23:09.838 ✓ context.select from shell to register, docs, pid, twin, falkor, findings, cms, tracki",
+          "21:23:14.727 ✓ context.select from shell to register, docs, pid, twin, falkor, findings, cms, tracki"
         ],
         "layoutAnimationsByKey": 0,
-        "layoutAnimationsByPointer": 5
+        "layoutAnimationsByPointer": 7
       }
     },
     {
@@ -394,12 +404,12 @@
       "name": "UC0 to UC3 with the pointer: in no frame is a panel scaled or its body dimmed; surviving panels travel by translate and are revealed by a clip from their old rectangle",
       "pass": true,
       "detail": {
-        "frames": 42,
-        "panelFrames": 204,
+        "frames": 32,
+        "panelFrames": 131,
         "scaled": 0,
         "dimmed": 0,
-        "translatedPanelFrames": 2,
-        "clippedPanelFrames": 3
+        "translatedPanelFrames": 30,
+        "clippedPanelFrames": 30
       }
     },
     {
@@ -450,7 +460,7 @@
               "active": true,
               "recent": false,
               "x": 747.8,
-              "right": 967.8,
+              "right": 981.8,
               "fill": "rgb(255, 230, 0)"
             },
             {
@@ -482,7 +492,7 @@
               "active": true,
               "recent": false,
               "x": 747.8,
-              "right": 875.8,
+              "right": 868.2,
               "fill": "rgb(255, 230, 0)"
             },
             {
@@ -511,12 +521,12 @@
       "pass": true,
       "detail": {
         "uc1": {
-          "url": "http://localhost:5900/?uc=uc1&tag=SCS-P-2101A",
+          "url": "https://capitcalc.vercel.app/?uc=uc1&tag=SCS-P-2101A",
           "carries": "Completions on tag SCS-P-2101A",
           "note": "Context link Completions on tag SCS-P-2101A Document JIC-NKS-VM-2101 is left out: Completions links to what is outstanding for a tag or a sub-system. No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see."
         },
         "uc0": {
-          "url": "http://localhost:5900/?uc=uc0&document=JIC-NKS-VM-2101",
+          "url": "https://capitcalc.vercel.app/?uc=uc0&document=JIC-NKS-VM-2101",
           "carries": "Core on document JIC-NKS-VM-2101",
           "note": "Context link Core on document JIC-NKS-VM-2101 No sign-in travels with it: whoever opens it signs in to each panel, which shows only what they may see."
         }
@@ -539,13 +549,13 @@
           {
             "id": "register",
             "from": [
-              0,
+              188,
               499,
-              1237,
+              1049,
               497
             ],
             "startsAt": [
-              0,
+              188,
               499,
               844,
               448
@@ -555,15 +565,15 @@
           {
             "id": "docs",
             "from": [
-              961,
+              1055,
               355,
-              959,
+              633,
               497
             ],
             "startsAt": [
-              961,
+              1055,
               355,
-              959,
+              633,
               497
             ],
             "by": 0
@@ -571,16 +581,32 @@
           {
             "id": "pid",
             "from": [
-              929,
+              1118,
               0,
-              714,
+              619,
               498
             ],
             "startsAt": [
-              929,
+              1118,
               0,
-              714,
+              619,
               498
+            ],
+            "by": 0
+          },
+          {
+            "id": "findings",
+            "from": [
+              0,
+              0,
+              652,
+              996
+            ],
+            "startsAt": [
+              0,
+              0,
+              652,
+              996
             ],
             "by": 0
           }
@@ -594,11 +620,11 @@
       "detail": {
         "layoutMoves": 0,
         "chips": {
-          "falkor": "FS SCS-P-2101B 2938 ms",
-          "twin": "3D SCS-P-2101B 1697 ms",
-          "pid": "P&ID SCS-P-2101B 1434 ms",
-          "register": "REG SCS-P-2101B 1152 ms",
-          "docs": "DMS SCS-P-2101B 1319 ms"
+          "falkor": "FS SCS-P-2101B 449 ms",
+          "twin": "3D SCS-P-2101B 322 ms",
+          "pid": "P&ID SCS-P-2101B 196 ms",
+          "register": "REG SCS-P-2101B 166 ms",
+          "docs": "DMS SCS-P-2101B 181 ms"
         }
       }
     },
@@ -607,11 +633,11 @@
       "name": "the presenter tray names each app's own origin under its session: five different sites (shot 01)",
       "pass": true,
       "detail": {
-        "falkor": "127.0.0.5:6005",
-        "twin": "127.0.0.4:6004",
-        "pid": "127.0.0.3:6003",
-        "register": "127.0.0.1:6001",
-        "docs": "127.0.0.2:6002"
+        "falkor": "capitcalc-falkor.vercel.app",
+        "twin": "capitcalc-twin.vercel.app",
+        "pid": "capitcalc-pid.vercel.app",
+        "register": "capitcalc-register.vercel.app",
+        "docs": "capitcalc-docs.vercel.app"
       }
     },
     {
@@ -623,7 +649,7 @@
           "trigger": "popover-trigger",
           "content": "popover-content",
           "focusOnOpen": "input#context-link-url",
-          "url": "http://localhost:5900/?uc=uc0&tag=SCS-P-2101B",
+          "url": "https://capitcalc.vercel.app/?uc=uc0&tag=SCS-P-2101B",
           "focusOnClose": "button#context-link-button[popover-trigger]"
         },
         "panelMenu": {
@@ -668,9 +694,9 @@
         },
         "animatedByFrameKey": 0,
         "named": [
-          "20:56:23.167 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
-          "20:56:23.956 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
-          "20:56:27.249 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
+          "21:23:38.949 ✓ shell.shortcut from register {\"shortcut\":\"use-case-3\"} ",
+          "21:23:39.416 ✓ shell.shortcut from register {\"shortcut\":\"use-case-1\"} ",
+          "21:23:40.057 ✓ shell.shortcut from register {\"shortcut\":\"command-bar\"} "
         ]
       }
     },
@@ -691,8 +717,8 @@
       "name": "the register picks SCS-P-2101A's discharge pressure (context with attribute discharge_pressure_barg); the DMS goes offline and comes back, and the shell re-sends it the held context whole, attribute included, so the DMS marks the value again",
       "pass": true,
       "detail": {
-        "picked": "20:56:32.374 ✓ context.select from register to docs, pid, twin, falkor, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} 1261 ms",
-        "resent": "20:56:41.353 ✓ context.select from shell to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} ",
+        "picked": "21:23:42.367 ✓ context.select from register to docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} 220 ms",
+        "resent": "21:23:44.742 ✓ context.select from shell to docs {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"register\"} 146 ms",
         "markedAgain": true
       }
     },
@@ -708,10 +734,10 @@
           "pidFrames": 0,
           "bodyWaitedForHello": true,
           "othersMoved": [],
-          "eclHellos": 2
+          "eclHellos": 1
         },
         "undoReplace": {
-          "proof": "Replaced ECL with SmartPlant P&ID · manifest 1.25 s · first sync 1.68 s · 0 of 4 other panels reloaded",
+          "proof": "Replaced ECL with SmartPlant P&ID · manifest 0.39 s · first sync 0.44 s · 0 of 4 other panels reloaded",
           "pidBox": "1306,0,614,498",
           "eclFrames": 0,
           "marks": {
@@ -722,11 +748,11 @@
           },
           "log": {
             "opened": "drawer-registry",
-            "manifest": "1.25 s",
-            "sync": "1.68 s"
+            "manifest": "0.39 s",
+            "sync": "0.44 s"
           }
         },
-        "samples": 35
+        "samples": 25
       }
     },
     {
@@ -734,7 +760,7 @@
       "name": "+ Panel lists the allowlisted panels not on stage with their origin; adding the ECL opens it from its shared seam (opacity and clip, 200 ms) while the panel that makes room alone changes size; the bar reads 'Added ECL · manifest … · first sync … · 0 of 5 other panels reloaded' with the broker log's numbers, and indeed no other frame reloaded (each keeps its mark, none said hello again)",
       "pass": true,
       "detail": {
-        "menu": "ECL 127.0.0.6:6006 Material tracking 127.0.0.9:6009 Primavera 127.0.0.10:6010",
+        "menu": "ECL capitcalc-ecl.vercel.app Validation findings capitcalc-findings.vercel.app iPIMS CMS capitcalc-completions.vercel.app Material tracking capitcalc-tracking.vercel.app Primavera capitcalc-schedule.vercel.app",
         "entering": {
           "keyframes": [
             {
@@ -752,11 +778,11 @@
             "ecl"
           ]
         },
-        "proof": "Added ECL · manifest 0.79 s · first sync 5.60 s · 0 of 5 other panels reloaded",
+        "proof": "Added ECL · manifest 0.22 s · first sync 2.07 s · 0 of 5 other panels reloaded",
         "log": {
           "opened": "drawer-registry",
-          "manifest": "0.79 s",
-          "sync": "5.60 s"
+          "manifest": "0.22 s",
+          "sync": "2.07 s"
         },
         "resized": [
           "register"
@@ -769,11 +795,11 @@
           "docs": "mark-docs"
         },
         "hellosAfter": {
-          "falkor": 2,
-          "twin": 2,
-          "pid": 4,
-          "register": 2,
-          "docs": 4
+          "falkor": 1,
+          "twin": 1,
+          "pid": 2,
+          "register": 1,
+          "docs": 2
         }
       }
     },
@@ -791,7 +817,7 @@
           "toast": "Removed ECL from UC0 Undo"
         },
         "restored": {
-          "proof": "Restored ECL to UC0 · manifest 0.71 s · first sync 1.33 s · 0 of 5 other panels reloaded",
+          "proof": "Restored ECL to UC0 · manifest 0.21 s · first sync 0.33 s · 0 of 5 other panels reloaded",
           "boxes": {
             "register": "0,499,480,497",
             "docs": "961,499,959,497",
@@ -802,8 +828,8 @@
           },
           "log": {
             "opened": "drawer-registry",
-            "manifest": "0.71 s",
-            "sync": "1.33 s"
+            "manifest": "0.21 s",
+            "sync": "0.33 s"
           }
         },
         "gone": {
@@ -1003,9 +1029,9 @@
       "name": "the shell's backbone key appears in no response the browser received, no URL and no message",
       "pass": true,
       "detail": {
-        "responsesSearched": 165,
-        "urlsSearched": 1829,
-        "messages": 296,
+        "responsesSearched": 65,
+        "urlsSearched": 1068,
+        "messages": 322,
         "leaks": 0
       }
     }

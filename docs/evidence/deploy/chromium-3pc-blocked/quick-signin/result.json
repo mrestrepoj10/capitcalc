@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T17:47:12.317Z",
+  "ranAt": "2026-12-14T21:19:50.018Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -21,18 +21,18 @@
       "name": "on first load (Ready, the default) every panel is signed in as Package engineer with no window: each app's own frame asked its own server for a one-time code and redeemed it there; the top bar reads 'PE Package engineer, demo sign-in'; the tray's quick sign-in is on",
       "pass": true,
       "detail": {
-        "readyMs": 3460,
+        "readyMs": 2522,
         "topBar": "PE Package engineer demo sign-in",
         "windows": 0,
         "codeCalls": [
-          "tracking framed=true",
-          "pid framed=true",
           "falkor framed=true",
-          "cms framed=true",
           "twin framed=true",
           "findings framed=true",
-          "register framed=true",
-          "docs framed=true"
+          "tracking framed=true",
+          "docs framed=true",
+          "pid framed=true",
+          "cms framed=true",
+          "register framed=true"
         ]
       }
     },
@@ -57,7 +57,7 @@
       "name": "picking Approver in the top bar signs every panel in again as Approver with no window, each through its own server; the top bar names Approver and no header repeats it",
       "pass": true,
       "detail": {
-        "switchMs": 3129,
+        "switchMs": 1578,
         "topApprover": "A Approver demo sign-in",
         "quietApprover": {
           "register": null,
@@ -78,7 +78,7 @@
       "detail": {
         "escapeKeepsTray": true,
         "windowsOpened": 0,
-        "allInMs": 2553,
+        "allInMs": 1090,
         "codeCalls": 21,
         "rows": {
           "register": "signed-in",
@@ -248,7 +248,7 @@
           "tracking"
         ],
         "signInCommands": 28,
-        "sample": "17:45:07.948 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "sample": "21:18:33.198 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
         "issued": {
           "falkor": 1,
           "twin": 1,
@@ -323,10 +323,10 @@
         "searched": {
           "shellInbox": 38,
           "messageLog": 115,
-          "urls": 673,
+          "urls": 613,
           "shellResponses": 26,
           "console": 18,
-          "serverLog": 556
+          "serverLog": 480
         },
         "leaks": []
       }

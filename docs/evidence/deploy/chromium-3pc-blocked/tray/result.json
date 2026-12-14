@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T18:14:12.144Z",
+  "ranAt": "2026-12-14T21:18:19.822Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -33,7 +33,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"43f87be9-4d87-4a8e-b0d0-0457080c8dbc\",\"ts\":1797271853406,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "https://capitcalc-register.vercel.app {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"a6aedac7-ba07-457d-a4e0-4706fa371178\",\"ts\":1797282947549,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -107,12 +107,12 @@
     },
     {
       "id": "offstage-ack",
-      "name": "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on UC0 its chip shows that ack in under 5 s and the model shows the tag",
+      "name": "with the 3D model off the stage (UC3), a tag broadcast from the shell is acked by it within 15 s, handled, while still off the stage; back on a stage (UC1, which keeps the shared context) its chip shows that ack in under 5 s and the model shows the tag",
       "pass": true,
       "detail": {
         "twinHidden": true,
-        "offStageAck": "18:11:50.535 ✓ context.ack from twin {\"selection\":\"28f4f2e0-7503-4c42-9768-873b7d31beca\",\"panel\":\"twin\",\"handled\":true} 48 ms",
-        "chipText": "3D SCS-P-2101B 48 ms",
+        "offStageAck": "21:16:26.277 ✓ context.ack from twin {\"selection\":\"1478e3d9-1adb-4b43-8d36-cca3306ae8fe\",\"panel\":\"twin\",\"handled\":true} 144 ms",
+        "chipText": "3D SCS-P-2101B 144 ms",
         "focus": "SCS-P-2101B"
       }
     },
@@ -221,7 +221,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 173
+        "registerHellos1": 201
       }
     },
     {
@@ -234,14 +234,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 1275,
+        "docsAckMs": 1273,
         "scorePanels": "8of 9 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "18:12:43.531 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2725 ms"
+        "selectTo": "21:16:59.872 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 1273 ms"
       }
     },
     {
@@ -250,7 +250,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "P&ID SCS-P-2101B 23 ms"
+        "chip": "P&ID SCS-P-2101B 47 ms"
       }
     },
     {
@@ -293,14 +293,14 @@
           "docs": 1
         },
         "othersChips": {
-          "falkor": "FS SCS-P-2101B 135 ms",
-          "register": "REG SCS-P-2101B 27 ms",
-          "docs": "DMS SCS-P-2101B 1275 ms"
+          "falkor": "FS SCS-P-2101B 153 ms",
+          "register": "REG SCS-P-2101B 30 ms",
+          "docs": "DMS SCS-P-2101B 1273 ms"
         },
         "othersChipsAfter": {
-          "falkor": "FS SCS-P-2101B 135 ms",
-          "register": "REG SCS-P-2101B 27 ms",
-          "docs": "DMS SCS-P-2101B 1275 ms"
+          "falkor": "FS SCS-P-2101B 153 ms",
+          "register": "REG SCS-P-2101B 30 ms",
+          "docs": "DMS SCS-P-2101B 1273 ms"
         },
         "reloadedCounts": [
           "0",
@@ -308,17 +308,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "0.43 s",
-          "sync": "0.47 s"
+          "manifest": "0.47 s",
+          "sync": "0.50 s"
         },
-        "replaceWallMs": 4182,
+        "replaceWallMs": 3475,
         "added": {
-          "manifest": "0.35 s",
-          "sync": "4.80 s",
-          "total": "4.80s to first synced event"
+          "manifest": "0.53 s",
+          "sync": "4.21 s",
+          "total": "4.21s to first synced event"
         },
-        "addWallMs": 5118,
-        "scoreOnboarding": "4.80s to first synced event"
+        "addWallMs": 4774,
+        "scoreOnboarding": "4.21s to first synced event"
       }
     },
     {
@@ -355,12 +355,12 @@
       "detail": {
         "secretsSearchedFor": 68,
         "searched": {
-          "shellInbox": 253,
+          "shellInbox": 281,
           "commandMessages": 103,
           "messageLog": 37,
-          "urls": 1573,
+          "urls": 1525,
           "shellResponses": 17,
-          "serverLog": 902
+          "serverLog": 842
         },
         "leaks": []
       }

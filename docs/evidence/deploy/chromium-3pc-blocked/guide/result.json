@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T18:03:10.216Z",
+  "ranAt": "2026-12-14T21:12:01.776Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -173,8 +173,8 @@
       "pass": true,
       "detail": {
         "do1": true,
-        "advancedMs": 13051,
-        "fromFalkor": "18:02:09.279 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
+        "advancedMs": 5519,
+        "fromFalkor": "21:11:06.525 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
       }
     },
     {
@@ -185,30 +185,30 @@
         "glide": [
           {
             "t": 100,
-            "x": 548,
-            "y": 122,
+            "x": 483,
+            "y": 220,
             "from": {
               "x": 392,
               "y": 129
             },
             "to": {
-              "x": 1113,
-              "y": 98
+              "x": 813,
+              "y": 552
             },
             "duration": 250,
             "easing": "cubic-bezier(0.77, 0, 0.175, 1)"
           },
           {
             "t": 175,
-            "x": 1063,
-            "y": 100,
+            "x": 783,
+            "y": 522,
             "from": {
               "x": 392,
               "y": 129
             },
             "to": {
-              "x": 1113,
-              "y": 98
+              "x": 813,
+              "y": 552
             },
             "duration": 250,
             "easing": "cubic-bezier(0.77, 0, 0.175, 1)"
@@ -242,6 +242,37 @@
       }
     },
     {
+      "id": "dim-fades",
+      "name": "a dimmed panel is the same panel at 55% (shot 07): the 3D viewer's dark focus chip reads as its lit colour faded over the card, not a flat block painted over it, and keeps its text, at a contrast of about 3:1 (2.8 or more)",
+      "pass": true,
+      "detail": {
+        "dim": {
+          "fill": [
+            139,
+            137,
+            132
+          ],
+          "textPx": 875,
+          "contrast": 2.98
+        },
+        "lit": {
+          "fill": [
+            43,
+            40,
+            31
+          ],
+          "textPx": 1096,
+          "contrast": 10.58
+        },
+        "expectedDimFill": [
+          138,
+          137,
+          132
+        ],
+        "litOpacity": "1"
+      }
+    },
+    {
       "id": "beacon-fallback",
       "name": "the beacon finds the register's blank attribute inside the panel; when the register reports the control not shown, the beacon falls back to the register's header",
       "pass": true,
@@ -260,7 +291,7 @@
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         },
-        "fallbackMs": 5
+        "fallbackMs": 36
       }
     },
     {
@@ -280,8 +311,8 @@
         "do6": 0,
         "lead": {
           "at": "control",
-          "x": 998,
-          "y": 369,
+          "x": 937,
+          "y": 1041,
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         },
@@ -301,15 +332,15 @@
       "detail": {
         "topBar": "PR Project reviewer demo sign-in",
         "sent": [
-          "18:02:44.400 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.400 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.400 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.401 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.402 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.402 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.402 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.402 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "18:02:44.402 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
+          "21:11:32.719 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "21:11:32.719 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
         ]
       }
     },
@@ -334,10 +365,10 @@
       "detail": {
         "beacon": {
           "at": "control",
-          "x": 852,
+          "x": 853,
           "y": 681,
           "used": false,
-          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+          "transition": "none"
         },
         "text": "RFP 3.1 · step 7 Sign in to this app as Project reviewer with its own sign-in first. As Project reviewer, edit an attribute in the register and submit it. The register's own server refuses it: read-only access. Back Next",
         "doButton": 0,
@@ -357,6 +388,37 @@
         "bar": "· 1 of 7 · Pick the system",
         "intro": 0,
         "stage": "uc1"
+      }
+    },
+    {
+      "id": "own-context",
+      "name": "each use case opens on its own context, sent from the shell as a context.select: UC3 on its story's pump B; UC4 on its replacement motor, in the register too, not on UC3's pump (tour shot 59); UC3 again on its own last context; the guide's UC4 step 1 on the motor, as the switcher",
+      "pass": true,
+      "detail": {
+        "uc3": "tag SCS-P-2101B",
+        "uc4": "tag SCS-PM-2101R",
+        "uc4Register": "SCS-PM-2101R",
+        "uc3Again": "tag SCS-P-2101B",
+        "guideUc4": "tag SCS-PM-2101R"
+      }
+    },
+    {
+      "id": "top-bar-room",
+      "name": "at 1920 in Ready sign-in, with system 21 Liquid Pumping as the context and a guide running, the top bar shows both Recent pills whole (tag SCS-P-2101A, tag SCS-PT-1191A), the field's placeholder whole, and the Guide button's running dot clear of its label (shot 12)",
+      "pass": true,
+      "detail": {
+        "pills": [
+          {
+            "text": "tagSCS-P-2101AMake this the shared context again",
+            "whole": true
+          },
+          {
+            "text": "tagSCS-PT-1191AMake this the shared context again",
+            "whole": true
+          }
+        ],
+        "dotClearOfLabel": true,
+        "placeholderWhole": true
       }
     },
     {
