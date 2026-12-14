@@ -536,6 +536,7 @@ export const DemoStory = z.looseObject({
   thread: z.string(),
   tag: z.string().optional(),
 })
+export type DemoStory = z.infer<typeof DemoStory>
 
 /**
  * Every file the seed reads. `schema` parses `records`; null means the file is read for

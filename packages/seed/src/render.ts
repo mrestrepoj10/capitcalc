@@ -1,6 +1,7 @@
-// Renders the DMS preview pages for the documents on the demo path (equipment datasheets
-// and their P&IDs) in Chromium, and records the pixel box of every value from the rendered
-// layout. A P&ID page is the sheet the P&ID generator drew, the one the P&ID app serves.
+// Renders the DMS preview pages for the documents the demo stories open in Chromium, and
+// records the pixel box of every value from the rendered layout. A datasheet page carries the
+// model's datasheet values, a vendor document its cover and the equipment it covers, and a
+// P&ID page is the sheet the P&ID generator drew, the one the P&ID app serves.
 // The PNGs go to apps/docs/previews/.
 import { mkdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
@@ -8,11 +9,32 @@ import { chromium } from "playwright"
 
 import { attributeDefs, datasheetRows, type DatasheetRow } from "./derive.ts"
 import { repoRoot, type LoadedModel } from "./load.ts"
-import type { DocumentRecord, PidTagRecord, RegisterRecord } from "./model.ts"
+import type { DemoStory, DocumentRecord, PidTagRecord, RegisterRecord } from "./model.ts"
 import type { DocsPreview, DocsPreviewField } from "./seed.ts"
 
-/** Tags whose datasheet and P&ID get a generated preview. */
-export const PREVIEW_TAGS = ["SCS-P-2101A", "SCS-P-2101B"]
+/** Document types with a page generator of their own (P&IDs come from the P&ID generator). */
+const VENDOR_TYPES = new Set(["Vendor manual", "Vendor data book"])
+
+/**
+ * The documents the demo stories open (demo-stories.json): every document a story names, and
+ * the datasheet and P&ID of every tag it names. Names are found anywhere in a story, so a
+ * story that gains a tag or a document gains its preview on the next build.
+ */
+export function storyDocuments(stories: DemoStory[], datasheetOf: Map<string, string>, pidOf: Map<string, string>, documents: Set<string>): string[] {
+  const found = new Set<string>()
+  const walk = (value: unknown): void => {
+    if (typeof value === "string") {
+      if (documents.has(value)) found.add(value)
+      const sheet = datasheetOf.get(value)
+      if (sheet) found.add(sheet)
+      const pid = pidOf.get(value)
+      if (pid && datasheetOf.has(value)) found.add(pid)
+    } else if (Array.isArray(value)) value.forEach(walk)
+    else if (value && typeof value === "object") Object.values(value).forEach(walk)
+  }
+  walk(stories)
+  return [...found].sort()
+}
 
 export const previewDir = join(repoRoot, "apps/docs/previews")
 const SCALE = 1.5
@@ -136,6 +158,59 @@ function datasheetPage(doc: DocumentRecord, rows: DatasheetRow[], record: Regist
   }
 }
 
+// ---- vendor document (manual, data book) -------------------------------------
+
+/** Rows of the equipment list that fit one A4 page under the title block. */
+const COVERED_ROWS = 40
+
+function vendorPage(doc: DocumentRecord, register: Map<string, RegisterRecord>): Page {
+  const covered = doc.tags.slice(0, COVERED_ROWS)
+  const more = doc.tags.length - covered.length
+  const equipment = covered
+    .map((tag, i) => `<tr><td class="item">${i + 1}</td><td>${field(tag, "Tag", tag)}</td><td>${esc(register.get(tag)?.description ?? "")}</td></tr>`)
+    .join("")
+  const revisions = [...doc.revisions]
+    .reverse()
+    .map((r) => `<tr><td>${esc(r.revision)}</td><td>${esc(r.date)}</td><td>${esc(r.change)}</td><td>${esc(r.status)}</td></tr>`)
+    .join("")
+  const width = 1000
+  const height = 1414
+  return {
+    width,
+    height,
+    html: `<!doctype html><html><head><style>${BASE_CSS}
+      .page { width: ${width}px; height: ${height}px; padding: 40px 44px; display: flex; flex-direction: column; gap: 14px; }
+      .head td { height: 34px; }
+      .logo { font-size: 20px; font-weight: bold; letter-spacing: 0.5px; width: 30%; }
+      .title { text-align: center; font-size: 19px; font-weight: bold; }
+      .title small { display: block; font-size: 14px; font-weight: normal; margin-top: 4px; }
+      .label { background: #f3f3f3; width: 16%; font-size: 12px; }
+      .item { width: 44px; text-align: center; }
+      .section { background: #d9d9d9; }
+      td { font-size: 12.5px; padding: 3px 6px; }
+      .revs { margin-top: auto; }
+      .foot { font-size: 11px; display: flex; justify-content: space-between; }
+    </style></head><body><div class="page">
+      <table class="head"><tr>
+        <td class="logo" rowspan="3">${esc(doc.originator.toUpperCase())}</td>
+        <td class="title" rowspan="3">${esc(doc.type.toUpperCase())}<small>${esc(doc.title)}</small></td>
+        <td class="label">Doc. No.</td><td>${field("document", "Document number", doc.number)}</td></tr>
+        <tr><td class="label">Revision</td><td>${field("revision", "Revision", doc.revision)}</td></tr>
+        <tr><td class="label">Date</td><td>${esc(doc.revision_date)}</td></tr>
+      </table>
+      <table>
+        <tr><td class="label">Status</td><td>${field("status", "Status", doc.status)}</td><td class="label">Discipline</td><td>${esc(doc.discipline)}</td></tr>
+        <tr><td class="label">Sub-system</td><td>${esc(doc.subsystem)}</td><td class="label">Area</td><td>${esc(doc.area)}</td></tr>
+      </table>
+      <table><tr><th colspan="3" class="section">EQUIPMENT COVERED BY THIS DOCUMENT</th></tr><tr><th>Item</th><th style="width:30%">Tag No.</th><th>Description</th></tr>${equipment}${
+        more > 0 ? `<tr><td></td><td colspan="2">and ${more} more tag${more > 1 ? "s" : ""} listed in the document index</td></tr>` : ""
+      }</table>
+      <table class="revs"><tr><th style="width:60px">Rev</th><th style="width:110px">Date</th><th>Description</th><th style="width:200px">Status</th></tr>${revisions}</table>
+      <div class="foot"><span>${esc(doc.number)}</span><span>Rev ${esc(doc.revision)}</span></div>
+    </div></body></html>`,
+  }
+}
+
 // ---- P&ID sheet ------------------------------------------------------------
 
 /** The sheet the P&ID app serves, as the DMS's page: same SVG, tags boxed where the generator placed their hotspots. */
@@ -163,22 +238,28 @@ export async function renderPreviews(model: LoadedModel, sheets: GeneratedSheet[
     return doc
   }
 
+  const datasheets = new Map(r["datasheets.json"].map((d) => [d.document, d]))
+  const numbers = storyDocuments(
+    r["demo-stories.json"],
+    new Map(r["datasheets.json"].map((d) => [d.tag, d.document])),
+    new Map(r["pid-tags.json"].map((p) => [p.tag, p.drawing])),
+    new Set(docs.keys())
+  )
   const jobs: Array<{ doc: DocumentRecord; pages: Page[] }> = []
-  const drawings = new Set<string>()
-  for (const tag of PREVIEW_TAGS) {
-    const sheet = r["datasheets.json"].find((d) => d.tag === tag)
-    if (!sheet) throw new Error(`no datasheet values for preview tag ${tag}`)
-    const pid = pidByTag.get(tag)
-    jobs.push({
-      doc: need(sheet.document),
-      pages: [datasheetPage(need(sheet.document), datasheetRows(sheet, defs), register.get(tag), pid, sheet.vendor_tag, classes.get(sheet.equipment_class) ?? sheet.equipment_class)],
-    })
-    if (pid) drawings.add(pid.drawing)
-  }
-  for (const number of drawings) {
-    const sheet = sheets.find((s) => s.number === number)
-    if (!sheet) throw new Error(`P&ID ${number} has a preview tag but no generated sheet`)
-    jobs.push({ doc: need(number), pages: [pidPage(sheet)] })
+  for (const number of numbers) {
+    const doc = need(number)
+    const sheet = datasheets.get(number)
+    if (sheet) {
+      const tag = sheet.tag
+      jobs.push({ doc, pages: [datasheetPage(doc, datasheetRows(sheet, defs), register.get(tag), pidByTag.get(tag), sheet.vendor_tag, classes.get(sheet.equipment_class) ?? sheet.equipment_class)] })
+    } else if (VENDOR_TYPES.has(doc.type)) {
+      jobs.push({ doc, pages: [vendorPage(doc, register)] })
+    } else {
+      // A P&ID previews as the sheet the P&ID generator drew; a drawing it has not drawn yet, and
+      // any other type without a page generator, stays "Preview not generated" in the DMS.
+      const drawn = sheets.find((s) => s.number === number)
+      if (drawn) jobs.push({ doc, pages: [pidPage(drawn)] })
+    }
   }
 
   rmSync(previewDir, { recursive: true, force: true })
