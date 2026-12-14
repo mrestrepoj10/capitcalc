@@ -361,10 +361,11 @@ try {
   })
 
   // ---- UC0 ----------------------------------------------------------------------------------------
-  await moment(4, "uc0", "sync-chips-filling", `Enter broadcasts ${PUMP_A}: each panel's sync chip goes hollow with the new tag and fills with the selection colour as that panel acks. A screenshot takes longer than the acks do, so this is a frame of the browser's own screencast, picked by the chips' pixels: some filled, some still hollow. The panels are mid-update, so some still show their loading state.`, "RFP 3.1 step 1 (selected tag as shared context)", async (take, note) => {
+  await moment(4, "uc0", "sync-chips-filling", `Enter broadcasts ${PUMP_A}: each panel's dot in the sync row goes hollow and fills with the selection colour as that panel acks. A screenshot takes longer than the acks do, so this is a frame of the browser's own screencast, picked by the dots' pixels: some filled, some still hollow. The panels are mid-update, so some still show their loading state.`, "RFP 3.1 step 1 (selected tag as shared context)", async (take, note) => {
     const STAGE = ["falkor", "twin", "pid", "register", "docs"]
-    const boxes = Object.fromEntries(await Promise.all(STAGE.map(async (id) => [id, await chip(id).boundingBox()])))
-    /** Which chips a frame shows filled: most of the chip's pixels are the selection yellow (255, 230, 0). */
+    // Each dot of the sync row, its ring and fill only.
+    const boxes = Object.fromEntries(await Promise.all(STAGE.map(async (id) => [id, await chip(id).locator("i").boundingBox()])))
+    /** Which dots a frame shows filled: most of the dot's pixels are the selection yellow (255, 230, 0). */
     const filledIn = (png) =>
       STAGE.filter((id) => {
         const { x, y, width, height } = boxes[id]
