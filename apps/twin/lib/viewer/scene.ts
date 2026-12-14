@@ -564,6 +564,57 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     events.onPick(tag)
   })
 
+  // A click on a ghost of Ghost others picks what it ghosts. The viewer draws a hidden node as a ghost and its
+  // picking skips what is hidden, so the click went through the ghost and cleared the selection: picking
+  // another object took two clicks. A ghost of the 4D overlay is work not there yet, and a click still goes
+  // through it. The first thing under the cursor wins, a ghost or a solid object, as on a model with none.
+  /** Each fragment's element: its own node's, else the nearest element above it. */
+  let fragmentElement: Map<number, number> | null = null
+  const fragmentsOf = () => {
+    if (!fragmentElement) {
+      fragmentElement = new Map()
+      // Tree order: an element's own fragments overwrite what an ancestor element claimed for them.
+      for (let i = 0; i < elementRows.length; i++) tree.enumNodeFragments(elementRows[i]!.dbId, (fragId: number) => void fragmentElement!.set(fragId, i), true)
+    }
+    return fragmentElement
+  }
+  const ghostOfOthers = (i: number) => othersGhosted() && hiddenNow[i] && !kept.has(i) && !viewHidden.has(i) && layer?.draws[i] !== "ghost"
+  /** The nearest ghost of Ghost others under a canvas point, nearer than anything drawn solid, or null. */
+  function ghostAt(x: number, y: number): number | null {
+    if (!othersGhosted()) return null
+    const ray = viewer.impl.viewportToRay(viewer.impl.clientToViewport(x, y))
+    const camera = nav.getCamera()
+    const raycaster = new THREE.Raycaster(ray.origin, ray.direction, camera.near, camera.far)
+    const solid = viewer.impl.hitTest(x, y, false) as { distance?: number } | null
+    const fragments = model.getFragmentList() as unknown as PickFragments
+    const { VBIntersector } = Autodesk.Viewing.Private as unknown as PickPrivate
+    const part = new THREE.Box3()
+    let nearest: { distance: number; element: number } | null = null
+    for (const [fragId, i] of fragmentsOf()) {
+      if (!ghostOfOthers(i) || fragments.isFragOff(fragId)) continue
+      fragments.getWorldBounds(fragId, part)
+      if (!raycaster.ray.isIntersectionBox(part)) continue
+      const hits: Array<{ distance: number }> = []
+      VBIntersector.rayCast(fragments.getVizmesh(fragId), raycaster, hits)
+      for (const hit of hits) if (!nearest || hit.distance < nearest.distance) nearest = { distance: hit.distance, element: i }
+    }
+    if (!nearest || (solid?.distance !== undefined && solid.distance < nearest.distance)) return null
+    return nearest.element
+  }
+  const ghostPick = Object.assign(new Autodesk.Viewing.ToolInterface(), { names: [GHOST_PICK], getPriority: () => 10 })
+  ghostPick.handleSingleClick = (event: MouseEvent, button: number) => {
+    if (button !== 0) return false
+    const { canvasX, canvasY } = event as MouseEvent & { canvasX: number; canvasY: number }
+    const i = ghostAt(canvasX, canvasY)
+    const tag = i === null ? undefined : map.tagAt(elementRows[i]!.dbId)
+    if (!tag) return false
+    events.onPick(tag)
+    return true
+  }
+  const tools = (viewer as unknown as PickViewer).toolController
+  tools.registerTool(ghostPick)
+  tools.activateTool(GHOST_PICK)
+
   // A right click opens the tag's card; a right drag still pans.
   let pressed: { x: number; y: number } | null = null
   const onDown = (e: PointerEvent) => {
@@ -767,6 +818,8 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
       const height = viewer.container.clientHeight
       return candidates.filter(({ x, y }) => {
         if (x < 0 || y < 0 || x > width || y > height) return false
+        const ghost = ghostAt(x, y)
+        if (ghost !== null) return map.tagAt(elementRows[ghost]!.dbId) === tag
         const hit = viewer.clientToWorld(x, y, true) as { dbId?: number } | null
         return hit?.dbId !== undefined && map.tagAt(hit.dbId) === tag
       })
@@ -822,6 +875,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     destroy() {
       move++
+      tools.deregisterTool(ghostPick)
       element.removeEventListener("pointerdown", onDown, true)
       element.removeEventListener("pointerup", onUp, true)
       element.removeEventListener("contextmenu", onMenu)
@@ -833,6 +887,21 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
 
 /** The model's storey of the sea-surface reference, "SEA Sea surface reference (hide to see the hull)", as its viewpoints name it. */
 const SEA_SURFACE = /^SEA Sea surface reference\b/
+
+/** The viewer tool that picks a ghost of Ghost others. */
+const GHOST_PICK = "capitcalc-ghost-pick"
+/** What the ghost pick uses of the viewer that its typings leave out. */
+interface PickFragments {
+  getWorldBounds(fragId: number, box: THREE.Box3): void
+  getVizmesh(fragId: number): THREE.Mesh
+  isFragOff(fragId: number): boolean
+}
+interface PickPrivate {
+  VBIntersector: { rayCast(mesh: THREE.Mesh, raycaster: THREE.Raycaster, hits: Array<{ distance: number }>): void }
+}
+interface PickViewer {
+  toolController: { registerTool(tool: object): boolean; activateTool(name: string): boolean; deregisterTool(tool: object): boolean }
+}
 
 /** The overlay scene the assumption volumes are drawn in. */
 const VOLUMES = "capitcalc-volumes"
