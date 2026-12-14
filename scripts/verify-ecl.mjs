@@ -6,7 +6,7 @@
 //   node scripts/verify-ecl.mjs           starts shell, register, docs, pid and ecl, runs, stops them
 //   node scripts/verify-ecl.mjs --reuse   uses servers already running on the origins below, starts the rest
 //
-// The frames run in the real shell, on its UC3 preset, where the ECL sits beside the register.
+// The frames run in the real shell, on its UC3 preset, with the ECL added from the panel registry.
 // Writes screenshots and result.json to docs/evidence/ecl/. Exits 1 if any check fails.
 import { mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
@@ -67,6 +67,13 @@ try {
   await page.locator(`iframe[src^="${ECL}"]`).waitFor({ state: "attached", timeout: 20_000 })
   await page.locator('[data-uc="uc3"]').click()
   await page.locator('[data-testid="stage"][data-use-case="uc3"]').waitFor()
+  // The ECL is one click away in UC3: add it from the panel registry, as the presenter does.
+  await page.getByTestId("drawer-registry").click()
+  await page.locator('[data-testid="drawer"][data-phase="open"]').waitFor()
+  await page.getByTestId("add-ecl").click()
+  await page.getByRole("button", { name: "Close the drawer" }).click()
+  await page.locator('[data-testid="drawer"][data-phase="closed"]').waitFor()
+  await page.waitForTimeout(800) // the layout change
   const f = Object.fromEntries(PANELS.map((p) => [p.id, page.frameLocator(`iframe[src^="${p.origin}"]`)]))
   const frameOf = (origin) => page.frames().find((fr) => fr.url().startsWith(origin))
   const eclShot = (file) => page.locator(`iframe[src^="${ECL}"]`).screenshot({ path: join(evidence, file) })
@@ -157,6 +164,57 @@ try {
   const detail = (await f.ecl.getByTestId("attribute-detail").innerText()).replace(/\s+/g, " ")
   await eclShot("04-attribute-detail.png")
   check("attribute-detail", "selecting the attribute shows its key, requirement, the datasheet as value of record with its basis, and the other classes that require it", ["discharge_pressure_barg", "Required, critical, for every pump tag", "Equipment datasheet", "approved datasheet revision", "Also required by"].every((s) => detail.includes(s)), { detail: detail.slice(0, 400) })
+
+  // ---- the attribute in question (RFP 3.4: the tag supplemented by the attribute; tour shot 35) ----
+  await row.click() // closed again, so the selection below opens it
+  await markLog()
+  await frameOf(REGISTER).evaluate(
+    ([shell, tag, attribute]) =>
+      window.parent.postMessage({ protocol: "capitcalc.context", v: 1, id: crypto.randomUUID(), ts: Date.now(), from: "register", topic: "context.select", payload: { target: { kind: "tag", id: tag }, attribute, origin: "register" } }, shell),
+    [SHELL, PUMP_B, ATTR]
+  )
+  await waitNew("context.ack from ecl")
+  await f.ecl.getByTestId("context-attribute").waitFor()
+  const attributeAck = (await newLines()).find((l) => l.includes("context.ack from ecl")) ?? ""
+  const inContext = await f.ecl.getByTestId("attributes").evaluate((table, key) => {
+    const pane = table.parentElement
+    const tr = table.querySelector(`[data-testid="attr-${key}"]`)
+    const top = tr.getBoundingClientRect().top - pane.getBoundingClientRect().top
+    const atTop = Math.abs(top - table.tHead.offsetHeight) < 2
+    const fitsWhole = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1 && top >= 0 && top + tr.offsetHeight <= pane.clientHeight
+    return { context: tr.dataset.context, selected: tr.getAttribute("aria-selected"), top: Math.round(top), atTop, fitsWhole }
+  }, ATTR)
+  const mark = (await f.ecl.getByTestId("context-attribute").innerText()).trim()
+  const opened = (await f.ecl.getByTestId("attribute-detail").innerText()).replace(/\s+/g, " ")
+  await eclShot("04a-attribute-in-context.png")
+  check(
+    "attribute-in-context",
+    `a selection of ${PUMP_B} with its discharge pressure as the attribute in question marks that row in the context colour, scrolls it to the top of the table (or the table is whole in view), and opens its basis`,
+    attributeAck.includes('"handled":true') && mark === "Discharge pressure" && inContext.context === "true" && inContext.selected === "true" && (inContext.atTop || inContext.fitsWhole) && opened.includes("discharge_pressure_barg"),
+    { ack: attributeAck, mark, inContext, opened: opened.slice(0, 120) }
+  )
+
+  // ---- narrow: every attribute on one line; identifier and data type give way to the detail ----
+  {
+    const viewport = page.viewportSize()
+    await page.setViewportSize({ width: 1500, height: 1200 })
+    await page.waitForTimeout(1200) // the stage re-lays out the panels
+    const narrow = await f.ecl.getByTestId("attributes").evaluate((table) => ({
+      width: Math.round(table.getBoundingClientRect().width),
+      headers: [...table.tHead.rows[0].cells].filter((c) => c.offsetParent).map((c) => c.innerText.trim()),
+      heights: [...new Set([...table.tBodies[0].rows].map((r) => Math.round(r.getBoundingClientRect().height)))],
+      ofRecord: [...table.tBodies[0].rows].map((r) => r.cells[r.cells.length - 1].innerText.trim()),
+    }))
+    await eclShot("04b-attributes-narrow.png")
+    await page.setViewportSize(viewport)
+    await page.waitForTimeout(1200)
+    check(
+      "narrow-columns",
+      "in a narrow ECL panel each attribute row is one line: the property identifier and the data type columns give way (both stay in the attribute's detail) and the source column reads Of record",
+      narrow.width < 640 && JSON.stringify(narrow.headers) === JSON.stringify(["Attribute", "Unit", "Requirement", "Of record"]) && Math.max(...narrow.heights) < 32 && narrow.ofRecord.every((t) => ["Datasheet", "Asset register", "P&ID", "–"].includes(t)),
+      narrow
+    )
+  }
 
   // ---- a tag no class applies to: a quiet notice and an ack with the reason -------------------
   await markLog()

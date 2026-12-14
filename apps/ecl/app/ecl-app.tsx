@@ -31,6 +31,8 @@ export function EclApp({
   const [library, setLibrary] = useState(initialLibrary)
   const [open, setOpen] = useState<string | null>(opening?.kind === "class" ? opening.id : null)
   const [attribute, setAttribute] = useState<string | null>(null)
+  /** The attribute the shared context is about (RFP 3.4: the tag supplemented by the attribute), by its library key. */
+  const [contextAttribute, setContextAttribute] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>("attributes")
   const [context, setContext] = useState<TagContext | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -38,7 +40,7 @@ export function EclApp({
   const [tags, setTags] = useState<Record<string, ApplicableTag[]>>({})
   const signedIn = session.state === "signed-in"
   const turn = useRef(0)
-  const pending = useRef<string | null>(opening?.kind === "tag" ? opening.id : null)
+  const pending = useRef<{ tag: string; attribute: string | null } | null>(opening?.kind === "tag" ? { tag: opening.id, attribute: null } : null)
 
   const status: PanelStatus = {
     auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
@@ -51,8 +53,8 @@ export function EclApp({
     setNotice(null)
   }, [])
 
-  /** A tag from anywhere: open the class that applies to it, with the tag as context. */
-  const openTag = useCallback(async (text: string): Promise<SelectResult> => {
+  /** A tag from anywhere: open the class that applies to it, with the tag as context, and the attribute in question open. */
+  const openTag = useCallback(async (text: string, about: string | null): Promise<SelectResult> => {
     const mine = ++turn.current
     const res = await getJson<TagLookup>(`/api/tags/${encodeURIComponent(text)}`)
     if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
@@ -64,7 +66,8 @@ export function EclApp({
     }
     setContext({ tag: found.tag, description: found.description, classId: found.classId })
     setOpen(found.classId)
-    setAttribute(null)
+    setAttribute(about)
+    setContextAttribute(about)
     setTab("attributes")
     setNotice(null)
     return { handled: true }
@@ -75,13 +78,13 @@ export function EclApp({
     title: "ECL",
     shellOrigin,
     status,
-    onSelect: (target: SelectionTarget) => {
+    onSelect: (target: SelectionTarget, selection) => {
       if (target.kind !== "tag") return { handled: false, reason: `ECL opens a class by tag; a ${target.kind} spans many classes` }
       if (!signedIn) {
-        pending.current = target.id
+        pending.current = { tag: target.id, attribute: selection.attribute ?? null }
         return { handled: false, reason: "not signed in to ECL; selection kept for after sign-in" }
       }
-      return openTag(target.id)
+      return openTag(target.id, selection.attribute ?? null)
     },
   })
 
@@ -103,9 +106,9 @@ export function EclApp({
   // A deep-linked tag, or one received before sign-in, once the library is in.
   useEffect(() => {
     if (!signedIn || !library || !pending.current) return
-    const tag = pending.current
+    const { tag, attribute: about } = pending.current
     pending.current = null
-    void openTag(tag)
+    void openTag(tag, about)
   }, [signedIn, library, openTag])
 
   // A class's tags, the first time its tag list is shown.
@@ -158,7 +161,7 @@ export function EclApp({
       ) : (
         <div className="flex min-h-0 flex-1">
           <ClassList library={library} open={open} contextClass={context?.classId ?? null} filter={filter} onFilter={setFilter} onOpen={openClass} />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="@container flex min-w-0 flex-1 flex-col">
             {notice && (
               <div className="flex shrink-0 items-center gap-2 border-b border-border bg-warn-tint px-4 py-1.5 text-warn" role="status" data-testid="notice">
                 <span className="flex-1">{notice}</span>
@@ -191,7 +194,7 @@ export function EclApp({
                   ))}
                 </TabsList>
                 <TabsPanel value="attributes" className="flex min-h-0 flex-1 flex-col overflow-auto">
-                  <AttributeTable cls={cls} selected={attribute} onSelect={setAttribute} />
+                  <AttributeTable cls={cls} selected={attribute} context={context?.classId === cls.id ? contextAttribute : null} onSelect={setAttribute} />
                   {attr ? (
                     <AttributeDetail attribute={attr} library={library} cls={cls} onOpen={openClass} />
                   ) : (
@@ -204,6 +207,7 @@ export function EclApp({
                     context={context?.tag ?? null}
                     onPick={(t) => {
                       setContext({ tag: t.tag, description: t.description, classId: cls.id })
+                      setContextAttribute(null)
                       broadcast({ kind: "tag", id: TagId.parse(t.tag) })
                     }}
                   />

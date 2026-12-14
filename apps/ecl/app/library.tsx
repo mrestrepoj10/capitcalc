@@ -157,18 +157,42 @@ export function ClassHeader({ cls, context }: { cls: EclClass; context: TagConte
   )
 }
 
-/** Every attribute the class lists is required; critical ones are marked. */
-export function AttributeTable({ cls, selected, onSelect }: { cls: EclClass; selected: string | null; onSelect: (key: string | null) => void }) {
+/** The deliverable of record as a narrow panel names it. */
+const SOURCE_SHORT: Record<AuthoritativeSource, string> = {
+  datasheet: "Datasheet",
+  register: "Asset register",
+  pid: "P&ID",
+}
+
+/**
+ * Every attribute the class lists is required; critical ones are marked. The attribute the shared
+ * context is about wears the context mark and is scrolled to the top. Below 640 px the identifier
+ * and data type columns give way (both stay in the attribute's detail).
+ */
+export function AttributeTable({ cls, selected, context, onSelect }: { cls: EclClass; selected: string | null; context: string | null; onSelect: (key: string | null) => void }) {
+  const table = useRef<HTMLTableElement>(null)
+  useEffect(() => {
+    // Scroll the attributes pane only: scrollIntoView would also scroll the shell around this frame.
+    const box = table.current?.parentElement
+    const row = table.current?.querySelector<HTMLElement>('tr[data-context="true"]')
+    const head = table.current?.tHead
+    if (!box || !row || !head) return
+    box.scrollTop = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - head.offsetHeight
+  }, [cls.id, context])
+  const wide = "hidden @[640px]:table-cell"
   return (
-    <table className="w-full border-collapse text-left" data-testid="attributes">
+    <table ref={table} className="w-full border-collapse text-left" data-testid="attributes">
       <thead className="sticky top-0 z-10 bg-background">
-        <tr className="border-b border-border text-[11px] text-muted-foreground [&>th]:h-7 [&>th]:px-2 [&>th]:font-medium [&>th:first-child]:pl-4">
+        <tr className="border-b border-border text-[11px] text-muted-foreground [&>th]:h-7 [&>th]:px-2 [&>th]:font-medium [&>th]:whitespace-nowrap [&>th:first-child]:pl-4">
           <th>Attribute</th>
-          <th>Property</th>
+          <th className={wide}>Property</th>
           <th>Unit</th>
-          <th>Data type</th>
+          <th className={wide}>Data type</th>
           <th>Requirement</th>
-          <th>Value of record from</th>
+          <th>
+            <span className="@[640px]:hidden">Of record</span>
+            <span className="hidden @[640px]:inline">Value of record from</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -180,19 +204,37 @@ export function AttributeTable({ cls, selected, onSelect }: { cls: EclClass; sel
             data-testid={`attr-${a.key}`}
             data-required="true"
             data-critical={a.critical}
+            data-context={a.key === context || undefined}
             className="h-7 cursor-default border-b border-border hover:bg-rail aria-selected:bg-muted [&>td]:px-2 [&>td:first-child]:pl-4"
           >
-            <td className="font-medium">{a.label}</td>
-            <td className="font-mono text-muted-foreground">{a.property}</td>
+            <td className="font-medium">
+              {a.key === context ? (
+                <span className="ctx-in -ml-[7px] inline-flex h-5 items-center rounded-[4px] border border-ctx-edge bg-ctx px-1.5 text-ctx-foreground" data-testid="context-attribute">
+                  {a.label}
+                </span>
+              ) : (
+                a.label
+              )}
+            </td>
+            <td className={`${wide} font-mono text-muted-foreground`}>{a.property}</td>
             <td className="font-mono">{a.unit ?? <span className="text-faint-foreground">–</span>}</td>
-            <td className="text-muted-foreground">{a.dataType ?? "–"}</td>
+            <td className={`${wide} text-muted-foreground`}>{a.dataType ?? "–"}</td>
             <td>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 Required
                 {a.critical && <span className="rounded-[3px] border border-border-strong px-1 text-[11px] leading-4 font-medium">Critical</span>}
               </span>
             </td>
-            <td>{a.source ? SOURCE[a.source] : "–"}</td>
+            <td>
+              {a.source ? (
+                <>
+                  <span className="@[640px]:hidden">{SOURCE_SHORT[a.source]}</span>
+                  <span className="hidden @[640px]:inline">{SOURCE[a.source]}</span>
+                </>
+              ) : (
+                "–"
+              )}
+            </td>
           </tr>
         ))}
       </tbody>
