@@ -55,8 +55,14 @@ const GUIDE_POLL_MS = 200
 function watchAnchor(anchor: GuideAnchorId, report: (answer: { state: "shown"; rect: GuideRect } | { state: "not-shown" } | { state: "activated" }) => void) {
   const selector = `[data-guide~="${anchor}"]`
   let last = ""
+  let revealed: Element | null = null
   const look = () => {
     const el = document.querySelector(`${selector}:not([data-guide-lead])`) ?? document.querySelector(selector)
+    // A control scrolled out of its pane is brought into view once, by the pane alone (never the shell's page).
+    if (el && el !== revealed) {
+      revealed = el
+      reveal(el)
+    }
     const r = el?.getBoundingClientRect()
     const shown = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el!).visibility !== "hidden"
     const answer = shown ? { state: "shown" as const, rect: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } } : { state: "not-shown" as const }
@@ -76,6 +82,18 @@ function watchAnchor(anchor: GuideAnchorId, report: (answer: { state: "shown"; r
   return () => {
     clearInterval(timer)
     removeEventListener("click", onClick, true)
+  }
+}
+
+/** Scrolls the nearest scrolling pane so the element sits inside it; the frame's own document never scrolls. */
+function reveal(el: Element) {
+  const r = el.getBoundingClientRect()
+  for (let pane = el.parentElement; pane && pane !== document.body; pane = pane.parentElement) {
+    const { overflowY } = getComputedStyle(pane)
+    if (pane.scrollHeight <= pane.clientHeight || !/(auto|scroll)/.test(overflowY)) continue
+    const box = pane.getBoundingClientRect()
+    if (r.top < box.top || r.bottom > box.bottom) pane.scrollTop += r.top - box.top - (box.height - r.height) / 2
+    return
   }
 }
 
