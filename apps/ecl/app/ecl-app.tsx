@@ -16,6 +16,9 @@ export type Opening = { kind: "class" | "tag"; id: string }
 
 type Tab = "attributes" | "tags"
 
+/** A tag the shared context is about, with the attribute in question. */
+type Kept = { tag: string; attribute: string | null }
+
 export function EclApp({
   shellOrigin,
   initialSession,
@@ -40,7 +43,10 @@ export function EclApp({
   const [tags, setTags] = useState<Record<string, ApplicableTag[]>>({})
   const signedIn = session.state === "signed-in"
   const turn = useRef(0)
-  const pending = useRef<{ tag: string; attribute: string | null } | null>(opening?.kind === "tag" ? { tag: opening.id, attribute: null } : null)
+  /** The context this panel last showed; a new session opens on it again. */
+  const held = useRef<Kept | null>(null)
+  /** What to open once signed in, and the ack of it the shell is still waiting for. */
+  const pending = useRef<(Kept & { settle?: (result: SelectResult) => void }) | null>(opening?.kind === "tag" ? { tag: opening.id, attribute: null } : null)
 
   const status: PanelStatus = {
     auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
@@ -56,6 +62,7 @@ export function EclApp({
   /** A tag from anywhere: open the class that applies to it, with the tag as context, and the attribute in question open. */
   const openTag = useCallback(async (text: string, about: string | null): Promise<SelectResult> => {
     const mine = ++turn.current
+    held.current = { tag: text, attribute: about }
     const res = await getJson<TagLookup>(`/api/tags/${encodeURIComponent(text)}`)
     if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
     if (!res.ok) return { handled: false, reason: res.error }
@@ -81,8 +88,9 @@ export function EclApp({
     onSelect: (target: SelectionTarget, selection) => {
       if (target.kind !== "tag") return { handled: false, reason: `ECL opens a class by tag; a ${target.kind} spans many classes` }
       if (!signedIn) {
-        pending.current = { tag: target.id, attribute: selection.attribute ?? null }
-        return { handled: false, reason: "not signed in to ECL; selection kept for after sign-in" }
+        // Acked once a sign-in has opened it, so the shell's ack says what this panel shows.
+        pending.current?.settle?.({ handled: false, reason: "a later selection replaced this one" })
+        return new Promise((settle) => (pending.current = { tag: target.id, attribute: selection.attribute ?? null, settle }))
       }
       return openTag(target.id, selection.attribute ?? null)
     },
@@ -90,6 +98,8 @@ export function EclApp({
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
     if (next.state === "signed-out") {
+      // The shell still holds the context: whoever signs in next opens on it.
+      pending.current ??= held.current
       setSession(next)
       setLibrary(null)
       setContext(null)
@@ -106,9 +116,9 @@ export function EclApp({
   // A deep-linked tag, or one received before sign-in, once the library is in.
   useEffect(() => {
     if (!signedIn || !library || !pending.current) return
-    const { tag, attribute: about } = pending.current
+    const { tag, attribute: about, settle } = pending.current
     pending.current = null
-    void openTag(tag, about)
+    void openTag(tag, about).then((result) => settle?.(result))
   }, [signedIn, library, openTag])
 
   // A class's tags, the first time its tag list is shown.
@@ -208,6 +218,7 @@ export function EclApp({
                     onPick={(t) => {
                       setContext({ tag: t.tag, description: t.description, classId: cls.id })
                       setContextAttribute(null)
+                      held.current = { tag: t.tag, attribute: null }
                       broadcast({ kind: "tag", id: TagId.parse(t.tag) })
                     }}
                   />
