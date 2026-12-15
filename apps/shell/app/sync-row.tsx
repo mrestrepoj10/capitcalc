@@ -8,7 +8,8 @@ import type { Chip } from "@/lib/context"
 function tipFor(title: string, chip: Chip): string {
   switch (chip.state) {
     case "idle":
-      return `${title}: no shared context yet`
+      if (!chip.cleared) return `${title}: no shared context yet`
+      return chip.cleared.ms === null ? `${title}: waiting for it to let go of the context` : `${title}: let go of the context in ${chip.cleared.ms} ms`
     case "origin":
       return `${title} made the selection`
     case "waiting":
@@ -24,7 +25,7 @@ function tipFor(title: string, chip: Chip): string {
 
 /** What a dot says to a screen reader and a test: the context and the ack, as the header chip did. */
 function said(chip: Chip): string {
-  if (chip.state === "idle") return "no context"
+  if (chip.state === "idle") return chip.cleared ? `no context, ${chip.cleared.ms === null ? "…" : `cleared in ${chip.cleared.ms} ms`}` : "no context"
   const lat = chip.state === "origin" ? "from here" : chip.state === "acked" || chip.state === "not-shown" ? `${chip.ms} ms` : chip.state === "held" ? "held" : "…"
   return `${chip.id} ${lat}`
 }

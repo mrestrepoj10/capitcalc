@@ -668,9 +668,10 @@ export const storyStart = (uc: UseCaseId): At | undefined => runnable(guideFor(u
 
 /**
  * The context a use case opens on from the switcher: the one it last had on screen, else its
- * story's start. None keeps the shared context as it is.
+ * story's start. Null when it was left with its context cleared: it opens on none. Undefined keeps
+ * the shared context as it is.
  */
-export const openingContext = (uc: UseCaseId, last: Partial<Record<UseCaseId, At>>): At | undefined => last[uc] ?? storyStart(uc)
+export const openingContext = (uc: UseCaseId, last: Partial<Record<UseCaseId, At | null>>): At | null | undefined => (last[uc] === undefined ? storyStart(uc) : last[uc])
 
 /** A step's key in the ticks kept for the session. */
 export const tickKey = (uc: UseCaseId, step: number) => `${uc}:${step}`

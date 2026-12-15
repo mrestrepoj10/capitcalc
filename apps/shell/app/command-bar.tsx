@@ -1,13 +1,21 @@
 "use client"
 
-import { Tag, X } from "lucide-react"
-import { useId, useMemo, useState, type ReactNode, type RefObject } from "react"
+import { Search, X } from "lucide-react"
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 
 import { Tip } from "@/app/tip"
 import { kindLabel, type Pill, type Pills } from "@/lib/pills"
 import { search, type Hit, type Result, type TagIndex } from "@/lib/search"
 
 const VISIBLE_ROWS = 7
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)"
+const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)"
+/**
+ * A cleared pill fades while the dots and the field close the gap: one move, shorter than a pill's
+ * entry. The fade eases out and the slide eases in and out, so the dots cross a pill already gone.
+ */
+const CLEAR_MS = 140
+const still = () => document.documentElement.dataset.input === "key" || matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * A pill enters once, when it is committed with the pointer (180 ms from scale 0.94). Decided
@@ -17,8 +25,8 @@ const entered = new WeakSet<Element>()
 function enter(el: HTMLSpanElement | null) {
   if (!el || entered.has(el)) return
   entered.add(el)
-  if (document.documentElement.dataset.input === "key" || matchMedia("(prefers-reduced-motion: reduce)").matches) return
-  el.animate({ opacity: [0, 1], transform: ["scale(0.94)", "none"] }, { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+  if (still()) return
+  el.animate({ opacity: [0, 1], transform: ["scale(0.94)", "none"] }, { duration: 180, easing: EASE_OUT })
 }
 
 function highlight(text: string, q: string): ReactNode {
@@ -33,12 +41,15 @@ function highlight(text: string, q: string): ReactNode {
   )
 }
 
-/** A recent pill drops its alias chain (its tooltip keeps it), so the Recent group fits the bar. */
-function PillBody({ p, chain = true }: { p: Pill; chain?: boolean }) {
+/**
+ * A recent pill drops its alias chain (its tooltip keeps it) and the word "tag", what a pill is
+ * unless it says otherwise, so the Recent group fits the bar.
+ */
+function PillBody({ p, recent = false }: { p: Pill; recent?: boolean }) {
   return (
     <>
-      <span className="k">{kindLabel(p.target)}</span>
-      {chain && p.via && (
+      {!(recent && p.target?.kind === "tag") && <span className="k">{kindLabel(p.target)}</span>}
+      {!recent && p.via && (
         <>
           <span className="chain">{p.via}</span>
           <span className="arrow" aria-label="resolves to">
@@ -50,12 +61,22 @@ function PillBody({ p, chain = true }: { p: Pill; chain?: boolean }) {
   )
 }
 
+/** The shortcut as this machine's keyboard has it: CSS shows one (see layout.tsx). */
+const SearchKeys = () => (
+  <>
+    <span className="on-mac">⌘ K</span>
+    <span className="on-pc">Ctrl K</span>
+  </>
+)
+
 /**
  * The tag command bar. Typed text is resolved against the backbone as you type: one match
  * gets a yellow box behind it, several a grey one. Enter broadcasts the selected match to
  * every panel and it becomes the one yellow pill, the shared context, beside the field; an
  * alias keeps its chain. The contexts it replaced wait apart, under "Recent", as quiet pills
- * to pick again. Text with no match becomes a dashed recent pill and nothing is broadcast.
+ * to pick again. The pill's x, or Backspace in the empty field, clears the context from every
+ * panel; that pill then waits first under "Recent". Text with no match becomes a dashed recent
+ * pill and nothing is broadcast.
  */
 export function CommandBar({
   inputRef,
@@ -65,6 +86,7 @@ export function CommandBar({
   audience,
   onCommit,
   onPick,
+  onClear,
   onDrop,
   syncRow,
 }: {
@@ -75,6 +97,8 @@ export function CommandBar({
   audience: number
   onCommit: (hit: Hit | null, text: string) => void
   onPick: (pill: Pill) => void
+  /** Discards the shared context in every panel. */
+  onClear: () => void
   onDrop: (pill: Pill) => void
   /** Beside the context pill: each panel's acknowledgement of it. */
   syncRow?: ReactNode
@@ -95,10 +119,38 @@ export function CommandBar({
     setText("")
     setSel(0)
   }
+  const close = () => {
+    setText("")
+    inputRef.current?.blur()
+  }
 
+  // A pill cleared with the pointer leaves the layout at once and fades where it was, while what
+  // stood after it slides into the gap. The keyboard, and reduced motion, skip both.
+  const bar = useRef<HTMLDivElement>(null)
+  const gap = useRef<{ el: Element; x: number }[] | null>(null)
+  const [ghost, setGhost] = useState<{ pill: Pill; left: number; top: number } | null>(null)
+  const clear = () => {
+    const pill = bar.current?.querySelector("[data-active]")
+    if (pill && pills.current && !still()) {
+      const [at, from] = [pill.getBoundingClientRect(), bar.current!.getBoundingClientRect()]
+      setGhost({ pill: pills.current, left: at.x - from.x, top: at.y - from.y })
+      gap.current = [...bar.current!.querySelectorAll(".sync-row, .cmd-field")].map((el) => ({ el, x: el.getBoundingClientRect().x }))
+    }
+    onClear()
+    inputRef.current?.focus()
+  }
+  useLayoutEffect(() => {
+    if (pills.current) return
+    for (const { el, x } of gap.current ?? []) el.animate({ transform: [`translateX(${x - el.getBoundingClientRect().x}px)`, "none"] }, { duration: CLEAR_MS, easing: EASE_IN_OUT })
+    gap.current = null
+  }, [pills])
+  const fade = (el: HTMLSpanElement | null) => {
+    if (!el || el.getAnimations().length) return
+    el.animate({ opacity: [1, 0], transform: ["none", "scale(0.96)"] }, { duration: CLEAR_MS, easing: EASE_OUT, fill: "forwards" }).onfinish = () => setGhost(null)
+  }
 
   return (
-    <div className="cmdwrap" data-testid="command-bar" data-guide="command-bar">
+    <div className="cmdwrap" ref={bar} data-testid="command-bar" data-guide="command-bar">
       <div
         className="cmd"
         onMouseDown={(e) => {
@@ -109,14 +161,25 @@ export function CommandBar({
         }}
       >
         <span className="cmd-glyph" aria-hidden>
-          <Tag size={15} />
+          <Search size={15} />
         </span>
         {pills.current && (
           <span key={pills.current.key} ref={enter} className="pill on" data-testid="pill" data-active>
             <PillBody p={pills.current} />
-            <Tip label="The shared context: every panel was sent it">
+            <Tip label={`The shared context (${kindLabel(pills.current.target)}): every panel was sent it`}>
               <button className="v" type="button">
                 {pills.current.text}
+              </button>
+            </Tip>
+            <Tip
+              label={
+                <>
+                  Clear from every panel <kbd>⌫</kbd>
+                </>
+              }
+            >
+              <button className="x" type="button" aria-label={`Clear ${pills.current.text}`} data-testid="clear-context" onClick={clear}>
+                <X size={12} />
               </button>
             </Tip>
           </span>
@@ -126,14 +189,21 @@ export function CommandBar({
           <div className="cmd-mirror" aria-hidden>
             {result.kind === "one" ? <mark>{text}</mark> : result.kind === "many" ? <mark className="many">{text}</mark> : text}
           </div>
+          {/* The longest wording that fits whole: the field's width, not the window's, decides (a container query). */}
+          {!text && (
+            <div className="cmd-placeholder" aria-hidden data-testid="command-placeholder">
+              <span className="long">{indexError ? "Search is unavailable: the backbone did not answer" : "Search tag or alias"}</span>
+              <span className="short">{indexError ? "Unavailable" : "Search tags"}</span>
+            </div>
+          )}
           <input
             ref={inputRef}
             value={text}
-            placeholder={indexError ? "Search is unavailable: the backbone did not answer" : "Tag or alias"}
             spellCheck={false}
             autoComplete="off"
             role="combobox"
-            aria-label="Tag command bar"
+            aria-label={indexError ? "Search is unavailable: the backbone did not answer" : "Search tag or alias"}
+            aria-keyshortcuts="Meta+K Control+K /"
             aria-expanded={open}
             aria-controls={listId}
             aria-activedescendant={open && rows.length ? `${listId}-${selected}` : undefined}
@@ -156,11 +226,10 @@ export function CommandBar({
                 commit()
                 e.preventDefault()
               } else if (e.key === "Escape") {
-                setText("")
-                e.currentTarget.blur()
-              } else if (e.key === "Backspace" && !text) {
-                const last = pills.recent[0]
-                if (last) onDrop(last)
+                close()
+              } else if (e.key === "Backspace" && !text && !e.repeat && pills.current) {
+                // The token nearest the caret. Held down to delete text, the key repeats and stops here.
+                clear()
               }
             }}
           />
@@ -177,7 +246,7 @@ export function CommandBar({
                   </span>
                 )}
                 <span className={`pill past${p.target ? "" : " miss"}`} data-testid="pill" onClick={(e) => p.target && !(e.target as HTMLElement).closest(".x") && onPick(p)}>
-                  <PillBody p={p} chain={false} />
+                  <PillBody p={p} recent />
                   {p.target ? (
                     <Tip label={p.via ? `Make this the shared context again (resolved from ${p.via})` : "Make this the shared context again"}>
                       <button className="v" type="button">
@@ -199,10 +268,35 @@ export function CommandBar({
             ))}
           </div>
         )}
-        <span className="cmd-hint" aria-hidden>
-          <kbd>/</kbd>
-        </span>
+        <Tip
+          label={
+            focused ? (
+              "Closes the search. The context stays."
+            ) : (
+              <>
+                Search from anywhere <kbd><SearchKeys /></kbd> <kbd>/</kbd>
+              </>
+            )
+          }
+        >
+          {/* Both labels hold the keycap's width, so it never moves the pills beside it. */}
+          <button type="button" tabIndex={-1} className="cmd-hint" aria-label={focused ? "Close the search" : "Search"} data-testid="command-key" onMouseDown={(e) => e.preventDefault()} onClick={() => (focused ? close() : inputRef.current?.focus())}>
+            <kbd data-shown={!focused || undefined}>
+              <SearchKeys />
+            </kbd>
+            <kbd data-shown={focused || undefined}>Esc</kbd>
+          </button>
+        </Tip>
       </div>
+      {ghost && (
+        <span key={ghost.pill.key} ref={fade} className="pill on ghost" style={{ left: ghost.left, top: ghost.top }} aria-hidden>
+          <PillBody p={ghost.pill} />
+          <span className="v">{ghost.pill.text}</span>
+          <span className="x">
+            <X size={12} />
+          </span>
+        </span>
+      )}
       <div className="pop cmd-pop" role="listbox" id={listId} aria-label="Matches" data-hidden={open ? undefined : ""} data-resolved={result.kind} data-testid="command-results">
         {result.kind === "one" && (
           <div className="pop-head">

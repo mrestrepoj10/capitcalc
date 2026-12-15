@@ -80,8 +80,9 @@ export function useRestoreContext({
   }, [allConnected, timedOut, onSelect])
 }
 
-/** The newest context, current or recent, of a kind the use case's link carries. */
+/** The newest context, current or recent, of a kind the use case's link carries; none while no context is held. */
 export function linkTarget(useCase: UseCase, { current, recent }: Pills): SelectionTarget | null {
+  if (!current) return null
   for (const pill of [current, ...recent]) {
     if (pill?.target && (!useCase.linkKinds || useCase.linkKinds.includes(pill.target.kind))) return pill.target
   }

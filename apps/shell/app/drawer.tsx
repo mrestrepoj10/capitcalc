@@ -31,21 +31,24 @@ const OPEN_MS = 320
 const CLOSE_MS = 200
 const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)"
 
-const FILTERS = ["all", "context.select", "context.ack", "panel.status", "panel.hello", "shell.command", "command.result", "refused"] as const
+const FILTERS = ["all", "context.select", "context.clear", "context.ack", "panel.status", "panel.hello", "shell.command", "command.result", "refused"] as const
 type Filter = (typeof FILTERS)[number]
 
 const time = (at: number) => new Date(at).toISOString().slice(11, 23)
 const topicOf = (e: LogEntry) => (e.kind === "relayed" ? e.envelope.topic : "refused")
 const keyOf = (e: LogEntry, i: number) => (e.kind === "relayed" ? e.envelope.id : `refused-${e.at}-${i}`)
 
-/** Selection id to the ms its slowest ack took, and each ack's own ms, from the log. */
+/** A context.select or context.clear: the messages every panel answers with a context.ack. */
+const isAcked = (topic: string) => topic === "context.select" || topic === "context.clear"
+
+/** Selection or clear id to the ms its slowest ack took, and each ack's own ms, from the log. */
 function timings(log: ReadonlyArray<LogEntry>) {
   const selectAt = new Map<string, number>()
   const slowest = new Map<string, number>()
   const ackMs = new Map<string, number>()
   for (const e of log) {
     if (e.kind !== "relayed") continue
-    if (e.envelope.topic === "context.select") selectAt.set(e.envelope.id, e.at)
+    if (isAcked(e.envelope.topic)) selectAt.set(e.envelope.id, e.at)
     else if (e.envelope.topic === "context.ack") {
       const at = selectAt.get(e.envelope.payload.selection)
       if (at === undefined) continue
@@ -90,10 +93,11 @@ export function Drawer({
   const p50 = percentile(view.latencies, 0.5)
   const p95 = percentile(view.latencies, 0.95)
   const sync = view.sync
-  const slowestNow = sync ? Math.max(0, ...[...view.acks.values()].map((a) => a.ms)) : 0
+  const last = sync ?? view.cleared
+  const slowestNow = last ? Math.max(0, ...[...view.acks.values()].map((a) => a.ms)) : 0
   // The last stage change holds the bar's line until the next context goes out.
   const change = registry.changes.at(-1)
-  const proof = change && !(sync && sync.at > change.at) ? change : null
+  const proof = change && !(last && last.at > change.at) ? change : null
 
   // The drawer is the only thing that moves. A toggle mid-slide turns it around from where it is.
   const sheet = useRef<HTMLDivElement>(null)
@@ -173,10 +177,10 @@ export function Drawer({
           <span className="last">
             {proof ? (
               <ChangeProof change={proof} log={log} allowlist={allowlist} hasContext={!!sync} onOpen={() => onToggle("registry")} />
-            ) : sync ? (
+            ) : last ? (
               <>
-                <span className="topic">context.select</span> {sync.origin} → {sync.to.length} {sync.to.length === 1 ? "panel" : "panels"} <span className="ctx-token">{sync.target.id}</span>{" "}
-                {view.acks.size >= sync.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${sync.to.length} acked`}
+                <span className="topic">{sync ? "context.select" : "context.clear"}</span> {sync?.origin ?? "shell"} → {last.to.length} {last.to.length === 1 ? "panel" : "panels"}{" "}
+                {sync && <span className="ctx-token">{sync.target.id}</span>} {view.acks.size >= last.to.length ? `acked in ${slowestNow} ms` : `${view.acks.size} of ${last.to.length} acked`}
               </>
             ) : (
               "Waiting for the first context message"
@@ -243,7 +247,7 @@ function MessageLog({ log, panels }: { log: ReadonlyArray<LogEntry>; panels: Pan
               )
             }
             const e = entry.envelope
-            const ms = e.topic === "context.select" ? slowest.get(e.id) : e.topic === "context.ack" ? ackMs.get(e.id) : undefined
+            const ms = isAcked(e.topic) ? slowest.get(e.id) : e.topic === "context.ack" ? ackMs.get(e.id) : undefined
             const glyph = e.topic === "context.ack" && !e.payload.handled ? <span className="warn">◐</span> : <span className="ok">✓</span>
             return (
               <li key={key} className="drow" data-kind="relayed" data-topic={e.topic} data-hidden={off || undefined} aria-current={i === shownIndex || undefined} onClick={() => setPicked(key)}>
@@ -279,7 +283,7 @@ function MessageLog({ log, panels }: { log: ReadonlyArray<LogEntry>; panels: Pan
               </small>
             </h5>
             <pre data-testid="envelope-json">{JSON.stringify(shown.envelope, null, 2)}</pre>
-            {shown.envelope.topic === "context.select" &&
+            {isAcked(shown.envelope.topic) &&
               shown.to.map((id) => {
                 const ack = log.find(
                   (x): x is Extract<LogEntry, { kind: "relayed" }> =>

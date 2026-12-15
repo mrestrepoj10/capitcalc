@@ -11,8 +11,8 @@ export interface Pill {
 }
 
 /**
- * `current` is the context every panel was last sent; `recent` holds what it replaced, newest
- * first. A recent pill picked again swaps places with the current one, so flipping between two
+ * `current` is the context every panel was last sent, null when none is held; `recent` holds what
+ * it replaced and what was cleared, newest first. A recent pill picked again swaps places with the current one, so flipping between two
  * contexts is the same click on the same spot every time.
  */
 export interface Pills {
@@ -37,6 +37,9 @@ export function advance(pills: Pills, next: Pill): Pills {
   }
   return { current: next, recent: [...(current ? [current] : []), ...recent].slice(0, RECENT_KEPT) }
 }
+
+/** The context was cleared: its pill waits first under Recent, so one click brings it back. */
+export const discard = (pills: Pills): Pills => (pills.current ? { current: null, recent: [pills.current, ...pills.recent].slice(0, RECENT_KEPT) } : pills)
 
 /** Text that matched nothing: shown as a dashed recent pill; the context does not change. */
 export const miss = ({ current, recent }: Pills, pill: Pill): Pills => ({ current, recent: [pill, ...recent].slice(0, RECENT_KEPT) })

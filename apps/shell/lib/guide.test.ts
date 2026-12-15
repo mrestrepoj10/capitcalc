@@ -77,6 +77,8 @@ describe("the context a use case opens on", () => {
     expect(openingContext("uc4", {})?.target).toEqual({ kind: "tag", id: "SCS-PM-2101R" })
     expect(openingContext("uc4", { uc4: tag("SCS-P-2101A"), uc3: tag("SCS-P-2101B") })?.target).toEqual({ kind: "tag", id: "SCS-P-2101A" })
     expect(openingContext("uc1", { uc3: tag("SCS-P-2101B") })).toBeUndefined()
+    // Left with its context cleared, it opens on none, not on its story's start again.
+    expect(openingContext("uc4", { uc4: null })).toBeNull()
   })
 })
 

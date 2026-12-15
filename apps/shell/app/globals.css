@@ -291,6 +291,15 @@ html[data-input="key"] .uc-active {
   /* Room for the context pill, its sync row, the field and the Recent group side by side at 1920. */
   max-width: 1040px;
   margin: 0 auto;
+  container: bar / inline-size;
+}
+/* A narrow bar (1440 wide) gives up the context's kind word, which its tooltip keeps, and the Recent
+   group, no pill of which fits beside a context there, before the field or the keycap. */
+@container bar (max-width: 520px) {
+  .pill.on .k,
+  .pill.on ~ .recent {
+    display: none;
+  }
 }
 .cmd {
   display: flex;
@@ -316,11 +325,13 @@ html[data-input="key"] .uc-active {
   position: relative;
   /* The field takes what is left: it narrows to its floor before the Recent group gives up a pill. */
   flex: 1 1 0;
-  /* Its placeholder, "Tag or alias", whole. */
-  min-width: 72px;
+  /* Its short placeholder, "Search tags", whole. */
+  min-width: 76px;
   height: 26px;
+  container: field / inline-size;
 }
 .cmd-field input,
+.cmd-placeholder,
 .cmd-mirror {
   position: absolute;
   inset: 0;
@@ -333,9 +344,22 @@ html[data-input="key"] .uc-active {
   letter-spacing: 0;
   white-space: pre;
 }
-.cmd-field input::placeholder {
+.cmd-placeholder {
   color: var(--faint-foreground);
   font-family: var(--font-sans);
+  pointer-events: none;
+}
+.cmd-placeholder .short {
+  display: none;
+}
+/* "Search tag or alias" is whole from here. */
+@container field (max-width: 114px) {
+  .cmd-placeholder .long {
+    display: none;
+  }
+  .cmd-placeholder .short {
+    display: inline;
+  }
 }
 .cmd-mirror {
   color: transparent;
@@ -353,11 +377,25 @@ html[data-input="key"] .uc-active {
   background: var(--muted);
   box-shadow: 0 0 0 1px var(--border-strong);
 }
+/* One cell holds both labels, "Ctrl K" and "Esc": the keycap is as wide as the wider one in either state. */
 .cmd-hint {
   flex: none;
-  display: flex;
-  gap: 4px;
-  align-items: center;
+  display: grid;
+  margin-left: 2px;
+}
+.cmd-hint kbd {
+  grid-area: 1 / 1;
+  padding: 4px 5px;
+  font-family: var(--font-sans);
+  text-align: center;
+  visibility: hidden;
+}
+.cmd-hint kbd[data-shown] {
+  visibility: visible;
+}
+html[data-mac] .on-pc,
+html:not([data-mac]) .on-mac {
+  display: none;
 }
 
 /* A pill is three joined segments: kind, value, remove. */
@@ -427,6 +465,49 @@ html[data-input="key"] .uc-active {
 }
 .pill.on .v:hover {
   background: transparent;
+}
+/* Its x is a segment of the token, ink on yellow past a hairline: a 24 px square to hit, always there. */
+.pill.on {
+  height: 26px;
+  line-height: 24px;
+}
+.pill.on .x {
+  width: 25px;
+  padding: 0;
+  justify-content: center;
+  color: var(--ctx-foreground);
+  border-left-color: rgb(11 11 12 / 0.2);
+}
+.pill.on .x svg {
+  transition: transform var(--d-press) var(--ease-out);
+}
+.pill.on .x:active {
+  background: rgb(11 11 12 / 0.16);
+}
+.pill.on .x:active svg {
+  transform: scale(0.86);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pill.on .x:hover:not(:active) {
+    color: var(--ctx-foreground);
+    background: rgb(11 11 12 / 0.09);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill.on .x:active svg {
+    transform: none;
+  }
+}
+/* A pill clips what overflows it, so a segment's focus ring is drawn inside its edge. */
+.pill button:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+/* A cleared pill, out of the layout, fading where it was. */
+.pill.ghost {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
 }
 .pill.miss {
   border-style: dashed;
@@ -2137,7 +2218,7 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   border-radius: var(--r-sm);
   background: var(--foreground);
   color: var(--card);
-  font-size: var(--t-12);
+  font: 400 var(--t-12) / 1.4 var(--font-sans);
   max-width: 320px;
   transform-origin: var(--transform-origin);
   transition:

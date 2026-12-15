@@ -17,7 +17,7 @@ import { toast, Toasts } from "@/components/ui/toast"
 import { chipFor, contextView, type Chip } from "@/lib/context"
 import { atHolds, openingContext, type At } from "@/lib/guide"
 import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
-import { advance, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
+import { advance, discard, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
 import { addLeaf, presetTrees, readStoredTrees, removeLeaf, replaceLeaf, sameTree, storedTrees, storeTrees, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
@@ -57,6 +57,8 @@ export interface RegistryChange {
 
 const EMPTY: BrokerSnapshot = { panels: [], log: [] }
 const noSubscription = () => () => {}
+/** The command bar's shortcut beside "/": Cmd+K or Ctrl+K, from a field too. */
+const isSearchChord = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k"
 /** The presenter tray's shortcut, the same one every panel names to the shell. */
 export const isTrayShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "Period"
 
@@ -193,19 +195,23 @@ export function Workspace({
     const tree = trees[id]
     arrive((tree ? leaves(tree) : []).filter((p) => !mounted.has(p)), Date.now())
   }
-  // Each use case opens on its own context: the one it last had on screen, else its story's start.
-  const lastContext = useRef<Partial<Record<UseCaseId, At>>>({})
+  // Each use case opens on its own context: the one it last had on screen, null if it was cleared there, else its story's start.
+  const lastContext = useRef<Partial<Record<UseCaseId, At | null>>>({})
   const shared: At | null = view.sync ? { target: view.sync.target, ...(view.sync.selection.attribute ? { attribute: view.sync.selection.attribute } : {}) } : null
   /** The context.selects the switches sent: the guide never counts one as the presenter's. */
   const openings = useRef(new Set<string>())
+  /** No shared context any more, in every panel: the log's context.clear is what empties the bar, the sync row and the link. */
+  const clearContext = () => void broker.send("context.clear", {})
   /** Shows a use case and sends the context it opens on (`at`, else its own) as an ordinary context.select from the shell. */
   const switchTo = (id: UseCaseId, at?: At) => {
     if (id === uc) return
-    if (shared) lastContext.current[uc] = shared
+    if (shared || view.cleared) lastContext.current[uc] = shared
     requestMotion("switch")
     show(id)
     const want = at ?? openingContext(id, lastContext.current)
-    if (want && !atHolds(want, shared)) openings.current.add(broker.select({ target: want.target, ...(want.attribute ? { attribute: want.attribute } : {}) }).id)
+    if (want === null) {
+      if (shared) clearContext()
+    } else if (want && !atHolds(want, shared)) openings.current.add(broker.select({ target: want.target, ...(want.attribute ? { attribute: want.attribute } : {}) }).id)
   }
   /** The drawer moves alone: the panels make room once it has landed, and take it back as it leaves. */
   const toggleDrawer = (tab?: DrawerTab) => setDrawer({ open: !drawer.open || (tab !== undefined && tab !== drawer.tab), tab: tab ?? drawer.tab })
@@ -299,6 +305,11 @@ export function Workspace({
     if (!sync) return
     setPills((p) => advance(p, { key: nextKey.current++, target: sync.target, text: sync.target.id, via: sync.selection.resolvedFrom }))
   }, [sync])
+  const [seenClear, setSeenClear] = useState<MessageId | null>(null)
+  if (view.cleared && view.cleared.id !== seenClear) {
+    setSeenClear(view.cleared.id)
+    setPills(discard)
+  }
 
   useRestoreContext({ snapshot, onUseCase: show, onSelect: select })
 
@@ -522,19 +533,26 @@ export function Workspace({
     else if (guideOn) guide.hideCallout()
   }
 
-  // ---- keys: "/" focuses the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
+  // ---- keys: "/" and Cmd+K or Ctrl+K focus the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
   const inputRef = useRef<HTMLInputElement>(null)
   function runShortcut(shortcut: Shortcut["shortcut"]) {
     if (shortcut === "presenter-tray") onTray(!trayOpen)
-    else if (shortcut === "command-bar") inputRef.current?.focus()
-    else if (shortcut === "escape") guideEscape()
+    else if (shortcut === "command-bar") {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    } else if (shortcut === "escape") guideEscape()
     else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
   }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (isTrayShortcut(e)) {
       e.preventDefault()
       runShortcut("presenter-tray")
+      return
+    }
+    if (isSearchChord(e)) {
+      e.preventDefault()
+      if (!e.repeat) runShortcut("command-bar")
       return
     }
     const t = e.target as HTMLElement | null
@@ -609,6 +627,7 @@ export function Workspace({
           audience={panels.length}
           onCommit={commit}
           onPick={(pill) => pill.target && select(pill.target, pill.via)}
+          onClear={clearContext}
           onDrop={(pill) => setPills((p) => drop(p, pill))}
           syncRow={<SyncRow panels={stageOrder} chips={chips} />}
         />

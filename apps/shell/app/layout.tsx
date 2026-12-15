@@ -14,6 +14,13 @@ const fontMono = Geist_Mono({
 
 export const metadata: Metadata = { title: "capitcalc" }
 
+/**
+ * The command bar's keycap names the key this machine has. Set on <html> before the first paint, as
+ * the server cannot know it; CSS then shows one of the two labels, so React renders the same markup
+ * on both sides and nothing flashes or moves.
+ */
+const MARK_MAC = `if(/Mac|iPhone|iPad/.test(navigator.platform))document.documentElement.dataset.mac=""`
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -30,6 +37,9 @@ export default function RootLayout({
         geist.variable
       )}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MARK_MAC }} />
+      </head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
