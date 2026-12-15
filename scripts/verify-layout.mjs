@@ -603,7 +603,8 @@ try {
     // ---- the narrow, stacked view -------------------------------------------------------------------------------------------------------
     {
       await page.setViewportSize({ width: 700, height: 900 })
-      await page.waitForTimeout(300)
+      await page.locator(".stage[data-stacked]").waitFor()
+      await frames()
       const down = (b) => Object.entries(b).sort(([, a], [, z]) => a.y - z.y).map(([id]) => id)
       const was = down(await boxes())
       const quiet = await page.evaluate(() => ({ focusable: document.querySelectorAll(".split[tabindex], [role=separator].split").length, grips: document.querySelectorAll(".pgrab").length, dragging: document.querySelector(".stage").dataset.dragging ?? null }))
@@ -624,7 +625,8 @@ try {
       check("stacked", "in the stacked view the seams are no tab stops, the headers do not drag, Size is off, and Move offers Up and Down, which trade a panel with its neighbour", quiet.focusable === 0 && quiet.grips === 0 && noDrag && sizeOff === "true" && items.join() === "Up (off),Down" && now[0] === was[1] && now[1] === was[0] && now.slice(2).join() === was.slice(2).join(), { was, now, items, sizeOff, quiet })
       await keeps("stacked Move down")
       await page.setViewportSize({ width: 1440, height: 900 })
-      await page.waitForTimeout(300)
+      await page.locator(".stage:not([data-stacked])").waitFor()
+      await frames()
       await reset()
     }
 
