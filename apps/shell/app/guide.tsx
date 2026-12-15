@@ -662,7 +662,7 @@ const RINGS = 24
 const WIDE = 300
 
 /** Where a callout of height `h` goes: the first side of the control it fits on; beside the beacon when it fits on none. */
-function place({ x, y, at, box }: Point, h: number, floor: number): { side: Side; left: number; top: number } {
+function place({ x, y, at, box }: Point, h: number, floor: number, first?: Side): { side: Side; left: number; top: number } {
   const ceiling = innerHeight - 44
   const clampTop = (t: number) => Math.max(floor, Math.min(ceiling - h, t))
   const alongX = Math.max(12, Math.min(innerWidth - CALLOUT_W - 12, x - 24))
@@ -677,7 +677,7 @@ function place({ x, y, at, box }: Point, h: number, floor: number): { side: Side
     above: above >= floor ? { side: "above", left: alongX, top: above } : null,
   }
   const order: Side[] = at === "header" || box.right - box.left > WIDE ? ["below", "above", "right", "left"] : ["right", "left", "below", "above"]
-  for (const side of order) if (fits[side]) return fits[side]
+  for (const side of first ? [first, ...order] : order) if (fits[side]) return fits[side]
   return x + RINGS + CALLOUT_W + 12 <= innerWidth ? { side: "right", left: x + RINGS, top: clampTop(y - h / 2) } : { side: "left", left: x - RINGS - CALLOUT_W, top: clampTop(y - h / 2) }
 }
 
@@ -750,6 +750,7 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
   const landed = landing?.key === stepKey ? landing : null
   // Place the callout clear of the control the beacon landed on; it enters from the beacon's side. A card that
   // grows or shrinks where it stands keeps its place, moved only as far as the window's edge asks.
+  const side = guide.step && "panel" in guide.step.target ? guide.step.target.side : undefined
   const placed = useRef<{ landed: typeof landed; at: ReturnType<typeof place>; h: number } | null>(null)
   useLayoutEffect(() => {
     const el = callout.current
@@ -757,7 +758,7 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
     const h = el.offsetHeight
     if (placed.current?.landed === landed && placed.current.h === h) return
     const was = placed.current?.landed === landed ? placed.current : null
-    let at = landed.point ? place(landed.point, h, floor()) : { side: "below" as const, left: innerWidth / 2 - CALLOUT_W / 2, top: floor() }
+    let at = landed.point ? place(landed.point, h, floor(), side) : { side: "below" as const, left: innerWidth / 2 - CALLOUT_W / 2, top: floor() }
     if (was && at.side === was.at.side) at = { ...at, top: at.side === "above" ? at.top : Math.max(floor(), Math.min(innerHeight - 44 - h, was.at.top)) }
     placed.current = { landed, at, h }
     el.style.transform = `translate(${Math.round(at.left)}px, ${Math.round(at.top)}px)`

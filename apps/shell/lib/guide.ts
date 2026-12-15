@@ -12,7 +12,7 @@ import type { UseCaseId } from "@/lib/layout"
 export type ShellAnchor = "command-bar" | "share" | "persona" | "add-panel"
 
 /** Where the beacon points: a control a panel marks (its header if none, or none is shown), or a shell control. */
-export type Target = { panel: string; anchor?: string } | { shell: ShellAnchor }
+export type Target = { panel: string; anchor?: string; /** Where the callout goes first, when beside the control it would cover what the control drives. */ side?: "above" } | { shell: ShellAnchor }
 
 /** The shared context a step starts from: Back and jumps set it again, so every step lands consistent. */
 export interface At {
@@ -332,7 +332,7 @@ export const GUIDE: readonly GuideUseCase[] = [
         ask: { verb: "click", text: "Click Play in the 3D viewer" },
         auto: { kind: "perform", says: "play the schedule", watch: 6000 },
         panels: ["twin", "schedule"],
-        target: { panel: "twin", anchor: "play" },
+        target: { panel: "twin", anchor: "play", side: "above" },
         done: { kind: "activated" },
       },
       {
