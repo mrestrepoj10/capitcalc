@@ -1,22 +1,28 @@
 "use client"
 
 import type { PanelState } from "@capitcalc/contract"
+import { announce } from "@ui-sdk/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 
+import { MoveOverlay, useMove } from "@/app/move"
 import { PanelHeader } from "@/app/panel-header"
+import { Seams, type Gesture } from "@/app/seams"
 import type { PanelEntry } from "@/app/workspace"
 import type { Chip, ContextView } from "@/lib/context"
-import { frameScale, leaves, place, resize, STACK_BELOW, stack, type LayoutNode, type Rect, type Seam, type UseCase } from "@/lib/layout"
+import { frameScale, HEAD, leaves, panelMin, place, STACK_BELOW, stack, stepSize, type Drop, type LayoutNode, type Mins, type Rect, type Seam, type UseCase } from "@/lib/layout"
 import type { Health, Presence } from "@/lib/presence"
+import { moveLeaf, swapLeaves } from "@/lib/registry"
 
 /** A layout change the workspace asked for; `seq` changes once per request. */
 export interface LayoutMotion {
   seq: number
   animate: boolean
-  /** A use-case switch, or a change to the stage on screen: add, remove, replace, undo, reset. */
+  /** A use-case switch, or a change to the stage on screen: add, remove, replace, move, undo, reset. */
   kind: "switch" | "registry"
   /** On a replace, the panel taking the other's place: its body shows once it says hello. */
   incoming?: string
+  /** On a move, the panel that travels over the others. */
+  moved?: string
   /** When it was asked for (Date.now). */
   at: number
 }
@@ -30,7 +36,8 @@ const ENTER_MS = 200
 const LEAVE_MS = 150
 /** A replacing panel's body fades in on its hello, or after this if no hello comes. */
 const HELLO_CAP_MS = 3000
-const HEAD = 36
+/** What one Wider, Narrower, Taller or Shorter changes, in px. */
+const SIZE_STEP = 64
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /** The four sides of a computed `inset()` clip, in px: top, right, bottom, left. */
@@ -91,9 +98,12 @@ export function Stage({
   motion,
   frames,
   offStage,
+  preset,
   onRemove,
   onReplace,
   onResize,
+  onMove,
+  onReset,
 }: {
   /** In allowlist order, so a frame's place among its siblings never changes (moving an iframe reloads it). */
   allowlist: PanelEntry[]
@@ -118,8 +128,14 @@ export function Stage({
   /** Allowlisted panels not on this stage: what a panel can be replaced with. */
   offStage: PanelEntry[]
   onRemove: (id: string) => void
+  /** The use case's own layout: what a seam's double-click goes back to. */
+  preset: LayoutNode | null
   onReplace: (outgoing: string, incoming: string) => void
-  onResize: (tree: LayoutNode) => void
+  onResize: (tree: LayoutNode, animate?: boolean) => void
+  /** `drop` made `next` of the stage. */
+  onMove: (id: string, drop: Drop, next: LayoutNode) => void
+  /** Null while the stage is its preset. */
+  onReset: (() => void) | null
 }) {
   const stageRef = useRef<HTMLElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
@@ -200,6 +216,7 @@ export function Stage({
     const givers = Object.keys(layout.rects).filter((id) => wasShown.has(id) && before[id] && layout.rects[id])
 
     const moves: Animation[] = []
+    if (changed) for (const el of els.current.values()) delete el.dataset.travel
     for (const [id, el] of els.current) {
       const next = layout.rects[id]
       const prev = before[id]
@@ -217,6 +234,7 @@ export function Stage({
       delete el.dataset.fading
       if (next && wasShown.has(id) && from && !still) {
         if (from.x === next.x && from.y === next.y && from.w === next.w && from.h === next.h) continue
+        if (request!.moved === id) el.dataset.travel = ""
         // Laid out at its final size, so nothing in it stretches: it travels from where it was and
         // is revealed from the old rectangle's size to its own.
         moves.push(
@@ -264,7 +282,9 @@ export function Stage({
       const run = ++moveRun.current
       stage.dataset.moving = ""
       void Promise.allSettled(moves.map((a) => a.finished)).then(() => {
-        if (moveRun.current === run) delete stage.dataset.moving
+        if (moveRun.current !== run) return
+        delete stage.dataset.moving
+        for (const el of els.current.values()) delete el.dataset.travel
       })
     } else if (changed) {
       ++moveRun.current
@@ -290,30 +310,40 @@ export function Stage({
     bodiesHidden.current = now
   }, [hiddenKey])
 
-  // ---- seam drag: panels resize 1:1, no animation ------------------------------------------
-  const [dragging, setDragging] = useState(false)
-  const startDrag = (seam: Seam, e: React.PointerEvent<HTMLDivElement>) => {
-    if (!tree || stacked) return
-    const el = e.currentTarget
-    el.setPointerCapture(e.pointerId)
-    el.dataset.drag = ""
-    setDragging(true)
-    const start = seam.vertical ? e.clientX : e.clientY
-    const base = tree
-    let raf = 0
-    const move = (ev: PointerEvent) => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => onResize(resize(base, seam, base, (seam.vertical ? ev.clientX : ev.clientY) - start)))
+  // ---- resizing and moving: a drag, a key or a menu item edits the tree; the panels stay where they are in the DOM ----
+  const [gesture, setGesture] = useState<Gesture | null>(null)
+  const box = useMemo<Rect>(() => ({ x: 0, y: 0, w: size?.w ?? 0, h: size?.h ?? 0 }), [size])
+  const mins = useMemo<Mins>(() => {
+    const widths = new Map(allowlist.map((p) => [p.id, p.minWidth]))
+    return (id) => panelMin(widths.get(id) ?? 0)
+  }, [allowlist])
+  const titleOf = (id: string) => allowlist.find((p) => p.id === id)?.title ?? id
+  const order = tree ? leaves(tree) : []
+  const moving = useMove({ tree, uc: useCase.id, rects: layout.rects, box, mins, titleOf, onGesture: setGesture, onMove })
+  // In the stacked view a move trades two neighbours of the column; their sizes are for a wider window.
+  const outcome = (id: string, drop: Drop) => (!tree ? null : stacked && drop.kind === "swap" ? swapLeaves(tree, id, drop.target) : moveLeaf(tree, id, drop, box, mins))
+  const stepBy = (id: string, axis: "w" | "h", direction: 1 | -1) => {
+    const next = tree && stepSize(tree, id, axis, direction * SIZE_STEP, box, mins)
+    if (next === null) return null
+    return () => {
+      onResize(next)
+      announce(`${titleOf(id)} ${place(next, box).rects[id]![axis]} pixels ${axis === "w" ? "wide" : "tall"}`)
     }
-    const up = () => {
-      cancelAnimationFrame(raf)
-      delete el.dataset.drag
-      setDragging(false)
-      el.removeEventListener("pointermove", move)
+  }
+  const layoutActions = (id: string) => {
+    const at = order.indexOf(id)
+    const trade = (target: string | undefined): Drop | null => (target === undefined ? null : { kind: "swap", target })
+    return {
+      others: order.flatMap((o) => (o === id ? [] : allowlist.filter((p) => p.id === o))),
+      stacked: stacked ? { up: trade(order[at - 1]), down: trade(order[at + 1]) } : null,
+      move: (drop: Drop) => {
+        const next = outcome(id, drop)
+        return next === null ? null : () => onMove(id, drop, next)
+      },
+      preview: (drop: Drop | null) => moving.show(id, drop, drop && !stacked ? outcome(id, drop) : null),
+      size: (axis: "w" | "h", direction: 1 | -1) => stepBy(id, axis, direction),
+      onReset,
     }
-    el.addEventListener("pointermove", move)
-    el.addEventListener("pointerup", up, { once: true })
-    el.addEventListener("pointercancel", up, { once: true })
   }
 
   const onStage = Object.keys(layout.rects).length
@@ -322,7 +352,7 @@ export function Stage({
       className="stage"
       ref={stageRef}
       data-stacked={stacked || undefined}
-      data-dragging={dragging || undefined}
+      data-dragging={gesture?.kind === "seam" ? (gesture.vertical ? "v" : "h") : gesture?.kind}
       data-use-case={useCase.id}
       data-guided={spot ? "" : undefined}
       data-testid="stage"
@@ -346,10 +376,12 @@ export function Stage({
         return (
           <section
             key={panel.id}
+            id={`panel-${panel.id}`}
             className="panel"
             data-panel={panel.id}
             data-hidden={hidden || undefined}
             data-leaving={gone}
+            data-lifted={(gesture?.kind === "move" && gesture.id === panel.id) || undefined}
             data-awaiting={hiddenBodies.includes(panel.id) || undefined}
             data-spot={spot?.has(panel.id) || undefined}
             data-dim={(spot && !spot.has(panel.id)) || undefined}
@@ -369,7 +401,8 @@ export function Stage({
               persona={persona}
               signInFailed={signInFailures.get(panel.id)}
               health={health.get(panel.id) ?? { kind: "ok" }}
-              actions={{ useCase, offStage, lastOnStage: onStage < 2, onRemove: () => onRemove(panel.id), onReplace: (incoming) => onReplace(panel.id, incoming) }}
+              actions={{ useCase, offStage, lastOnStage: onStage < 2, onRemove: () => onRemove(panel.id), onReplace: (incoming) => onReplace(panel.id, incoming), ...layoutActions(panel.id) }}
+              onGrab={onStage > 1 && !stacked ? (e) => moving.start(panel.id, e) : undefined}
               states={states}
             />
             <div className="frame">
@@ -406,16 +439,8 @@ export function Stage({
           </section>
         )
       })}
-      {layout.seams.map((seam, i) => (
-        <div
-          key={`${seam.path.join(".")}-${seam.index}-${i}`}
-          className={`split ${seam.vertical ? "v" : "h"}`}
-          style={seam.vertical ? { left: seam.x + 0.5, top: seam.y, height: seam.length } : { top: seam.y + 0.5, left: seam.x, width: seam.length }}
-          onPointerDown={(e) => startDrag(seam, e)}
-          role="separator"
-          aria-orientation={seam.vertical ? "vertical" : "horizontal"}
-        />
-      ))}
+      {tree && <Seams tree={tree} preset={preset} uc={useCase.id} seams={layout.seams} box={box} mins={mins} stacked={stacked} busy={gesture !== null} titleOf={titleOf} onGesture={setGesture} onResize={onResize} />}
+      <MoveOverlay drop={moving.drop} back={moving.back} held={moving.held} />
     </main>
   )
 }

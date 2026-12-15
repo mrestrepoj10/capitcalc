@@ -424,6 +424,8 @@ export function TrackingApp({
               onClick={() => setActivity(null)}
               className="press hover-muted rounded-[4px] px-1.5 text-muted-foreground"
               data-testid="activity-back"
+              data-guide="watch-list"
+              data-guide-lead
             >
               ← List
             </button>

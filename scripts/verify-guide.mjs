@@ -719,6 +719,78 @@ try {
     { overlayBefore, overlayAfter, overlayAgain, performLog: performLog.map((l) => l.slice(0, 130)) }
   )
 
+  // ---- a step whose control is not on screen points at the way to it ---------------------------------------------------
+  const beaconOn = (locator) =>
+    page
+      .waitForFunction(() => document.querySelector('[data-testid="beacon"]')?.dataset.at === "control", null, { timeout: 15_000 })
+      .then(async () => {
+        await page.waitForTimeout(800)
+        return inside(await beacon(), await locator.boundingBox())
+      })
+      .catch(() => false)
+  // UC4 opens on the motor, so tracking shows its history and not the watch list the step asks for.
+  await waitCallout()
+  const toList = await beaconOn(f.tracking.getByTestId("back"))
+  await f.tracking.getByTestId("back").click()
+  const listed = await beaconOn(f.tracking.getByTestId("watch-list"))
+  const stayed = /^UC4 · 2 of 6/.test(await barText())
+  await f.tracking.locator('[data-tag="SCS-PM-2101R"]').first().click()
+  await stepIs(3, 6)
+  // UC2: the look-ahead has played to its end, where no conflict is listed.
+  await begin("uc2", "hands-on")
+  await page.getByTestId("callout-do").click()
+  await stepIs(2, 7)
+  await waitCallout()
+  await page.getByTestId("callout-do").click()
+  await stepIs(3, 7)
+  await f.twin.locator('[data-testid="scrub-play"][aria-pressed="false"]').waitFor({ timeout: 120_000 })
+  const noneListed = (await f.twin.getByTestId("conflict").count()) === 0
+  const mark = f.twin.getByTestId("scrub-conflict").first()
+  const toMark = await beaconOn(mark)
+  await twinDrawn()
+  await shot("25-hands-on-conflict-on-the-timeline-1920.png")
+  await mark.click({ force: true })
+  await f.twin.getByTestId("conflict-open").first().waitFor({ timeout: 30_000 })
+  const toConflict = await beaconOn(f.twin.getByTestId("conflict-open").first())
+  await f.twin.getByTestId("conflict-open").first().click()
+  await stepIs(4, 7)
+  check(
+    "way-to-the-control",
+    "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its watch list, where picking the motor completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
+    toList && listed && stayed && noneListed && toMark && toConflict,
+    { toList, listed, stayed, noneListed, toMark, toConflict }
+  )
+
+  // ---- a panel moved and a seam dragged while the guide plays ------------------------------------------------------------
+  await begin("uc0", "autoplay")
+  await page.getByTestId("guide-status").filter({ hasText: "Playing" }).waitFor({ timeout: 15_000 })
+  const shown = () => page.evaluate(() => [".beacon", ".callout"].map((s) => getComputedStyle(document.querySelector(s)).visibility))
+  const grip = await page.getByTestId("grab-pid").boundingBox()
+  const docsBox = await panelBox("docs")
+  await page.mouse.move(grip.x + 20, grip.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(docsBox.x + docsBox.width / 2, docsBox.y + docsBox.height / 2, { steps: 12 })
+  await page.waitForTimeout(300)
+  const carried = { guide: await shown(), status: await text("guide-status"), drop: await text("drop") }
+  await shot("26-panel-moved-while-the-guide-runs-1920.png")
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  const put = { guide: await shown(), status: await text("guide-status"), running: (await page.getByTestId("step-bar").count()) === 1, callout: await calloutOpen() }
+  await page.getByTestId("callout-resume").click()
+  await statusIs("Playing")
+  const divider = await page.getByRole("separator").first().boundingBox()
+  await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(200)
+  const seamPressed = await text("guide-status")
+  await page.mouse.up()
+  check(
+    "guide-and-stage",
+    "a panel picked up by its header, or a seam pressed, pauses Autoplay; while the panel is carried the beacon and the callout are hidden, so no place to drop it is covered; Escape ends the drag and not the guide (shot 26)",
+    carried.guide.every((v) => v === "hidden") && /Paused/.test(carried.status) && /Swap with iPIMS DMS/.test(carried.drop) && put.guide.every((v) => v === "visible") && put.running && put.callout && /Paused/.test(seamPressed),
+    { carried, put, seamPressed }
+  )
+
   // ---- the switch, and what this browser keeps -----------------------------------------------------------------------
   await startGuide("uc0")
   const group = page.getByTestId("guide-mode-intro")

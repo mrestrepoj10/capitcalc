@@ -391,6 +391,9 @@ export function Scrubber({
             key={c.id}
             className="absolute top-[16px] h-[3px] min-w-[3px] rounded-full"
             data-testid="scrub-conflict"
+            // A press here moves the date into the conflict, which lists it: the guide's way to one the date is not in.
+            data-guide="conflict"
+            data-guide-lead
             style={{ background: MARKS.conflict.colour, left: pct(inRange(c.from) ? c.from : isoDay(lo)), width: `calc(${pct(inRange(c.to) ? c.to : isoDay(hi))} - ${pct(inRange(c.from) ? c.from : isoDay(lo))})` }}
             title={`${c.id}, derived conflict: ${c.from} to ${c.to}`}
             aria-hidden

@@ -721,8 +721,21 @@ html[data-input="key"] .pop {
 .stage[data-stacked] {
   overflow-y: auto;
 }
+/* From the press on, so no app's frame takes the pointer before the drag has begun. */
 .stage[data-dragging] iframe {
   pointer-events: none;
+}
+.stage[data-dragging="v"],
+.stage[data-dragging="v"] * {
+  cursor: col-resize !important;
+}
+.stage[data-dragging="h"],
+.stage[data-dragging="h"] * {
+  cursor: row-resize !important;
+}
+.stage[data-dragging="move"],
+.stage[data-dragging="move"] * {
+  cursor: grabbing !important;
 }
 .panel {
   position: absolute;
@@ -749,6 +762,10 @@ html[data-input="key"] .pop {
 .panel[data-leaving="replace"] > .phead {
   visibility: hidden;
 }
+/* The panel a move carries travels over the ones that make room. */
+.panel[data-travel] {
+  z-index: 3;
+}
 .panel[data-awaiting] > .frame {
   opacity: 0;
 }
@@ -767,10 +784,48 @@ html[data-input="key"] .pop {
   border-bottom: 1px solid var(--border);
   background: var(--card);
   white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* A press focuses the header, so Escape reaches the shell; it is no stop for the keyboard. */
+.phead:focus {
+  outline: none;
 }
 .ptitle {
   flex: none;
   font-weight: 600;
+}
+/* The six dots and the title: the sign that a header drags, and its grab cursor. The rest of the
+   header drags too. */
+.pgrab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0 4px 0 2px;
+  border-radius: var(--r-sm);
+  cursor: grab;
+  touch-action: none;
+}
+.grip-dots {
+  flex: none;
+}
+.pgrab .grip-dots {
+  color: var(--faint-foreground);
+  transition: color var(--d-press) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .phead:hover .grip-dots {
+    color: var(--muted-foreground);
+  }
+  .pgrab:hover {
+    background: var(--muted);
+  }
+  .pgrab:hover .grip-dots {
+    color: var(--foreground);
+  }
 }
 .trust {
   display: flex;
@@ -1089,31 +1144,42 @@ html[data-input="key"] .pop {
   background: var(--card);
 }
 
-/* Splitters: 1 px seam, 5 px hit area (2 px into each panel, so a click near a panel's
-   edge still reaches the app). */
+/* Splitters: a 1 px seam with a grip, and a 9 px hit area placed off-centre. A vertical seam takes
+   3 px of the panel on its left, where a classic scrollbar is 15 px and keeps 12, and 5 px of the
+   one on its right; a horizontal seam takes 2 px of the frame above and 6 px of the header below,
+   which has 6 px of nothing above its controls. */
 .split {
   position: absolute;
   z-index: 6;
   touch-action: none;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .split.v {
-  width: 5px;
-  margin-left: -2px;
+  width: 9px;
+  margin-left: -3px;
   cursor: col-resize;
 }
 .split.h {
-  height: 5px;
+  height: 9px;
   margin-top: -2px;
   cursor: row-resize;
 }
 /* The seam itself: the stage is white, so the 1 px between two panels is drawn here. */
+.split::after,
+.split .grip {
+  position: absolute;
+  transition:
+    background-color var(--d-press) var(--ease-out),
+    transform var(--d-press) var(--ease-out);
+}
 .split::after {
   content: "";
-  position: absolute;
   background: var(--border);
 }
 .split.v::after {
-  left: 2px;
+  left: 3px;
   top: 0;
   bottom: 0;
   width: 1px;
@@ -1124,29 +1190,230 @@ html[data-input="key"] .pop {
   right: 0;
   height: 1px;
 }
+/* The grip: a pill at the seam's middle, what says at rest that it moves; ringed in white for the dark apps. */
+.split .grip {
+  z-index: 1;
+  border-radius: 3px;
+  background: var(--border-strong);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.split.v .grip {
+  left: 1px;
+  top: calc(50% - 16px);
+  width: 5px;
+  height: 32px;
+}
+.split.h .grip {
+  top: 0;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 5px;
+}
 @media (hover: hover) and (pointer: fine) {
-  .split:hover::after {
+  /* After 60 ms, so a pointer on its way across does not flash the seam. */
+  .split:hover::after,
+  .split:hover .grip {
     background: var(--foreground);
+    transition-delay: 60ms;
+  }
+  .split.v:hover .grip {
+    transform: scaleY(1.5);
+  }
+  .split.h:hover .grip {
+    transform: scaleX(1.5);
   }
 }
-.split[data-drag]::after {
+.split:is([data-drag], :focus-visible)::after,
+.split:is([data-drag], :focus-visible) .grip {
   background: var(--foreground);
+  transition-delay: 0ms;
+}
+.split.v:is([data-drag], :focus-visible)::after {
+  transform: scaleX(3);
+}
+.split.h:is([data-drag], :focus-visible)::after {
+  transform: scaleY(3);
+}
+.split.v:is([data-drag], :focus-visible) .grip {
+  transform: scaleY(1.5);
+}
+.split.h:is([data-drag], :focus-visible) .grip {
+  transform: scaleX(1.5);
+}
+.split:focus-visible .grip {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .split.v {
+    width: 24px;
+    margin-left: -11px;
+  }
+  .split.v::after {
+    left: 11px;
+  }
+  .split.v .grip {
+    left: 9px;
+  }
+  .split.h {
+    height: 24px;
+    margin-top: -11px;
+  }
+  .split.h::after {
+    top: 11px;
+  }
+  .split.h .grip {
+    top: 9px;
+  }
+}
+/* A key moves things at once. */
+html[data-input="key"] .split::after,
+html[data-input="key"] .split .grip,
+html[data-input="key"] .drop {
+  transition: none;
+}
+/* Both sides' sizes while a seam is dragged or keyed, 8 px either side of it. */
+.size-chip {
+  position: absolute;
+  z-index: 8;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--foreground);
+  color: var(--card);
+  /* A faint edge, so it has a shape on a dark app. */
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3);
+  font: 500 var(--t-11) / 20px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.size-chip.v.first {
+  translate: calc(-100% - 8px) -50%;
+}
+.size-chip.v.second {
+  translate: 9px -50%;
+}
+.size-chip.h.first {
+  translate: -50% calc(-100% - 8px);
+}
+.size-chip.h.second {
+  translate: -50% 9px;
+}
+/* At its least: a white edge inside an ink one, on any app. */
+.size-chip[data-limit] {
+  box-shadow:
+    inset 0 0 0 1px var(--card),
+    0 0 0 1px var(--foreground);
 }
 .stage[data-stacked] .split {
   cursor: default;
   pointer-events: none;
 }
 /* While panels travel to a new layout the seams wait for them; each panel carries its own edge. */
-.stage[data-moving] .split {
+.stage:is([data-moving], [data-dragging="move"]) .split {
   visibility: hidden;
 }
-.stage[data-moving] .panel::after {
+.stage:is([data-moving], [data-dragging="move"]) .panel::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   border: 1px solid var(--border);
   pointer-events: none;
+}
+
+/* Moving a panel. It stays where it is, live, only marked as lifted; what it would take is drawn
+   over the stage in ink and white (never the selection's yellow), and its title follows the pointer. */
+.stage[data-dragging="move"] .panel[data-lifted] > :is(.phead, .frame) {
+  opacity: 0.4;
+}
+.panel[data-lifted]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px dashed var(--foreground);
+  pointer-events: none;
+}
+.drop {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  /* 90% over the real apps: the 3D model's yellow and Falkor's black go quiet, and still show through. */
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: inset 0 0 0 2px var(--foreground);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms var(--ease-out);
+}
+/* On a swap, the target's new place: inside the lifted panel's dashes. */
+.drop.back {
+  box-shadow: none;
+  clip-path: inset(2px);
+}
+.drop .what {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: calc(100% - 16px);
+  padding: 6px 12px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+}
+.drop .what b {
+  font-weight: 600;
+}
+.drop .what span {
+  font-size: var(--t-12);
+  color: var(--muted-foreground);
+}
+.drop .what span:empty {
+  display: none;
+}
+.held {
+  position: fixed;
+  z-index: 50;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: var(--t-12);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms var(--ease-out);
+}
+:is(.drop, .held)[data-on] {
+  opacity: 1;
+}
+/* The guide points at a panel; while one is carried it would point at the wrong thing, and cover places to drop it. */
+.shell:has(.stage[data-dragging="move"]) :is(.beacon, .callout) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .split::after,
+  .split .grip,
+  .pgrab .grip-dots {
+    transition: none;
+  }
+  .split .grip {
+    transform: none !important;
+  }
 }
 
 /* ---------- drawer ---------- */
