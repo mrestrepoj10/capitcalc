@@ -3,7 +3,7 @@
 import type { PanelState } from "@capitcalc/contract"
 import { useEffect, useState, type PointerEvent } from "react"
 
-import { MoveGrip } from "@/app/move"
+import { MoveGrip, noNativeDrag } from "@/app/move"
 import { PanelMenu, type PanelActions } from "@/app/panel-menus"
 import { Tip } from "@/app/tip"
 import type { PanelEntry } from "@/app/workspace"
@@ -148,7 +148,7 @@ export function PanelHeader({
   const word = signInFailed ? "failed" : chip.state === "not-shown" ? "not shown" : persona !== null && auth.key === "signed-out" ? "signed out" : null
   const hideWho = quiet || (persona !== null && auth.key === "signed-out")
   return (
-    <header className="phead" onPointerDown={onGrab} tabIndex={onGrab && -1}>
+    <header className="phead" onPointerDown={onGrab} onDragStart={noNativeDrag} tabIndex={onGrab && -1}>
       {onGrab ? (
         <Tip label="Drag to move">
           <span className="pgrab" data-testid={`grab-${panel.id}`}>

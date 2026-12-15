@@ -3,6 +3,7 @@
 import { announce, bindDrag } from "@ui-sdk/core"
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 
+import { noNativeDrag } from "@/app/move"
 import { Tip } from "@/app/tip"
 import { leaves, place, presetShare, resizeTo, seamLimits, type LayoutNode, type Mins, type Rect, type Seam, type UseCaseId } from "@/lib/layout"
 import { sameTree } from "@/lib/registry"
@@ -184,6 +185,7 @@ export function Seams({
               aria-valuenow={percent(now)}
               aria-valuetext={`${nameOf(first)} ${Math.round(now)} pixels, ${nameOf(second)} ${Math.round(pair - now)} pixels`}
               onPointerDown={(e) => startDrag(seam, e)}
+              onDragStart={noNativeDrag}
               onDoubleClick={() => toPreset(seam, true)}
               onKeyDown={(e) => onKeyDown(seam, e)}
               onBlur={() => !drag.current && setSized(null)}

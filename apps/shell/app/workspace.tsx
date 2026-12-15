@@ -556,8 +556,11 @@ export function Workspace({
     else if (shortcut === "command-bar") {
       inputRef.current?.focus()
       inputRef.current?.select()
-    } else if (shortcut === "escape") guideEscape()
-    else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
+    } else if (shortcut === "escape") {
+      // A drag's Escape pressed inside a panel is the drag's, as it is in the shell: bindDrag hears it on the document.
+      if (document.querySelector(".stage[data-dragging]")) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+      else guideEscape()
+    } else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
   }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (isTrayShortcut(e)) {

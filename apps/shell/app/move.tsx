@@ -1,7 +1,7 @@
 "use client"
 
 import { announce, bindDrag } from "@ui-sdk/core"
-import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, type DragEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 
 import type { Gesture } from "@/app/seams"
 import { dropAt, place, sameDrop, type Drop, type Edge, type LayoutNode, type Mins, type Rect, type UseCaseId } from "@/lib/layout"
@@ -15,6 +15,13 @@ export function MoveGrip() {
     </svg>
   )
 }
+
+/**
+ * For a handle's dragstart. WebKit selects text under a drag, then takes the next press inside that
+ * selection as a drag of the text, and the shell hears no more moves. Refused here and not on the
+ * mousedown, which would also stop the browser from moving focus out of an app's frame.
+ */
+export const noNativeDrag = (e: DragEvent) => e.preventDefault()
 
 const BESIDE: Record<Edge, string> = { left: "left of", right: "right of", top: "above", bottom: "below" }
 const ALONG: Record<Edge, string> = { left: "Full height, at the left", right: "Full height, at the right", top: "Full width, at the top", bottom: "Full width, at the bottom" }
@@ -106,7 +113,8 @@ export function useMove({
     if (e.button !== 0 || !e.isPrimary || !tree || drag.current || (e.target as Element).closest("button")) return
     const head = e.currentTarget
     const stage = head.closest<HTMLElement>(".stage")!
-    // Escape reaches the shell only while focus is in it, not in an app's frame.
+    // Escape reaches the shell while focus is in it. Where Firefox leaves it in an app's frame, the
+    // app names the key to the shell (workspace.tsx, runShortcut).
     head.focus({ preventScroll: true })
     let to: Drop | null = null
     let next: LayoutNode | null = null
