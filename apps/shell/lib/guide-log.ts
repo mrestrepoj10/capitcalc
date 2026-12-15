@@ -43,8 +43,10 @@ export interface Stray {
 export interface Seen {
   /** The step's selection was made, by the person or by the guide for them. */
   selected: boolean
-  /** The step's control was used, by the person or by its app when asked. */
+  /** The person used the step's control. */
   activated: boolean
+  /** Its app used it, as the guide asked. */
+  performed: boolean
   /** The app did not press the control the guide asked it to. */
   declined: boolean
   /** Every spotlit panel the guide's selection went to has answered it. */
@@ -61,8 +63,8 @@ export function seenSince(
   q: { since: number; step: Step; locate: MessageId | null; act: string | null; setUp: (id: string) => boolean }
 ): Seen {
   const { done, at } = q.step
-  const seen: Seen = { selected: false, activated: false, declined: false, acked: false, stray: null, inPanel: null }
-  const asked = new Set<string>()
+  const seen: Seen = { selected: false, activated: false, performed: false, declined: false, acked: false, stray: null, inPanel: null }
+  let asked: Set<string> | null = null
   const answered = new Set<string>()
   let held: SelectionTarget | null = null
   for (const e of log) {
@@ -74,7 +76,7 @@ export function seenSince(
       const changed = !sameTarget(held, target)
       held = target
       if (e.at < q.since) continue
-      if (env.id === q.act) for (const to of e.to) if (q.step.panels.includes(to)) asked.add(to)
+      if (env.id === q.act) asked = new Set(e.to.filter((to) => q.step.panels.includes(to)))
       if (q.setUp(env.id)) seen.stray = null
       else if (done.kind === "select" && sameTarget(target, done.target) && (!done.attribute || attribute === done.attribute)) {
         seen.selected = true
@@ -87,10 +89,11 @@ export function seenSince(
     if (env.topic === "context.ack" && env.payload.selection === q.act) answered.add(env.payload.panel)
     if (env.topic === "shell.shortcut" && env.payload.shortcut !== "escape") seen.inPanel = env.id
     if (env.topic !== "guide.anchor" || (env.payload.request !== q.locate && env.payload.request !== q.act)) continue
-    if (env.payload.state === "activated") seen.activated = true
+    if (env.payload.state === "activated") seen[env.payload.request === q.act ? "performed" : "activated"] = true
     if (env.payload.state === "declined") seen.declined = true
     if (env.payload.state === "engaged") seen.inPanel = env.id
   }
-  seen.acked = !!q.act && [...asked].every((p) => answered.has(p))
+  // Only a selection is answered by acks: a performed control has its own answer.
+  seen.acked = !!asked && [...asked].every((p) => answered.has(p))
   return seen
 }

@@ -253,10 +253,11 @@ export function useGuide(host: GuideHost) {
       setDeclinedAt(runKey)
       player.send({ kind: "declined" })
     }
-    if (seen.acked) player.send({ kind: "settled" })
+    if (seen.acked || seen.performed) player.send({ kind: "settled" })
     if (completed.current === key) return
-    if (seen.activated || seen.selected) setUsedAt(runKey)
-    if (!(step.done.kind === "select" ? seen.selected : step.done.kind === "activated" ? seen.activated : step.done.kind === "share" && shared)) return
+    const pressed = seen.activated || seen.performed
+    if (pressed || seen.selected) setUsedAt(runKey)
+    if (!(step.done.kind === "select" ? seen.selected : step.done.kind === "activated" ? pressed : step.done.kind === "share" && shared)) return
     completed.current = key
     setRun((r) => r && tick(r, run.step))
     player.send({ kind: "done" })
@@ -366,7 +367,7 @@ export function useGuide(host: GuideHost) {
     /** Escape: it pauses too, so nothing plays on behind a hidden callout. */
     hideCallout: () => {
       setCalloutHidden(true)
-      player.send({ kind: "pause", by: "escape" })
+      player.person("escape")
     },
     showCallout: () => setCalloutHidden(false),
   }

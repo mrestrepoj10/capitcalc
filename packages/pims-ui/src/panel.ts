@@ -62,7 +62,7 @@ const guideControl = (selector: string) => document.querySelector<HTMLElement>(`
 /**
  * The guide asked where one of this app's controls is (`data-guide` lists its ids, space separated). Until asked
  * again, says where it is each time that changes (or that it is not shown), that it was used
- * each time it is clicked, and that a person is at work in this panel (a pointer or a key, never which). A control that leads to it (`data-guide-lead`, such as the pencil that
+ * each time a person clicks it, and that a person is at work in this panel (a pointer or a key, never which). A control that leads to it (`data-guide-lead`, such as the pencil that
  * opens the field whose submit is the anchor) stands in while the control itself is not there,
  * and a click on it is not the control used. Returns the stop.
  */
@@ -87,12 +87,14 @@ function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => voi
     }
   }
   const onClick = (e: Event) => {
+    // A press the app made for the guide is answered under that request.
+    if (!e.isTrusted) return
     const hit = e.target instanceof Element ? e.target.closest(selector) : null
     if (hit && !hit.hasAttribute("data-guide-lead")) report({ state: "activated" })
   }
   let engagedAt = -Infinity
   const onInput = (e: Event) => {
-    // A press the app makes itself is no person's, and Escape has its own word to the shell.
+    // Escape has its own word to the shell.
     if (!e.isTrusted || (e instanceof KeyboardEvent && e.key === "Escape") || e.timeStamp - engagedAt < ENGAGED_EVERY_MS) return
     engagedAt = e.timeStamp
     report({ state: "engaged" })

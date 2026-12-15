@@ -51,7 +51,9 @@ describe("autoplay, a step the guide plays", () => {
     const turn = { kind: "turn", need: "click", clock: { left: 13_000, holds: new Set() } }
     expect(play(PERFORM, [arrive, elapsed, elapsed, { kind: "declined" }]).state).toEqual(turn)
     expect(play(PERFORM, [arrive, elapsed, elapsed, elapsed]).state).toEqual(turn)
-    expect(play(PERFORM, [arrive, elapsed, elapsed, { kind: "done" }]).state).toEqual(running("watch", 3000))
+    expect(play(PERFORM, [arrive, elapsed, elapsed, { kind: "settled" }, { kind: "done" }]).state).toEqual(running("watch", 3000))
+    // Late is not never: the app did press it, and no one else is thanked for it.
+    expect(play(PERFORM, [arrive, elapsed, elapsed, elapsed, { kind: "settled" }, { kind: "done" }]).state).toEqual(running("watch", 3000))
   })
 
   it("does not repeat what the person did first", () => {
@@ -73,6 +75,11 @@ describe("autoplay, a step the guide plays", () => {
     expect(paused.state).toEqual({ kind: "paused", by: "shell", part: "watch", left: 900 })
     const resumed = play(SELECT, [{ kind: "play" }, elapsed], paused.state)
     expect(resumed.effects).toEqual(["rearrive", "advance"])
+  })
+
+  it("takes an answer that comes while paused, so Play does not wait for it again", () => {
+    const paused = play(PERFORM, [arrive, elapsed, elapsed, 5000, { kind: "pause", by: "panel" }, { kind: "settled" }]).state
+    expect(paused).toEqual({ kind: "paused", by: "panel", part: "watch", left: 3000 })
   })
 
   it("stays paused from step to step", () => {

@@ -214,7 +214,7 @@ export type GuidePerform = z.infer<typeof GuidePerform>
 
 /**
  * A panel's answer to the guide, to the shell alone. `request` is the id of the message it answers.
- * To guide.locate: where the control is, each time it was used, and `engaged`, that a person pressed
+ * To guide.locate: where the control is, each time a person used it, and `engaged`, that a person pressed
  * a pointer or a key somewhere in the panel (never where or which; at most once a second), because
  * the shell sees nothing of a second click in a frame that already has the focus. To guide.perform:
  * `activated` once the control was used, or `declined` and why.

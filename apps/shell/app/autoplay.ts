@@ -5,7 +5,7 @@
 // stick), and a person at work in the shell or in a panel.
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 
-import { clockOf, next, type Effect, type Hold, type Plan, type Play, type PlayEvent } from "@/lib/play"
+import { clockOf, next, type Effect, type Hold, type PauseBy, type Plan, type Play, type PlayEvent } from "@/lib/play"
 
 const LOOK_EVERY_MS = 100
 /** A slow panel or sign-in is named in the step bar after this, so a fast one never flashes there. */
@@ -103,7 +103,7 @@ function createAutoplay() {
   const player = createPlayer()
   let focused = focusedPanel()
   /** Someone is at work: playing pauses, and an unattended turn waits for them from here on. */
-  const person = (by: "panel" | "shell") => {
+  const person = (by: Exclude<PauseBy, "user">) => {
     player.send({ kind: "pause", by })
     player.send({ kind: "engage" })
   }

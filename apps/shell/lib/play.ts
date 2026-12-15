@@ -70,7 +70,7 @@ export type PlayEvent =
   | { kind: "stop" }
   /** The clock ran out. */
   | { kind: "elapsed" }
-  /** Every spotlit panel answered the selection the guide sent. */
+  /** What the guide did has landed: every spotlit panel answered its selection, or the app pressed its control. */
   | { kind: "settled" }
   /** The app did not press the control. */
   | { kind: "declined" }
@@ -121,14 +121,16 @@ export function next(play: Play, event: PlayEvent, plan: Plan, left: number): { 
       if (play.part === "settle") return { play: plan.auto === "perform" ? turnOf(plan, "click") : playing(plan, "watch") }
       return { play, effect: "advance" }
     case "settled":
-      return play.kind === "playing" && play.part === "settle" ? { play: playing(plan, "watch") } : same
+      if (play.kind === "paused" && play.part === "settle") return { play: { ...play, part: "watch", left: plan.watch } }
+      // An app that answers after the guide stopped waiting did press it: the turn it became is not needed.
+      return (play.kind === "playing" && play.part === "settle") || (play.kind === "turn" && play.need === "click") ? { play: playing(plan, "watch") } : same
     case "declined":
       return play.kind === "playing" && play.part === "settle" ? { play: turnOf(plan, "click") } : same
     case "done":
       if (play.kind === "turn") return { play: playing(plan, "result") }
       if (plan.auto === "look" || play.kind === "manual") return same
-      // The guide sent it. Its own selection is the step's event at once; the panels are still to answer it.
-      if (acted(play.part)) return play.kind === "playing" && play.part === "settle" && plan.auto === "perform" ? { play: playing(plan, "watch") } : same
+      // The guide did it: what it sent is the step's event at once, and settles in its own time.
+      if (acted(play.part)) return same
       // The person did it first. If the click that did it had paused Autoplay, it goes on.
       return { play: play.kind === "playing" || play.by === "panel" ? playing(plan, "result") : { ...play, part: "result", left: RESULT_MS } }
     case "holds": {
