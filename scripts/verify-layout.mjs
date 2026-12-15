@@ -58,6 +58,13 @@ try {
       return animate.apply(this, args)
     }
     document.addEventListener("pointermove", () => window.__moves++, true)
+    window.__said = []
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target.nodeType === 1 ? r.target : r.target.parentElement
+        if (el?.closest("[data-ui-sdk-announcer]") && el.textContent) window.__said.push(el.textContent)
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true })
   })
   const errors = []
   page.on("pageerror", (e) => errors.push(e.message))
@@ -76,6 +83,8 @@ try {
     .catch(() => "not ready")
 
   // ---- what the checks read ----
+  /** For the next frames to be drawn. Firefox and WebKit share theirs with the 3D viewer here, and can be late. */
+  const frames = () => page.waitForTimeout(full ? 150 : 700)
   const boxes = () =>
     page.evaluate(() => {
       const stage = document.querySelector(".stage").getBoundingClientRect()
@@ -84,12 +93,13 @@ try {
   const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), KEY)
   const animated = () => page.evaluate(() => window.__animated.splice(0))
   const dragging = () => page.evaluate(() => document.querySelector(".stage").dataset.dragging ?? null)
-  /** The kit's live region says `text`: 100 ms after it is asked to, for 7 s. Polled on a timer, since a frame can wait seconds on the 3D model. */
+  /** The kit's live region has said `text` since this was last asked. It clears itself after 7 s, less than a mouse move can take over the 3D model in software WebGL, so each text is kept as it is said. */
   const hears = (text) =>
     page
-      .waitForFunction((t) => [...document.querySelectorAll("[data-ui-sdk-announcer]")].some((e) => e.textContent === t), text, { timeout: 6000, polling: 50 })
+      .waitForFunction((t) => window.__said.includes(t), text, { timeout: 6000, polling: 50 })
       .then(() => true)
       .catch(() => false)
+      .finally(() => page.evaluate(() => void window.__said.splice(0)))
   const settled = async () => {
     await page.waitForTimeout(60)
     await page.waitForFunction(() => !document.querySelector(".stage[data-moving]") && ![...document.querySelectorAll(".panel")].some((p) => p.getAnimations().length), null, { polling: 50 })
@@ -116,7 +126,7 @@ try {
   const over = async (id, fx, fy) => {
     const b = (await boxes())[id]
     await page.mouse.move(b.x + b.w * fx, b.top + b.y + b.h * fy, { steps: 12 })
-    await page.waitForTimeout(120)
+    await frames()
   }
   const overlay = (testid) =>
     page.getByTestId(testid).evaluate((el) => {
@@ -124,7 +134,11 @@ try {
       const m = new DOMMatrixReadOnly(getComputedStyle(el).transform)
       return { x: m.e, y: m.f, w: el.offsetWidth, h: el.offsetHeight, text: [...el.querySelectorAll("b, span")].map((e) => e.textContent).filter(Boolean) }
     })
-  const toastText = () => page.getByTestId("toast").locator(".toast-title").innerText()
+  /** Read with the pointer on it, which keeps it: its 6 s would run out between two slow steps. */
+  const toastText = async () => {
+    await page.getByTestId("toast").hover()
+    return page.getByTestId("toast").locator(".toast-title").innerText()
+  }
   const proof = async () => (await page.getByTestId("change-proof").innerText()).replace(/\s+/g, " ")
   const undo = async () => {
     await page.getByTestId("toast-undo").click()
@@ -209,7 +223,8 @@ try {
     const steps = []
     for (const by of [30, 60, 90, 120]) {
       await page.mouse.move(x + by, y + by / 3, { steps: 3 })
-      await page.waitForTimeout(80)
+      // A frame can be late on a busy machine; a drag that lost the pointer never gets there.
+      await page.waitForFunction((w) => document.querySelector("#panel-falkor").offsetWidth === w, preset.falkor.w + by, { timeout: 3000, polling: 30 }).catch(() => {})
       const b = await boxes()
       steps.push({ by, falkor: b.falkor.w - preset.falkor.w, twin: preset.twin.w - b.twin.w, pid: b.pid.w - preset.pid.w })
     }
@@ -233,7 +248,7 @@ try {
     for (const [name, to] of [["left", 4], ["right", 1400]]) {
       const [, y] = await pressSeam(s1, 0.3)
       await page.mouse.move(to, y, { steps: 10 })
-      await page.waitForTimeout(100)
+      await frames()
       const b = await boxes()
       ends[name] = { falkor: b.falkor.w, twin: b.twin.w, chips: [await page.getByTestId("size-first").innerText(), await page.getByTestId("size-second").innerText()] }
       if (name === "left") await shot("03-seam-at-least-1440.png")
@@ -243,7 +258,7 @@ try {
     for (const [name, to] of [["up", 60], ["down", 850]]) {
       const [x] = await pressSeam(rows, 0.2)
       await page.mouse.move(x, to, { steps: 10 })
-      await page.waitForTimeout(100)
+      await frames()
       const b = await boxes()
       ends[name] = { falkor: b.falkor.h, register: b.register.h }
       await page.mouse.up()
@@ -285,18 +300,30 @@ try {
     const heard = await page.evaluate(() => window.__moves)
     const shown = await overlay("drop")
     await page.keyboard.press("Escape")
-    await page.waitForTimeout(150)
+    await frames()
     const after = { dragging: await dragging(), drop: await overlay("drop"), held: await overlay("held"), announced: await hears("Move cancelled") }
     await page.mouse.up()
     const b1 = await boxes()
+    // The same header again, after another click in the app: Firefox can leave the keyboard in the frame, whose app then names the key to the shell.
+    await focusApp()
+    await grab("falkor")
+    await over("docs", 0.5, 0.5)
+    const shownAgain = (await overlay("drop")) !== null
+    await page.keyboard.press("Escape")
+    await frames()
+    const again = { shown: shownAgain, dragging: await dragging() }
+    await page.mouse.up()
+    await frames()
+    const b1b = await boxes()
     await focusApp()
     const [x, y] = await pressSeam(s1, 0.3)
     await page.mouse.move(x + 90, y, { steps: 5 })
-    await page.waitForTimeout(80)
+    await frames()
     const during = (await boxes()).falkor.w
     await page.keyboard.press("Escape")
-    await page.waitForTimeout(150)
+    await frames()
     await page.mouse.move(x + 150, y, { steps: 3 })
+    await frames()
     const b2 = await boxes()
     const announced = await hears("Resize cancelled")
     const stuck = await s1.evaluate((el) => el.matches(":focus-visible"))
@@ -304,8 +331,8 @@ try {
     check(
       "escape",
       "with an app's frame focused before the press, Escape cancels a move and a seam drag: everything is as it was, and it is announced; the shell hears every move across the 3D viewer",
-      from === "IFRAME" && armed === "arm" && heard === 24 && shown?.text[1] === "Swap with iPIMS DMS" && after.dragging === null && !after.drop && !after.held && after.announced && PANELS.every((id) => sameRect(b1[id], preset[id], 0) && sameRect(b2[id], preset[id], 0)) && during === preset.falkor.w + 90 && announced && !stuck,
-      { from, armed, heard, shown, after, during, announced, stuck }
+      from === "IFRAME" && armed === "arm" && heard === 24 && shown?.text[1] === "Swap with iPIMS DMS" && after.dragging === null && !after.drop && !after.held && after.announced && PANELS.every((id) => sameRect(b1[id], preset[id], 0) && sameRect(b1b[id], preset[id], 0) && sameRect(b2[id], preset[id], 0)) && again.shown && again.dragging === null && during === preset.falkor.w + 90 && announced && !stuck,
+      { from, armed, heard, shown, after, again, during, announced, stuck }
     )
     await keeps("Escape in a move and in a seam drag")
   }
@@ -362,7 +389,7 @@ try {
     await grab("pid")
     const b0 = await boxes()
     await page.mouse.move(8, b0.register.top + b0.register.y + 200, { steps: 15 })
-    await page.waitForTimeout(120)
+    await frames()
     const drop = await overlay("drop")
     await shot("07-stage-left-edge-1440.png")
     await page.mouse.up()

@@ -1,0 +1,434 @@
+{
+  "browser": "firefox",
+  "thirdPartyCookiesBlocked": true,
+  "at": "2026-12-15T19:08:36.588Z",
+  "checks": [
+    {
+      "id": "handles",
+      "name": "at rest every seam shows a grey 5 by 32 px grip and takes the pointer over 9 px, and every header shows a six-dot grip with a grab cursor",
+      "pass": true,
+      "detail": {
+        "seams": [
+          {
+            "v": true,
+            "grip": [
+              5,
+              32
+            ],
+            "color": "rgb(207, 207, 214)",
+            "thick": 9,
+            "hits": true
+          },
+          {
+            "v": true,
+            "grip": [
+              5,
+              32
+            ],
+            "color": "rgb(207, 207, 214)",
+            "thick": 9,
+            "hits": true
+          },
+          {
+            "v": true,
+            "grip": [
+              5,
+              32
+            ],
+            "color": "rgb(207, 207, 214)",
+            "thick": 9,
+            "hits": true
+          },
+          {
+            "v": false,
+            "grip": [
+              32,
+              5
+            ],
+            "color": "rgb(207, 207, 214)",
+            "thick": 9,
+            "hits": true
+          }
+        ],
+        "grips": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "seam-drag",
+      "name": "a seam dragged over the 3D viewer moves its two panels 1:1 with the pointer and no other, shows both widths while it moves, and animates nothing",
+      "pass": true,
+      "detail": {
+        "steps": [
+          {
+            "by": 30,
+            "falkor": 30,
+            "twin": 30,
+            "pid": 0
+          },
+          {
+            "by": 60,
+            "falkor": 60,
+            "twin": 60,
+            "pid": 0
+          },
+          {
+            "by": 90,
+            "falkor": 90,
+            "twin": 90,
+            "pid": 0
+          },
+          {
+            "by": 120,
+            "falkor": 120,
+            "twin": 120,
+            "pid": 0
+          }
+        ],
+        "chips": [
+          "638 px",
+          "340 px"
+        ]
+      }
+    },
+    {
+      "id": "minimums",
+      "name": "a seam stops where a panel reaches its least size (40% of the width its app is built for, 196 px high) and the chip says so",
+      "pass": true,
+      "detail": {
+        "left": {
+          "falkor": 320,
+          "twin": 658,
+          "chips": [
+            "320 px min",
+            "658 px"
+          ]
+        },
+        "right": {
+          "falkor": 698,
+          "twin": 280,
+          "chips": [
+            "698 px",
+            "280 px min"
+          ]
+        },
+        "up": {
+          "falkor": 196,
+          "register": 619
+        },
+        "down": {
+          "falkor": 619,
+          "register": 196
+        }
+      }
+    },
+    {
+      "id": "double-click",
+      "name": "a double-click on each seam gives its preset split back, in one 280 ms move, and the stage is its preset again (nothing stored)",
+      "pass": true,
+      "detail": {
+        "atPreset": true,
+        "moved": [
+          {
+            "panel": "register",
+            "ms": 280
+          },
+          {
+            "panel": "docs",
+            "ms": 280
+          },
+          {
+            "panel": "pid",
+            "ms": 280
+          },
+          {
+            "panel": "twin",
+            "ms": 280
+          },
+          {
+            "panel": "falkor",
+            "ms": 280
+          }
+        ],
+        "stored": {}
+      }
+    },
+    {
+      "id": "escape",
+      "name": "with an app's frame focused before the press, Escape cancels a move and a seam drag: everything is as it was, and it is announced; the shell hears every move across the 3D viewer",
+      "pass": true,
+      "detail": {
+        "from": "IFRAME",
+        "armed": "arm",
+        "heard": 24,
+        "shown": {
+          "x": 721,
+          "y": 409,
+          "w": 719,
+          "h": 407,
+          "text": [
+            "Falkor Surface",
+            "Swap with iPIMS DMS"
+          ]
+        },
+        "after": {
+          "dragging": null,
+          "drop": null,
+          "held": null,
+          "announced": true
+        },
+        "again": {
+          "shown": true,
+          "dragging": null
+        },
+        "during": 608,
+        "announced": true,
+        "stuck": false
+      }
+    },
+    {
+      "id": "swap",
+      "name": "dropped on another panel's middle, the two trade places and sizes; both new places were drawn where they land; the dragged panel stayed put, at 40%, with no second frame",
+      "pass": true,
+      "detail": {
+        "drop": {
+          "x": 0,
+          "y": 0,
+          "w": 518,
+          "h": 408,
+          "text": [
+            "3D viewer",
+            "Swap with Falkor Surface"
+          ]
+        },
+        "back": {
+          "x": 519,
+          "y": 0,
+          "w": 460,
+          "h": 408,
+          "text": [
+            "Falkor Surface"
+          ]
+        },
+        "lifted": {
+          "lifted": true,
+          "body": "0.4",
+          "box": [
+            519,
+            0
+          ]
+        },
+        "moved": [
+          {
+            "panel": "twin",
+            "ms": 280
+          },
+          {
+            "panel": "falkor",
+            "ms": 280
+          }
+        ],
+        "toast": "Swapped 3D viewer and Falkor Surface"
+      }
+    },
+    {
+      "id": "feedback",
+      "name": "a move says what it did with Undo, and the drawer bar says from the broker log that 0 of 5 panels reloaded",
+      "pass": true,
+      "detail": {
+        "toast": "Swapped 3D viewer and Falkor Surface",
+        "proof": "Moved 3D viewer · 0 of 5 panels reloaded"
+      }
+    },
+    {
+      "id": "undo",
+      "name": "Undo puts the exact layout back",
+      "pass": true,
+      "detail": {
+        "proof": "Put 3D viewer back · 0 of 5 panels reloaded"
+      }
+    },
+    {
+      "id": "edge-insert",
+      "name": "dropped on a panel's bottom edge it sits below it, in half its room; while dragging only its own future place is drawn",
+      "pass": true,
+      "detail": {
+        "drop": {
+          "x": 0,
+          "y": 205,
+          "w": 762,
+          "h": 203,
+          "text": [
+            "3D viewer",
+            "Below Falkor Surface"
+          ]
+        },
+        "back": null,
+        "twin": {
+          "x": 0,
+          "y": 205,
+          "w": 762,
+          "h": 203,
+          "top": 48
+        },
+        "falkor": {
+          "x": 0,
+          "y": 0,
+          "w": 762,
+          "h": 204,
+          "top": 48
+        },
+        "toast": "Moved 3D viewer below Falkor Surface"
+      }
+    },
+    {
+      "id": "stage-edge-insert",
+      "name": "dropped on the stage's left edge it takes a third, full height",
+      "pass": true,
+      "detail": {
+        "drop": {
+          "x": 0,
+          "y": 0,
+          "w": 480,
+          "h": 816,
+          "text": [
+            "SmartPlant P&ID",
+            "Full height, at the left"
+          ]
+        },
+        "pid": {
+          "x": 0,
+          "y": 0,
+          "w": 480,
+          "h": 816,
+          "top": 48
+        },
+        "toast": "Moved SmartPlant P&ID to the left edge"
+      }
+    },
+    {
+      "id": "reset",
+      "name": "Reset UC0 to preset, last in every ⋯ menu, puts the preset back and is off while there",
+      "pass": true,
+      "detail": {
+        "disabled": "true"
+      }
+    },
+    {
+      "id": "no-op-drop",
+      "name": "over itself, or on the near edge of its own neighbour, nothing is drawn and letting go changes nothing",
+      "pass": true,
+      "detail": {
+        "own": null,
+        "beside": null
+      }
+    },
+    {
+      "id": "across-viewer",
+      "name": "the shell hears every move of a drag that crosses the 3D viewer four times",
+      "pass": true,
+      "detail": {
+        "heard": 49,
+        "drop": {
+          "x": 519,
+          "y": 0,
+          "w": 460,
+          "h": 204,
+          "text": [
+            "iPIMS DMS",
+            "Above 3D viewer"
+          ]
+        },
+        "model": "error"
+      }
+    },
+    {
+      "id": "no-reload",
+      "name": "no app loaded again in any of it, the 3D viewer included: every frame keeps the mark set in its own window, the broker log has no new panel.hello, and the panels keep their DOM order",
+      "pass": true,
+      "detail": {
+        "model": "error",
+        "hellosAtStart": {
+          "register": 2,
+          "docs": 2,
+          "pid": 2,
+          "twin": 2,
+          "falkor": 2
+        },
+        "after": [
+          {
+            "what": "seam drag",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "seams to their limits",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "double-click reset",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "Escape in a move and in a seam drag",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "swap (3D viewer moved)",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "Undo of the swap",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "edge insert (3D viewer moved)",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "Undo of the edge insert",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "stage-edge insert",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "Reset",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "no-errors",
+      "name": "the shell threw no error",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
