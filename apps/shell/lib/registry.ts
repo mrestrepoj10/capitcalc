@@ -46,7 +46,7 @@ export function addLeaf(tree: LayoutNode | null, id: string, preset: LayoutNode)
   const r = rects[largest]!
   const split: LayoutNode = { dir: r.w >= r.h ? "row" : "col", kids: [{ size: 0.5, node: largest }, { size: 0.5, node: id }] }
   const graft = (node: LayoutNode): LayoutNode => (typeof node === "string" ? (node === largest ? split : node) : { dir: node.dir, kids: node.kids.map((k) => ({ ...k, node: graft(k.node) })) })
-  return graft(tree)
+  return normalise(graft(tree))
 }
 
 /** Two panels trade places; the shape and every size stay. */

@@ -679,7 +679,7 @@ try {
   await page.getByRole("menu").waitFor()
   const menuItems = await page.getByRole("menuitem").allInnerTexts()
   await page.keyboard.press("ArrowDown")
-  const highlighted = await page.locator('[data-slot="menu-item"][data-highlighted], [data-slot="menu-sub-trigger"][data-highlighted]').count()
+  const highlighted = await page.locator('[role="menuitem"][data-highlighted]').count()
   await page.keyboard.press("Escape")
   await page.getByRole("menu").waitFor({ state: "detached" })
   kit.panelMenu = { trigger: await slot("panel-menu-pid"), label: await page.getByTestId("panel-menu-pid").getAttribute("aria-label"), items: menuItems.map((t) => t.trim()), highlighted, focusOnClose: await active(), registryButtons }

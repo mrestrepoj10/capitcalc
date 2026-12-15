@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 
 import { clampToMins, dropAt, leaves, minSize, normalise, panelMin, place, presetShare, prune, resizeTo, seamLimits, stepSize, USE_CASES, type Drop, type Edge, type LayoutNode, type Mins, type Rect } from "@/lib/layout"
-import { insertAtEdge, moveLeaf, presetTrees, removeLeaf, sameTree, storedTrees, swapLeaves } from "@/lib/registry"
+import { addLeaf, insertAtEdge, moveLeaf, presetTrees, removeLeaf, sameTree, storedTrees, swapLeaves } from "@/lib/registry"
 
 const MIN_WIDTHS: Record<string, number> = { register: 840, docs: 720, pid: 560, twin: 480, falkor: 800, ecl: 720, findings: 560, cms: 720, tracking: 820, schedule: 880 }
 const ALL = new Set(Object.keys(MIN_WIDTHS))
@@ -91,6 +91,14 @@ describe("normalise", () => {
   it("is idempotent, and every preset is already in that form", () => {
     for (const uc of USE_CASES) expect(sameTree(normalise(uc.tree), uc.tree)).toBe(true)
     for (const tree of results) expect(sameTree(normalise(tree), tree)).toBe(true)
+  })
+
+  it("a panel added beside another joins its row, so the stored tree draws the same after a reload", () => {
+    const uc0 = PRESETS[0]![1]
+    const added = addLeaf(uc0, "ecl", uc0)
+    expect(wellFormed(added)).toBe(true)
+    const stored = storedTrees(JSON.stringify({ uc0: added }), presetTrees(ALL), ALL).uc0!
+    for (const w of [1437, 1440, 1920]) expect(place(stored, { ...box, w }).rects).toEqual(place(added, { ...box, w }).rects)
   })
 
   it("a row left inside a row when a panel goes joins it", () => {
