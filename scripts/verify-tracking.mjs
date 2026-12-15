@@ -185,6 +185,8 @@ try {
   await signIn("register", "Package engineer")
   await signIn("docs", "Package engineer")
   await signIn("tracking", "Package engineer")
+  // UC4 opens on its story's motor; cleared, tracking shows its whole list, which the counts below read.
+  await page.getByTestId("command-bar").getByTestId("clear-context").click()
   await f.tracking.getByTestId("watch-list").waitFor()
   const cookie = (await context.cookies(TRACKING)).find((c) => c.name === "tracking_session")
   const topLevel = await context.newPage()

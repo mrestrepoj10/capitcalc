@@ -10,13 +10,15 @@
 //
 // Writes screenshots and result.json to docs/evidence/pid/. Exits 1 if any check fails.
 import { execFileSync } from "node:child_process"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, seed, waitUp } from "./lib/dev-servers.mjs"
+import { assertFree, deployed, deployedServerLog, devServers, evidenceDir, launchBrowser, ORIGINS, root, seed, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL, register: REGISTER, docs: DOCS, pid: PID } = ORIGINS
 const evidence = evidenceDir("pid")
+/** Every drawing in the P&ID database, as the seed has it. */
+const DRAWINGS = readFileSync(join(root, "packages/seed/data/pid/pid_drawings.jsonl"), "utf8").trim().split("\n").length
 mkdirSync(evidence, { recursive: true })
 
 const checks = []
@@ -187,7 +189,7 @@ try {
         rowHeights: [...new Set(rows.slice(0, 12).map((tr) => Math.round(tr.getBoundingClientRect().height)))],
       }
     })
-    check("uc0-drawing-list", "the P&ID's opening list at its UC0 slot shows every drawing number on one line, one row per drawing, and no Not generated column", list.rows === 51 && list.numbersOnOneLine && !list.notGenerated && !list.headers.includes("Sheet") && Math.max(...list.rowHeights) < 32, list)
+    check("uc0-drawing-list", "the P&ID's opening list at its UC0 slot shows every drawing number on one line, one row per drawing, and no Not generated column", list.rows === DRAWINGS && list.numbersOnOneLine && !list.notGenerated && !list.headers.includes("Sheet") && Math.max(...list.rowHeights) < 32, list)
     await syncPump()
     await page.setViewportSize({ width: 2200, height: 1700 })
     await page.waitForTimeout(1000)
@@ -329,7 +331,7 @@ try {
   await top.getByTestId("drawing-list").waitFor()
   const listed = await top.getByTestId("drawing-list").locator("tbody tr").count()
   await top.screenshot({ path: join(evidence, "13-drawing-list.png") })
-  check("deep-links", "/tag/<native tag>, /drawing/<no> select by URL; a tag on no P&ID gets a quiet note; the list shows every drawing", notOnPid.startsWith("Not on a P&ID") && listed === 51, {
+  check("deep-links", "/tag/<native tag>, /drawing/<no> select by URL; a tag on no P&ID gets a quiet note; the list shows every drawing", notOnPid.startsWith("Not on a P&ID") && listed === DRAWINGS, {
     links: ["/tag/P-2101B", "/drawing/JIC-SCS-PR-PID-2101", "/tag/NKS-P-23049", "/"],
     notOnPid,
     drawingsListed: listed,
