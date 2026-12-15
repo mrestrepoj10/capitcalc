@@ -1,7 +1,7 @@
 // What the shell knows about each panel in the workspace: since when its frame is loaded, and
 // whether the presenter has cut or slowed its link. A panel's state counts only from a hello
 // that arrived after its frame last loaded; anything older belongs to a frame that is gone.
-import type { BrokerSnapshot, LogEntry, PanelState } from "@capitcalc/contract"
+import type { BrokerSnapshot, PanelState } from "@capitcalc/contract"
 
 /** The presenter's chaos control for one panel's link. */
 export type Link = "live" | "degraded" | "offline"
@@ -22,17 +22,10 @@ export type Health =
   | { kind: "degraded"; why: string }
   | { kind: "offline"; why: string }
 
-/** The last panel.hello the broker accepted from each panel, by time. */
-export function lastHello(log: ReadonlyArray<LogEntry>): Map<string, number> {
-  const at = new Map<string, number>()
-  for (const e of log) if (e.kind === "relayed" && e.envelope.topic === "panel.hello") at.set(e.envelope.from, e.at)
-  return at
-}
-
-export function effectiveState(snapshot: BrokerSnapshot, hellos: ReadonlyMap<string, number>, id: string, presence: Presence | undefined): PanelState | undefined {
+export function effectiveState(snapshot: BrokerSnapshot, id: string, presence: Presence | undefined): PanelState | undefined {
   const state = snapshot.panels.find((p) => p.id === id)?.state
   if (!presence || presence.link === "offline") return { phase: "waiting" }
-  if (state?.phase === "connected" && (hellos.get(id) ?? 0) < presence.since) return { phase: "waiting" }
+  if (state?.phase === "connected" && state.since < presence.since) return { phase: "waiting" }
   return state
 }
 

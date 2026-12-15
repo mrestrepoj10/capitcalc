@@ -291,6 +291,20 @@ describe("shell view", () => {
   })
 })
 
+describe("a long session", () => {
+  it("keeps a panel connected, with the time of its hello, after the hello has left the log", () => {
+    const { broker, fromRegister } = setup()
+    const before = Date.now()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER)))
+    for (let i = 0; i < 600; i++) fromRegister(createEnvelope(REGISTER, "shell.shortcut", { shortcut: "escape" }))
+    const { log, panels } = broker.getSnapshot()
+    expect(log.some((e) => e.kind === "relayed" && e.envelope.topic === "panel.hello")).toBe(false)
+    const state = panels.find((p) => p.id === REGISTER)!.state
+    expect(state).toMatchObject({ phase: "connected" })
+    expect(state.phase === "connected" && state.since >= before).toBe(true)
+  })
+})
+
 describe("guide anchors", () => {
   const SUBMIT = GuideAnchorId.parse("submit-for-approval")
   const withGuide = (id: PanelId) => manifest(id, { subscribes: ["context.select", "guide.locate"] })

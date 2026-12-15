@@ -18,7 +18,7 @@ import { chipFor, contextView, type Chip } from "@/lib/context"
 import { atHolds, openingContext, type At } from "@/lib/guide"
 import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
 import { advance, discard, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
-import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
+import { DEGRADED_DELAY_MS, effectiveState, healthOf, type Link, type Presence } from "@/lib/presence"
 import { addLeaf, presetTrees, readStoredTrees, removeLeaf, replaceLeaf, sameTree, storedTrees, storeTrees, type Trees } from "@/lib/registry"
 import { buildIndex, type Hit, type IndexPayload, type TagIndex } from "@/lib/search"
 import { quickPersona, storeSignInMode, type QuickSignIn, type ShellSettings, type SignInMode } from "@/lib/settings"
@@ -151,14 +151,13 @@ export function Workspace({
   const snapshot = useSyncExternalStore(broker.subscribe, broker.getSnapshot, () => EMPTY)
   const [redelivered, setRedelivered] = useState<ReadonlySet<string>>(new Set())
   const view = useMemo(() => contextView(snapshot.log, redelivered), [snapshot.log, redelivered])
-  const hellos = useMemo(() => lastHello(snapshot.log), [snapshot.log])
 
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 5_000)
     return () => clearInterval(t)
   }, [])
-  const states = useMemo(() => new Map(panels.map((p) => [p.id, effectiveState(snapshot, hellos, p.id, presence.get(p.id))])), [panels, snapshot, hellos, presence])
+  const states = useMemo(() => new Map(panels.map((p) => [p.id, effectiveState(snapshot, p.id, presence.get(p.id))])), [panels, snapshot, presence])
   const health = useMemo(() => new Map(panels.map((p) => [p.id, healthOf(states.get(p.id), presence.get(p.id), now)])), [panels, states, presence, now])
 
   // The last input decides whether a change animates: keyboard changes never do.
@@ -341,11 +340,10 @@ export function Workspace({
   /** Runs on every message the broker logs; reads the log fresh, not the last render's. */
   const onLog = useEffectEvent(() => {
     const fresh = broker.getSnapshot()
-    const freshHellos = lastHello(fresh.log)
     const current = contextView(fresh.log, redelivered).sync
     for (const panel of panels) {
       const p = presence.get(panel.id)
-      const state = effectiveState(fresh, freshHellos, panel.id, p)
+      const state = effectiveState(fresh, panel.id, p)
       if (!p || state?.phase !== "connected") continue
       const key = `${panel.id}@${p.since}`
       if (greeted.current.has(key)) continue

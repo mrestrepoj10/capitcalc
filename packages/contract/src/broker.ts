@@ -26,7 +26,8 @@ export interface PanelRegistration {
 
 export type PanelState =
   | { phase: "waiting" }
-  | { phase: "connected"; manifest: PanelManifest; status: PanelStatus | null }
+  /** `since` is when its last hello was accepted. Kept here because the log forgets: it holds the last 500 messages. */
+  | { phase: "connected"; since: number; manifest: PanelManifest; status: PanelStatus | null }
   | { phase: "refused"; reason: string }
 
 export type LogEntry =
@@ -137,7 +138,7 @@ export function createBroker(registrations: PanelRegistration[]): Broker {
         states.set(id, { phase: "refused", reason })
         return refuse(origin, id, reason)
       }
-      states.set(id, { phase: "connected", manifest: envelope.payload, status: null })
+      states.set(id, { phase: "connected", since: Date.now(), manifest: envelope.payload, status: null })
     } else {
       const state = states.get(id)!
       if (state.phase !== "connected") {
