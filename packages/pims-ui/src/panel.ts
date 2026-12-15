@@ -51,8 +51,8 @@ const GUIDE_POLL_MS = 200
 /** One answer to the guide, without the request it answers and the control it is about. */
 type GuideAnswer = GuideAnchor extends infer A ? (A extends GuideAnchor ? Omit<A, "request" | "anchor"> : never) : never
 
-/** How long a control that its lead opens may take to come up. */
-const LEAD_CAP_MS = 5000
+/** How long a press may take to show: a control its lead opens to come up, a toggle to read as on. */
+const PRESS_CAP_MS = 5000
 /** A person at work in the panel is reported at most this often. */
 const ENGAGED_EVERY_MS = 1000
 
@@ -115,8 +115,8 @@ function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => voi
 /**
  * The guide asked this app to use one of its own controls. Only a control the app marked
  * `data-guide-auto` is pressed, or one it gave a handler for because using it takes more than a
- * press; a control that writes carries neither. A toggle that is already on stays on, so asking
- * twice changes nothing more. A control not there yet is opened through its lead.
+ * press; a control that writes carries neither. A toggle counts once it reads as on, and one that is
+ * already on stays on, so asking twice changes nothing more. A control not there yet is opened through its lead.
  */
 async function performAnchor(anchor: GuideAnchorId, handler: (() => void | Promise<void>) | undefined): Promise<GuideAnswer> {
   if (handler) {
@@ -126,15 +126,22 @@ async function performAnchor(anchor: GuideAnchorId, handler: (() => void | Promi
   const selector = `[data-guide~="${anchor}"][data-guide-auto]`
   const marked = guideControl(selector)
   if (!marked) return { state: "declined", reason: "not-allowed" }
+  const within = async (shown: () => boolean) => {
+    for (const until = performance.now() + PRESS_CAP_MS; !shown() && performance.now() < until; ) await new Promise((r) => setTimeout(r, 50))
+    return shown()
+  }
   const control = () => document.querySelector<HTMLElement>(`${selector}:not([data-guide-lead])`)
   if (!control()) {
     marked.click()
-    for (const until = performance.now() + LEAD_CAP_MS; !control() && performance.now() < until; ) await new Promise((r) => setTimeout(r, 50))
+    await within(() => !!control())
   }
   const el = control()
   if (!el) return { state: "declined", reason: "not-shown" }
   if (el.matches(":disabled, [aria-disabled='true']")) return { state: "declined", reason: "busy" }
-  if (el.getAttribute("aria-pressed") !== "true") el.click()
+  const pressed = el.getAttribute("aria-pressed")
+  if (pressed !== "true") el.click()
+  // A toggle that never reads as on was not switched on, whatever the click did.
+  if (pressed === "false" && !(await within(() => control()?.getAttribute("aria-pressed") === "true"))) return { state: "declined", reason: "busy" }
   return { state: "activated" }
 }
 

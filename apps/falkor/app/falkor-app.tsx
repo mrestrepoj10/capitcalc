@@ -187,7 +187,7 @@ export function FalkorApp({
               <span className="max-w-36 truncate" title={session.displayName}>
                 {session.displayName}
               </span>
-              <button type="button" onClick={signOut} aria-label="Sign out" className="grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover hover:text-fg active:scale-[0.96]">
+              <button type="button" onClick={signOut} aria-label="Sign out" data-guide="sign-in" className="grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover hover:text-fg active:scale-[0.96]">
                 <LogOut className="size-3.5" aria-hidden />
               </button>
             </>
@@ -226,7 +226,7 @@ export function FalkorApp({
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-[14px] font-medium">Sign in to Surface</p>
               <p className="max-w-64 text-muted-fg">Search tags across the asset register and see them on the site map.</p>
-              <button type="button" onClick={signIn} className="h-8 rounded-md bg-fg px-4 font-medium text-bg transition-transform active:scale-[0.97]">
+              <button type="button" onClick={signIn} data-guide="sign-in" className="h-8 rounded-md bg-fg px-4 font-medium text-bg transition-transform active:scale-[0.97]">
                 Sign in
               </button>
               {signInError && <p className="text-red">{signInError}</p>}
