@@ -720,20 +720,25 @@ try {
   )
 
   // ---- a step whose control is not on screen points at the way to it ---------------------------------------------------
-  const beaconOn = (locator) =>
-    page
-      .waitForFunction(() => document.querySelector('[data-testid="beacon"]')?.dataset.at === "control", null, { timeout: 15_000 })
-      .then(async () => {
-        await page.waitForTimeout(800)
-        return inside(await beacon(), await locator.boundingBox())
-      })
-      .catch(() => false)
+  /** The beacon comes to rest on it, to 4 px: the conflict's mark is 3 px high. */
+  const beaconOn = async (locator) => {
+    for (const until = Date.now() + 15_000; Date.now() < until; await page.waitForTimeout(200)) {
+      const b = await beacon()
+      const box = (await locator.count()) ? await locator.boundingBox() : null
+      if (b?.at === "control" && box && inside(b, { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 })) return true
+    }
+    return false
+  }
   // UC4 opens on the motor, so tracking shows its history and not the watch list the step asks for.
   await waitCallout()
   const toList = await beaconOn(f.tracking.getByTestId("back"))
   await f.tracking.getByTestId("back").click()
-  const listed = await beaconOn(f.tracking.getByTestId("watch-list"))
-  const stayed = /^UC4 · 2 of 6/.test(await barText())
+  // Back goes to the tab tracking was on, here Sub-systems, left by UC1's system.
+  const toTab = await beaconOn(f.tracking.getByTestId("tab-watch"))
+  await f.tracking.getByTestId("tab-watch").click()
+  const listed = await beaconOn(f.tracking.locator('[data-testid="watch-list"] [data-tag="SCS-PM-2101R"]'))
+  await shot("27-hands-on-watch-list-1920.png")
+  const stayed = /· 2 of 6 ·/.test(await barText())
   await f.tracking.locator('[data-tag="SCS-PM-2101R"]').first().click()
   await stepIs(3, 6)
   // UC2: the look-ahead has played to its end, where no conflict is listed.
@@ -756,9 +761,9 @@ try {
   await stepIs(4, 7)
   check(
     "way-to-the-control",
-    "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its watch list, where picking the motor completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
-    toList && listed && stayed && noneListed && toMark && toConflict,
-    { toList, listed, stayed, noneListed, toMark, toConflict }
+    "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its Late and at risk tab, then the motor's row in the watch list (shot 27), where picking it completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
+    toList && toTab && listed && stayed && noneListed && toMark && toConflict,
+    { toList, toTab, listed, stayed, noneListed, toMark, toConflict }
   )
 
   // ---- a panel moved and a seam dragged while the guide plays ------------------------------------------------------------
@@ -784,6 +789,7 @@ try {
   await page.waitForTimeout(200)
   const seamPressed = await text("guide-status")
   await page.mouse.up()
+  await page.getByTestId("guide-bar-hands-on").click() // as the checks before this left it
   check(
     "guide-and-stage",
     "a panel picked up by its header, or a seam pressed, pauses Autoplay; while the panel is carried the beacon and the callout are hidden, so no place to drop it is covered; Escape ends the drag and not the guide (shot 26)",

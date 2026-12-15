@@ -459,6 +459,8 @@ export function TrackingApp({
                 key={value}
                 value={value}
                 data-testid={`tab-${value}`}
+                data-guide={value === "watch" && tab !== "watch" ? "watch-list" : undefined}
+                data-guide-lead={(value === "watch" && tab !== "watch") || undefined}
                 className="-mb-px flex h-9 items-center gap-1.5 border-b-2 border-transparent text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground data-selected:border-foreground data-selected:font-medium data-selected:text-foreground"
               >
                 {label}
@@ -775,7 +777,9 @@ function MaterialList({
       aria-label="Materials"
       className="min-h-0 flex-1 overflow-auto"
       data-testid="watch-list"
+      // The guide points at the row of the tag in context; at the list while none is.
       data-guide="watch-list"
+      data-guide-lead
     >
       {runs.map((run) => {
         if (run.rows.length === 1)
@@ -891,6 +895,7 @@ function MaterialItem({
     <div
       role="option"
       aria-selected={selected}
+      data-guide={selected ? "watch-list" : undefined}
       tabIndex={0}
       data-material={r.materialId}
       data-tag={r.tag}
