@@ -1,12 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
+import { announce } from "@ui-sdk/core"
 import { createBroker, PanelId, TagId, type BrokerSnapshot, type LogEntry, type MessageId, type PanelState, type PersonaKey, type SelectionTarget, type Shortcut } from "@capitcalc/contract"
 
 import { CommandBar } from "@/app/command-bar"
 import { ShareContext, useRestoreContext } from "@/app/context-link"
 import { Drawer, type DrawerTab } from "@/app/drawer"
 import { GuideButton, GuideDrawer, GuideLayer, IntroCard, StepBar, useGuide, type GuideHost } from "@/app/guide"
+import { movedText } from "@/app/move"
 import { AddPanel } from "@/app/panel-menus"
 import { PersonaSwitcher, SettingsButton } from "@/app/sign-in-controls"
 import { Stage, type LayoutMotion } from "@/app/stage"
@@ -16,7 +18,7 @@ import { OPEN_LIST, PERSONAS, Tray, type PersonaRun, type QuickControls, type Re
 import { toast, Toasts } from "@/components/ui/toast"
 import { chipFor, contextView, type Chip } from "@/lib/context"
 import { atHolds, openingContext, type At } from "@/lib/guide"
-import { leaves, USE_CASES, type LayoutNode, type UseCaseId } from "@/lib/layout"
+import { leaves, USE_CASES, type Drop, type LayoutNode, type UseCaseId } from "@/lib/layout"
 import { advance, discard, drop, miss, NO_PILLS, type Pills } from "@/lib/pills"
 import { DEGRADED_DELAY_MS, effectiveState, healthOf, lastHello, type Link, type Presence } from "@/lib/presence"
 import { addLeaf, presetTrees, readStoredTrees, removeLeaf, replaceLeaf, sameTree, storedTrees, storeTrees, type Trees } from "@/lib/registry"
@@ -43,9 +45,9 @@ export interface Onboarding {
 
 /** A stage change, kept to show that it touched no other panel. Undo is a change too. */
 export interface RegistryChange {
-  kind: "add" | "remove" | "replace" | "restore" | "reset"
+  kind: "add" | "remove" | "replace" | "restore" | "reset" | "move" | "undo-move"
   uc: UseCaseId
-  /** The panel added, removed or restored, or the one that took another's place; none for a reset. */
+  /** The panel added, removed, restored or moved, or the one that took another's place; none for a reset. */
   id?: string
   replaced?: string
   at: number
@@ -177,8 +179,8 @@ export function Workspace({
   const [drawer, setDrawer] = useState<{ open: boolean; tab: DrawerTab }>({ open: false, tab: "log" })
   const [motion, setMotion] = useState<LayoutMotion>({ seq: 0, animate: false, kind: "switch", at: 0 })
   /** Asks the stage to animate the next layout change, unless the keyboard made it. */
-  const requestMotion = (kind: LayoutMotion["kind"], incoming?: string) =>
-    setMotion((m) => ({ seq: m.seq + 1, animate: document.documentElement.dataset.input !== "key", kind, incoming, at: Date.now() }))
+  const requestMotion = (kind: LayoutMotion["kind"], panel: Pick<LayoutMotion, "incoming" | "moved"> = {}) =>
+    setMotion((m) => ({ seq: m.seq + 1, animate: document.documentElement.dataset.input !== "key", kind, ...panel, at: Date.now() }))
   /** Frames that (re)load now: each one's hello is awaited from `at`. */
   const arrive = (ids: string[], at: number) => {
     if (!ids.length) return
@@ -236,7 +238,7 @@ export function Workspace({
     arrive(joined, at)
     setOnboardings((list) => [...list, ...joined.map((id) => ({ id, replaced: made.replaced, startedAt: at }))])
     setChanges((list) => [...list, { ...made, uc: target, at, others: after.filter((id) => before.includes(id)), joined }])
-    if (target === uc) requestMotion("registry", made.kind === "replace" ? made.id : undefined)
+    if (target === uc) requestMotion("registry", made.kind === "replace" ? { incoming: made.id } : made.kind === "move" || made.kind === "undo-move" ? { moved: made.id } : {})
     return prev
   }
   // The toast's Undo runs after later renders: it commits with the trees as they are then.
@@ -249,7 +251,11 @@ export function Workspace({
   const useCase = USE_CASES.find((u) => u.id === uc)!
   const offerUndo = (title: string, target: UseCaseId, prev: LayoutNode | null, undo: Pick<RegistryChange, "kind" | "id" | "replaced">) => {
     toast.dismiss()
-    toast({ title, duration: 6000, action: { label: "Undo", onAction: () => void latestApply.current(target, prev, undo) } })
+    const onAction = () => {
+      latestApply.current(target, prev, undo)
+      if (undo.kind === "undo-move") announce("Layout restored")
+    }
+    toast({ title, duration: 6000, action: { label: "Undo", onAction } })
   }
   const stageActions = {
     add(id: string) {
@@ -267,6 +273,15 @@ export function Workspace({
       if (!tree) return
       const prev = applyLayout(uc, replaceLeaf(tree, outgoing, incoming), { kind: "replace", id: incoming, replaced: outgoing })
       offerUndo(`Replaced ${titleOf(outgoing)} with ${titleOf(incoming)}`, uc, prev, { kind: "replace", id: outgoing, replaced: incoming })
+    },
+    move(id: string, drop: Drop, next: LayoutNode) {
+      const prev = applyLayout(uc, next, { kind: "move", id })
+      offerUndo(movedText(id, drop, titleOf), uc, prev, { kind: "undo-move", id })
+    },
+    /** A resize is undone where it was made (drag back, double-click): no toast, no entry in the registry. */
+    resize(next: LayoutNode, animate = false) {
+      if (animate) requestMotion("registry")
+      setTrees((all) => ({ ...all, [uc]: next }))
     },
     reset() {
       toast.dismiss()
@@ -604,6 +619,7 @@ export function Workspace({
       return [p.id, chipFor(p.id, view, states.get(p.id), here?.since, here?.link === "offline")]
     })
   )
+  const toPreset = sameTree(tree, presets[uc]) ? null : stageActions.reset
   const stageOrder = (tree ? leaves(tree) : []).flatMap((id) => allowlist.filter((p) => p.id === id))
   return (
     <div className="shell" style={{ "--h-steps": guide.run ? "33px" : "0px" } as CSSProperties}>
@@ -633,7 +649,7 @@ export function Workspace({
         />
         <GuideButton guide={guide} />
         {settings.quick.on && <PersonaSwitcher persona={settings.quick.persona} onChange={switchEveryone} />}
-        <AddPanel candidates={offStage} states={states} useCase={useCase} onAdd={stageActions.add} onReset={sameTree(tree, presets[uc]) ? null : stageActions.reset} />
+        <AddPanel candidates={offStage} states={states} useCase={useCase} onAdd={stageActions.add} onReset={toPreset} />
         <ShareContext uc={uc} pills={pills} onOpen={() => setShareOpened((n) => n + 1)} />
         <SettingsButton mode={settings.quick.on ? "ready" : "required"} onMode={setSignInMode} />
       </header>
@@ -659,7 +675,10 @@ export function Workspace({
         offStage={offStage}
         onRemove={stageActions.remove}
         onReplace={stageActions.replace}
-        onResize={(next) => setTrees((all) => ({ ...all, [uc]: next }))}
+        onResize={stageActions.resize}
+        onMove={stageActions.move}
+        onReset={toPreset}
+        preset={presets[uc]}
       />
       <Drawer
         open={drawer.open}

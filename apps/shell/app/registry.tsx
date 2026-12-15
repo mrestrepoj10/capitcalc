@@ -64,9 +64,14 @@ export function describe(change: RegistryChange, titleOf: (id: string) => string
   if (change.kind === "add") return `Added ${titleOf(change.id!)}`
   if (change.kind === "remove") return `Removed ${titleOf(change.id!)} from ${uc}`
   if (change.kind === "replace") return `Replaced ${titleOf(change.replaced!)} with ${titleOf(change.id!)}`
+  if (change.kind === "move") return `Moved ${titleOf(change.id!)}`
+  if (change.kind === "undo-move") return `Put ${titleOf(change.id!)} back`
   if (change.kind === "restore") return `Restored ${titleOf(change.id!)} to ${uc}`
   return `Reset ${uc} to preset`
 }
+
+/** Whether a change put one panel in or took it out, so the count is of the others. A move keeps every panel, the moved one included. */
+const touchesOne = ({ kind }: RegistryChange) => kind !== "move" && kind !== "undo-move"
 
 /** Re-renders every 100 ms while `on`, for a figure that ticks while it waits. */
 function useTicking(on: boolean) {
@@ -112,7 +117,8 @@ export function ChangeProof({ change, log, allowlist, hasContext, onOpen }: { ch
       )}
       {" · "}
       <span className="num" data-testid="proof-reloaded">
-        {reloaded} of {change.others.length} other {change.others.length === 1 ? "panel" : "panels"} reloaded
+        {reloaded} of {change.others.length} {touchesOne(change) && "other "}
+        {change.others.length === 1 ? "panel" : "panels"} reloaded
       </span>
     </button>
   )
@@ -185,7 +191,7 @@ export function Registry({
             })}
           </tbody>
         </table>
-        <p className="how">Manifests as each panel sent them in panel.hello. Only origins on the allowlist can join. Panels are added, removed and replaced on the stage (+ Panel, and each header&apos;s ⋯); a change touches no other panel.</p>
+        <p className="how">Manifests as each panel sent them in panel.hello. Only origins on the allowlist can join. Panels are added, removed, replaced and moved on the stage (+ Panel, each header and its ⋯); a change touches no other panel.</p>
       </div>
       <div className="dreg-watch" data-testid="stopwatch">
         <h6>Panel onboarding stopwatch</h6>
@@ -230,7 +236,7 @@ export function Registry({
                     <span className="mono">{clock(c.at)}</span>
                     <span>{describe(c, titleOf)}</span>
                     <span className="num">
-                      {reloaded} of {c.others.length} others reloaded
+                      {reloaded} of {c.others.length} {touchesOne(c) ? "others" : "panels"} reloaded
                     </span>
                   </li>
                 )

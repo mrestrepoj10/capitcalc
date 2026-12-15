@@ -1,8 +1,9 @@
 "use client"
 
 import type { PanelState } from "@capitcalc/contract"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type PointerEvent } from "react"
 
+import { MoveGrip } from "@/app/move"
 import { PanelMenu, type PanelActions } from "@/app/panel-menus"
 import { Tip } from "@/app/tip"
 import type { PanelEntry } from "@/app/workspace"
@@ -126,6 +127,7 @@ export function PanelHeader({
   states,
   persona,
   signInFailed,
+  onGrab,
 }: {
   panel: PanelEntry
   state: PanelState | undefined
@@ -137,6 +139,8 @@ export function PanelHeader({
   persona: string | null
   /** Why this panel's last quick sign-in failed, if it did. */
   signInFailed?: string
+  /** A press anywhere on the header but its buttons may become a drag that moves the panel; unset where there is nowhere to move it. */
+  onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
   const auth = health.kind === "offline" ? { key: "refused", label: "Unreachable", initials: "!", title: health.why } : authOf(state)
   // Under Ready sign-in the top bar names the persona; a header names it only where it differs.
@@ -144,8 +148,17 @@ export function PanelHeader({
   const word = signInFailed ? "failed" : chip.state === "not-shown" ? "not shown" : persona !== null && auth.key === "signed-out" ? "signed out" : null
   const hideWho = quiet || (persona !== null && auth.key === "signed-out")
   return (
-    <header className="phead">
-      <span className="ptitle">{panel.title}</span>
+    <header className="phead" onPointerDown={onGrab} tabIndex={onGrab && -1}>
+      {onGrab ? (
+        <Tip label="Drag to move">
+          <span className="pgrab" data-testid={`grab-${panel.id}`}>
+            <MoveGrip />
+            <span className="ptitle">{panel.title}</span>
+          </span>
+        </Tip>
+      ) : (
+        <span className="ptitle">{panel.title}</span>
+      )}
       <Trust id={panel.id} state={state} health={health} />
       <SyncState id={panel.id} chip={chip} word={word} />
       <span className="grow" />
