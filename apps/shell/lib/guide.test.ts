@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { atHolds, GUIDE, move, openingContext, rfpLabel, runnable, sameTarget, start, storyStart, type Step } from "./guide"
+import { atHolds, GUIDE, move, openingContext, rfpLabel, runnable, sameTarget, skipped, start, storyStart, tick, type Step } from "./guide"
 import { USE_CASES } from "./layout"
 
 const seed = join(__dirname, "../../../packages/seed/data")
@@ -30,6 +30,23 @@ describe("the guide's steps", () => {
     for (const g of GUIDE) expect(g.outcome).not.toMatch(/chevron/i)
   })
 
+  it("asks for each step in 9 words or fewer, and never has the guide perform a write", () => {
+    const writes = ["submit", "edit", "complete", "approve", "save-progress", "propose", "notify", "receive-drop", "rerun", "escalate", "agree"]
+    for (const g of GUIDE)
+      for (const s of runnable(g)) {
+        const where = `${g.uc} ${rfpLabel(s)} ${s.title}`
+        expect(words(s.ask.text), where).toBeGreaterThan(0)
+        expect(words(s.ask.text), where).toBeLessThanOrEqual(9)
+        const anchor = "panel" in s.target ? s.target.anchor : undefined
+        if (anchor && writes.includes(anchor)) expect(s.auto.kind, where).toBe("turn")
+        else expect(s.auto.kind, where).not.toBe("turn")
+        // What the shell selects for a step is what completes it.
+        if (s.auto.kind === "select") expect(s.done.kind === "select" && sameTarget(s.done.target, s.auto.at.target), where).toBe(true)
+        if (s.auto.kind === "perform") expect(s.done.kind, where).toBe("activated")
+      }
+    expect(GUIDE.map((g) => runnable(g).filter((s) => s.auto.kind === "turn").length)).toEqual([2, 2, 1, 7, 2])
+  })
+
   it("lists the steps not in this build, as docs/tour/README.md does, and runs every other one", () => {
     const notBuilt = all.filter(([, s]) => s.built === false).map(([, s]) => `${s.rfp} ${s.n}`)
     expect(notBuilt).toEqual(["3.3 7a", "3.3 8", "3.5 7", "3.5 8"])
@@ -54,7 +71,7 @@ describe("the guide's steps", () => {
     const activities = new Set(rows("schedule/schedule_activities.jsonl").map((r) => r.activityId))
     const held = { tag: tags, document: documents, system: systems, activity: activities, order: new Set() } as Record<string, Set<unknown>>
     for (const [uc, s] of all) {
-      const targets = [s.at?.target, s.do?.kind === "select" ? s.do.at.target : undefined, s.done.kind === "select" ? s.done.target : undefined]
+      const targets = [s.at?.target, s.auto.kind === "select" ? s.auto.at.target : undefined, s.done.kind === "select" ? s.done.target : undefined]
       for (const t of targets) if (t) expect(held[t.kind]!.has(t.id), `${uc} ${rfpLabel(s)}: ${t.kind} ${t.id}`).toBe(true)
     }
   })
@@ -99,6 +116,16 @@ describe("the run", () => {
     expect(run.finished).toBe(true)
     run = move(run, { kind: "back" })
     expect(run).toMatchObject({ finished: false, step: runnable(GUIDE[0]!).length - 1 })
+  })
+
+  it("counts a step moved past without its event as skipped, never as done", () => {
+    let run = start("uc0")
+    run = move(tick(run, 0), { kind: "done" })
+    run = move(run, { kind: "next" })
+    expect(run.done).toEqual([0])
+    expect(skipped(run)).toBe(2)
+    expect(skipped(tick(tick(run, 1), 2))).toBe(0)
+    expect(start("uc0").done).toEqual([])
   })
 
   it("reads a system by its code, as the panels send it", () => {

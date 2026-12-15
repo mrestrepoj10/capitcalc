@@ -516,7 +516,6 @@ export function Workspace({
       const s = states.get(id)
       return s?.phase === "connected" && s.status?.auth.state === "signed-in" ? s.status.auth.persona.displayName : null
     },
-    addPanel: (id) => stageActions.add(id),
     broker,
     log: snapshot.log,
     states,

@@ -1,6 +1,8 @@
 // Presentation settings. Held above the workspace, so a reset keeps them.
 import type { PersonaKey } from "@capitcalc/contract"
 
+import type { Mode } from "@/lib/play"
+
 /**
  * Sign-in. Ready (the default): on first load the shell names a persona to every panel and each
  * app signs itself in inside its frame, through its own server (quick sign-in), so a first-time
@@ -53,3 +55,20 @@ export function storeSignInMode(mode: SignInMode) {
 
 /** The persona a panel signs in as under quick sign-in. */
 export const quickPersona = (quick: QuickSignIn, panel: string): PersonaKey => quick.overrides[panel] ?? quick.persona
+
+const GUIDE_KEY = "capitcalc.guide.mode"
+
+/** How the guide runs, as this browser keeps it: Hands-on unless Autoplay was chosen. */
+export function readGuideMode(): Mode {
+  try {
+    return localStorage.getItem(GUIDE_KEY) === "autoplay" ? "autoplay" : "hands-on"
+  } catch {
+    return "hands-on"
+  }
+}
+
+export function storeGuideMode(mode: Mode) {
+  try {
+    localStorage.setItem(GUIDE_KEY, mode)
+  } catch {}
+}
