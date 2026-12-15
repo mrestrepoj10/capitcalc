@@ -48,6 +48,8 @@ export function ScheduleApp({
   const hydrated = useHydrated()
   const pendingTarget = useRef<SelectionTarget | null>(null)
   const selectedRef = useRef<string | null>(null)
+  /** Bumped by every selection received and by a clear: an answer to an older one is dropped. */
+  const turn = useRef(0)
 
   const tree = useMemo(() => (overview ? buildTree(overview) : null), [overview])
   const current = overview?.projects.find((p) => p.version === "current") ?? null
@@ -108,8 +110,10 @@ export function ScheduleApp({
   const apply = useCallback(
     async (target: SelectionTarget): Promise<SelectResult> => {
       if (!tree) return { handled: false, reason: "the schedule is still loading" }
+      const mine = ++turn.current
       if (target.kind === "tag") {
         const res = await getJson<{ tag: string; activities: string[] }>(`/api/tags/${encodeURIComponent(target.id)}`)
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         if (!res.ok && res.status !== 404) return { handled: false, reason: `Primavera could not load ${target.id}: ${res.error}`.slice(0, 200) }
         const ids = res.ok ? res.body.activities.filter((id) => tree.byId.has(id)) : []
         if (!ids.length) {
@@ -171,6 +175,15 @@ export function ScheduleApp({
         return { handled: false, reason: "not signed in to Primavera; selection kept for after sign-in" }
       }
       return apply(target)
+    },
+    onClear: () => {
+      turn.current++
+      pendingTarget.current = null
+      setContext(null)
+      selectedRef.current = null
+      setSelected(null)
+      setDetail(null)
+      setNote(null)
     },
   })
 

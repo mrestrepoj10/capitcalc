@@ -95,6 +95,16 @@ export function EclApp({
       }
       return openTag(target.id, selection.attribute ?? null)
     },
+    onClear: () => {
+      turn.current++
+      pending.current?.settle?.({ handled: false, reason: "the context was cleared before a sign-in" })
+      pending.current = held.current = null
+      setContext(null)
+      setContextAttribute(null)
+      setOpen(null)
+      setAttribute(null)
+      setNotice(null)
+    },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {

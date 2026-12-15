@@ -246,6 +246,17 @@ export function TrackingApp({
       }
       return apply(target, summary)
     },
+    onClear: () => {
+      turn.current++
+      pending.current = null
+      setContext(null)
+      setOnlyContext(false)
+      setDetail(null)
+      setActivity(null)
+      setSubsystem(null)
+      setPo(null)
+      setNote(null)
+    },
   })
 
   const {

@@ -87,6 +87,8 @@ export function TwinApp({
   const follow = useRef<(subsystem: string | null) => void>(() => {})
   const [overlay, setOverlay] = useState<ShownOverlay | null>(null)
   const overlayTurn = useRef(0)
+  /** The scope of the overlay last asked for, painted yet or not; null once it is taken off. */
+  const overlayAsked = useRef<Scope | null>(null)
   const overlayData = useRef(new Map<OverlayId, Promise<OverlayData | null>>())
   /** What the shell shows: the use case on screen, and whether this panel is on its stage. */
   const shellView = useRef<View | null>(null)
@@ -216,6 +218,7 @@ export function TwinApp({
   const showOverlay = useCallback(
     async (id: OverlayId | null, scope: Scope): Promise<string | null> => {
       const mine = ++overlayTurn.current
+      overlayAsked.current = id ? scope : null
       const loaded = await scene.current
       if (!loaded) return "the 3D model is not loaded"
       if (!id) {
@@ -298,6 +301,7 @@ export function TwinApp({
       setFocus({ kind: "group", scope: painted })
       if (shown) {
         const failed = await showOverlay(shown, painted)
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         if (failed) return { handled: false, reason: failed }
       }
       await shownBy(loaded.frame({ subsystems: framedSubsystems(painted) }, { fly, since, reducedMotion: reducedMotion() }), since, { system: id }, fly)
@@ -381,6 +385,20 @@ export function TwinApp({
       const fly = readViewerPrefs().zoomToSelection
       if (target.kind === "activity") return showActivity(target.id, since, fly)
       return target.kind === "system" ? showSystem(target.id, since, fly) : showTag(target.id, { fly, since })
+    },
+    // The camera stays where it is, and so do an overlay opened here and the 4D timeline.
+    onClear: () => {
+      turn.current++
+      pending.current = last.current = null
+      setFocus(null)
+      setBanner(null)
+      setPicker(null)
+      setCard(null)
+      void scene.current?.then((loaded) => {
+        loaded?.halt()
+        loaded?.clear()
+      })
+      if (overlayAsked.current && overlayAsked.current.kind !== "model") void showOverlay(null, { kind: "model" })
     },
     onView: (next) => {
       const was = shellView.current

@@ -135,6 +135,14 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
       }
       return openTag(target.id, selection.attribute ?? null, run)
     },
+    onClear: () => {
+      turn.current++
+      pending.current = null
+      setContext(null)
+      setOnlyContext(false)
+      setSelected(null)
+      setNote(null)
+    },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {

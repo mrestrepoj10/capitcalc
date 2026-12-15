@@ -42,6 +42,9 @@ function shellKey(e: KeyboardEvent): Shortcut["shortcut"] | null {
   return null
 }
 
+/** The command bar's other shortcut, Cmd+K or Ctrl+K: it types nothing, so it counts from a field too. */
+const isSearchChord = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k"
+
 /** How often the guide's control is looked for while the shell asks: cheap, and quick enough to follow a scroll. */
 const GUIDE_POLL_MS = 200
 
@@ -124,8 +127,8 @@ async function run(command: Command, signedIn: boolean): Promise<Outcome> {
 
 /**
  * Speaks the context contract from inside a framed source app: hello on load, status on
- * every auth change, an ack for every selection it receives (once `onSelect` settles), a
- * result for every shell command, and the shell's shortcuts when they are pressed in here.
+ * every auth change, an ack for every selection it receives (once `onSelect` settles) and for
+ * every clear, a result for every shell command, and the shell's shortcuts when they are pressed in here.
  * Outside a frame it is inert.
  */
 export function usePanel({
@@ -135,6 +138,7 @@ export function usePanel({
   shellOrigin,
   status,
   onSelect,
+  onClear,
   onView,
 }: {
   id: string
@@ -144,18 +148,25 @@ export function usePanel({
   status: PanelStatus
   /** `selection` carries what the target came with, such as the attribute it is about. */
   onSelect: (target: SelectionTarget, selection: Selection) => SelectResult | Promise<SelectResult>
+  /**
+   * The workspace holds no shared context any more: show what the app shows with nothing selected,
+   * and forget a selection kept for a later sign-in or still being looked up.
+   */
+  onClear: () => void
   /** Given, the panel subscribes to shell.view: the use case on screen and whether it is on the stage. */
   onView?: (view: View) => void
 }) {
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
   const handler = useRef(onSelect)
+  const clearHandler = useRef(onClear)
   const viewHandler = useRef(onView)
   const hearsView = Boolean(onView)
   const signedIn = useRef(status.auth.state === "signed-in")
   const latestStatus = useRef(status)
   useEffect(() => {
     handler.current = onSelect
+    clearHandler.current = onClear
     viewHandler.current = onView
     signedIn.current = status.auth.state === "signed-in"
     latestStatus.current = status
@@ -164,7 +175,7 @@ export function usePanel({
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "shell.command", "guide.locate", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "context.clear", "shell.command", "guide.locate", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
     client.current = c
     let stopGuide = () => {}
     const stop = c.onMessage((envelope) => {
@@ -178,6 +189,9 @@ export function usePanel({
         void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
         )
+      } else if (envelope.topic === "context.clear") {
+        clearHandler.current()
+        c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, handled: true })
       } else if (envelope.topic === "shell.view") {
         viewHandler.current?.(envelope.payload)
       } else if (envelope.topic === "shell.command" && envelope.payload.command === "report-status") {
@@ -193,6 +207,18 @@ export function usePanel({
       if (isTrayShortcut(e)) {
         e.preventDefault()
         c.send("shell.shortcut", { shortcut: "presenter-tray" })
+        return
+      }
+      if (isSearchChord(e)) {
+        // Added now, so it runs after every handler the app has: one that used the key (Falkor's own
+        // search) keeps it, and the browser's own use of it is stopped while it still can be.
+        const last = (late: KeyboardEvent) => {
+          if (late !== e || late.defaultPrevented) return
+          late.preventDefault()
+          if (!late.repeat) c.send("shell.shortcut", { shortcut: "command-bar" })
+        }
+        addEventListener("keydown", last)
+        setTimeout(() => removeEventListener("keydown", last))
         return
       }
       const shortcut = shellKey(e)

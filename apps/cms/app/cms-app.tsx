@@ -56,6 +56,8 @@ export function CmsApp({
   const signedIn = session.state === "signed-in"
   const pendingTarget = useRef<SelectionTarget | Initial | null>(initial)
   const contextTag = useRef<string | null>(null)
+  /** Bumped by every selection received and by a clear: an answer to an older one is dropped. */
+  const turn = useRef(0)
 
   const status: PanelStatus = {
     auth: signedIn ? { state: "signed-in", persona: { displayName: session.displayName } } : { state: "signed-out" },
@@ -115,9 +117,11 @@ export function CmsApp({
   const apply = useCallback(
     async (target: SelectionTarget | Initial): Promise<SelectResult> => {
       setLink(null)
+      const mine = ++turn.current
       if (target.kind === "tag") {
         contextTag.current = target.id
         const res = await getJson<CmsRecords>(recordsUrl({ kind: "tag", id: target.id }))
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         if (!res.ok) return { handled: false, reason: `the CMS could not load ${target.id}: ${res.error}` }
         if (!res.body.checksheets.length && !res.body.punch.length) {
           setNote({ tone: "info", text: `The CMS holds no check sheets or punch items for ${target.id}. Completion is not inferred.` })
@@ -140,6 +144,7 @@ export function CmsApp({
           return { handled: false, reason: `no CMS sub-system or system matches ${target.id}` }
         }
         await enter(next)
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         setNote(null)
         setView("systems")
         choose(next.kind === "subsystem" ? { kind: "subsystem", id: next.id } : null)
@@ -149,12 +154,14 @@ export function CmsApp({
       if (target.kind === "itr" || target.kind === "punch") {
         const url = target.kind === "itr" ? `/api/checksheets/${encodeURIComponent(target.id)}` : `/api/punch/${encodeURIComponent(target.id)}`
         const res = await getJson<CmsChecksheetDetail | CmsPunchDetail>(url)
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         if (!res.ok) {
           setNote({ tone: "info", text: `No ${target.kind === "itr" ? "check sheet" : "punch item"} ${target.id} in the CMS.` })
           return { handled: false, reason: res.error }
         }
         const record = "checksheet" in res.body ? res.body.checksheet : res.body.punch
         await enter({ kind: "tag", id: record.tag })
+        if (mine !== turn.current) return { handled: false, reason: "a later selection replaced this one" }
         if ("checksheet" in res.body ? res.body.checksheet.status === "Complete" : res.body.punch.status === "Closed") setIncludeCompleted(true)
         setView(target.kind === "itr" ? "checksheets" : "punch")
         choose({ kind: target.kind, id: target.id })
@@ -177,6 +184,19 @@ export function CmsApp({
         return { handled: false, reason: "not signed in to the CMS; selection kept for after sign-in" }
       }
       return apply(target)
+    },
+    onClear: () => {
+      turn.current++
+      pendingTarget.current = null
+      contextTag.current = null
+      scopeRef.current = null
+      setScope(null)
+      setRecords(null)
+      choose(null)
+      setNote(null)
+      setLink(null)
+      // Check sheets and punch items are a tag's or a sub-system's; with neither, the CMS opens on its systems.
+      setView((v) => (v === "approvals" ? v : "systems"))
     },
   })
 

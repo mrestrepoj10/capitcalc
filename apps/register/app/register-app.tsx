@@ -170,6 +170,13 @@ export function RegisterApp({
       }
       return applySelection(target, rows, selection.attribute ?? null)
     },
+    onClear: () => {
+      pendingSelection.current = held.current = null
+      setAttributeFocus(null)
+      setDocumentContext(null)
+      setNote(null)
+      select(null)
+    },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {

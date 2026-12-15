@@ -118,6 +118,14 @@ export function FalkorApp({
       }
       return show(target.id)
     },
+    // The view on screen stays, as the 3D camera does.
+    onClear: () => {
+      turn.current++
+      pending.current = null
+      setShown(null)
+      setNotice(null)
+      setPicker(null)
+    },
   })
 
   /** A tag chosen here: show it and make it the shared context, so the 3D panel flies to it. */

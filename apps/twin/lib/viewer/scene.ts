@@ -98,6 +98,8 @@ export interface Scene {
    */
   show(target: Target, options: { fly: boolean; since: number; reducedMotion: boolean }): Motion
   clear(): void
+  /** Stops a flight where the camera is, one a selection asked for and has not started included. */
+  halt(): void
   /**
    * Draws elements by `colourOf`: tinted ("#rrggbb"), in their own material, or ghosted (faint,
    * and clicks go through them); an element it gives nothing is dimmed like the rest of a
@@ -261,6 +263,7 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   const unit = 1 / (model.getUnitScale() || 1)
   const toScene = (p: readonly number[]) => new THREE.Vector3(p[0]! * unit - offset.x, p[1]! * unit - offset.y, p[2]! * unit - offset.z)
   let move = 0 // bumped by every camera move; a frame of an older move stops it
+  let halts = 0 // bumped by halt(); a flight asked for before it never starts
 
   let onScreen = true
   const waiting = new Set<() => void>()
@@ -703,9 +706,11 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
   /** After a selection: the frame that draws it, then the flight to frame these objects (none: no flight). */
   function travel(dbIds: number[], since: number, reducedMotion: boolean, room: Room = "group", covered = 0): Motion {
     const turn = dbIds.length ? move + 1 : move
+    const asked = halts
     const drawnAt = drawn()
     const settled = drawnAt.then(async (highlighted) => {
       const at = (settledAt: number, completed: boolean, steps: number) => ({ highlighted: highlighted - since, settled: settledAt - since, completed, steps })
+      if (asked !== halts) return at(highlighted, false, 0)
       const destination = dbIds.length ? framing(dbIds, room, covered) : null
       if (!destination) return at(highlighted, true, 0)
       if (!nav.getCamera().isPerspective) nav.toPerspective()
@@ -785,6 +790,10 @@ export async function createScene(element: HTMLElement, urn: string, events: Sce
     },
     clear() {
       select([])
+    },
+    halt() {
+      halts++
+      move++
     },
     elements,
     async paint(colourOf) {

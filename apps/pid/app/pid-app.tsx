@@ -164,6 +164,15 @@ export function PidApp({
       }
       return applySelection(target, index, selection.attribute ?? null)
     },
+    onClear: () => {
+      pending.current = null
+      setView({ kind: "list" })
+      setFocus(null)
+      setAttribute(null)
+      setBubble(null)
+      setFinding(false)
+      setNote(null)
+    },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {

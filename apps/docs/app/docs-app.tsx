@@ -175,6 +175,15 @@ export function DocsApp({
       }
       return applySelection(target, rows, selection.attribute ?? null)
     },
+    onClear: () => {
+      pendingSelection.current = held.current = null
+      setTagContext(null)
+      setGroupContext(null)
+      setFocus(null)
+      setListHidden(false)
+      setNote(null)
+      void select(null)
+    },
   })
 
   const { signIn, signOut, error: signInError } = usePopupSignIn(SIGNIN_MESSAGE, async (next) => {
