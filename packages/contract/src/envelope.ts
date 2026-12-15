@@ -28,6 +28,7 @@ export const Topic = z.enum([
   "panel.hello",
   "panel.status",
   "context.select",
+  "context.clear",
   "context.ack",
   "shell.command",
   "command.result",
@@ -96,6 +97,14 @@ export const Selection = z.strictObject({
 })
 export type Selection = z.infer<typeof Selection>
 
+/**
+ * The workspace holds no shared context any more: the panel lets go of the one it shows or keeps
+ * for a later sign-in. There is nothing to carry. Answered with a context.ack of this message's id.
+ */
+export const Clear = z.strictObject({})
+export type Clear = z.infer<typeof Clear>
+
+/** A panel's answer to a context.select or a context.clear: `selection` is that message's id. */
 export const Ack = z.discriminatedUnion("handled", [
   z.strictObject({ selection: MessageId, panel: PanelId, handled: z.literal(true) }),
   z.strictObject({
@@ -214,6 +223,7 @@ export const Envelope = z.discriminatedUnion("topic", [
   z.strictObject({ ...header, topic: z.literal("panel.hello"), payload: PanelManifest }),
   z.strictObject({ ...header, topic: z.literal("panel.status"), payload: PanelStatus }),
   z.strictObject({ ...header, topic: z.literal("context.select"), payload: Selection }),
+  z.strictObject({ ...header, topic: z.literal("context.clear"), payload: Clear }),
   z.strictObject({ ...header, topic: z.literal("context.ack"), payload: Ack }),
   z.strictObject({ ...header, topic: z.literal("shell.command"), payload: Command }),
   z.strictObject({ ...header, topic: z.literal("command.result"), payload: CommandResult }),

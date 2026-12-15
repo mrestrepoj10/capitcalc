@@ -98,6 +98,7 @@ describe("parseEnvelope", () => {
 
   it("refuses unknown topics, extra fields and illegal combinations", () => {
     const bad = [
+      { ...select(REGISTER), topic: "context.reset" },
       { ...select(REGISTER), topic: "context.clear" },
       { ...select(REGISTER), token: "abc" },
       { ...select(REGISTER), payload: { ...select(REGISTER).payload, sessionToken: "abc" } },
@@ -230,6 +231,45 @@ describe("broker", () => {
         { id: DOCS, origin: REGISTER_ORIGIN, frame },
       ])
     ).toThrow()
+  })
+})
+
+describe("context.clear", () => {
+  const clearing = { subscribes: ["context.select", "context.clear"] } satisfies Partial<PanelManifest>
+
+  it("carries nothing: an empty payload parses; a target, a reason or a credential in it is refused", () => {
+    const envelope = createEnvelope(SHELL_ID, "context.clear", {})
+    expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    for (const payload of [{ target: { kind: "tag", id: "SCS-P-2101A" } }, { reason: "done" }, { token: "abc" }]) {
+      expect(parseEnvelope({ ...envelope, payload }).ok).toBe(false)
+    }
+  })
+
+  it("reaches only the panels that subscribed, so one that does not know it yet is sent nothing", () => {
+    const { broker, register, docs, fromRegister, fromDocs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER, clearing)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS)))
+    const envelope = broker.send("context.clear", {})
+    expect(register.received).toEqual([{ message: envelope, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([])
+    expect(lastLog()).toMatchObject({ kind: "relayed", to: [REGISTER] })
+  })
+
+  it("is acknowledged like a selection, by the message's id", () => {
+    const { broker, fromRegister, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER, clearing)))
+    const { id } = broker.send("context.clear", {})
+    fromRegister(createEnvelope(REGISTER, "context.ack", { selection: id, panel: REGISTER, handled: true }))
+    expect(lastLog()).toMatchObject({ kind: "relayed", envelope: { topic: "context.ack", payload: { selection: id, handled: true } } })
+  })
+
+  it("is the shell's alone: a panel that sends one is refused, so no panel clears another", () => {
+    const { docs, fromRegister, fromDocs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER, clearing)))
+    fromDocs(createEnvelope(DOCS, "panel.hello", manifest(DOCS, clearing)))
+    fromRegister(createEnvelope(REGISTER, "context.clear", {}))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: REGISTER, reason: '"context.clear" is sent only by the shell' })
+    expect(docs.received).toEqual([])
   })
 })
 

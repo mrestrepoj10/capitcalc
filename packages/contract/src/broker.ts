@@ -48,7 +48,7 @@ export interface InboundMessage {
 export const SHELL_ID = PanelId.parse("shell")
 
 /** Topics only the shell sends. A panel that sends one is refused. */
-export const SHELL_TOPICS = ["shell.command", "shell.view", "guide.locate"] as const satisfies readonly Topic[]
+export const SHELL_TOPICS = ["context.clear", "shell.command", "shell.view", "guide.locate"] as const satisfies readonly Topic[]
 export type ShellTopic = (typeof SHELL_TOPICS)[number] | "context.select"
 /** Topics a panel addresses to the shell alone: logged, never relayed to another panel. */
 const TO_SHELL: readonly Topic[] = ["command.result", "shell.shortcut", "guide.anchor"]
