@@ -317,6 +317,36 @@ describe("guide anchors", () => {
     for (const data of bad) expect(parseEnvelope(data)).toMatchObject({ ok: false, refusal: { code: "invalid" } })
   })
 
+  it("parses a perform, its two answers and engaged, and refuses a value, a place or a reason of the panel's own", () => {
+    const perform = createEnvelope(SHELL_ID, "guide.perform", { anchor: SUBMIT })
+    const pressed = createEnvelope(REGISTER, "guide.anchor", { request: perform.id, anchor: SUBMIT, state: "activated" })
+    const declined = (["not-allowed", "not-shown", "busy"] as const).map((reason) => createEnvelope(REGISTER, "guide.anchor", { request: perform.id, anchor: SUBMIT, state: "declined", reason }))
+    const engaged = createEnvelope(REGISTER, "guide.anchor", { request: perform.id, anchor: SUBMIT, state: "engaged" })
+    for (const envelope of [perform, pressed, ...declined, engaged]) expect(parseEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual({ ok: true, envelope })
+    const bad = [
+      { ...perform, payload: { anchor: null } },
+      { ...perform, payload: { anchor: SUBMIT, value: "125" } },
+      { ...declined[0], payload: { ...declined[0]!.payload, reason: "the button is red" } },
+      { ...declined[0], payload: { request: perform.id, anchor: SUBMIT, state: "declined" } },
+      { ...engaged, payload: { ...engaged.payload, key: "a" } },
+    ]
+    for (const data of bad) expect(parseEnvelope(data)).toMatchObject({ ok: false, refusal: { code: "invalid" } })
+  })
+
+  it("asks only a panel that subscribed to perform, takes its answer for the shell alone, and refuses a perform from a panel", () => {
+    const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
+    fromRegister(createEnvelope(REGISTER, "panel.hello", manifest(REGISTER, { subscribes: ["guide.locate", "guide.perform"] })))
+    fromDocs(createEnvelope(DOCS, "panel.hello", withGuide(DOCS)))
+    const perform = broker.send("guide.perform", { anchor: SUBMIT }, [REGISTER, DOCS])
+    expect(register.received).toEqual([{ message: perform, targetOrigin: REGISTER_ORIGIN }])
+    expect(docs.received).toEqual([])
+    fromRegister(createEnvelope(REGISTER, "guide.anchor", { request: perform.id, anchor: SUBMIT, state: "declined", reason: "not-allowed" }))
+    expect(lastLog()).toMatchObject({ kind: "relayed", to: [], envelope: { topic: "guide.anchor", payload: { state: "declined" } } })
+    fromDocs(createEnvelope(DOCS, "guide.perform", { anchor: SUBMIT }))
+    expect(lastLog()).toMatchObject({ kind: "refused", panel: DOCS, reason: expect.stringContaining("only by the shell") })
+    expect(register.received).toHaveLength(1)
+  })
+
   it("asks only a panel that subscribed, takes its answers for the shell alone, and refuses a locate from a panel", () => {
     const { broker, fromRegister, fromDocs, register, docs, lastLog } = setup()
     fromRegister(createEnvelope(REGISTER, "panel.hello", withGuide(REGISTER)))

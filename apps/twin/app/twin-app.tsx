@@ -54,6 +54,9 @@ type Shown = { kind: "tag" | "system" | "activity"; id: string }
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const tagId = (tag: string) => TagId.parse(tag)
 
+/** The scenario the guide's story compares with (RFP 3.3 steps 3 to 6). */
+const GUIDE_SCENARIO: VersionKey = "S1"
+
 export function TwinApp({
   shellOrigin,
   initialSession,
@@ -410,6 +413,7 @@ export function TwinApp({
         void showOverlay(null, { kind: "model" })
       }
     },
+    perform: { conflict: performConflict, compare: performCompare },
   })
 
   const select = useCallback(
@@ -586,11 +590,43 @@ export function TwinApp({
   /** A conflict opened in the review: drawn in the model, and the camera frames its work. */
   function reviewConflict(id: string, since: number) {
     setConflictPick(id)
-    const conflict = data?.conflicts.find((c) => c.id === id)
-    if (!conflict || !data || !ready) return
-    void ready.frame(groupOf(data, conflict.activities), { fly: true, since, reducedMotion: reducedMotion() }).settled.then((t) => {
+    const t = shown.current?.data.timeline
+    const conflict = t?.conflicts.find((c) => c.id === id)
+    if (!conflict || !t || !ready) return
+    void ready.frame(groupOf(t, conflict.activities), { fly: true, since, reducedMotion: reducedMotion() }).settled.then((t) => {
       if (t.completed) performance.measure("twin:conflict-to-settled", { start: since, duration: t.settled, detail: { conflict: id, steps: t.steps } })
     })
+  }
+
+  /** The 4D schedule for what the guide asks of it: shown, standing still, on the current version; with the conflict What-if S1 resolves. */
+  async function guideReview() {
+    if (shown.current?.id !== "schedule") await showOverlay("schedule", { kind: "model" })
+    const playing = document.querySelector<HTMLElement>('[data-guide="play"][aria-pressed="true"]')
+    if (playing) {
+      playing.click()
+      // Its last day is committed on the next render; what the guide asks for comes after it.
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    const now = shown.current
+    const t = now?.data.timeline
+    const conflict = t?.conflicts.find((c) => c.resolvedBy === GUIDE_SCENARIO)
+    if (!now?.when || !t || !conflict) throw new Error("the 4D schedule is not shown")
+    return { t, when: { ...now.when, version: "current" as const }, conflict }
+  }
+
+  /** The conflict is listed only while the timeline stands inside it, so the guide's press moves there first. */
+  async function performConflict() {
+    const { when, conflict } = await guideReview()
+    const inside = conflict.from <= when.day && when.day <= conflict.to
+    commitWhen(inside ? when : { ...when, day: conflict.from })
+    reviewConflict(conflict.id, performance.now())
+  }
+
+  /** Compare is a list to choose from: the guide asks for the scenario that resolves the conflict, at a date where the two differ. */
+  async function performCompare() {
+    const { t, when, conflict } = await guideReview()
+    commitWhen(differences(t, when, GUIDE_SCENARIO).length ? when : { ...when, day: conflict.from })
+    setCompare(GUIDE_SCENARIO)
   }
 
   // Ghost others holds for every selection while on, whatever shows it.

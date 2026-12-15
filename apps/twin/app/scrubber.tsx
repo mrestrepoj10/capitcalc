@@ -310,6 +310,7 @@ export function Scrubber({
           aria-pressed={playing}
           data-testid="scrub-play"
           data-guide="play"
+          data-guide-auto
           className="grid size-6 place-items-center rounded transition-[background-color,transform] hover:bg-white/10 active:scale-[0.94]"
         >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
@@ -343,6 +344,7 @@ export function Scrubber({
               onClick={() => switchRange(r)}
               data-testid={`range-${r}`}
               data-guide={r === "month" ? "look-ahead" : undefined}
+              data-guide-auto={r === "month" || undefined}
               className={cn(
                 "h-6 rounded px-2 text-[11.5px] whitespace-nowrap text-white/70 transition-[background-color,color,transform] duration-150 hover:text-white active:scale-[0.97]",
                 range === r && "bg-white/15 text-white"

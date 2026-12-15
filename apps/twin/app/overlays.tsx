@@ -175,9 +175,10 @@ export function Toolbar({
       onClick={onClick}
       {...keyboardPress}
       data-testid={testId}
-      // The guide's ids: the 4D overlay leads to its look-ahead; the material overlay is UC4's first control.
-      data-guide={testId === "overlay-schedule" ? "look-ahead" : testId === "overlay-materials" ? "late-material" : undefined}
+      // The guide's ids: the 4D overlay leads to its controls while it is off; the material overlay is UC4's first control.
+      data-guide={testId === "overlay-schedule" && !pressed ? "look-ahead play conflict compare" : testId === "overlay-materials" ? "late-material" : undefined}
       data-guide-lead={testId === "overlay-schedule" || undefined}
+      data-guide-auto={testId === "overlay-schedule" || testId === "overlay-materials" || undefined}
       className={cn("grid size-7 place-items-center rounded hover:bg-white/10", press, pressed && "bg-white/15 text-white")}
     >
       {icon}

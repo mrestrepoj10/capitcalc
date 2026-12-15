@@ -3,8 +3,8 @@
 import {
   createPanelClient,
   PanelId,
+  type GuideAnchor,
   type GuideAnchorId,
-  type GuideRect,
   type Command,
   type CommandResult,
   type MessageId,
@@ -48,19 +48,30 @@ const isSearchChord = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shift
 /** How often the guide's control is looked for while the shell asks: cheap, and quick enough to follow a scroll. */
 const GUIDE_POLL_MS = 200
 
+/** One answer to the guide, without the request it answers and the control it is about. */
+type GuideAnswer = GuideAnchor extends infer A ? (A extends GuideAnchor ? Omit<A, "request" | "anchor"> : never) : never
+
+/** How long a control that its lead opens may take to come up. */
+const LEAD_CAP_MS = 5000
+/** A person at work in the panel is reported at most this often. */
+const ENGAGED_EVERY_MS = 1000
+
+/** The control the guide names, else the one that leads to it. */
+const guideControl = (selector: string) => document.querySelector<HTMLElement>(`${selector}:not([data-guide-lead])`) ?? document.querySelector<HTMLElement>(selector)
+
 /**
  * The guide asked where one of this app's controls is (`data-guide` lists its ids, space separated). Until asked
- * again, says where it is each time that changes (or that it is not shown), and that it was used
- * each time it is clicked. A control that leads to it (`data-guide-lead`, such as the pencil that
+ * again, says where it is each time that changes (or that it is not shown), that it was used
+ * each time it is clicked, and that a person is at work in this panel (a pointer or a key, never which). A control that leads to it (`data-guide-lead`, such as the pencil that
  * opens the field whose submit is the anchor) stands in while the control itself is not there,
  * and a click on it is not the control used. Returns the stop.
  */
-function watchAnchor(anchor: GuideAnchorId, report: (answer: { state: "shown"; rect: GuideRect } | { state: "not-shown" } | { state: "activated" }) => void) {
+function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => void) {
   const selector = `[data-guide~="${anchor}"]`
   let last = ""
   let revealed: Element | null = null
   const look = () => {
-    const el = document.querySelector(`${selector}:not([data-guide-lead])`) ?? document.querySelector(selector)
+    const el = guideControl(selector)
     // A control scrolled out of its pane is brought into view once, by the pane alone (never the shell's page).
     if (el && el !== revealed) {
       revealed = el
@@ -79,13 +90,50 @@ function watchAnchor(anchor: GuideAnchorId, report: (answer: { state: "shown"; r
     const hit = e.target instanceof Element ? e.target.closest(selector) : null
     if (hit && !hit.hasAttribute("data-guide-lead")) report({ state: "activated" })
   }
+  let engagedAt = -Infinity
+  const onInput = (e: Event) => {
+    // A press the app makes itself is no person's, and Escape has its own word to the shell.
+    if (!e.isTrusted || (e instanceof KeyboardEvent && e.key === "Escape") || e.timeStamp - engagedAt < ENGAGED_EVERY_MS) return
+    engagedAt = e.timeStamp
+    report({ state: "engaged" })
+  }
   look()
   const timer = setInterval(look, GUIDE_POLL_MS)
   addEventListener("click", onClick, true)
+  addEventListener("pointerdown", onInput, true)
+  addEventListener("keydown", onInput, true)
   return () => {
     clearInterval(timer)
     removeEventListener("click", onClick, true)
+    removeEventListener("pointerdown", onInput, true)
+    removeEventListener("keydown", onInput, true)
   }
+}
+
+/**
+ * The guide asked this app to use one of its own controls. Only a control the app marked
+ * `data-guide-auto` is pressed, or one it gave a handler for because using it takes more than a
+ * press; a control that writes carries neither. A toggle that is already on stays on, so asking
+ * twice changes nothing more. A control not there yet is opened through its lead.
+ */
+async function performAnchor(anchor: GuideAnchorId, handler: (() => void | Promise<void>) | undefined): Promise<GuideAnswer> {
+  if (handler) {
+    await handler()
+    return { state: "activated" }
+  }
+  const selector = `[data-guide~="${anchor}"][data-guide-auto]`
+  const marked = guideControl(selector)
+  if (!marked) return { state: "declined", reason: "not-allowed" }
+  const control = () => document.querySelector<HTMLElement>(`${selector}:not([data-guide-lead])`)
+  if (!control()) {
+    marked.click()
+    for (const until = performance.now() + LEAD_CAP_MS; !control() && performance.now() < until; ) await new Promise((r) => setTimeout(r, 50))
+  }
+  const el = control()
+  if (!el) return { state: "declined", reason: "not-shown" }
+  if (el.matches(":disabled, [aria-disabled='true']")) return { state: "declined", reason: "busy" }
+  if (el.getAttribute("aria-pressed") !== "true") el.click()
+  return { state: "activated" }
 }
 
 /** Scrolls the nearest scrolling pane so the element sits inside it; the frame's own document never scrolls. */
@@ -140,6 +188,7 @@ export function usePanel({
   onSelect,
   onClear,
   onView,
+  perform,
 }: {
   id: string
   title: string
@@ -155,12 +204,15 @@ export function usePanel({
   onClear: () => void
   /** Given, the panel subscribes to shell.view: the use case on screen and whether it is on the stage. */
   onView?: (view: View) => void
+  /** What the guide may ask for that takes more than a press of its control, by the control's id. */
+  perform?: Record<string, () => void | Promise<void>>
 }) {
   const client = useRef<PanelClient | null>(null)
   const panelId = PanelId.parse(id)
   const handler = useRef(onSelect)
   const clearHandler = useRef(onClear)
   const viewHandler = useRef(onView)
+  const performHandlers = useRef(perform)
   const hearsView = Boolean(onView)
   const signedIn = useRef(status.auth.state === "signed-in")
   const latestStatus = useRef(status)
@@ -168,6 +220,7 @@ export function usePanel({
     handler.current = onSelect
     clearHandler.current = onClear
     viewHandler.current = onView
+    performHandlers.current = perform
     signedIn.current = status.auth.state === "signed-in"
     latestStatus.current = status
   })
@@ -175,7 +228,7 @@ export function usePanel({
   useEffect(() => {
     if (!shellOrigin || window.parent === window) return
     const c = createPanelClient({ id: panelId, shellOrigin })
-    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "context.clear", "shell.command", "guide.locate", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
+    c.send("panel.hello", { id: panelId, title, kind, subscribes: ["context.select", "context.clear", "shell.command", "guide.locate", "guide.perform", ...(hearsView ? (["shell.view"] as const) : [])], contractVersions: [1] })
     client.current = c
     let stopGuide = () => {}
     const stop = c.onMessage((envelope) => {
@@ -185,6 +238,11 @@ export function usePanel({
         const { anchor } = envelope.payload
         const request = envelope.id as MessageId
         if (anchor) stopGuide = watchAnchor(anchor, (answer) => c.send("guide.anchor", { request, anchor, ...answer }))
+      } else if (envelope.topic === "guide.perform") {
+        const { anchor } = envelope.payload
+        void performAnchor(anchor, performHandlers.current?.[anchor])
+          .catch((): GuideAnswer => ({ state: "declined", reason: "not-shown" }))
+          .then((answer) => c.send("guide.anchor", { request: envelope.id as MessageId, anchor, ...answer }))
       } else if (envelope.topic === "context.select") {
         void Promise.resolve(handler.current(envelope.payload.target, envelope.payload)).then((result) =>
           c.send("context.ack", { selection: envelope.id as MessageId, panel: panelId, ...result })
