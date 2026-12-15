@@ -1,0 +1,774 @@
+{
+  "ranAt": "2026-12-15T15:29:04.551Z",
+  "browser": "chromium 156.0.8078.4",
+  "thirdPartyCookiesBlocked": true,
+  "origins": {
+    "shell": "http://localhost:6300",
+    "register": "http://127.0.0.1:6401",
+    "docs": "http://127.0.0.2:6402",
+    "pid": "http://127.0.0.3:6403",
+    "twin": "http://127.0.0.4:6404",
+    "falkor": "http://127.0.0.5:6405",
+    "ecl": "http://127.0.0.6:6406",
+    "findings": "http://127.0.0.7:6407",
+    "cms": "http://127.0.0.8:6408",
+    "tracking": "http://127.0.0.9:6409",
+    "schedule": "http://127.0.0.10:6410"
+  },
+  "checks": [
+    {
+      "id": "keycap",
+      "name": "the field reads 'Search tag or alias' with a search glyph and one keycap, 'Ctrl K' here and '⌘ K' on a Mac, right from the first paint with no hydration error; focused it reads 'Esc' in the same box; a click on it opens and closes the search; its tooltip names / too",
+      "pass": true,
+      "detail": {
+        "resting": {
+          "text": "Ctrl K",
+          "box": {
+            "x": 1392.453125,
+            "y": 13,
+            "width": 41.328125,
+            "height": 21
+          }
+        },
+        "focused": {
+          "text": "Esc",
+          "box": {
+            "x": 1392.453125,
+            "y": 13,
+            "width": 41.328125,
+            "height": 21
+          }
+        },
+        "left": {
+          "text": "Ctrl K",
+          "box": {
+            "x": 1392.453125,
+            "y": 13,
+            "width": 41.328125,
+            "height": 21
+          }
+        },
+        "placeholder": "Search tag or alias",
+        "byClick": true,
+        "closedByClick": true,
+        "keyTip": "Search from anywhere Ctrl K /",
+        "macLabels": [
+          "⌘ K @33"
+        ],
+        "macErrors": [],
+        "macFocus": "command-input"
+      }
+    },
+    {
+      "id": "x-segment",
+      "name": "the yellow pill ends in an x, its last segment past a hairline: ink on yellow, always visible, at least 24 by 24 px, named 'Clear SCS-P-2101A', with a tooltip that says every panel is cleared and a focus ring for the keyboard",
+      "pass": true,
+      "detail": {
+        "look": {
+          "w": 25,
+          "h": 24,
+          "color": "rgb(11, 11, 12)",
+          "hairline": "1px rgba(11, 11, 12, 0.2)",
+          "on": "rgb(255, 230, 0)",
+          "opacity": "1",
+          "name": "Clear SCS-P-2101A",
+          "last": true
+        },
+        "xTip": "Clear from every panel ⌫",
+        "ring": {
+          "focused": true,
+          "outline": "2px solid rgb(11, 11, 12)",
+          "offset": "-2px"
+        }
+      }
+    },
+    {
+      "id": "x-clears-every-panel",
+      "name": "SCS-P-2101A is the context in all ten panels; a click on the x sends one context.clear, every panel acks it, and each, read inside its own frame, shows no selection any more but what it opens on; the bar holds no yellow pill, every dot is idle, focus is in the search field and the 3D camera has not moved",
+      "pass": true,
+      "detail": {
+        "before": {
+          "falkor": {
+            "marks": [
+              "[data-testid=\"card-tag\"]",
+              "[data-testid=\"pin\"]"
+            ],
+            "unselected": false
+          },
+          "twin": {
+            "marks": [
+              "[data-testid=\"focus-chip\"]"
+            ],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [
+              "[data-context=\"true\"]",
+              "[data-testid=\"sheet-canvas\"]"
+            ],
+            "unselected": false
+          },
+          "register": {
+            "marks": [
+              "[data-testid=\"detail-tag\"]",
+              "[aria-label=\"Object details\"]"
+            ],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [
+              "[data-testid=\"tag-context\"]",
+              "[aria-label=\"Document details\"]"
+            ],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [
+              "[data-testid=\"context-strip\"]",
+              "[data-testid=\"class-title\"]"
+            ],
+            "unselected": false
+          },
+          "findings": {
+            "marks": [
+              "[data-testid=\"clear-context-filter\"]",
+              ".ctx-row",
+              "[data-testid=\"finding-detail\"]"
+            ],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [
+              "[data-testid=\"scope-label\"]",
+              "[data-testid=\"tag-summary\"]"
+            ],
+            "unselected": false
+          },
+          "tracking": {
+            "marks": [
+              "[data-testid=\"material-detail\"]"
+            ],
+            "unselected": false
+          },
+          "schedule": {
+            "marks": [
+              "[data-testid=\"context-filter\"]",
+              ".ctx-chip",
+              "[data-testid=\"activity-detail\"][data-activity]"
+            ],
+            "unselected": true
+          }
+        },
+        "after": {
+          "falkor": {
+            "marks": [],
+            "unselected": true
+          },
+          "twin": {
+            "marks": [],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [],
+            "unselected": true
+          },
+          "register": {
+            "marks": [],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [],
+            "unselected": true
+          },
+          "findings": {
+            "marks": [],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [],
+            "unselected": true
+          },
+          "tracking": {
+            "marks": [],
+            "unselected": true
+          },
+          "schedule": {
+            "marks": [],
+            "unselected": true
+          }
+        },
+        "acked": {
+          "clear": "15:26:49.113 ✓ context.clear from shell to register, docs, pid, twin, falkor, ecl, findings, cms, tracking, schedule {} 756 ms",
+          "acks": [
+            "falkor",
+            "twin",
+            "pid",
+            "register",
+            "docs",
+            "ecl",
+            "findings",
+            "cms",
+            "tracking",
+            "schedule"
+          ]
+        },
+        "state": {
+          "pill": 0,
+          "recents": [
+            "SCS-P-2101A",
+            "SCS-P-2101B"
+          ],
+          "dots": {
+            "falkor": "idle",
+            "twin": "idle",
+            "pid": "idle",
+            "register": "idle",
+            "ecl": "idle",
+            "docs": "idle"
+          },
+          "clears": 1,
+          "ghosts": 0
+        },
+        "focusAfter": true,
+        "cameraStayed": true,
+        "bottomBar": "context.clear shell → 10 panels acked in 756 ms"
+      }
+    },
+    {
+      "id": "clear-motion",
+      "name": "cleared with the pointer the pill fades where it was in 140 ms while the dots and the field slide into its place with it; only opacity and transform change, and the faded pill is gone from the page after",
+      "pass": true,
+      "detail": [
+        {
+          "el": "pill on ghost",
+          "ms": 140,
+          "props": [
+            "transform",
+            "opacity"
+          ]
+        },
+        {
+          "el": "sync-row",
+          "ms": 140,
+          "props": [
+            "transform"
+          ]
+        },
+        {
+          "el": "cmd-field",
+          "ms": 140,
+          "props": [
+            "transform"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "share-use-case-only",
+      "name": "with the context cleared, Share context links the use case and no tag, recent ones included",
+      "pass": true,
+      "detail": {
+        "url": "http://localhost:6300/?uc=uc0",
+        "carries": "Core, no selection"
+      }
+    },
+    {
+      "id": "one-click-back",
+      "name": "the cleared SCS-P-2101A waits first under Recent, and one click there makes it the context of every panel again",
+      "pass": true,
+      "detail": {
+        "recentsAfterClear": [
+          "SCS-P-2101A",
+          "SCS-P-2101B"
+        ],
+        "restored": {
+          "falkor": {
+            "marks": [
+              "[data-testid=\"card-tag\"]",
+              "[data-testid=\"pin\"]"
+            ],
+            "unselected": false
+          },
+          "twin": {
+            "marks": [
+              "[data-testid=\"focus-chip\"]"
+            ],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [
+              "[data-context=\"true\"]",
+              "[data-testid=\"sheet-canvas\"]"
+            ],
+            "unselected": false
+          },
+          "register": {
+            "marks": [
+              "[data-testid=\"detail-tag\"]",
+              "[aria-label=\"Object details\"]"
+            ],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [
+              "[data-testid=\"tag-context\"]",
+              "[aria-label=\"Document details\"]"
+            ],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [
+              "[data-testid=\"context-strip\"]",
+              "[data-testid=\"class-title\"]"
+            ],
+            "unselected": false
+          },
+          "findings": {
+            "marks": [
+              "[data-testid=\"clear-context-filter\"]",
+              ".ctx-row",
+              "[data-testid=\"finding-detail\"]"
+            ],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [
+              "[data-testid=\"scope-label\"]",
+              "[data-testid=\"tag-summary\"]"
+            ],
+            "unselected": false
+          },
+          "tracking": {
+            "marks": [
+              "[data-testid=\"material-detail\"]"
+            ],
+            "unselected": false
+          },
+          "schedule": {
+            "marks": [
+              "[data-testid=\"context-filter\"]",
+              ".ctx-chip",
+              "[data-testid=\"activity-detail\"][data-activity]"
+            ],
+            "unselected": true
+          }
+        }
+      }
+    },
+    {
+      "id": "rejoin-nothing",
+      "name": "the DMS goes offline and comes back with no context held: it says hello, the shell sends it no selection, and inside it nothing is selected",
+      "pass": true,
+      "detail": {
+        "panels": {
+          "docs": {
+            "marks": [],
+            "unselected": true
+          }
+        },
+        "heldNote": "iPIMS DMS is not answering\n\nThe workspace delivers the shared context when the source is back. Nothing stands in for the live application.\n\n127.0.0.2:6402"
+      }
+    },
+    {
+      "id": "switch-stays-clear",
+      "name": "UC0 was cleared: UC3 opens on its own SCS-P-2101B, and back on UC0 the shell sends a context.clear, so no panel keeps SCS-P-2101B; the same a second time",
+      "pass": true,
+      "detail": {
+        "uc3": {
+          "findings": {
+            "marks": [
+              "[data-testid=\"clear-context-filter\"]",
+              ".ctx-row",
+              "[data-testid=\"finding-detail\"]"
+            ],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [
+              "[data-context=\"true\"]",
+              "[data-testid=\"sheet-canvas\"]"
+            ],
+            "unselected": false
+          },
+          "docs": {
+            "marks": [
+              "[data-testid=\"tag-context\"]",
+              "[aria-label=\"Document details\"]"
+            ],
+            "unselected": true
+          },
+          "register": {
+            "marks": [
+              "[aria-label=\"Object details\"]"
+            ],
+            "unselected": true
+          }
+        },
+        "back": {
+          "falkor": {
+            "marks": [],
+            "unselected": true
+          },
+          "twin": {
+            "marks": [],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [],
+            "unselected": true
+          },
+          "register": {
+            "marks": [],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [],
+            "unselected": true
+          },
+          "findings": {
+            "marks": [],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [],
+            "unselected": true
+          },
+          "tracking": {
+            "marks": [],
+            "unselected": true
+          },
+          "schedule": {
+            "marks": [],
+            "unselected": true
+          }
+        },
+        "clearsSent": 2
+      }
+    },
+    {
+      "id": "late-changes-nothing",
+      "name": "SCS-P-2101A sent and cleared at once, the register's answers slowed: its ack of the selection lands after the clear and no pill or dot comes back; no app's late look-up puts the tag back",
+      "pass": true,
+      "detail": {
+        "pill": 0,
+        "dots": {
+          "falkor": "idle",
+          "twin": "idle",
+          "pid": "idle",
+          "register": "idle",
+          "ecl": "idle",
+          "docs": "idle"
+        },
+        "panels": {
+          "falkor": {
+            "marks": [],
+            "unselected": true
+          },
+          "twin": {
+            "marks": [],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [],
+            "unselected": true
+          },
+          "register": {
+            "marks": [],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [],
+            "unselected": true
+          },
+          "findings": {
+            "marks": [],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [],
+            "unselected": true
+          },
+          "tracking": {
+            "marks": [],
+            "unselected": true
+          },
+          "schedule": {
+            "marks": [],
+            "unselected": true
+          }
+        }
+      }
+    },
+    {
+      "id": "session-stays-clear",
+      "name": "every app signed out and in again after a clear: none reopens the cleared tag, the register, the DMS, the 3D viewer and the ECL included, which reopen the context they held",
+      "pass": true,
+      "detail": {
+        "falkor": {
+          "marks": [],
+          "unselected": true
+        },
+        "twin": {
+          "marks": [],
+          "unselected": true
+        },
+        "pid": {
+          "marks": [],
+          "unselected": true
+        },
+        "register": {
+          "marks": [],
+          "unselected": true
+        },
+        "docs": {
+          "marks": [],
+          "unselected": true
+        },
+        "ecl": {
+          "marks": [],
+          "unselected": true
+        },
+        "findings": {
+          "marks": [],
+          "unselected": true
+        },
+        "cms": {
+          "marks": [],
+          "unselected": true
+        },
+        "tracking": {
+          "marks": [],
+          "unselected": true
+        },
+        "schedule": {
+          "marks": [],
+          "unselected": true
+        }
+      }
+    },
+    {
+      "id": "backspace",
+      "name": "Backspace in the empty field clears the context at once, with no motion, and leaves the Recent pills alone but for the cleared one now first; held down to delete text it clears nothing; with no context it does nothing",
+      "pass": true,
+      "detail": {
+        "atBackspace": {
+          "clears": 6,
+          "recents": [
+            "SCS-P-2101B"
+          ]
+        },
+        "held": {
+          "text": "",
+          "pill": 1,
+          "clears": 0,
+          "recents": [
+            "SCS-P-2101B"
+          ]
+        },
+        "pressed": {
+          "clears": 1,
+          "recents": [
+            "SCS-P-2101A",
+            "SCS-P-2101B"
+          ],
+          "ghosts": 0,
+          "motion": 0,
+          "field": true
+        },
+        "again": {
+          "clears": 1,
+          "recents": [
+            "SCS-P-2101A",
+            "SCS-P-2101B"
+          ]
+        }
+      }
+    },
+    {
+      "id": "esc-keeps-context",
+      "name": "Esc empties and leaves the field and the context stays; the x pressed with Enter clears it with no fade and puts focus in the field",
+      "pass": true,
+      "detail": {
+        "esc": {
+          "field": false,
+          "text": "",
+          "pill": "tag\nSCS-P-2101A",
+          "clears": 0,
+          "open": false
+        },
+        "enter": {
+          "ghosts": 0,
+          "field": true,
+          "clears": 1
+        }
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "with prefers-reduced-motion a click on the x removes the pill at once: nothing fades or slides",
+      "pass": true,
+      "detail": {
+        "animationsSeen": 0
+      }
+    },
+    {
+      "id": "shortcut",
+      "name": "⌘K, Ctrl+K and / focus the search from the shell and from inside the register (its own filter field too, for the two chords), the text in it selected and the browser's own use of the key stopped; the panel names the shortcut, never the key; Falkor Surface keeps its own Ctrl K",
+      "pass": true,
+      "detail": {
+        "keys": {
+          "shell Meta+k": true,
+          "shell Control+k": true,
+          "shell /": true,
+          "selected": true,
+          "prevented": true,
+          "register Meta+k": true,
+          "register Meta+k prevented": true,
+          "register Control+k": true,
+          "register Control+k prevented": true,
+          "register /": true,
+          "register field Control+k": true,
+          "register field Control+k prevented": true,
+          "forwarded": 4
+        },
+        "falkor": {
+          "own": true,
+          "shellField": false,
+          "forwarded": 0
+        }
+      }
+    },
+    {
+      "id": "viewer-overlays",
+      "name": "system 21 Liquid Pumping from the CMS colours the 3D model by completion stage; cleared, that overlay is off and no panel keeps the system; the 4D timeline opened by hand stays at its date when a tag is cleared, the highlight and its chip gone",
+      "pass": true,
+      "detail": {
+        "overlayGone": true,
+        "uc1": {
+          "falkor": {
+            "marks": [],
+            "unselected": true
+          },
+          "twin": {
+            "marks": [],
+            "unselected": true
+          },
+          "pid": {
+            "marks": [],
+            "unselected": true
+          },
+          "register": {
+            "marks": [],
+            "unselected": true
+          },
+          "docs": {
+            "marks": [],
+            "unselected": true
+          },
+          "ecl": {
+            "marks": [],
+            "unselected": true
+          },
+          "findings": {
+            "marks": [],
+            "unselected": true
+          },
+          "cms": {
+            "marks": [],
+            "unselected": true
+          },
+          "tracking": {
+            "marks": [],
+            "unselected": true
+          },
+          "schedule": {
+            "marks": [],
+            "unselected": true
+          }
+        },
+        "day": "2026-12-13",
+        "timeline": {
+          "shown": true,
+          "day": "2026-12-13"
+        }
+      }
+    },
+    {
+      "id": "guide-runs-on",
+      "name": "a context cleared while the guide runs leaves its step as it was; the next step sets its own context again",
+      "pass": true,
+      "detail": {
+        "stepBefore": "· 1 of 10 · Select the equipment",
+        "stepAfter": "· 1 of 10 · Select the equipment",
+        "panels": {
+          "panels": {
+            "findings": {
+              "marks": [],
+              "unselected": true
+            },
+            "pid": {
+              "marks": [],
+              "unselected": true
+            },
+            "docs": {
+              "marks": [],
+              "unselected": true
+            },
+            "register": {
+              "marks": [],
+              "unselected": true
+            }
+          },
+          "ok": true
+        },
+        "next": "· 2 of 10 · The exception",
+        "contextOnNext": true
+      }
+    },
+    {
+      "id": "bar-whole",
+      "name": "at 1920 and 1440, with a tag and cleared, every part of the bar is inside it and the placeholder is whole",
+      "pass": true,
+      "detail": {
+        "at1440": {
+          "tag": {
+            "inside": true,
+            "words": "Search tag or alias",
+            "wordsWhole": true
+          },
+          "cleared": {
+            "inside": true,
+            "words": "Search tags",
+            "wordsWhole": true
+          }
+        },
+        "at1920": {
+          "inside": true,
+          "words": "Search tag or alias",
+          "wordsWhole": true
+        }
+      }
+    },
+    {
+      "id": "no-errors",
+      "name": "the shell logged no error and threw nothing, and the broker refused no message",
+      "pass": true,
+      "detail": {
+        "shellErrors": [],
+        "refused": []
+      }
+    }
+  ]
+}

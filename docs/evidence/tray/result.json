@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-14T20:47:45.116Z",
+  "ranAt": "2026-12-15T15:38:25.975Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:5900",
-    "register": "http://127.0.0.1:6001",
-    "docs": "http://127.0.0.2:6002",
-    "pid": "http://127.0.0.3:6003",
-    "twin": "http://127.0.0.4:6004",
-    "falkor": "http://127.0.0.5:6005",
-    "ecl": "http://127.0.0.6:6006",
-    "findings": "http://127.0.0.7:6007",
-    "cms": "http://127.0.0.8:6008",
-    "tracking": "http://127.0.0.9:6009",
-    "schedule": "http://127.0.0.10:6010"
+    "shell": "http://localhost:6300",
+    "register": "http://127.0.0.1:6401",
+    "docs": "http://127.0.0.2:6402",
+    "pid": "http://127.0.0.3:6403",
+    "twin": "http://127.0.0.4:6404",
+    "falkor": "http://127.0.0.5:6405",
+    "ecl": "http://127.0.0.6:6406",
+    "findings": "http://127.0.0.7:6407",
+    "cms": "http://127.0.0.8:6408",
+    "tracking": "http://127.0.0.9:6409",
+    "schedule": "http://127.0.0.10:6410"
   },
   "checks": [
     {
@@ -33,7 +33,7 @@
         "closedFromShell": true,
         "focusInFrame": true,
         "shortcutMessage": [
-          "http://127.0.0.1:6001 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"1ace0ae7-69a5-4090-9b9e-7a0777aab3ad\",\"ts\":1797281017835,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
+          "http://127.0.0.1:6401 {\"protocol\":\"capitcalc.context\",\"v\":1,\"id\":\"59d2371e-a05a-4594-87d9-59dcbdee1cad\",\"ts\":1797348954994,\"from\":\"register\",\"topic\":\"shell.shortcut\",\"payload\":{\"shortcut\":\"presenter-tray\"}}"
         ]
       }
     },
@@ -43,14 +43,14 @@
       "pass": true,
       "detail": {
         "popupUrls": [
-          "http://127.0.0.1:6001/signin?persona=package-engineer",
-          "http://127.0.0.2:6002/signin?persona=package-engineer",
-          "http://127.0.0.3:6003/signin?persona=package-engineer",
-          "http://127.0.0.4:6004/signin?persona=package-engineer",
-          "http://127.0.0.5:6005/signin?persona=package-engineer",
-          "http://127.0.0.7:6007/signin?persona=package-engineer",
-          "http://127.0.0.8:6008/signin?persona=package-engineer",
-          "http://127.0.0.9:6009/signin?persona=package-engineer"
+          "http://127.0.0.1:6401/signin?persona=package-engineer",
+          "http://127.0.0.2:6402/signin?persona=package-engineer",
+          "http://127.0.0.3:6403/signin?persona=package-engineer",
+          "http://127.0.0.4:6404/signin?persona=package-engineer",
+          "http://127.0.0.5:6405/signin?persona=package-engineer",
+          "http://127.0.0.7:6407/signin?persona=package-engineer",
+          "http://127.0.0.8:6408/signin?persona=package-engineer",
+          "http://127.0.0.9:6409/signin?persona=package-engineer"
         ],
         "stillOpen": 0,
         "statuses": {
@@ -107,8 +107,8 @@
       "pass": true,
       "detail": {
         "twinHidden": true,
-        "offStageAck": "20:45:02.691 ✓ context.ack from twin {\"selection\":\"09702c7d-1aa2-4d11-9661-9aff742bba8a\",\"panel\":\"twin\",\"handled\":true} 950 ms",
-        "chipText": "3D SCS-P-2101B 950 ms",
+        "offStageAck": "15:36:46.551 ✓ context.ack from twin {\"selection\":\"67263109-3a56-4385-84be-da3c8e74343a\",\"panel\":\"twin\",\"handled\":true} 226 ms",
+        "chipText": "3D SCS-P-2101B 226 ms",
         "focus": "SCS-P-2101B"
       }
     },
@@ -148,12 +148,12 @@
             "detail": "already at seed"
           },
           "cms": {
-            "result": "unchanged",
-            "detail": "already at seed"
+            "result": "changed",
+            "detail": "1 completed check sheet reopened, 1 raised punch item and 6 changes and log entries removed"
           },
           "tracking": {
-            "result": "unchanged",
-            "detail": "already at seed"
+            "result": "changed",
+            "detail": "2 escalations removed"
           }
         },
         "afterFirst": {
@@ -209,7 +209,7 @@
           "idle",
           "idle"
         ],
-        "registerHellos1": 218
+        "registerHellos1": 229
       }
     },
     {
@@ -222,14 +222,14 @@
           "docs": "degraded"
         },
         "pidChip": "held",
-        "docsAckMs": 1283,
+        "docsAckMs": 1749,
         "scorePanels": "7of 8 registered",
         "scoreChaos": "1 source down · 1 degraded",
         "rowHealth": {
           "pid": "offline",
           "docs": "degraded"
         },
-        "selectTo": "20:46:23.103 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 3795 ms"
+        "selectTo": "15:37:38.446 ✓ context.select from shell to register, docs, twin, falkor, findings, cms, tracking {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"origin\":\"shell\"} 2340 ms"
       }
     },
     {
@@ -238,7 +238,7 @@
       "pass": true,
       "detail": {
         "trust": "live",
-        "chip": "P&ID SCS-P-2101B 219 ms"
+        "chip": "P&ID SCS-P-2101B 308 ms"
       }
     },
     {
@@ -281,14 +281,14 @@
           "docs": 2
         },
         "othersChips": {
-          "falkor": "FS SCS-P-2101B 515 ms",
-          "register": "REG SCS-P-2101B 87 ms",
-          "docs": "DMS SCS-P-2101B 1283 ms"
+          "falkor": "FS SCS-P-2101B 699 ms",
+          "register": "REG SCS-P-2101B 375 ms",
+          "docs": "DMS SCS-P-2101B 1749 ms"
         },
         "othersChipsAfter": {
-          "falkor": "FS SCS-P-2101B 515 ms",
-          "register": "REG SCS-P-2101B 87 ms",
-          "docs": "DMS SCS-P-2101B 1283 ms"
+          "falkor": "FS SCS-P-2101B 699 ms",
+          "register": "REG SCS-P-2101B 375 ms",
+          "docs": "DMS SCS-P-2101B 1749 ms"
         },
         "reloadedCounts": [
           "0",
@@ -296,17 +296,17 @@
           "0"
         ],
         "replaced": {
-          "manifest": "2.85 s",
-          "sync": "3.38 s"
+          "manifest": "0.74 s",
+          "sync": "0.87 s"
         },
-        "replaceWallMs": 10619,
+        "replaceWallMs": 4088,
         "added": {
-          "manifest": "1.48 s",
-          "sync": "8.46 s",
-          "total": "8.46s to first synced event"
+          "manifest": "0.72 s",
+          "sync": "4.92 s",
+          "total": "4.92s to first synced event"
         },
-        "addWallMs": 8900,
-        "scoreOnboarding": "8.46s to first synced event"
+        "addWallMs": 5445,
+        "scoreOnboarding": "4.92s to first synced event"
       }
     },
     {
@@ -343,12 +343,12 @@
       "detail": {
         "secretsSearchedFor": 64,
         "searched": {
-          "shellInbox": 328,
-          "commandMessages": 128,
+          "shellInbox": 343,
+          "commandMessages": 132,
           "messageLog": 49,
-          "urls": 2537,
+          "urls": 2454,
           "shellResponses": 40,
-          "serverLog": 672
+          "serverLog": 542
         },
         "leaks": []
       }
