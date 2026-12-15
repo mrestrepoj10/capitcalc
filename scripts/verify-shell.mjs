@@ -734,9 +734,7 @@ try {
       kit.tabs.arrowTo === "drawer-score" &&
       kit.panelMenu.trigger === "menu-trigger" &&
       kit.panelMenu.label === "Panel actions, SmartPlant P&ID" &&
-      kit.panelMenu.items.length === 2 &&
-      kit.panelMenu.items[0].startsWith("Replace with") &&
-      kit.panelMenu.items[1] === "Remove from UC3" &&
+      kit.panelMenu.items.join() === "Move,Size,Replace with,Remove from UC3,Reset UC3 to preset" &&
       kit.panelMenu.highlighted === 1 &&
       kit.panelMenu.focusOnClose?.startsWith("button#panel-menu-pid") &&
       kit.panelMenu.registryButtons === 0 &&
