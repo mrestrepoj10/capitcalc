@@ -1,0 +1,151 @@
+{
+  "ranAt": "2026-12-15T16:10:09.151Z",
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "uc0-search",
+      "name": "searching SCS-P-2101A in Falkor and choosing it shows its card and pin and sends context.select; the register, DMS, P&ID and 3D model all follow and ack handled true",
+      "pass": true,
+      "detail": {
+        "select": "16:08:48.289 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"} 525 ms",
+        "acks": {
+          "register": "16:08:48.654 ✓ context.ack from register {\"selection\":\"151b021e-1c7d-44d9-b910-07b0a920d9ce\",\"panel\":\"register\",\"handled\":true} 365 ms",
+          "docs": "16:08:48.744 ✓ context.ack from docs {\"selection\":\"151b021e-1c7d-44d9-b910-07b0a920d9ce\",\"panel\":\"docs\",\"handled\":true} 455 ms",
+          "pid": "16:08:48.766 ✓ context.ack from pid {\"selection\":\"151b021e-1c7d-44d9-b910-07b0a920d9ce\",\"panel\":\"pid\",\"handled\":true} 477 ms",
+          "twin": "16:08:48.814 ✓ context.ack from twin {\"selection\":\"151b021e-1c7d-44d9-b910-07b0a920d9ce\",\"panel\":\"twin\",\"handled\":true} 525 ms"
+        },
+        "falkorCard": "SCS-P-2101A",
+        "falkorView": "station",
+        "register": "SCS-P-2101A",
+        "docs": "Tag SCS-P-2101A×",
+        "pid": "P-2101A",
+        "twin": "SCS-P-2101A"
+      }
+    },
+    {
+      "id": "card",
+      "name": "the SCS-P-2101A card shows tag, description, system, sub-system, key attributes (discharge pressure blank, as in the register), open work and linked documents",
+      "pass": true,
+      "detail": {
+        "card": "SCS-P-2101A Liquid pump A 4 Open work 0 Blocked 4 Documents System 21 Liquid Pumping Sub-system 21-01 Liquid Pump Module A Class Pump Area SCS Vendor Nordkap Subsea AS Key attributes Design pressure 220 barg Design temperature 100 °C Rated power 1,600 kW Discharge pressure blank Material Super duplex stainless steel Dry weight 18 t NKS-P-23049 P-2101A Fly to in 3D",
+        "openWork": "4",
+        "documents": "4"
+      }
+    },
+    {
+      "id": "inbound",
+      "name": "selecting SCS-P-2101B in the register shows its card and pin in Falkor; Falkor acks handled true",
+      "pass": true,
+      "detail": {
+        "ack": "16:08:58.179 ✓ context.ack from falkor {\"selection\":\"e1868bc9-3530-4274-a150-19794b952035\",\"panel\":\"falkor\",\"handled\":true} 120 ms"
+      }
+    },
+    {
+      "id": "no-position",
+      "name": "SCS-PT-1191A (no model object) gets a dashed pin at its sub-system and a note on the card",
+      "pass": true,
+      "detail": {
+        "via": "sub-system",
+        "placement": "No model object; pinned at its sub-system 11-01 Compressor Module A"
+      }
+    },
+    {
+      "id": "alias",
+      "name": "searching vendor tag NKS-P-23049 lists SCS-P-2101A; choosing it selects SCS-P-2101A everywhere with resolvedFrom NKS-P-23049",
+      "pass": true,
+      "detail": {
+        "hitAlias": "NKS-P-23049",
+        "select": "16:09:06.350 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"} 741 ms",
+        "card": "Found by alias NKS-P-23049"
+      }
+    },
+    {
+      "id": "deep-link",
+      "name": "/tag/SCS-P-2101B opens on its card; alias HV-4162 offers its two tags; XX-9999 is reported",
+      "pass": true,
+      "detail": {
+        "choices": [
+          "SCMS-HV-4162",
+          "TIE-HV-4162"
+        ],
+        "unknown": "No tag or alias XX-9999 in the asset register."
+      }
+    },
+    {
+      "id": "header-fit",
+      "name": "in the shell's UC0 layout at 1920, and alone at 600 and 690 px with demo and worst-case names, every header and view-bar label sits on one line inside its bar, overlaps nothing, and carries a title when cut short",
+      "pass": true,
+      "detail": {
+        "widths": [
+          "uc0 shell 1920: 800 px",
+          "demo: 600 px",
+          "demo: 690 px",
+          "worst: 600 px",
+          "worst: 690 px"
+        ],
+        "piecesChecked": 50,
+        "problems": [],
+        "cut": [
+          "uc0 shell 1920 800: JIC Subsea Gas Compression (154 px)",
+          "demo 600: JIC Subsea Gas Compression (112 px)",
+          "demo 690: JIC Subsea Gas Compression (132 px)",
+          "worst 600: JIC Subsea Gas Compression (109 px)",
+          "worst 600: Aleksandra Wiśniewska-Kowalczyk (108 px)",
+          "worst 600: Field layout and umbilical routing (83 px)",
+          "worst 600: Subsea compression station SCS-01 (90 px)",
+          "worst 600: Field control station and topsides tie-in (98 px)",
+          "worst 690: JIC Subsea Gas Compression (129 px)",
+          "worst 690: Aleksandra Wiśniewska-Kowalczyk (108 px)",
+          "worst 690: Field layout and umbilical routing (110 px)",
+          "worst 690: Subsea compression station SCS-01 (120 px)",
+          "worst 690: Field control station and topsides tie-in (131 px)"
+        ]
+      }
+    },
+    {
+      "id": "csp",
+      "name": "Falkor sends frame-ancestors with the shell origin only; its data routes refuse an anonymous caller",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/map": "frame-ancestors https://capitcalc.vercel.app",
+          "/tag/SCS-P-2101A": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app"
+        },
+        "anonymous": {
+          "/api/map": 401,
+          "/api/search?q=SCS": 401,
+          "/api/assets/SCS-P-2101A": 401
+        }
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 15,
+        "searched": {
+          "messageLog": 61,
+          "urls": 335,
+          "console": 8,
+          "serverLog": 283
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

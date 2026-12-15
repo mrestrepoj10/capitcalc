@@ -1,18 +1,25 @@
 {
-  "ranAt": "2026-12-14T01:34:25.607Z",
-  "reused": [],
+  "ranAt": "2026-12-15T16:11:57.244Z",
+  "reused": [
+    "shell",
+    "register",
+    "docs",
+    "pid",
+    "findings",
+    "ecl"
+  ],
   "origins": {
-    "shell": "http://localhost:4000",
-    "register": "http://127.0.0.1:4101",
-    "docs": "http://127.0.0.2:4102",
-    "pid": "http://127.0.0.3:4103",
-    "twin": "http://127.0.0.4:4104",
-    "falkor": "http://127.0.0.5:4105",
-    "ecl": "http://127.0.0.6:4106",
-    "findings": "http://127.0.0.7:4107",
-    "cms": "http://127.0.0.8:4108",
-    "tracking": "http://127.0.0.9:4109",
-    "schedule": "http://127.0.0.10:4110"
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
   },
   "checks": [
     {
@@ -38,10 +45,10 @@
           "httpOnly": true,
           "secure": true,
           "sameSite": "None",
-          "partitionKey": "http://localhost"
+          "partitionKey": "https://capitcalc.vercel.app"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedValidation run 1, 13 Dec 02:00, ECL-SYN 3.2· synced 24 h ago",
+        "trust": "DerivedValidation run 1, 13 Dec 02:00, ECL-SYN 3.2· synced 62 h ago",
         "panelStatus": "PESigned in as Package engineer"
       }
     },
@@ -79,11 +86,11 @@
       "name": "clicking the finding sends context.select for SCS-P-2101B; the register, the P&ID and the DMS open it and ack handled true, and their own values agree with the finding (register blank, P&ID 110 barg, DMS on the datasheet)",
       "pass": true,
       "detail": {
-        "sent": "01:32:34.423 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2520 ms",
+        "sent": "16:11:09.752 ✓ context.select from findings to register, docs, pid, twin, falkor, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 235 ms",
         "acks": {
-          "register": "01:32:36.348 ✓ context.ack from register {\"selection\":\"a61278f3-d1c0-4704-bb18-e93618fae50f\",\"panel\":\"register\",\"handled\":true} 1925 ms",
-          "pid": "01:32:36.857 ✓ context.ack from pid {\"selection\":\"a61278f3-d1c0-4704-bb18-e93618fae50f\",\"panel\":\"pid\",\"handled\":true} 2434 ms",
-          "docs": "01:32:36.620 ✓ context.ack from docs {\"selection\":\"a61278f3-d1c0-4704-bb18-e93618fae50f\",\"panel\":\"docs\",\"handled\":true} 2197 ms"
+          "register": "16:11:09.856 ✓ context.ack from register {\"selection\":\"55e5e83c-6961-49e1-91b3-da9f00c58e32\",\"panel\":\"register\",\"handled\":true} 104 ms",
+          "pid": "16:11:09.891 ✓ context.ack from pid {\"selection\":\"55e5e83c-6961-49e1-91b3-da9f00c58e32\",\"panel\":\"pid\",\"handled\":true} 139 ms",
+          "docs": "16:11:09.875 ✓ context.ack from docs {\"selection\":\"55e5e83c-6961-49e1-91b3-da9f00c58e32\",\"panel\":\"docs\",\"handled\":true} 123 ms"
         },
         "panels": {
           "register": "(blank)",
@@ -97,7 +104,7 @@
       "name": "the finding's selection carries the attribute; the P&ID, in its UC3 slot, shows Properties beside the drawing with its discharge pressure (110 barg) marked in the context colour and in view, and the pump's hotspot in view",
       "pass": true,
       "detail": {
-        "sent": "01:32:34.423 ✓ context.select from findings to register, docs, pid, ecl {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 2520 ms",
+        "sent": "16:11:09.752 ✓ context.select from findings to register, docs, pid, twin, falkor, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101B\"},\"attribute\":\"discharge_pressure_barg\",\"origin\":\"findings\"} 235 ms",
         "slot": {
           "width": 633,
           "height": 522
@@ -124,7 +131,7 @@
       "detail": {
         "meta": "Discharge pressure · barg",
         "rows": {
-          "scrollTop": 750,
+          "scrollTop": 0,
           "wholeTop": true
         },
         "strayPill": 0
@@ -145,7 +152,7 @@
     },
     {
       "id": "ecl-joins",
-      "name": "the ECL added from the registry opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
+      "name": "the ECL added from the stage opens class Pump with the attribute in question marked and in view, every attribute row on one line; the findings panel, halved, keeps the open finding whole down to its Review block and shows no sliver of a list row",
       "pass": true,
       "detail": {
         "eclMark": "Discharge pressure",
@@ -168,7 +175,7 @@
       "name": "selecting SCS-P-2101A in the register narrows the findings to its 1, opens the first, and acks handled true",
       "pass": true,
       "detail": {
-        "inboundAck": "01:32:56.881 ✓ context.ack from findings {\"selection\":\"1c4d2be9-8edf-4dab-a1d8-5c5435549338\",\"panel\":\"findings\",\"handled\":true} 411 ms",
+        "inboundAck": "16:11:15.695 ✓ context.ack from findings {\"selection\":\"0a0c4738-8e5f-4566-9992-ddd5dbd6b125\",\"panel\":\"findings\",\"handled\":true} 91 ms",
         "inboundRows": [
           "R-01/SCS-P-2101A/discharge_pressure_barg"
         ],
@@ -227,7 +234,7 @@
       "name": "the approver approves the engineer's proposal: the finding reads Validated 125 barg from datasheet C3 with who proposed and who approved, routes the correction to the register and the P&ID owners, and no source record changed (the register is still blank)",
       "pass": true,
       "detail": {
-        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 14 Dec, 01:33. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
+        "validated": "Validated 125 barg from Datasheet JIC-SCS-ME-DS-P2101B rev C3. Proposed by Package engineer, approved by Approver at 15 Dec, 16:11. Correct at the source. This panel changes no source record: Register blank to 125 barg. Submit it in the iPIMS Asset Register panel; it takes effect when the register's",
         "routes": [
           "route-register",
           "route-pid"
@@ -243,7 +250,7 @@
     },
     {
       "id": "dashboards",
-      "name": "completeness by equipment type (55 rows) and by system (15 rows) equals the counts recomputed from the seed's 2076 register records and 7439 required values; findings by rule (10 rules) equal the run's 90 findings per rule and class",
+      "name": "completeness by equipment type (55 rows) and by system (15 rows) equals the counts recomputed from the seed's 2077 register records and 7446 required values; findings by rule (10 rules) equal the run's 90 findings per rule and class",
       "pass": true,
       "detail": {
         "classBad": [],
@@ -251,7 +258,7 @@
         "ruleBad": [],
         "tiles": {
           "findings": 90,
-          "required": 7439
+          "required": 7446
         },
         "rules": "R-01:22 R-02:14 R-03:4 R-04:4 R-05:10 R-06:2 R-07:6 R-08:17 R-09:8 R-10:3"
       }
@@ -284,7 +291,7 @@
         "reviewerRerunUi": "Refused: your role (Project reviewer) has read-only access",
         "sent": {
           "status": "sent",
-          "text": "Notified Engineering contractor 14 Dec, 01:33 by Package engineer Awaiting correction SCS-P-2101B discharge pressure: 125 barg per JIC-SCS-ME-DS-P2101B rev C3; JIC-SCS-PR-PID-2102 rev C3 holds 110 barg. Correct the SmartPlant P&ID database and re-evaluate the associated process models."
+          "text": "Notified Engineering contractor 15 Dec, 16:11 by Package engineer Awaiting correction SCS-P-2101B discharge pressure: 125 barg per JIC-SCS-ME-DS-P2101B rev C3; JIC-SCS-PR-PID-2102 rev C3 holds 110 barg. Correct the SmartPlant P&ID database and re-evaluate the associated process models."
         }
       }
     },
@@ -294,15 +301,15 @@
       "pass": true,
       "detail": {
         "stagedText": "DEMO EVENT Simulates the engineering company's correction: drop 2 from Engineering contractor sets Discharge pressure 110 barg → 125 barg per JIC-SCS-ME-DS-P2101B rev C3 Receive drop 2",
-        "pidRecord": "Drop 2, 14 Dec, 01:33, from Engineering contractor",
+        "pidRecord": "Drop 2, 15 Dec, 16:11, from Engineering contractor",
         "sheetLabel": "125 barg",
         "runNote": "Run 2: 1 finding resolved, 0 raised. Unresolved findings are as they were.",
         "after": {
-          "strip": "Run 2 · 14 Dec, 01:33 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 Run 2 14 Dec, 01:33 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01) Run 1 13 Dec 02:00 Nightly 90 findings Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2 (2026-09-01)",
+          "strip": "Run 2 · 15 Dec, 16:11 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 Run 2 15 Dec, 16:11 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01) Run 1 13 Dec 02:00 Nightly 90 findings Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2 (2026-09-01)",
           "log": [
             {
               "run": "2",
-              "text": "Run 2 14 Dec, 01:33 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01)"
+              "text": "Run 2 15 Dec, 16:11 On demand, by Package engineer 89 findings · 1 resolved · 0 raised Register export 2026-12-13 + 1 approved change DMS index 2026-12-13 P&ID drop 2 ECL ECL-SYN 3.2 (2026-09-01)"
             },
             {
               "run": "1",
@@ -311,7 +318,7 @@
           ]
         },
         "lifecycle": {
-          "summary": "Run 2 at 14 Dec, 01:33 no longer raises it: discharge pressure reads 125 barg in every source.",
+          "summary": "Run 2 at 15 Dec, 16:11 no longer raises it: discharge pressure reads 125 barg in every source.",
           "register": {
             "before": "blank",
             "after": "125 barg",
@@ -328,7 +335,7 @@
             "changed": "true"
           },
           "by": "Register export 2026-12-13 + 1 approved change · P&ID database drop 2",
-          "notified": "Engineering contractor at 14 Dec, 01:33 by Package engineer · corrected in drop 2, confirmed by run 2",
+          "notified": "Engineering contractor at 15 Dec, 16:11 by Package engineer · corrected in drop 2, confirmed by run 2",
           "row": "2"
         },
         "remaining": 89,
@@ -361,7 +368,7 @@
           }
         },
         "back": {
-          "strip": "Run 1 · 13 Dec 02:00 Refresh Nightly, and on demand after a source change Re-run Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
+          "strip": "Run 1 · 13 Dec 02:00 Refresh Nightly, and on demand after a source change Register changed Re-run Can propose Register export 2026-12-13 DMS index 2026-12-13 P&ID export 2026-12-13 ECL ECL-SYN 3.2",
           "finding": "110 barg",
           "notifications": 0,
           "staged": 1,
@@ -375,15 +382,15 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:4000",
-          "/signin": "frame-ancestors http://localhost:4000",
-          "/api/run": "frame-ancestors http://localhost:4000",
-          "/api/reviews": "frame-ancestors http://localhost:4000"
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/run": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/reviews": "frame-ancestors https://capitcalc.vercel.app"
         },
         "stranger": {
-          "origin": "http://127.0.0.9:4999",
+          "origin": "http://127.0.0.9:3999",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.7:4107/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:4000\". The request has been blocked.\n"
+          "console": "Framing 'https://capitcalc-findings.vercel.app/' violates the following Content Security Policy directive: \"frame-ancestors https://capitcalc.vercel.app\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/run": 401,
@@ -401,10 +408,10 @@
       "detail": {
         "secretsSearchedFor": 22,
         "searched": {
-          "messageLog": 48,
-          "urls": 924,
-          "console": 95,
-          "serverLog": 337
+          "messageLog": 64,
+          "urls": 607,
+          "console": 12,
+          "serverLog": 0
         },
         "leaks": []
       }

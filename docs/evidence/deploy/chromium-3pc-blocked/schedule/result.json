@@ -1,0 +1,401 @@
+{
+  "ranAt": "2026-12-15T16:16:38.996Z",
+  "reused": [
+    "shell",
+    "twin",
+    "register",
+    "tracking",
+    "schedule"
+  ],
+  "origins": {
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
+  },
+  "checks": [
+    {
+      "id": "preset",
+      "name": "UC2 shows four panels: the 3D model and material tracking above, Primavera and the register below",
+      "pass": true,
+      "detail": {
+        "visible": [
+          "register",
+          "twin",
+          "tracking",
+          "schedule"
+        ]
+      }
+    },
+    {
+      "id": "sign-in",
+      "name": "Primavera signs in through its own popup inside the cross-site frame; its session cookie is HttpOnly, Secure, SameSite=None and partitioned under the shell, so the app opened top-level is signed out; the shell shows it as a live source",
+      "pass": true,
+      "detail": {
+        "cookie": {
+          "name": "schedule_session",
+          "httpOnly": true,
+          "secure": true,
+          "sameSite": "None",
+          "partitionKey": "https://capitcalc.vercel.app"
+        },
+        "topLevelAuth": "Signed out",
+        "trust": "live"
+      }
+    },
+    {
+      "id": "story-dates",
+      "name": "the 15 activities the UC2 stories check (the critical path from drive C to first compression, the spool and the three jumpers) show Start, Finish, BL Start, BL Finish and total float equal to jic.xer and jic-baseline.xer; opened as What-if S1, 5502-I01 starts on S1's date and exactly the 13 activities whose dates differ between jic-scenario-S1.xer and jic.xer are marked",
+      "pass": true,
+      "detail": {
+        "story": {},
+        "checked": 15,
+        "s1": {
+          "grid": "2026-12-27",
+          "xer": "2026-12-27"
+        },
+        "changed": 13,
+        "xerDiffers": 13
+      }
+    },
+    {
+      "id": "sync-out",
+      "name": "clicking 4102-I03 in Primavera sends context.select kind activity; the 3D model selects the 48 objects of its work pack 41-02/spool.3, names it in its chip and acks handled",
+      "pass": true,
+      "detail": {
+        "sent": "16:15:48.352 ✓ context.select from schedule to register, docs, pid, twin, falkor, findings, cms, tracking {\"target\":{\"kind\":\"activity\",\"id\":\"4102-I03\"},\"origin\":\"schedule\"} 94 ms",
+        "twinAck": "16:15:48.446 ✓ context.ack from twin {\"selection\":\"4c4bad64-580c-414a-b06b-f766e21dade4\",\"panel\":\"twin\",\"handled\":true} 94 ms",
+        "twinChip": "4102-I03 Install: DN200-PL-4153 Rigid spool, station liquid hub to manifold liquid hub 48 objects of its work pack selected"
+      }
+    },
+    {
+      "id": "sync-in",
+      "name": "TIE-HVJ-5521 selected in the register filters Primavera to its 10 linked activities, opens its installation 5502-I01 and acks handled; SCMS-HV-4181, which no activity is linked to, acks handled false with the reason and a notice",
+      "pass": true,
+      "detail": {
+        "inAck": "16:15:52.264 ✓ context.ack from schedule {\"selection\":\"6a9c155b-1ea3-4377-9710-faf8372976b5\",\"panel\":\"schedule\",\"handled\":true} 266 ms",
+        "filter": "TIE-HVJ-5521",
+        "filtered": [
+          "5502-COM",
+          "5502-ENG",
+          "5502-FAB",
+          "5502-FAT",
+          "5502-I01",
+          "5502-MC",
+          "5502-PC",
+          "5502-PO",
+          "5502-RFSU",
+          "5502-SHP"
+        ],
+        "missAck": "16:15:59.689 ◐ context.ack from schedule {\"selection\":\"10a58040-f5e5-4584-a584-706f6fc79128\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"no activity in the schedule is linked to SCMS-HV-4181\"} 208 ms",
+        "notice": "No activity in the schedule is linked to SCMS-HV-4181."
+      }
+    },
+    {
+      "id": "4d-scrub",
+      "name": "scrubbed to 2024-08-10, 2026-12-13, 2027-01-20, the 4D legend's tags and objects per state (not started, in progress, complete, late against baseline, no installation activity) equal the counts recomputed here from the XER dates and the seed's activity links",
+      "pass": true,
+      "detail": {
+        "2024-08-10": {
+          "legend": {
+            "not-started": {
+              "tags": 1584,
+              "objects": 8066
+            },
+            "in-progress": {
+              "tags": 182,
+              "objects": 2006
+            },
+            "complete": {
+              "tags": 313,
+              "objects": 2239
+            },
+            "late": {
+              "tags": 0,
+              "objects": 0
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          },
+          "expected": {
+            "not-started": {
+              "tags": 1584,
+              "objects": 8066
+            },
+            "in-progress": {
+              "tags": 182,
+              "objects": 2006
+            },
+            "complete": {
+              "tags": 313,
+              "objects": 2239
+            },
+            "late": {
+              "tags": 0,
+              "objects": 0
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          }
+        },
+        "2026-12-13": {
+          "legend": {
+            "not-started": {
+              "tags": 21,
+              "objects": 164
+            },
+            "in-progress": {
+              "tags": 0,
+              "objects": 0
+            },
+            "complete": {
+              "tags": 2039,
+              "objects": 12030
+            },
+            "late": {
+              "tags": 19,
+              "objects": 117
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          },
+          "expected": {
+            "not-started": {
+              "tags": 21,
+              "objects": 164
+            },
+            "in-progress": {
+              "tags": 0,
+              "objects": 0
+            },
+            "complete": {
+              "tags": 2039,
+              "objects": 12030
+            },
+            "late": {
+              "tags": 19,
+              "objects": 117
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          }
+        },
+        "2027-01-20": {
+          "legend": {
+            "not-started": {
+              "tags": 0,
+              "objects": 0
+            },
+            "in-progress": {
+              "tags": 0,
+              "objects": 0
+            },
+            "complete": {
+              "tags": 2051,
+              "objects": 12234
+            },
+            "late": {
+              "tags": 28,
+              "objects": 77
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          },
+          "expected": {
+            "not-started": {
+              "tags": 0,
+              "objects": 0
+            },
+            "in-progress": {
+              "tags": 0,
+              "objects": 0
+            },
+            "complete": {
+              "tags": 2051,
+              "objects": 12234
+            },
+            "late": {
+              "tags": 28,
+              "objects": 77
+            },
+            "none": {
+              "tags": 0,
+              "objects": 467
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "4d-compare",
+      "name": "at 2026-12-22 the 4D compare lists name exactly the activities whose state differs between jic-baseline.xer and jic-scenario-S1.xer, and between jic.xer and jic-scenario-S1.xer",
+      "pass": true,
+      "detail": {
+        "baseline vs S1": {
+          "shown": [
+            "2103-FAT",
+            "2103-SHP",
+            "4102-I03",
+            "4102-MC",
+            "4103-SHP",
+            "5502-I01",
+            "6105-I01",
+            "6105-MC",
+            "6105-SHP"
+          ],
+          "xer": [
+            "2103-FAT",
+            "2103-SHP",
+            "4102-I03",
+            "4102-MC",
+            "4103-SHP",
+            "5502-I01",
+            "6105-I01",
+            "6105-MC",
+            "6105-SHP"
+          ]
+        },
+        "current vs S1": {
+          "shown": [
+            "5502-I01"
+          ],
+          "xer": [
+            "5502-I01"
+          ]
+        }
+      }
+    },
+    {
+      "id": "engineer-update",
+      "name": "the package engineer records progress on 4102-I03 (actual start 2026-12-13, 5%) through Primavera's own server: saved, the row reads In Progress with the actual start, and the log names who changed what",
+      "pass": true,
+      "detail": {
+        "savedUi": "Saved. 4102-I03 is In Progress.",
+        "before": {
+          "status": "Not Started",
+          "start": "2026-12-16"
+        },
+        "after": {
+          "status": "In Progress",
+          "start": "2026-12-13",
+          "percent": "5"
+        },
+        "logEntry": "Package engineer 15-Dec-26 16:16 status Not Started → In Progress percentComplete 0 → 5 actualStart — → 13-Dec-26"
+      }
+    },
+    {
+      "id": "reviewer-403",
+      "name": "the project reviewer's progress update is refused by Primavera's server with 403, shown in the panel with the server's reason, and nothing changes",
+      "pass": true,
+      "detail": {
+        "reviewerUi": "Refused: your role (Project reviewer) has read-only access",
+        "reviewerApi": {
+          "status": 403,
+          "body": {
+            "error": "your role (Project reviewer) has read-only access"
+          }
+        },
+        "status": "Not Started"
+      }
+    },
+    {
+      "id": "throttle",
+      "name": "the presenter tray's Degraded link throttles Primavera with no change to the shell: its badge says Degraded and its measured ack carries the 1.2 s hold and is slower than the same kind of selection live before and after (the panel's own handling, about a second on this machine, varies with load); back live, the badge recovers",
+      "pass": true,
+      "detail": {
+        "before": {
+          "trust": "live",
+          "chip": "P6 TIE-HVJ-5521 441 ms",
+          "ms": 441
+        },
+        "degraded": {
+          "trust": "degraded",
+          "chip": "P6 TIE-HVJ-5522C 1488 ms",
+          "ms": 1488
+        },
+        "live": {
+          "trust": "live",
+          "chip": "P6 TIE-HVJ-5522B 302 ms",
+          "ms": 302
+        },
+        "hold": 1047
+      }
+    },
+    {
+      "id": "reset",
+      "name": "the tray's reset asks Primavera back to its seed through its own server: the engineer's update on 4102-I03 is undone (Not Started, no actual start); a second reset finds it at seed",
+      "pass": true,
+      "detail": {
+        "first": {
+          "result": "changed",
+          "detail": "1 update on 1 activity undone"
+        },
+        "second": {
+          "result": "unchanged",
+          "detail": "already at seed"
+        },
+        "backAtSeed": {
+          "status": "Not Started",
+          "actualStart": null,
+          "percent": 0
+        }
+      }
+    },
+    {
+      "id": "csp",
+      "name": "every Primavera route sends frame-ancestors with the shell origin only; a page on another origin cannot frame it; the data routes refuse an anonymous caller and the progress route refuses a cross-site write",
+      "pass": true,
+      "detail": {
+        "csp": {
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/overview": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/activities/4102-I03": "frame-ancestors https://capitcalc.vercel.app"
+        },
+        "stranger": {
+          "rendered": 0,
+          "console": "Framing 'https://capitcalc-schedule.vercel.app/' violates the following Content Security Policy directive: \"frame-ancestors https://capitcalc.vercel.app\". The request has been blocked.\n"
+        },
+        "anonymous": {
+          "/api/overview": 401,
+          "/api/activities/4102-I03": 401,
+          "/api/tags/TIE-HVJ-5521": 401,
+          "/api/version": 401
+        },
+        "crossSite": 403
+      }
+    },
+    {
+      "id": "no-leak",
+      "name": "no message, URL, console line or server log line carries a sign-in code or a session value",
+      "pass": true,
+      "detail": {
+        "secretsSearchedFor": 10,
+        "searched": {
+          "messageLog": 37,
+          "urls": 642,
+          "console": 34,
+          "serverLog": 0
+        },
+        "leaks": []
+      }
+    }
+  ]
+}

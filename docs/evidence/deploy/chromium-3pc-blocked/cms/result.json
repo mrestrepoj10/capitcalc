@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T16:39:12.214Z",
+  "ranAt": "2026-12-15T16:14:05.407Z",
   "browser": "chromium 156.0.8078.4",
   "reused": [
     "shell",
@@ -53,8 +53,8 @@
           "detailOpen": 0,
           "bHeader": true
         },
-        "sent": "16:35:53.101 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 612 ms",
-        "ack": "16:35:53.713 ✓ context.ack from twin {\"selection\":\"6f315747-aac9-4372-aa6a-c686e5d03a3d\",\"panel\":\"twin\",\"handled\":true} 612 ms",
+        "sent": "16:12:30.268 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"system\",\"id\":\"21 Liquid Pumping\"},\"origin\":\"cms\"} 374 ms",
+        "ack": "16:12:30.642 ✓ context.ack from twin {\"selection\":\"8150d979-ec9d-4a52-9e82-fdfa3b229800\",\"panel\":\"twin\",\"handled\":true} 374 ms",
         "legend": [
           {
             "status": "Not installed",
@@ -98,8 +98,8 @@
       "name": "picking sub-system 21-01 in the CMS sends context.select of kind system; the 3D model acks it, colours 21-01 at full colour by its stage within its system (stages MC in progress, Not installed, Pre-commissioning), and every stage in the legend has the CMS's own swatch colour",
       "pass": true,
       "detail": {
-        "sent": "16:36:02.989 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 209 ms",
-        "ack": "16:36:03.198 ✓ context.ack from twin {\"selection\":\"bb6f5144-5c6d-4c79-8bf0-c120766ff665\",\"panel\":\"twin\",\"handled\":true} 209 ms",
+        "sent": "16:12:33.798 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"system\",\"id\":\"21-01\"},\"origin\":\"cms\"} 120 ms",
+        "ack": "16:12:33.918 ✓ context.ack from twin {\"selection\":\"e7b0bba5-d704-462d-9011-d2f7dce7fc6c\",\"panel\":\"twin\",\"handled\":true} 120 ms",
         "cmsSwatch": {
           "stage": "Pre-commissioning",
           "colour": "#17b3cc"
@@ -193,12 +193,12 @@
       "name": "choosing a check sheet in the CMS sends context.select for SCS-PM-2101A; the register, Falkor Surface and the 3D model ack handled true",
       "pass": true,
       "detail": {
-        "sent": "16:36:11.683 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 1179 ms",
+        "sent": "16:12:37.577 ✓ context.select from cms to register, docs, pid, twin, falkor, findings, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101A\"},\"origin\":\"cms\"} 1017 ms",
         "acks": {
-          "register": "16:36:12.017 ✓ context.ack from register {\"selection\":\"ecaacf58-7308-4eb0-aa46-096ce26e8c0c\",\"panel\":\"register\",\"handled\":true} 334 ms",
-          "falkor": "16:36:12.862 ✓ context.ack from falkor {\"selection\":\"ecaacf58-7308-4eb0-aa46-096ce26e8c0c\",\"panel\":\"falkor\",\"handled\":true} 1179 ms",
-          "twin": "16:36:12.089 ✓ context.ack from twin {\"selection\":\"ecaacf58-7308-4eb0-aa46-096ce26e8c0c\",\"panel\":\"twin\",\"handled\":true} 406 ms",
-          "docs": "16:36:12.031 ✓ context.ack from docs {\"selection\":\"ecaacf58-7308-4eb0-aa46-096ce26e8c0c\",\"panel\":\"docs\",\"handled\":true} 348 ms"
+          "register": "16:12:37.706 ✓ context.ack from register {\"selection\":\"e57c3e3b-2523-4b80-a417-6b48f232e836\",\"panel\":\"register\",\"handled\":true} 129 ms",
+          "falkor": "16:12:38.594 ✓ context.ack from falkor {\"selection\":\"e57c3e3b-2523-4b80-a417-6b48f232e836\",\"panel\":\"falkor\",\"handled\":true} 1017 ms",
+          "twin": "16:12:37.871 ✓ context.ack from twin {\"selection\":\"e57c3e3b-2523-4b80-a417-6b48f232e836\",\"panel\":\"twin\",\"handled\":true} 294 ms",
+          "docs": "16:12:37.731 ✓ context.ack from docs {\"selection\":\"e57c3e3b-2523-4b80-a417-6b48f232e836\",\"panel\":\"docs\",\"handled\":true} 154 ms"
         }
       }
     },
@@ -207,7 +207,7 @@
       "name": "the awaited JIC-NKS-VM-2101 opens in the DMS panel from the blocked check sheet",
       "pass": true,
       "detail": {
-        "docAck": "16:36:20.325 ✓ context.ack from docs {\"selection\":\"6b3382af-8757-420f-9c1c-01ab8998ed38\",\"panel\":\"docs\",\"handled\":true} 1354 ms"
+        "docAck": "16:12:41.858 ✓ context.ack from docs {\"selection\":\"76ef7a73-50a6-429e-b65c-b978421cfcc5\",\"panel\":\"docs\",\"handled\":true} 595 ms"
       }
     },
     {
@@ -215,7 +215,7 @@
       "name": "selecting SCS-P-2101A in the register reaches the CMS, which acks handled true and opens the tag",
       "pass": true,
       "detail": {
-        "cmsAck": "16:36:24.602 ✓ context.ack from cms {\"selection\":\"c47d6ad8-5ba2-4521-bf5c-4366b7e0ec6f\",\"panel\":\"cms\",\"handled\":true} 436 ms"
+        "cmsAck": "16:12:44.784 ✓ context.ack from cms {\"selection\":\"343af4dd-5f96-45d8-9d5a-c774582c21ac\",\"panel\":\"cms\",\"handled\":true} 303 ms"
       }
     },
     {
@@ -271,7 +271,7 @@
       "pass": true,
       "detail": {
         "status": 200,
-        "punchDetail": "PL-SCS-P-2101A-B1 Open Punch item Description Coupling guard fixing bolt missing Category B, may be carried past MC Blocks RFSU certificate (may be carried as an exception) Tag No SCS-P-2101A Sub-system 21-01 Liquid Pump Module A Discipline Mechanical Raised 14.12.2026 by Package engineer Cleared Jo"
+        "punchDetail": "PL-SCS-P-2101A-B1 Open Punch item Description Coupling guard fixing bolt missing Category B, may be carried past MC Blocks RFSU certificate (may be carried as an exception) Tag No SCS-P-2101A Sub-system 21-01 Liquid Pump Module A Discipline Mechanical Raised 15.12.2026 by Package engineer Cleared Jo"
       }
     },
     {
@@ -321,8 +321,8 @@
       "detail": {
         "status": 200,
         "journal": [
-          "14.12.2026 16:36\tApprover\tApproved\tResult Pass submitted by Package engineer",
-          "14.12.2026 16:36\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
+          "15.12.2026 16:12\tApprover\tApproved\tResult Pass submitted by Package engineer",
+          "15.12.2026 16:12\tPackage engineer\tSubmitted for approval\tResult Pass: Interlock trip and reset witnessed"
         ],
         "counts": {
           "itrAComplete": 137,
@@ -374,7 +374,7 @@
         ],
         "restored": {
           "useCase": "uc1",
-          "pill": "tagSCS-PM-2101AThe shared context: every panel was sent it",
+          "pill": "tagSCS-PM-2101AThe shared context (tag): every panel was sent itClear from every panel ⌫",
           "addressBar": "https://capitcalc.vercel.app/",
           "cmsBeforeSignIn": "Signed out",
           "cmsScope": "Tag SCS-PM-2101A",
@@ -428,10 +428,10 @@
       "detail": {
         "secretsSearchedFor": 19,
         "searched": {
-          "messageLog": 174,
-          "urls": 977,
+          "messageLog": 183,
+          "urls": 828,
           "console": 14,
-          "serverLog": 1141
+          "serverLog": 746
         },
         "leaks": []
       }

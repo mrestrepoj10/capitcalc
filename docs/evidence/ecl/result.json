@@ -1,18 +1,24 @@
 {
-  "ranAt": "2026-12-14T05:30:29.895Z",
-  "reused": [],
+  "ranAt": "2026-12-15T16:10:36.680Z",
+  "reused": [
+    "shell",
+    "register",
+    "docs",
+    "pid",
+    "ecl"
+  ],
   "origins": {
-    "shell": "http://localhost:3900",
-    "register": "http://127.0.0.1:4001",
-    "docs": "http://127.0.0.2:4002",
-    "pid": "http://127.0.0.3:4003",
-    "twin": "http://127.0.0.4:4004",
-    "falkor": "http://127.0.0.5:4005",
-    "ecl": "http://127.0.0.6:4006",
-    "findings": "http://127.0.0.7:4007",
-    "cms": "http://127.0.0.8:4008",
-    "tracking": "http://127.0.0.9:4009",
-    "schedule": "http://127.0.0.10:4010"
+    "shell": "https://capitcalc.vercel.app",
+    "register": "https://capitcalc-register.vercel.app",
+    "docs": "https://capitcalc-docs.vercel.app",
+    "pid": "https://capitcalc-pid.vercel.app",
+    "twin": "https://capitcalc-twin.vercel.app",
+    "falkor": "https://capitcalc-falkor.vercel.app",
+    "ecl": "https://capitcalc-ecl.vercel.app",
+    "findings": "https://capitcalc-findings.vercel.app",
+    "cms": "https://capitcalc-completions.vercel.app",
+    "tracking": "https://capitcalc-tracking.vercel.app",
+    "schedule": "https://capitcalc-schedule.vercel.app"
   },
   "checks": [
     {
@@ -25,7 +31,7 @@
           "httpOnly": true,
           "secure": true,
           "sameSite": "None",
-          "partitionKey": "http://localhost"
+          "partitionKey": "https://capitcalc.vercel.app"
         },
         "topLevelAuth": "Signed out",
         "panelStatus": "PRSigned in as Project reviewer"
@@ -36,10 +42,16 @@
       "name": "selecting SCS-P-2101B in the register opens class Pump in the ECL with SCS-P-2101B as context; Discharge pressure (DischargePressure_barg, barg) is required and critical; the ECL acks handled true; the register is blank, the datasheet 125, the P&ID 110",
       "pass": true,
       "detail": {
-        "ack": "05:30:03.584 ✓ context.ack from ecl {\"selection\":\"4a95ba1f-0c78-4ca3-95dc-660c31a8a5d8\",\"panel\":\"ecl\",\"handled\":true} 1758 ms",
+        "ack": "16:10:18.174 ✓ context.ack from ecl {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"ecl\",\"handled\":true} 111 ms",
         "otherAcks": [
-          "05:30:02.040 ✓ context.ack from docs {\"selection\":\"4a95ba1f-0c78-4ca3-95dc-660c31a8a5d8\",\"panel\":\"docs\",\"handled\":true} 214 ms",
-          "05:30:02.182 ✓ context.ack from pid {\"selection\":\"4a95ba1f-0c78-4ca3-95dc-660c31a8a5d8\",\"panel\":\"pid\",\"handled\":true} 356 ms"
+          "16:10:18.084 ✓ context.ack from docs {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"docs\",\"handled\":true} 21 ms",
+          "16:10:18.098 ✓ context.ack from pid {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"pid\",\"handled\":true} 35 ms",
+          "16:10:18.107 ◐ context.ack from twin {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"} 44 ms",
+          "16:10:18.118 ◐ context.ack from falkor {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"} 55 ms",
+          "16:10:18.131 ◐ context.ack from findings {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"findings\",\"handled\":false,\"reason\":\"not signed in to Validation findings; selection kept for after sign-in\"} 68 ms",
+          "16:10:18.138 ◐ context.ack from cms {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"cms\",\"handled\":false,\"reason\":\"not signed in to the CMS; selection kept for after sign-in\"} 75 ms",
+          "16:10:18.143 ◐ context.ack from tracking {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 80 ms",
+          "16:10:18.152 ◐ context.ack from schedule {\"selection\":\"d14725f1-c8bd-462a-8be3-95f71e99c16b\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 89 ms"
         ],
         "story": {
           "register": "(blank)",
@@ -51,7 +63,7 @@
           "pid": "110 barg",
           "ecl": {
             "class": "pump",
-            "text": "Discharge pressure DischargePressure_barg barg number Required Critical Equipment datasheet",
+            "text": "Discharge pressure barg Required Critical Datasheet",
             "required": "true",
             "critical": "true"
           }
@@ -71,7 +83,7 @@
       "name": "a selection of SCS-P-2101B with its discharge pressure as the attribute in question marks that row in the context colour, scrolls it to the top of the table (or the table is whole in view), and opens its basis",
       "pass": true,
       "detail": {
-        "ack": "05:30:07.137 ✓ context.ack from ecl {\"selection\":\"ab1313e0-4a9f-449d-bfd1-d6cb88778d70\",\"panel\":\"ecl\",\"handled\":true} 490 ms",
+        "ack": "16:10:19.371 ✓ context.ack from ecl {\"selection\":\"fddd24af-8474-46af-8d0e-442bdd2b2597\",\"panel\":\"ecl\",\"handled\":true} 139 ms",
         "mark": "Discharge pressure",
         "inContext": {
           "context": "true",
@@ -88,7 +100,7 @@
       "name": "in a narrow ECL panel each attribute row is one line: the property identifier and the data type columns give way (both stay in the attribute's detail) and the source column reads Of record",
       "pass": true,
       "detail": {
-        "width": 569,
+        "width": 540,
         "headers": [
           "Attribute",
           "Unit",
@@ -115,7 +127,7 @@
       "name": "a context.select for XX-9999, a tag no app knows, makes the ECL ack handled false with a reason and say so in the panel",
       "pass": true,
       "detail": {
-        "ack": "05:30:10.454 ◐ context.ack from ecl {\"selection\":\"1bf47bee-1a08-4fa6-b7bb-055e099e8b9a\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"} 373 ms",
+        "ack": "16:10:22.769 ◐ context.ack from ecl {\"selection\":\"b2a599d9-50d0-40b1-b30c-5acc462cec38\",\"panel\":\"ecl\",\"handled\":false,\"reason\":\"no class applies to XX-9999; it is not in the ECL applicability list\"} 586 ms",
         "notice": "No class applies to XX-9999: the tag is not in the class library's applicability list."
       }
     },
@@ -124,11 +136,17 @@
       "name": "choosing SCS-P-2101A among the Pump class's tags sends context.select; the register opens it and acks handled true",
       "pass": true,
       "detail": {
-        "sent": "05:30:11.854 ✓ context.select from ecl to register, docs, pid {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"} 1665 ms",
+        "sent": "16:10:23.233 ✓ context.select from ecl to register, docs, pid, twin, falkor, findings, cms, tracking, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"ecl\"} 521 ms",
         "acks": [
-          "05:30:13.270 ✓ context.ack from register {\"selection\":\"80bdc830-39c8-4821-8f5d-2685b8f02efc\",\"panel\":\"register\",\"handled\":true} 1416 ms",
-          "05:30:13.455 ✓ context.ack from docs {\"selection\":\"80bdc830-39c8-4821-8f5d-2685b8f02efc\",\"panel\":\"docs\",\"handled\":true} 1601 ms",
-          "05:30:13.519 ✓ context.ack from pid {\"selection\":\"80bdc830-39c8-4821-8f5d-2685b8f02efc\",\"panel\":\"pid\",\"handled\":true} 1665 ms"
+          "16:10:23.335 ✓ context.ack from register {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"register\",\"handled\":true} 102 ms",
+          "16:10:23.685 ✓ context.ack from docs {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"docs\",\"handled\":true} 452 ms",
+          "16:10:23.695 ✓ context.ack from pid {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"pid\",\"handled\":true} 462 ms",
+          "16:10:23.701 ◐ context.ack from twin {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"twin\",\"handled\":false,\"reason\":\"not signed in to the 3D viewer; selection kept for after sign-in\"} 468 ms",
+          "16:10:23.707 ◐ context.ack from falkor {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"falkor\",\"handled\":false,\"reason\":\"not signed in to Falkor Surface; selection kept for after sign-in\"} 474 ms",
+          "16:10:23.712 ◐ context.ack from findings {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"findings\",\"handled\":false,\"reason\":\"not signed in to Validation findings; selection kept for after sign-in\"} 479 ms",
+          "16:10:23.719 ◐ context.ack from cms {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"cms\",\"handled\":false,\"reason\":\"not signed in to the CMS; selection kept for after sign-in\"} 486 ms",
+          "16:10:23.749 ◐ context.ack from tracking {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 516 ms",
+          "16:10:23.754 ◐ context.ack from schedule {\"selection\":\"23ebd816-b46d-45a9-a9bc-5fd7fe0853d7\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 521 ms"
         ]
       }
     },
@@ -139,15 +157,15 @@
       "detail": {
         "joined": {
           "chip": "acked",
-          "chipText": "SCS-P-2101B 1456 ms",
+          "chipText": "ECL SCS-P-2101B 1517 ms",
           "shows": "SCS-P-2101B",
           "acks": [
-            "05:30:21.111 ✓ context.ack from ecl {\"selection\":\"30c34613-b346-4cf5-889b-d829b3a9ade5\",\"panel\":\"ecl\",\"handled\":true} 1456 ms"
+            "16:10:28.283 ✓ context.ack from ecl {\"selection\":\"3a6e71db-74f4-4dfa-8cdb-a8d7a81d0a38\",\"panel\":\"ecl\",\"handled\":true} 1517 ms"
           ]
         },
         "switched": {
           "chip": "acked",
-          "chipText": "SCS-P-2101B 1456 ms",
+          "chipText": "ECL SCS-P-2101B 1517 ms",
           "shows": "SCS-P-2101B",
           "acks": []
         }
@@ -159,16 +177,16 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3900",
-          "/signin": "frame-ancestors http://localhost:3900",
-          "/class/pump": "frame-ancestors http://localhost:3900",
-          "/tag/SCS-P-2101B": "frame-ancestors http://localhost:3900",
-          "/api/library": "frame-ancestors http://localhost:3900"
+          "/": "frame-ancestors https://capitcalc.vercel.app",
+          "/signin": "frame-ancestors https://capitcalc.vercel.app",
+          "/class/pump": "frame-ancestors https://capitcalc.vercel.app",
+          "/tag/SCS-P-2101B": "frame-ancestors https://capitcalc.vercel.app",
+          "/api/library": "frame-ancestors https://capitcalc.vercel.app"
         },
         "stranger": {
-          "origin": "http://127.0.0.9:4899",
+          "origin": "http://127.0.0.9:3999",
           "rendered": 0,
-          "console": "Framing 'http://127.0.0.6:4006/' violates the following Content Security Policy directive: \"frame-ancestors http://localhost:3900\". The request has been blocked.\n"
+          "console": "Framing 'https://capitcalc-ecl.vercel.app/' violates the following Content Security Policy directive: \"frame-ancestors https://capitcalc.vercel.app\". The request has been blocked.\n"
         },
         "anonymous": {
           "/api/library": 401,
@@ -184,10 +202,10 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 49,
-          "urls": 391,
-          "console": 10,
-          "serverLog": 120
+          "messageLog": 103,
+          "urls": 265,
+          "console": 1,
+          "serverLog": 0
         },
         "leaks": []
       }

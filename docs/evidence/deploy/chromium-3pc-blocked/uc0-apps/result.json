@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T21:22:22.467Z",
+  "ranAt": "2026-12-15T15:56:49.206Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
@@ -24,8 +24,8 @@
         "docsSelectedRow": "JIC-SCS-ME-DS-P2101A",
         "tagContext": "Tag SCS-P-2101A×",
         "messages": [
-          "21:20:07.120 ◐ context.ack from tracking {\"selection\":\"c1a4eec2-ee2e-4511-8736-f93afa3dec85\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 120 ms",
-          "21:20:07.125 ◐ context.ack from schedule {\"selection\":\"c1a4eec2-ee2e-4511-8736-f93afa3dec85\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 125 ms"
+          "15:54:33.198 ◐ context.ack from tracking {\"selection\":\"ead789da-a04f-4242-b382-442b120df56a\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 208 ms",
+          "15:54:33.211 ◐ context.ack from schedule {\"selection\":\"ead789da-a04f-4242-b382-442b120df56a\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 221 ms"
         ]
       }
     },
@@ -36,8 +36,8 @@
       "detail": {
         "registerSelectedRow": "▶SCS-P-2101BLiquid pump BTag/ObjectMechanical21 Liquid Pumping21-02 Liquid Pump Module B7 / 8",
         "messages": [
-          "21:20:08.417 ◐ context.ack from tracking {\"selection\":\"9876edc8-5d16-45c2-8d11-8c2fe59b33fe\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 421 ms",
-          "21:20:08.420 ◐ context.ack from schedule {\"selection\":\"9876edc8-5d16-45c2-8d11-8c2fe59b33fe\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 424 ms"
+          "15:54:34.732 ◐ context.ack from tracking {\"selection\":\"0f8d4638-2f86-474b-a468-0b80f38f4edb\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"not signed in to Material tracking; selection kept for after sign-in\"} 443 ms",
+          "15:54:34.735 ◐ context.ack from schedule {\"selection\":\"0f8d4638-2f86-474b-a468-0b80f38f4edb\",\"panel\":\"schedule\",\"handled\":false,\"reason\":\"not signed in to Primavera; selection kept for after sign-in\"} 446 ms"
         ]
       }
     },
@@ -72,8 +72,8 @@
         "decision": "SCS-P-2101A Discharge pressure: 125 barg approved.",
         "submitNoticeGoneOnceDecided": true,
         "logEntries": [
-          "14.12.2026 21:20ApproverApprovedDischarge pressure(blank)125 barg",
-          "14.12.2026 21:20Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
+          "15.12.2026 15:54ApproverApprovedDischarge pressure(blank)125 barg",
+          "15.12.2026 15:54Package engineerSubmitted for approvalDischarge pressure(blank)125 barg"
         ]
       }
     },
@@ -259,7 +259,7 @@
         "searched": {
           "messageLog": 155,
           "urls": 705,
-          "serverLog": 614
+          "serverLog": 612
         },
         "leaks": []
       }

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-14T16:48:02.380Z",
+  "ranAt": "2026-12-15T16:15:18.295Z",
   "reused": [
     "shell",
     "twin",
@@ -52,7 +52,7 @@
           "partitionKey": "https://capitcalc.vercel.app"
         },
         "topLevelAuth": "Signed out",
-        "trust": "DerivedProcurement 13 Dec 2026· synced 41 h ago"
+        "trust": "DerivedProcurement 13 Dec 2026· synced 64 h ago"
       }
     },
     {
@@ -193,11 +193,11 @@
       "name": "clicking SCS-PM-2101R sends context.select for the tag; the register, the 3D model and the DMS ack it handled, the register opens the same tag and the model focuses it",
       "pass": true,
       "detail": {
-        "sent": "16:46:04.345 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101R\"},\"origin\":\"tracking\"} 912 ms",
+        "sent": "16:14:24.541 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-PM-2101R\"},\"origin\":\"tracking\"} 262 ms",
         "acks": {
-          "register": "16:46:04.929 ✓ context.ack from register {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"register\",\"handled\":true} 584 ms",
-          "twin": "16:46:05.257 ✓ context.ack from twin {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"twin\",\"handled\":true} 912 ms",
-          "docs": "16:46:05.175 ✓ context.ack from docs {\"selection\":\"23fb8968-679f-4102-8d86-bcc4b7391f4c\",\"panel\":\"docs\",\"handled\":true} 830 ms"
+          "register": "16:14:24.681 ✓ context.ack from register {\"selection\":\"6050e3c3-c2a9-4760-98b0-51ee64061a42\",\"panel\":\"register\",\"handled\":true} 140 ms",
+          "twin": "16:14:24.803 ✓ context.ack from twin {\"selection\":\"6050e3c3-c2a9-4760-98b0-51ee64061a42\",\"panel\":\"twin\",\"handled\":true} 262 ms",
+          "docs": "16:14:24.754 ✓ context.ack from docs {\"selection\":\"6050e3c3-c2a9-4760-98b0-51ee64061a42\",\"panel\":\"docs\",\"handled\":true} 213 ms"
         },
         "inModel": true,
         "registerVendorTag": "SMV-PM-88878",
@@ -238,11 +238,11 @@
         "pixels": {
           "before": {
             "#ff4d5e": 0,
-            "#ffb02e": 251
+            "#ffb02e": 249
           },
           "after": {
-            "#ff4d5e": 1232,
-            "#ffb02e": 181
+            "#ff4d5e": 661,
+            "#ffb02e": 488
           }
         },
         "source": "r no material line in the procurement feed 2015 12744 Source: tracking rules over the procurement feed as of 2026-12-13."
@@ -253,8 +253,8 @@
       "name": "a vendor data book outstanding for drive C opens in the DMS (ack handled); clicking its purchase order sends context.select kind order PO-4500023 and lists the order's lines with their eight states",
       "pass": true,
       "detail": {
-        "docAck": "16:46:27.442 ✓ context.ack from docs {\"selection\":\"6afe30b5-87c9-43c7-b546-1487c43bf182\",\"panel\":\"docs\",\"handled\":true} 235 ms",
-        "poSent": "16:46:28.920 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 120 ms",
+        "docAck": "16:14:37.152 ✓ context.ack from docs {\"selection\":\"609d4b1c-8c79-4c08-a9e2-058be62eefd0\",\"panel\":\"docs\",\"handled\":true} 778 ms",
+        "poSent": "16:14:37.551 ✓ context.select from tracking to register, docs, pid, twin, falkor, findings, cms, schedule {\"target\":{\"kind\":\"order\",\"id\":\"PO-4500023\"},\"origin\":\"tracking\"} 185 ms",
         "poRows": 13
       }
     },
@@ -263,9 +263,9 @@
       "name": "selecting FCS-VSD-6111C in the register opens its material in tracking (late for required-on-site) and acks handled; SCMS-HV-4181, which the feed has no line for, acks handled false with the reason and says its status is unknown, not confirmed",
       "pass": true,
       "detail": {
-        "inAck": "16:46:35.041 ✓ context.ack from tracking {\"selection\":\"9330ecc9-8f26-4a05-a599-6d125e60fdbf\",\"panel\":\"tracking\",\"handled\":true} 680 ms",
+        "inAck": "16:14:40.148 ✓ context.ack from tracking {\"selection\":\"b7a62148-3979-4322-89f1-b60d19055ea6\",\"panel\":\"tracking\",\"handled\":true} 227 ms",
         "inRisk": "Late for required-on-site",
-        "missAck": "16:46:42.921 ◐ context.ack from tracking {\"selection\":\"e4517898-8839-4d67-9f46-6c7d9ba00fac\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 1478 ms",
+        "missAck": "16:14:42.574 ◐ context.ack from tracking {\"selection\":\"697e1c1d-dfd8-4468-804a-6fb23729d621\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no material record for SCMS-HV-4181 in the procurement feed\"} 988 ms",
         "notice": "The procurement feed holds no material record for SCMS-HV-4181. Its supply-chain status is unknown, not confirmed."
       }
     },
@@ -274,7 +274,7 @@
       "name": "an installation activity selected elsewhere (4102-I03) narrows tracking to the 3 material lines it installs, each with its eight states, and acks handled true",
       "pass": true,
       "detail": {
-        "ack": "16:46:43.265 ✓ context.ack from tracking {\"selection\":\"d6718014-a889-4786-8d8f-90aec4d53e40\",\"panel\":\"tracking\",\"handled\":true} 215 ms",
+        "ack": "16:14:42.880 ✓ context.ack from tracking {\"selection\":\"1f0ae042-2381-404e-9e1e-bd938337aa92\",\"panel\":\"tracking\",\"handled\":true} 153 ms",
         "tags": [
           "DN200-PL-4153",
           "TIE-HC-4153A",
@@ -293,22 +293,22 @@
       "pass": true,
       "detail": {
         "system": {
-          "ack": "16:46:54.364 ✓ context.ack from tracking {\"selection\":\"33d8f88a-cfa5-44aa-aaea-db6477e93c85\",\"panel\":\"tracking\",\"handled\":true} 452 ms",
+          "ack": "16:14:45.463 ✓ context.ack from tracking {\"selection\":\"502fc304-a037-421d-b0ab-68c11a259b11\",\"panel\":\"tracking\",\"handled\":true} 201 ms",
           "tags": 97,
           "scope": "System 21 Liquid Pumping"
         },
         "code": {
-          "ack": "16:47:02.877 ✓ context.ack from tracking {\"selection\":\"f1bd695a-224f-499c-aac4-d7c6302986b5\",\"panel\":\"tracking\",\"handled\":true} 372 ms",
+          "ack": "16:14:48.730 ✓ context.ack from tracking {\"selection\":\"05eeabdf-47ce-4a9c-b24c-6a41e10911fc\",\"panel\":\"tracking\",\"handled\":true} 280 ms",
           "tags": 97,
           "scope": "System 21"
         },
         "subsystem": {
-          "ack": "16:47:04.759 ✓ context.ack from tracking {\"selection\":\"34e0a758-2c52-47c8-97be-7ebf44ccb474\",\"panel\":\"tracking\",\"handled\":true} 123 ms",
+          "ack": "16:14:50.508 ✓ context.ack from tracking {\"selection\":\"73c873a8-52a5-457c-a2d5-07eacb7fa2cc\",\"panel\":\"tracking\",\"handled\":true} 119 ms",
           "tags": 48,
           "scope": "21-02 Liquid Pump Module B (48)"
         },
         "absent": {
-          "ack": "16:47:08.469 ◐ context.ack from tracking {\"selection\":\"67d927ea-e4a1-4d77-8371-7ea12a083313\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 1460 ms"
+          "ack": "16:14:52.989 ◐ context.ack from tracking {\"selection\":\"ba8d76fd-801b-43e4-8108-9ca6648a0a5a\",\"panel\":\"tracking\",\"handled\":false,\"reason\":\"no system 99 No Such System in the procurement feed\"} 869 ms"
         },
         "expected": {
           "system": 97,
@@ -333,7 +333,7 @@
           "feedsWhole": true,
           "role": "Can escalate"
         },
-        "trust": "Derived Procurement 13 Dec 2026 · synced 41 h ago"
+        "trust": "Derived Procurement 13 Dec 2026 · synced 64 h ago"
       }
     },
     {
@@ -386,7 +386,7 @@
       "name": "the approver agrees a mitigation on the engineer's escalation; the panel shows who raised and who agreed, and no status changed (still On hold: the source records decide that)",
       "pass": true,
       "detail": {
-        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 14 Dec, 16:47. Source records are unchanged.",
+        "agreed": "Mitigation agreed: Accelerate the vendor action by Approver, 15 Dec, 16:15. Source records are unchanged.",
         "decided": {
           "status": "agreed",
           "mitigation": "accelerate-vendor-action",
@@ -436,8 +436,8 @@
       "detail": {
         "secretsSearchedFor": 12,
         "searched": {
-          "messageLog": 165,
-          "urls": 377,
+          "messageLog": 214,
+          "urls": 347,
           "console": 14,
           "serverLog": 0
         },
