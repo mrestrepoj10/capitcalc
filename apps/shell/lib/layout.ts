@@ -79,8 +79,12 @@ export function leaves(node: LayoutNode, out: string[] = []): string[] {
   return out
 }
 
-/** The tree with only the panels that are present, normalised. */
+/**
+ * The tree with only the panels that are present, normalised. With all of them present it is the
+ * tree as it was, to the pixel: a stored layout draws the same after a reload.
+ */
 export function prune(node: LayoutNode, present: ReadonlySet<string>): LayoutNode | null {
+  if (leaves(node).every((id) => present.has(id))) return node
   const cut = (n: LayoutNode): LayoutNode | null => {
     if (typeof n === "string") return present.has(n) ? n : null
     const kids = n.kids.flatMap((k) => {
@@ -94,7 +98,7 @@ export function prune(node: LayoutNode, present: ReadonlySet<string>): LayoutNod
 }
 
 /**
- * The one form every tree is kept in: the sizes in a node add up to 1, a node never sits inside
+ * The form a move or a removal leaves a tree in: the sizes in a node add up to 1, a node never sits inside
  * one of its own direction (its children join the outer one), and a lone child is its node.
  */
 export function normalise(node: LayoutNode): LayoutNode {

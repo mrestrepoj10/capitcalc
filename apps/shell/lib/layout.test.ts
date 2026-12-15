@@ -93,12 +93,16 @@ describe("normalise", () => {
     for (const tree of results) expect(sameTree(normalise(tree), tree)).toBe(true)
   })
 
-  it("a panel added beside another joins its row, so the stored tree draws the same after a reload", () => {
+  it("a panel added takes room from one panel only, draws the same after a reload, and a drop where it is already is no drop", () => {
     const uc0 = PRESETS[0]![1]
     const added = addLeaf(uc0, "ecl", uc0)
-    expect(wellFormed(added)).toBe(true)
     const stored = storedTrees(JSON.stringify({ uc0: added }), presetTrees(ALL), ALL).uc0!
-    for (const w of [1437, 1440, 1920]) expect(place(stored, { ...box, w }).rects).toEqual(place(added, { ...box, w }).rects)
+    for (const w of [1437, 1440, 1920]) {
+      const [before, after] = [place(uc0, { ...box, w }).rects, place(added, { ...box, w }).rects]
+      expect(Object.keys(before).filter((id) => JSON.stringify(before[id]) !== JSON.stringify(after[id]))).toEqual(["register"])
+      expect(place(stored, { ...box, w }).rects).toEqual(after)
+    }
+    expect(moveLeaf(added, "ecl", { kind: "edge", target: "register", edge: "right" }, box, mins)).toBeNull()
   })
 
   it("a row left inside a row when a panel goes joins it", () => {

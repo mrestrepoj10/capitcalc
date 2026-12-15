@@ -46,7 +46,7 @@ export function addLeaf(tree: LayoutNode | null, id: string, preset: LayoutNode)
   const r = rects[largest]!
   const split: LayoutNode = { dir: r.w >= r.h ? "row" : "col", kids: [{ size: 0.5, node: largest }, { size: 0.5, node: id }] }
   const graft = (node: LayoutNode): LayoutNode => (typeof node === "string" ? (node === largest ? split : node) : { dir: node.dir, kids: node.kids.map((k) => ({ ...k, node: graft(k.node) })) })
-  return normalise(graft(tree))
+  return graft(tree)
 }
 
 /** Two panels trade places; the shape and every size stay. */
@@ -76,7 +76,8 @@ export function insertAtEdge(tree: LayoutNode, id: string, target: string | null
 /** The tree a drop makes, on a stage of this size; null when it would change nothing but sizes. */
 export function moveLeaf(tree: LayoutNode, id: string, drop: Drop, box: Rect, mins: Mins): LayoutNode | null {
   const moved = drop.kind === "swap" ? swapLeaves(tree, id, drop.target) : insertAtEdge(tree, id, drop.target, drop.edge)
-  return sameShape(moved, tree) ? null : clampToMins(moved, box, mins)
+  // An added panel can leave a row inside a row: the same stage as that row flat, a px of rounding aside.
+  return sameShape(moved, normalise(tree)) ? null : clampToMins(moved, box, mins)
 }
 
 // ---- the layouts a presenter changed, per use case, in this browser ----
