@@ -571,21 +571,19 @@ try {
     label.selectNodeContents([...button.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()))
     const text = label.getBoundingClientRect()
     const dot = button.querySelector("i")?.getBoundingClientRect()
-    const placeholder = document.createElement("span")
-    placeholder.style.cssText = `position:absolute;visibility:hidden;font:${getComputedStyle(field, "::placeholder").font};font-family:var(--font-sans)`
-    placeholder.textContent = field.placeholder
-    document.body.append(placeholder)
-    const fits = placeholder.getBoundingClientRect().width <= field.getBoundingClientRect().width
-    placeholder.remove()
-    return { pills, dotClearOfLabel: !!dot && (dot.right <= text.left || dot.left >= text.right || dot.bottom <= text.top || dot.top >= text.bottom), placeholderWhole: fits }
+    // The wording the field's width chose: whole inside the field, and the keycap inside the bar.
+    const words = [...document.querySelectorAll('[data-testid="command-placeholder"] > span')].find((s) => s.getClientRects().length)
+    const fits = words.getBoundingClientRect().right <= field.getBoundingClientRect().right
+    const keycapInside = document.querySelector('[data-testid="command-key"]').getBoundingClientRect().right <= document.querySelector(".cmd").getBoundingClientRect().right
+    return { pills, dotClearOfLabel: !!dot && (dot.right <= text.left || dot.left >= text.right || dot.bottom <= text.top || dot.top >= text.bottom), placeholder: words.textContent, placeholderWhole: fits, keycapInside }
   })
   await page.screenshot({ path: join(evidence, "12-top-bar-recent-1920.png"), clip: { x: 0, y: 0, width: 1920, height: 48 } })
   await page.getByTestId("guide-exit").click()
   await page.getByTestId("step-bar").waitFor({ state: "detached" })
   check(
     "top-bar-room",
-    "at 1920 in Ready sign-in, with system 21 Liquid Pumping as the context and a guide running, the top bar shows both Recent pills whole (tag SCS-P-2101A, tag SCS-PT-1191A), the field's placeholder whole, and the Guide button's running dot clear of its label (shot 12)",
-    room.pills.length === 2 && room.pills.every((p) => p.whole) && room.placeholderWhole && room.dotClearOfLabel,
+    "at 1920 in Ready sign-in, with system 21 Liquid Pumping as the context and a guide running, the top bar shows both Recent pills whole (SCS-P-2101A, SCS-PT-1191A), the field's placeholder whole, the shortcut's keycap inside the bar, and the Guide button's running dot clear of its label (shot 12)",
+    room.pills.length === 2 && room.pills.every((p) => p.whole) && room.placeholderWhole && room.keycapInside && room.dotClearOfLabel,
     room
   )
 

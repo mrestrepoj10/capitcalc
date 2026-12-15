@@ -21,6 +21,7 @@
     "verify:ecl": "node scripts/verify-ecl.mjs",
     "verify:findings": "node scripts/verify-findings.mjs",
     "verify:shell": "node scripts/verify-shell.mjs",
+    "verify:clear": "node scripts/verify-clear.mjs",
     "verify:cms": "node scripts/verify-cms.mjs",
     "verify:tray": "node scripts/verify-tray.mjs",
     "verify:quick-signin": "node scripts/verify-quick-signin.mjs",
