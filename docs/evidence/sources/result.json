@@ -1,0 +1,510 @@
+{
+  "browser": "chromium",
+  "thirdPartyCookiesBlocked": true,
+  "at": "2026-12-16T01:57:33.726Z",
+  "checks": [
+    {
+      "id": "off-by-default",
+      "name": "the tray's Show sources switch is off when the page loads, described by its hint, and no header carries an address",
+      "pass": true,
+      "detail": {
+        "addresses": 0,
+        "marked": 0,
+        "label": "Show sources",
+        "checked": "false",
+        "hint": "Each panel's header shows the address of the website it frames."
+      }
+    },
+    {
+      "id": "off-again",
+      "name": "switched on and off again, every header's markup and the place of every element in it are what they were",
+      "pass": true,
+      "detail": {
+        "headers": [
+          "register",
+          "docs",
+          "pid",
+          "twin",
+          "falkor"
+        ],
+        "differs": []
+      }
+    },
+    {
+      "id": "no-frame-touched",
+      "name": "switching it on, off and on reloads none of the nine frames (each keeps the mark set in its own window; the log has no new panel.hello), fires no resize event inside any app, and leaves every iframe its size, place and src",
+      "pass": true,
+      "detail": {
+        "frames": 9,
+        "hellos": {
+          "register": 2,
+          "docs": 2,
+          "pid": 2,
+          "twin": 2,
+          "falkor": 2,
+          "findings": 2,
+          "cms": 2,
+          "tracking": 2,
+          "schedule": 2
+        },
+        "touched": [
+          {
+            "what": "on",
+            "reloaded": [],
+            "resized": [],
+            "sizeChanged": []
+          },
+          {
+            "what": "off again",
+            "reloaded": [],
+            "resized": [],
+            "sizeChanged": []
+          },
+          {
+            "what": "on again",
+            "reloaded": [],
+            "resized": [],
+            "sizeChanged": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "addresses",
+      "name": "on each of the five use cases every panel's address reads its frame's real host and links to its origin; it is a plain link after the title, with no glyph on an http origin, and its tip names the website",
+      "pass": true,
+      "detail": {
+        "perUseCase": {
+          "uc0": {
+            "register": "127.0.0.1:3701 = http://127.0.0.1:3701",
+            "docs": "127.0.0.2:3702 = http://127.0.0.2:3702",
+            "pid": "127.0.0.3:3703 = http://127.0.0.3:3703",
+            "twin": "127.0.0.4:3704 = http://127.0.0.4:3704",
+            "falkor": "127.0.0.5:3705 = http://127.0.0.5:3705"
+          },
+          "uc1": {
+            "docs": "127.0.0.2:3702 = http://127.0.0.2:3702",
+            "twin": "127.0.0.4:3704 = http://127.0.0.4:3704",
+            "cms": "127.0.0.8:3708 = http://127.0.0.8:3708",
+            "schedule": "127.0.0.10:3710 = http://127.0.0.10:3710"
+          },
+          "uc2": {
+            "register": "127.0.0.1:3701 = http://127.0.0.1:3701",
+            "twin": "127.0.0.4:3704 = http://127.0.0.4:3704",
+            "tracking": "127.0.0.9:3709 = http://127.0.0.9:3709",
+            "schedule": "127.0.0.10:3710 = http://127.0.0.10:3710"
+          },
+          "uc3": {
+            "register": "127.0.0.1:3701 = http://127.0.0.1:3701",
+            "docs": "127.0.0.2:3702 = http://127.0.0.2:3702",
+            "pid": "127.0.0.3:3703 = http://127.0.0.3:3703",
+            "findings": "127.0.0.7:3707 = http://127.0.0.7:3707"
+          },
+          "uc4": {
+            "register": "127.0.0.1:3701 = http://127.0.0.1:3701",
+            "docs": "127.0.0.2:3702 = http://127.0.0.2:3702",
+            "twin": "127.0.0.4:3704 = http://127.0.0.4:3704",
+            "tracking": "127.0.0.9:3709 = http://127.0.0.9:3709"
+          }
+        },
+        "link": {
+          "tag": "A",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "glyphs": 0,
+          "afterTitle": true,
+          "tip": "ui-sdk-_r_9r_-content"
+        },
+        "tip": "SmartPlant P&ID is its own website: http://127.0.0.3:3703. Click to open it on its own.",
+        "tipBox": {
+          "x": 1018,
+          "y": 83,
+          "width": 320,
+          "height": 43.59375
+        }
+      }
+    },
+    {
+      "id": "drag",
+      "name": "with the addresses shown a press on a header's title still lifts its panel, and a press on the address that then moves lifts nothing and opens nothing",
+      "pass": true,
+      "detail": {
+        "byTitle": {
+          "armed": "arm",
+          "moved": "move"
+        },
+        "byAddress": {
+          "armed": null,
+          "moved": null
+        },
+        "opened": 0
+      }
+    },
+    {
+      "id": "opens-on-its-own",
+      "name": "a click on the register's address opens the register's origin as a separate top-level page with no opener; the shell stays as it was, the framed register is not loaded again, and a person can sign in on the opened page through the register's own sign-in",
+      "pass": true,
+      "detail": {
+        "landed": {
+          "url": "http://127.0.0.1:3701/",
+          "topLevel": true,
+          "opener": true,
+          "session": "Signed out"
+        },
+        "signedInThere": true,
+        "shell": {
+          "url": "http://localhost:3600/",
+          "on": 5,
+          "framed": "Signed in as Package engineer",
+          "mark": "m1797386159142"
+        },
+        "cookiesPartitioned": true
+      }
+    },
+    {
+      "id": "fits",
+      "name": "given capitcalc-completions.vercel.app, no header overflows, nothing in it overlaps or is cut, and the address is whole at every width from 900 down to 280 px: a Degraded, a Derived and a Live panel, one signed out in its app, one naming another persona, then all four signed out, side by side and in the stacked view; the trust badge's words go first, then the persona's name, then the title, and the avatar and the trust dot only once no title is left",
+      "pass": true,
+      "detail": {
+        "kinds": {
+          "register": "live, signed out",
+          "docs": "live, PRSigned in as Project reviewer",
+          "pid": "degraded",
+          "findings": "derived"
+        },
+        "mixed": {
+          "register": {
+            "trust": "live",
+            "who": null,
+            "word": "signed out",
+            "address": 207,
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 618,
+              "name": null,
+              "title": 534,
+              "anyTitle": 396,
+              "word": 394,
+              "avatar": null,
+              "trustDot": 328
+            },
+            "at280": {
+              "w": 280,
+              "overflow": false,
+              "overlap": false,
+              "addressWhole": true,
+              "cut": [],
+              "title": "none",
+              "trustWord": false,
+              "trustDot": false,
+              "name": null,
+              "avatar": null,
+              "word": false,
+              "sync": true,
+              "menu": true
+            }
+          },
+          "docs": {
+            "trust": "live",
+            "who": "PRSigned in as Project reviewer",
+            "word": null,
+            "address": 207,
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 688,
+              "name": 604,
+              "title": 424,
+              "anyTitle": 356,
+              "word": null,
+              "avatar": 354,
+              "trustDot": 328
+            },
+            "at280": {
+              "w": 280,
+              "overflow": false,
+              "overlap": false,
+              "addressWhole": true,
+              "cut": [],
+              "title": "none",
+              "trustWord": false,
+              "trustDot": false,
+              "name": false,
+              "avatar": false,
+              "word": null,
+              "sync": true,
+              "menu": true
+            }
+          },
+          "pid": {
+            "trust": "degraded",
+            "who": null,
+            "word": null,
+            "address": 207,
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 590,
+              "name": null,
+              "title": 440,
+              "anyTitle": 330,
+              "word": null,
+              "avatar": null,
+              "trustDot": 328
+            },
+            "at280": {
+              "w": 280,
+              "overflow": false,
+              "overlap": false,
+              "addressWhole": true,
+              "cut": [],
+              "title": "none",
+              "trustWord": false,
+              "trustDot": false,
+              "name": null,
+              "avatar": null,
+              "word": null,
+              "sync": true,
+              "menu": true
+            }
+          },
+          "findings": {
+            "trust": "derived",
+            "who": null,
+            "word": null,
+            "address": 207,
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 604,
+              "name": null,
+              "title": 454,
+              "anyTitle": 330,
+              "word": null,
+              "avatar": null,
+              "trustDot": 328
+            },
+            "at280": {
+              "w": 280,
+              "overflow": false,
+              "overlap": false,
+              "addressWhole": true,
+              "cut": [],
+              "title": "none",
+              "trustWord": false,
+              "trustDot": false,
+              "name": null,
+              "avatar": null,
+              "word": null,
+              "sync": true,
+              "menu": true
+            }
+          }
+        },
+        "signedOut": {
+          "register": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 758,
+              "name": 674,
+              "title": 494,
+              "anyTitle": 356,
+              "word": null,
+              "avatar": 354,
+              "trustDot": 328
+            }
+          },
+          "docs": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 688,
+              "name": 604,
+              "title": 424,
+              "anyTitle": 356,
+              "word": null,
+              "avatar": 354,
+              "trustDot": 328
+            }
+          },
+          "pid": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 730,
+              "name": 646,
+              "title": 466,
+              "anyTitle": 356,
+              "word": null,
+              "avatar": 354,
+              "trustDot": 328
+            }
+          },
+          "findings": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 744,
+              "name": 660,
+              "title": 480,
+              "anyTitle": 356,
+              "word": null,
+              "avatar": 354,
+              "trustDot": 328
+            }
+          }
+        },
+        "stacked": {
+          "register": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 740,
+              "name": 656,
+              "title": 476,
+              "anyTitle": 338,
+              "word": null,
+              "avatar": 336,
+              "trustDot": 310
+            }
+          },
+          "docs": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 670,
+              "name": 586,
+              "title": 406,
+              "anyTitle": 338,
+              "word": null,
+              "avatar": 336,
+              "trustDot": 310
+            }
+          },
+          "pid": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 712,
+              "name": 628,
+              "title": 448,
+              "anyTitle": 338,
+              "word": null,
+              "avatar": 336,
+              "trustDot": 310
+            }
+          },
+          "findings": {
+            "who": "?Signed out",
+            "bad": [],
+            "outOfOrder": [],
+            "wholeFrom": {
+              "trustWord": 726,
+              "name": 642,
+              "title": 462,
+              "anyTitle": 338,
+              "word": null,
+              "avatar": 336,
+              "trustDot": 310
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "narrowest",
+      "name": "the 3D viewer dragged by its seam to its least width, 280 px: its header does not overflow with its own address, and with capitcalc-completions.vercel.app it holds the whole address, the sync dot and the menu",
+      "pass": true,
+      "detail": {
+        "own": {
+          "panel": 280,
+          "overflow": 0,
+          "address": 99,
+          "inside": true,
+          "shows": [
+            "addr",
+            "trust",
+            "psync",
+            "pmenu"
+          ]
+        },
+        "longest": {
+          "panel": 280,
+          "overflow": 0,
+          "address": 207,
+          "inside": true,
+          "shows": [
+            "addr",
+            "psync",
+            "pmenu"
+          ]
+        }
+      }
+    },
+    {
+      "id": "at-1920",
+      "name": "at 1920 by 1080 no header of UC3 overflows and every title is whole beside its address",
+      "pass": true,
+      "detail": [
+        {
+          "panel": "register",
+          "w": 1267,
+          "overflow": 0,
+          "title": true
+        },
+        {
+          "panel": "docs",
+          "w": 633,
+          "overflow": 0,
+          "title": true
+        },
+        {
+          "panel": "pid",
+          "w": 633,
+          "overflow": 0,
+          "title": true
+        },
+        {
+          "panel": "findings",
+          "w": 652,
+          "overflow": 0,
+          "title": true
+        }
+      ]
+    },
+    {
+      "id": "reset-keeps",
+      "name": "Reset to seed starts a fresh workspace, every frame loaded again, and the switch is still on with an address in each of the five headers",
+      "pass": true,
+      "detail": {
+        "checked": "true",
+        "addresses": 5,
+        "reloaded": true
+      }
+    },
+    {
+      "id": "not-stored",
+      "name": "a reload starts with the switch off, and nothing about it is kept in this browser",
+      "pass": true,
+      "detail": {
+        "addresses": 0,
+        "stored": []
+      }
+    },
+    {
+      "id": "no-errors",
+      "name": "the shell threw no error",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
