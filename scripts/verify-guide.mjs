@@ -453,6 +453,9 @@ try {
   )
 
   // ---- the real event of an app's own control: the register's submit --------------------------------------------
+  // As high as most screens: the register shows three attributes, and no pencil whole once it has answered.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.waitForTimeout(800)
   await page.getByTestId("step-seg-5").click() // step 6, a jump
   await stepIs(6, 7)
   await waitCallout()
@@ -482,7 +485,14 @@ try {
   await waitCallout()
   await page.waitForTimeout(800)
   const kept = { before: wait.answer, now: await boxIn("register", '[data-testid="submit-result"]') }
-  check("answer-not-scrolled-away", "step 7 points at a pencil already in view: the register does not scroll its 'Submitted for approval' away", kept.now && Math.abs(kept.now.top - kept.before.top) <= 2, kept)
+  const list = await frameOf("register").evaluate(() => {
+    let el = document.querySelector('[data-testid="submit-result"]')
+    const r = el.getBoundingClientRect()
+    while ((el = el.parentElement) && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)));
+    const p = el.getBoundingClientRect()
+    return { h: Math.round(r.height), seen: Math.round(Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top)) }
+  })
+  check("answer-not-scrolled-away", "at 1920x1080 step 7 points at the pencil nearest to what is in view: the register scrolls by no more than that takes, and at least two thirds of its 'Submitted for approval' stays on screen", list.seen >= (2 / 3) * list.h, { ...kept, list })
   const log4 = await logLines()
   check(
     "advance-on-activation",
@@ -512,6 +522,7 @@ try {
     { switchTo, topBar, sent: sent.map((l) => l.slice(0, 110)) }
   )
 
+  await page.setViewportSize({ width: 1920, height: 1200 })
   // ---- reduced motion: no glide, no pulse, the callout only fades ------------------------------------------------
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.getByTestId("guide-back").click()

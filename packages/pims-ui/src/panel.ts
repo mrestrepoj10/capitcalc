@@ -69,12 +69,16 @@ const guideControl = (selector: string) => document.querySelector<HTMLElement>(`
 function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => void) {
   const selector = `[data-guide~="${anchor}"]`
   let on: HTMLElement | null = null
-  // Where several controls would do ("edit" is every pencil), one already in view, and the same one from then on: no scroll takes away what the person reads.
+  let several = false
+  // Where several controls would do ("edit" is every pencil), the one nearest to what is in view, and the same one from then on: no scroll takes away what the person reads.
   const pick = () => {
     const all = [...document.querySelectorAll<HTMLElement>(selector)]
     const own = all.filter((el) => !el.hasAttribute("data-guide-lead"))
     const pool = own.length ? own : all
-    if (!on || !pool.includes(on) || !on.getClientRects().length) on = pool.find(inView) ?? pool[0] ?? null
+    if (!on || !pool.includes(on) || !on.getClientRects().length) {
+      several = pool.length > 1
+      on = pool.length ? pool.reduce((a, b) => (outOfView(b) < outOfView(a) ? b : a)) : null
+    }
     return on
   }
   let last = ""
@@ -84,7 +88,7 @@ function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => voi
     // A control scrolled out of its pane is brought into view once, by the pane alone (never the shell's page).
     if (el && el !== revealed) {
       revealed = el
-      reveal(el)
+      reveal(el, several)
     }
     const r = el?.getBoundingClientRect()
     const shown = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el!).visibility !== "hidden"
@@ -161,19 +165,21 @@ function paneOf(el: Element) {
   return null
 }
 
-/** Whole on screen, and inside its scrolling pane. */
-function inView(el: Element) {
+/** How far the element is from being whole inside its scrolling pane: 0 when it is, and last of all when it has no box. */
+function outOfView(el: Element) {
   const r = el.getBoundingClientRect()
+  if (!r.width || !r.height) return Infinity
   const box = paneOf(el)?.getBoundingClientRect()
-  return r.width > 0 && r.height > 0 && r.top >= Math.max(0, box?.top ?? 0) && r.bottom <= Math.min(innerHeight, box?.bottom ?? innerHeight)
+  return Math.max(0, (box?.top ?? 0) - r.top, r.bottom - (box?.bottom ?? innerHeight))
 }
 
-/** Scrolls the nearest scrolling pane so the element sits inside it; the frame's own document never scrolls. */
-function reveal(el: Element) {
+/** Scrolls the nearest scrolling pane so the element sits in its middle, or only `justInside` it; the frame's own document never scrolls. */
+function reveal(el: Element, justInside: boolean) {
   const pane = paneOf(el)
   if (!pane) return
   const [r, box] = [el.getBoundingClientRect(), pane.getBoundingClientRect()]
-  if (r.top < box.top || r.bottom > box.bottom) pane.scrollTop += r.top - box.top - (box.height - r.height) / 2
+  const [above, below] = [r.top - box.top, r.bottom - box.bottom]
+  if (above < 0 || below > 0) pane.scrollTop += justInside ? (above < 0 ? above : below) : above - (box.height - r.height) / 2
 }
 
 /**
