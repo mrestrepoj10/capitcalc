@@ -31,7 +31,7 @@ function wellFormed(node: LayoutNode): boolean {
 
 describe("moving a panel", () => {
   it("keeps every panel once, in a well-formed tree that tiles the stage", () => {
-    expect(results.length).toBeGreaterThan(100)
+    expect(results.length).toBeGreaterThan(250)
     for (const { tree, next } of [...moves, ...twice]) {
       if (!next) continue
       expect(leaves(next).sort()).toEqual(leaves(tree).sort())
@@ -106,14 +106,8 @@ describe("normalise", () => {
   })
 
   it("a row left inside a row when a panel goes joins it", () => {
-    const nested: LayoutNode = {
-      dir: "row",
-      kids: [
-        { size: 0.34, node: "findings" },
-        { size: 0.66, node: { dir: "col", kids: [{ size: 0.5, node: { dir: "row", kids: [{ size: 0.5, node: "pid" }, { size: 0.5, node: "docs" }] } }, { size: 0.5, node: "register" }] } },
-      ],
-    }
-    const next = removeLeaf(nested, "register") as Exclude<LayoutNode, string>
+    const uc3 = PRESETS[3]![1]
+    const next = removeLeaf(uc3, "register") as Exclude<LayoutNode, string>
     expect(next.kids.map((k) => [k.node, Number(k.size.toFixed(3))])).toEqual([["findings", 0.34], ["pid", 0.33], ["docs", 0.33]])
   })
 })
@@ -150,7 +144,7 @@ describe("resizing", () => {
   })
 
   it("shares what there is when the stage cannot hold both least sizes", () => {
-    const tree = PRESETS[0]![1]
+    const tree = PRESETS[2]![1]
     const small = { x: 0, y: 0, w: 500, h: 400 }
     const seam = place(tree, small).seams.find((s) => s.vertical)!
     const { min, max, pair } = seamLimits(tree, seam, mins)

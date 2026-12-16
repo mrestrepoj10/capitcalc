@@ -8,7 +8,7 @@ import { Box, LayoutGrid, Maximize, Search, Tag, X, ZoomIn, ZoomOut } from "luci
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { SheetCanvas, type CanvasHandle } from "@/app/sheet-canvas"
-import { getJson } from "@/lib/fetch"
+import { getJson, postJson } from "@/lib/fetch"
 
 const SIGNIN_MESSAGE = "capitcalc-pid.signin-code"
 
@@ -91,6 +91,12 @@ export function PidApp({
     }, 5000)
     return () => clearInterval(timer)
   }, [signedIn, drops, reload, number])
+
+  async function applyDrop(drop: number) {
+    const res = await postJson<{ changed: boolean }>("/api/drops", { drop })
+    if (!res.ok) setNote(`Drop ${drop} not applied: ${res.error}`)
+    await reload(number)
+  }
 
   useEffect(() => {
     if (!number || details[number]) return
@@ -315,6 +321,7 @@ export function PidApp({
                 detail={detail}
                 row={row}
                 drops={drops ?? []}
+                onApplyDrop={applyDrop}
                 onPick={(item) => pick(item, { bubble: false, pan: true })}
                 onOpenDocument={openDocument}
               />
@@ -587,6 +594,7 @@ function SidePane({
   detail,
   row,
   drops,
+  onApplyDrop,
   onPick,
   onOpenDocument,
 }: {
@@ -597,6 +605,7 @@ function SidePane({
   detail: PidDrawingDetail | null
   row: DrawingRow | null
   drops: Drop[]
+  onApplyDrop: (drop: number) => Promise<void>
   onPick: (item: PidItemRow) => void
   onOpenDocument: (number: string) => void
 }) {
@@ -613,7 +622,7 @@ function SidePane({
         </TabsTab>
       </TabsList>
       <TabsPanel value="properties" className="min-h-0 flex-1 overflow-auto">
-        {item && row ? <Properties item={item} row={row} attribute={attribute} drops={drops} /> : empty}
+        {item && row ? <Properties item={item} row={row} attribute={attribute} drops={drops} onApplyDrop={onApplyDrop} /> : empty}
       </TabsPanel>
       <TabsPanel value="related" className="min-h-0 flex-1 overflow-auto">
         {item && row && detail ? <Related item={item} row={row} detail={detail} onPick={onPick} onOpenDocument={onOpenDocument} /> : empty}
@@ -649,9 +658,10 @@ function Kv({ label, children, testId, context }: { label: string; children: Rea
   )
 }
 
-function Properties({ item, row, attribute, drops }: { item: PidItemRow; row: DrawingRow; attribute: string | null; drops: Drop[] }) {
+function Properties({ item, row, attribute, drops, onApplyDrop }: { item: PidItemRow; row: DrawingRow; attribute: string | null; drops: Drop[]; onApplyDrop: (drop: number) => Promise<void> }) {
   const mine = drops.filter((d) => d.changes.some((c) => c.tag === item.tag))
   const applied = mine.filter((d) => d.status === "applied").at(-1)
+  const staged = mine.find((d) => d.status === "staged")
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // The attribute in context comes into view in this pane only: scrollIntoView would also scroll the shell.
@@ -686,12 +696,56 @@ function Properties({ item, row, attribute, drops }: { item: PidItemRow; row: Dr
         </Kv>
       )}
       {item.layoutDrawing && <Kv label="Layout">{item.layoutDrawing}</Kv>}
+      {staged && <StagedDrop drop={staged} tag={item.tag} onApply={onApplyDrop} />}
     </div>
   )
 }
 
 function formatDropTime(ms: number) {
   return new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
+}
+
+/**
+ * A presenter's demo event, kept apart from the record: the engineering company's correction is
+ * staged as its next data drop, and receiving it stands in for the owner correcting its database.
+ * Nobody edits the P&ID here.
+ */
+function StagedDrop({ drop, tag, onApply }: { drop: Drop; tag: string; onApply: (drop: number) => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="m-2.5 flex flex-col gap-1.5 rounded-[3px] border border-dashed border-[#b8c0c8] bg-[#f7f8f9] p-2 text-[11.5px]" data-testid="staged-drop" data-drop={drop.drop}>
+      <span className="text-[10.5px] font-semibold tracking-[0.04em] text-[var(--sdx-muted)] uppercase">Demo event</span>
+      <span>
+        Simulates the engineering company&apos;s correction: drop {drop.drop} from {drop.originator} sets
+      </span>
+      <ul className="flex flex-col gap-0.5">
+        {drop.changes
+          .filter((c) => c.tag === tag)
+          .map((c) => (
+            <li key={c.key} className="tabular">
+              {c.label} {valueText(c.from, c.unit)} → <b>{valueText(c.to, c.unit)}</b>
+              <small className="block text-[var(--sdx-muted)]">
+                per {c.basis.document} rev {c.basis.revision}
+              </small>
+            </li>
+          ))}
+      </ul>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          await onApply(drop.drop)
+          setBusy(false)
+        }}
+        className="h-6 self-start rounded-[3px] border border-[var(--sdx-blue)] bg-white px-2 text-[var(--sdx-blue)] transition-transform duration-[120ms] hover:bg-[#eef4fb] active:scale-[0.97] motion-reduce:active:scale-100"
+        data-testid="apply-drop"
+        data-guide="receive-drop"
+      >
+        Receive drop {drop.drop}
+      </button>
+    </div>
+  )
 }
 
 function Related({

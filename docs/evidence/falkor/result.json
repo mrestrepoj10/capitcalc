@@ -1,17 +1,15 @@
 {
-  "ranAt": "2026-12-16T14:04:22.347Z",
+  "ranAt": "2026-12-13T14:15:36.376Z",
   "origins": {
-    "shell": "http://localhost:3200",
-    "register": "http://127.0.0.1:3301",
-    "docs": "http://127.0.0.2:3302",
-    "pid": "http://127.0.0.3:3303",
-    "twin": "http://127.0.0.4:3304",
-    "falkor": "http://127.0.0.5:3305",
-    "ecl": "http://127.0.0.6:3306",
-    "findings": "http://127.0.0.7:3307",
-    "cms": "http://127.0.0.8:3308",
-    "tracking": "http://127.0.0.9:3309",
-    "schedule": "http://127.0.0.10:3310"
+    "shell": "http://localhost:3000",
+    "register": "http://127.0.0.1:3101",
+    "docs": "http://127.0.0.2:3102",
+    "pid": "http://127.0.0.3:3103",
+    "twin": "http://127.0.0.4:3104",
+    "falkor": "http://127.0.0.5:3105",
+    "ecl": "http://127.0.0.6:3106",
+    "findings": "http://127.0.0.7:3107",
+    "cms": "http://127.0.0.8:3108"
   },
   "checks": [
     {
@@ -19,12 +17,12 @@
       "name": "searching SCS-P-2101A in Falkor and choosing it shows its card and pin and sends context.select; the register, DMS, P&ID and 3D model all follow and ack handled true",
       "pass": true,
       "detail": {
-        "select": "14:03:38.029 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"} 1536 ms",
+        "select": "14:14:51.818 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"origin\":\"falkor\"} 3775 ms",
         "acks": {
-          "register": "14:03:39.143 ✓ context.ack from register {\"selection\":\"d3e2ebf9-ba8a-4056-be33-08899827da9d\",\"panel\":\"register\",\"handled\":true} 1114 ms",
-          "docs": "14:03:39.328 ✓ context.ack from docs {\"selection\":\"d3e2ebf9-ba8a-4056-be33-08899827da9d\",\"panel\":\"docs\",\"handled\":true} 1299 ms",
-          "pid": "14:03:39.430 ✓ context.ack from pid {\"selection\":\"d3e2ebf9-ba8a-4056-be33-08899827da9d\",\"panel\":\"pid\",\"handled\":true} 1401 ms",
-          "twin": "14:03:39.565 ✓ context.ack from twin {\"selection\":\"d3e2ebf9-ba8a-4056-be33-08899827da9d\",\"panel\":\"twin\",\"handled\":true} 1536 ms"
+          "register": "14:14:52.896 ✓ context.ack from register {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"register\",\"handled\":true} 1078 ms",
+          "docs": "14:14:53.117 ✓ context.ack from docs {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"docs\",\"handled\":true} 1299 ms",
+          "pid": "14:14:53.166 ✓ context.ack from pid {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"pid\",\"handled\":true} 1348 ms",
+          "twin": "14:14:55.593 ✓ context.ack from twin {\"selection\":\"ed3f9470-6e72-47a6-8678-7543349d9ad9\",\"panel\":\"twin\",\"handled\":true} 3775 ms"
         },
         "falkorCard": "SCS-P-2101A",
         "falkorView": "station",
@@ -49,7 +47,7 @@
       "name": "selecting SCS-P-2101B in the register shows its card and pin in Falkor; Falkor acks handled true",
       "pass": true,
       "detail": {
-        "ack": "14:03:49.222 ✓ context.ack from falkor {\"selection\":\"897c7f97-53b2-43f6-87ea-3551d46b3c49\",\"panel\":\"falkor\",\"handled\":true} 1122 ms"
+        "ack": "14:15:04.462 ✓ context.ack from falkor {\"selection\":\"c82b65f0-b2f5-4665-82d4-3b65d7c8ea22\",\"panel\":\"falkor\",\"handled\":true} 870 ms"
       }
     },
     {
@@ -67,7 +65,7 @@
       "pass": true,
       "detail": {
         "hitAlias": "NKS-P-23049",
-        "select": "14:03:59.425 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"} 1785 ms",
+        "select": "14:15:14.319 ✓ context.select from falkor to register, docs, pid, twin {\"target\":{\"kind\":\"tag\",\"id\":\"SCS-P-2101A\"},\"resolvedFrom\":\"NKS-P-23049\",\"origin\":\"falkor\"} 1632 ms",
         "card": "Found by alias NKS-P-23049"
       }
     },
@@ -120,10 +118,10 @@
       "pass": true,
       "detail": {
         "csp": {
-          "/": "frame-ancestors http://localhost:3200",
-          "/api/map": "frame-ancestors http://localhost:3200",
-          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3200",
-          "/signin": "frame-ancestors http://localhost:3200"
+          "/": "frame-ancestors http://localhost:3000",
+          "/api/map": "frame-ancestors http://localhost:3000",
+          "/tag/SCS-P-2101A": "frame-ancestors http://localhost:3000",
+          "/signin": "frame-ancestors http://localhost:3000"
         },
         "anonymous": {
           "/api/map": 401,
@@ -139,10 +137,10 @@
       "detail": {
         "secretsSearchedFor": 15,
         "searched": {
-          "messageLog": 47,
-          "urls": 519,
-          "console": 33,
-          "serverLog": 0
+          "messageLog": 46,
+          "urls": 511,
+          "console": 20,
+          "serverLog": 223
         },
         "leaks": []
       }

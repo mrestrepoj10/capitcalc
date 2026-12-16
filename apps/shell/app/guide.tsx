@@ -396,7 +396,7 @@ export function GuideButton({ guide }: { guide: Guide }) {
   )
 }
 
-// ---- the drawer: the use case, each step quoting its RFP step, ticked when done ------------------------
+// ---- the drawer: UC0 to UC4, each step quoting its RFP step, ticked when done ------------------------
 export function GuideDrawer({ guide }: { guide: Guide }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -406,7 +406,7 @@ export function GuideDrawer({ guide }: { guide: Guide }) {
     <aside className="gdrawer" ref={ref} tabIndex={-1} data-open={guide.drawer || undefined} inert={!guide.drawer} aria-label="Guide" data-testid="guide-drawer">
       <header className="gdrawer-head">
         <b>Guide</b>
-        <span className="gdrawer-sub">Connected project data, as the RFP demonstrates it</span>
+        <span className="gdrawer-sub">Each use case as the RFP demonstrates it</span>
         <span className="grow" />
         <button type="button" className="icon-btn" aria-label="Close the guide list" onClick={() => guide.setDrawer(false)}>
           <X size={14} />

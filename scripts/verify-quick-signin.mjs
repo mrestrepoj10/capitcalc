@@ -25,7 +25,7 @@ import { assertFree, browserName, deployed, deployedServerLog, devServers, evide
 const { shell: SHELL } = ORIGINS
 const TAG = "SCS-P-2101A"
 const ATTR = "discharge_pressure_barg"
-const PANELS = ["falkor", "twin", "pid", "register", "docs"]
+const PANELS = ["falkor", "twin", "pid", "register", "docs", "ecl", "findings", "cms", "tracking"]
 /** Taken out before "Sign in all" and added back after, to prove a joining panel signs itself in. */
 const LATE = "docs"
 const SHORTCUT = "Control+Shift+Period"
