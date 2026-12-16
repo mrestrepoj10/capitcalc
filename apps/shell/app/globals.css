@@ -210,79 +210,6 @@ kbd {
   box-shadow: inset 0 0 0 1px var(--ctx-edge);
 }
 
-/* ---------- use-case switcher: a base list and an "active" copy revealed by clip-path ---------- */
-.uc {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  background: var(--muted);
-  border-radius: var(--r-md);
-  padding: 2px;
-}
-.uc-list {
-  display: flex;
-}
-.uc-item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  font-weight: 500;
-}
-.uc-item .n {
-  font: 500 var(--t-11) / 1 var(--font-mono);
-  color: var(--faint-foreground);
-}
-.uc-item .l {
-  font-size: var(--t-12);
-}
-.uc-item svg {
-  flex: none;
-}
-.uc-item svg rect {
-  fill: currentColor;
-  opacity: 0.45;
-}
-@media (hover: hover) and (pointer: fine) {
-  .uc > .uc-list .uc-item:hover {
-    color: var(--foreground);
-  }
-}
-.uc-active {
-  position: absolute;
-  inset: 2px;
-  pointer-events: none;
-  clip-path: inset(0 100% 0 0 round var(--r-sm));
-  transition: clip-path var(--d-layout) var(--ease-in-out);
-}
-.uc-active .uc-list {
-  background: var(--card);
-  box-shadow: 0 0 0 1px var(--border);
-  border-radius: var(--r-sm);
-  width: 100%;
-  height: 100%;
-}
-.uc-active .uc-item,
-.uc-active .uc-item .n {
-  color: var(--foreground);
-}
-.uc-active .uc-item svg rect {
-  opacity: 0.9;
-}
-html[data-input="key"] .uc-active {
-  transition: none;
-}
-/* At 1500 px and below only the active use case shows its name. */
-@media (max-width: 1500px) {
-  .uc-item:not([data-active]) .l {
-    display: none;
-  }
-}
-
 /* ---------- tag command bar ---------- */
 .cmdwrap {
   position: relative;
@@ -2685,13 +2612,6 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   .brand-name {
     display: none;
   }
-  .uc-item {
-    padding: 0 8px;
-  }
-  .uc-item:not([data-active]) .l,
-  .uc-item svg {
-    display: none;
-  }
   .cmdwrap {
     order: 3;
     flex-basis: 100%;
@@ -2795,7 +2715,6 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   .toast[data-starting-style] {
     translate: none;
   }
-  .uc-active,
   .pop,
   .menu,
   .kit-pop,

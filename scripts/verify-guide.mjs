@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Drives the guided demo in Chrome (Playwright's chromium channel; VERIFY_BLOCK_3PC=1 blocks
 // third-party cookies) at 1920x1200, signed in Ready as a first-time visitor: the Guide button's
-// drawer lists UC0 to UC4 with each RFP step quoted and the steps not in this build marked; a use
+// drawer lists UC0 with each RFP step quoted; a use
 // case's intro card enters (240 ms, from 0.96) with its outcome and counts; the step bar reads
 // "UC0 · 1 of 7 · title" over one segment per step; the step's panels are spotlit and the rest
 // dimmed, a dimmed one lifting on hover; the beacon locates a control inside a panel through
@@ -16,7 +16,7 @@
 //
 // Then the two ways it runs. Hands-on: the ask, a beacon that moves only where a click is wanted, no
 // strong button on an action step, a wrong selection named and put back, a hint after 20 s, and the
-// app's own control pressed through guide.perform (UC4's late-material overlay). Autoplay: every use
+// Put it back and the hint. Autoplay: the use
 // case played with nobody at the machine, with no write request leaving for any source app; each
 // turn moving on by itself as skipped; and what pauses, holds and engages it.
 //
@@ -38,7 +38,7 @@ const PUMP_A = "SCS-P-2101A"
 const DATASHEET = "JIC-SCS-ME-DS-P2101A"
 const ATTR = "discharge_pressure_barg"
 const UC0 = ["falkor", "twin", "pid", "register", "docs"]
-const PANELS = [...UC0, "findings", "cms", "tracking", "schedule"]
+const PANELS = UC0
 const evidence = evidenceDir("guide")
 mkdirSync(evidence, { recursive: true })
 
@@ -159,7 +159,7 @@ try {
   check("search-retries", "when the first answer for the search index is a 502, the shell asks again by itself and the command bar finds a tag with no reload", found && indexAsked >= 2, { found, indexAsked })
   shellErrors.splice(0, shellErrors.length, ...shellErrors.filter((e) => !/502/.test(e)))
 
-  // ---- the drawer: UC0 to UC4, each step quoting its RFP step, the steps not built marked ------------------
+  // ---- the drawer: UC0, each step quoting its RFP step ------------------
   await page.getByTestId("guide-button").click()
   await page.locator('[data-testid="guide-drawer"][data-open]').waitFor()
   await page.waitForTimeout(400)
@@ -173,8 +173,8 @@ try {
   }))
   check(
     "drawer",
-    "the Guide button opens a drawer listing UC0 to UC4; each step quotes its RFP step number and text; 3.3 steps 7a and 8 and 3.5 steps 7 and 8 read 'not in this build'",
-    drawer.ucs.join() === "uc0,uc1,uc2,uc3,uc4" && drawer.notBuilt.join() === "3.3 · 7a,3.3 · 8,3.5 · 7,3.5 · 8" && drawer.labels.every((l) => l === "not in this build") && /^Search for and select the pump tag/.test(drawer.firstQuote ?? ""),
+    "the Guide button opens a drawer listing UC0 alone; each of its seven steps quotes its RFP step number and text",
+    drawer.ucs.join() === "uc0" && drawer.steps === 7 && drawer.notBuilt.length === 0 && /^Search for and select the pump tag/.test(drawer.firstQuote ?? ""),
     drawer
   )
 
@@ -570,50 +570,33 @@ try {
   await page.getByTestId("signin-ready").click()
   await page.keyboard.press("Escape")
 
-  // ---- the guide follows a use case picked in the switcher, with no intro card ------------------------------------
-  await page.getByRole("button", { name: "UC1 Completions" }).click()
-  await stepIs(1, 7)
-  const followed = { bar: await barText(), intro: await page.getByTestId("guide-intro").count(), stage: await page.getByTestId("stage").getAttribute("data-use-case") }
-  check("tabs-follow", "picking UC1 in the switcher while the guide runs moves the guide to UC1's first step with no intro card", /^· 1 of 7 · Pick the system/.test(followed.bar) && followed.intro === 0 && followed.stage === "uc1", followed)
   await page.getByTestId("guide-exit").click()
   await page.getByTestId("step-bar").waitFor({ state: "detached" })
 
-  // ---- a use case opens on its own context: its last one, else its story's start; the guide's step 1 the same --------
-  const current = () => page.getByTestId("pill").and(page.locator("[data-active]")).innerText().then((t) => t.replace(/\s+/g, " ").trim(), () => "")
-  const contextIs = (id) => page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: id }).waitFor({ timeout: 15_000 }).then(() => true, () => false)
-  const tab = async (uc) => {
-    await page.locator(`[data-uc="${uc}"]`).click()
-    await page.getByTestId("stage").and(page.locator(`[data-use-case="${uc}"]`)).waitFor()
+  // ---- use case 0 alone: nothing on screen leads to another ----------------------------------------------------------
+  await page.locator(".brand").click()
+  for (const key of ["2", "3", "4", "5"]) await page.keyboard.press(key)
+  await page.waitForTimeout(600)
+  const alone = {
+    stage: await page.getByTestId("stage").getAttribute("data-use-case"),
+    frames: await page.locator("section.panel iframe").count(),
+    switcher: await page.getByTestId("use-case-switcher").count(),
+    named: /UC[1-4]\b|Primavera|iPIMS CMS|Material tracking|Validation findings/.exec(await page.locator("body").innerText())?.[0] ?? null,
+    viewerTools: await frameOf("twin").evaluate(() => [...document.querySelectorAll('[role="toolbar"] button')].map((b) => b.getAttribute("aria-label"))),
   }
-  const opening = {}
-  await tab("uc3")
-  opening.uc3 = (await contextIs("SCS-P-2101B")) && (await current())
-  await tab("uc4") // shot 59: UC4 opened on UC3's pump and its pending approval
-  opening.uc4 = (await contextIs("SCS-PM-2101R")) && (await current())
-  opening.uc4Register = await f.register
-    .getByTestId("detail-tag")
-    .filter({ hasText: "SCS-PM-2101R" })
-    .waitFor({ timeout: 30_000 })
-    .then(() => "SCS-PM-2101R", () => f.register.getByTestId("detail-tag").textContent({ timeout: 1000 }).catch(() => null))
-  await tab("uc3")
-  opening.uc3Again = (await contextIs("SCS-P-2101B")) && (await current())
-  await page.getByTestId("guide-button").click()
-  await page.getByTestId("guide-start-uc4").click()
-  await page.getByTestId("guide-intro-start").click()
-  await stepIs(1, 6)
-  opening.guideUc4 = (await contextIs("SCS-PM-2101R")) && (await current())
-  await page.getByTestId("guide-exit").click()
-  await page.getByTestId("step-bar").waitFor({ state: "detached" })
+  await f.twin.locator('[data-testid="twin"][data-model-state="ready"]').waitFor({ timeout: 90_000 }) // signed in again above
+  await twinDrawn()
+  await shot("32-use-case-0-alone-1920.png")
   check(
-    "own-context",
-    "each use case opens on its own context, sent from the shell as a context.select: UC3 on its story's pump B; UC4 on its replacement motor, in the register too, not on UC3's pump (tour shot 59); UC3 again on its own last context; the guide's UC4 step 1 on the motor, as the switcher",
-    /SCS-P-2101B/.test(opening.uc3 || "") && /SCS-PM-2101R/.test(opening.uc4 || "") && opening.uc4Register === "SCS-PM-2101R" && /SCS-P-2101B/.test(opening.uc3Again || "") && /SCS-PM-2101R/.test(opening.guideUc4 || ""),
-    opening
+    "use-case-0-alone",
+    "the workspace frames UC0's five panels and no other, has no use-case switcher, names no other use case, the keys 2 to 5 do nothing, and the 3D viewer offers no completion, material or 4D overlay",
+    alone.stage === "uc0" && alone.frames === 5 && alone.switcher === 0 && !alone.named && alone.viewerTools.length > 0 && !alone.viewerTools.some((t) => /status|material|schedule|4D/i.test(t ?? "")),
+    alone
   )
 
+  const contextIs = (id) => page.getByTestId("pill").and(page.locator("[data-active]")).filter({ hasText: id }).waitFor({ timeout: 15_000 }).then(() => true, () => false)
   // ---- at 1920 the top bar keeps two Recent pills whole beside a long context, with a guide running ----------------
-  await tab("uc1")
-  for (const tag of ["SCS-PT-1191A", PUMP_A]) {
+  for (const tag of ["SCS-PT-1191A", "SCS-P-2101B"]) {
     await page.locator(".brand").click()
     await page.keyboard.press("/")
     await page.getByTestId("command-input").pressSequentially(tag, { delay: 10 })
@@ -622,11 +605,11 @@ try {
     await contextIs(tag)
   }
   await page.getByTestId("guide-button").click()
-  await page.getByTestId("guide-start-uc1").click()
+  await page.getByTestId("guide-start-uc0").click()
   await page.getByTestId("guide-intro-start").click()
   await stepIs(1, 7)
-  await page.getByTestId("callout-do").click() // system 21 Liquid Pumping, the longest context of the stories' first steps
-  await contextIs("21 Liquid Pumping")
+  await page.getByTestId("callout-do").click()
+  await contextIs(PUMP_A)
   await page.mouse.move(60, 24)
   await page.waitForTimeout(400)
   const room = await page.evaluate(() => {
@@ -652,7 +635,7 @@ try {
   await page.getByTestId("step-bar").waitFor({ state: "detached" })
   check(
     "top-bar-room",
-    "at 1920 in Ready sign-in, with system 21 Liquid Pumping as the context and a guide running, the top bar shows both Recent pills whole (SCS-P-2101A, SCS-PT-1191A), the field's placeholder whole, the shortcut's keycap inside the bar, and the Guide button's running dot clear of its label (shot 12)",
+    "at 1920 in Ready sign-in, with pump SCS-P-2101A as the context and a guide running, the top bar shows both Recent pills whole (SCS-P-2101B, SCS-PT-1191A), the field's placeholder whole, the shortcut's keycap inside the bar, and the Guide button's running dot clear of its label (shot 12)",
     room.pills.length === 2 && room.pills.every((p) => p.whole) && room.placeholderWhole && room.keycapInside && room.dotClearOfLabel,
     room
   )
@@ -752,79 +735,6 @@ try {
   await page.getByTestId("callout-idle").waitFor({ timeout: 25_000 })
   await waitCallout()
   check("idle-hint", "an action step with nothing done for 20 s brings its hidden callout back with a hint", gone && (await text("callout-idle")) === "Stuck? Do it for me does this step.", { gone, hint: await text("callout-idle") })
-
-  // ---- UC4 step 1 from the guide: the 3D viewer switches its own late-material overlay on -------------------------------
-  const overlayOn = () => frameOf("twin").evaluate(() => ({ pressed: document.querySelector('[data-testid="overlay-materials"]').getAttribute("aria-pressed"), legend: document.querySelector('[data-testid="overlay-legend"]')?.innerText.split("\n")[0] ?? null }))
-  await begin("uc4", "hands-on")
-  const overlayBefore = await overlayOn()
-  await page.getByTestId("callout-do").click()
-  await stepIs(2, 6)
-  await f.twin.getByTestId("overlay-legend").waitFor({ timeout: 30_000 })
-  const overlayAfter = await overlayOn()
-  await twinDrawn()
-  await shot("16-uc4-late-material-by-the-guide-1920.png")
-  const performLog = (await logLines()).filter((l) => /guide\.perform|"activated"/.test(l)).slice(-3)
-  // Asked again with it on: it stays on.
-  await page.getByTestId("guide-back").click()
-  await stepIs(1, 6)
-  await waitCallout()
-  await page.getByTestId("callout-do").click()
-  await stepIs(2, 6)
-  await page.waitForTimeout(1500)
-  const overlayAgain = await overlayOn()
-  check(
-    "late-material-from-the-guide",
-    "UC4 step 1's Do it for me switches the late-material overlay on: the shell sends the 3D viewer guide.perform, the viewer presses its own button and answers activated, and the step completes; asked again with it on, it stays on",
-    overlayBefore.pressed === "false" && overlayAfter.pressed === "true" && /late/i.test(overlayAfter.legend ?? "") && overlayAgain.pressed === "true" && performLog.some((l) => l.includes("guide.perform from shell to twin")) && performLog.some((l) => l.includes("guide.anchor from twin") && l.includes('"activated"')),
-    { overlayBefore, overlayAfter, overlayAgain, performLog: performLog.map((l) => l.slice(0, 130)) }
-  )
-
-  // ---- a step whose control is not on screen points at the way to it ---------------------------------------------------
-  /** The beacon comes to rest on it, to 4 px: the conflict's mark is 3 px high. */
-  const beaconOn = async (locator) => {
-    for (const until = Date.now() + 15_000; Date.now() < until; await page.waitForTimeout(200)) {
-      const b = await beacon()
-      const box = (await locator.count()) ? await locator.boundingBox() : null
-      if (b?.at === "control" && box && inside(b, { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 })) return true
-    }
-    return false
-  }
-  // UC4 opens on the motor, so tracking shows its history and not the watch list the step asks for.
-  await waitCallout()
-  const toList = await beaconOn(f.tracking.getByTestId("back"))
-  await f.tracking.getByTestId("back").click()
-  // Back goes to the tab tracking was on, here Sub-systems, left by UC1's system.
-  const toTab = await beaconOn(f.tracking.getByTestId("tab-watch"))
-  await f.tracking.getByTestId("tab-watch").click()
-  const listed = await beaconOn(f.tracking.locator('[data-testid="watch-list"] [data-tag="SCS-PM-2101R"]'))
-  await shot("27-hands-on-watch-list-1920.png")
-  const stayed = /· 2 of 6 ·/.test(await barText())
-  await f.tracking.locator('[data-tag="SCS-PM-2101R"]').first().click()
-  await stepIs(3, 6)
-  // UC2: the look-ahead has played to its end, where no conflict is listed.
-  await begin("uc2", "hands-on")
-  await page.getByTestId("callout-do").click()
-  await stepIs(2, 7)
-  await waitCallout()
-  await page.getByTestId("callout-do").click()
-  await stepIs(3, 7)
-  await f.twin.locator('[data-testid="scrub-play"][aria-pressed="false"]').waitFor({ timeout: 120_000 })
-  const noneListed = (await f.twin.getByTestId("conflict").count()) === 0
-  const mark = f.twin.getByTestId("scrub-conflict").first()
-  const toMark = await beaconOn(mark)
-  await twinDrawn()
-  await shot("25-hands-on-conflict-on-the-timeline-1920.png")
-  await mark.click({ force: true })
-  await f.twin.getByTestId("conflict-open").first().waitFor({ timeout: 30_000 })
-  const toConflict = await beaconOn(f.twin.getByTestId("conflict-open").first())
-  await f.twin.getByTestId("conflict-open").first().click()
-  await stepIs(4, 7)
-  check(
-    "way-to-the-control",
-    "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its Late and at risk tab, then the motor's row in the watch list (shot 27), where picking it completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
-    toList && toTab && listed && stayed && noneListed && toMark && toConflict,
-    { toList, toTab, listed, stayed, noneListed, toMark, toConflict }
-  )
 
   // ---- a panel moved and a seam dragged while the guide plays ------------------------------------------------------------
   await begin("uc0", "autoplay")
@@ -939,7 +849,8 @@ try {
           const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('[data-testid="beacon"]')).transform)
           return { card: { x: c.x, y: c.y, width: c.width, height: c.height }, ring: { x: m.e, y: m.f }, open: document.querySelector('[data-testid="callout"]').hasAttribute("data-open") }
         })
-        const there = open && inside(ring, control)
+        // A look's ring stands up to 16 px beside what there is to read.
+        const there = open && inside(ring, { x: control.x - 18, y: control.y - 2, width: control.width + 36, height: control.height + 4 })
         const px = Math.round(overlap(control, card))
         if (!there || (px && Date.now() < until - 500)) continue
         covered.push({ step: `${g.uc} ${i + 1}`, control: `${Math.round(control.width)}x${Math.round(control.height)}`, px })
@@ -988,17 +899,14 @@ try {
   }
   const all = Object.values(untouched)
   const slim = (pick) => Object.fromEntries(Object.entries(untouched).map(([uc, u]) => [uc, pick(u)]))
-  check("turn-at-write", "with nobody at the machine Autoplay plays all five use cases through, and not one write request leaves for any source app", writes.length === 0 && all.every((u) => u.done === u.expected), { writes, done: slim((u) => `${u.tookS} s ${u.done}`) })
+  check("turn-at-write", "with nobody at the machine Autoplay plays the use case through, and not one write request leaves for any source app", writes.length === 0 && all.every((u) => u.done === u.expected), { writes, done: slim((u) => `${u.tookS} s ${u.done}`) })
   check("turn-moves-on", "each turn says 'Your turn', and with nobody there Autoplay moves on by itself after its reading time plus 8 s and counts the step as skipped, never as done", all.every((u) => u.named.every(Boolean) && u.waitedMs.every((w) => w.ms >= w.clock - 100 && w.ms <= w.clock + 12_000)), slim((u) => u.waitedMs))
   check("autoplay-look", "a look plays for its reading time and 1.5 s and counts as done", all.every((u) => u.done === u.expected), slim((u) => u.done))
   check("autoplay-select", "each of the shell's selections is played, and said to come from the shell", all.every((u) => u.selected.every(Boolean)), slim((u) => u.selected))
-  check("autoplay-perform", "each harmless control is pressed by the 3D viewer itself when the guide asks, and the viewer shows it: the 1-month look-ahead, the schedule played off its data date, conflict CF-01 open, compared with S1, and the late-material overlay on", all.every((u) => u.performed.every((p) => p.said && u.asked.includes(p.anchor))) && untouched.uc2.twin.lookAhead === "true" && untouched.uc2.twin.day === "2026-12-21" && untouched.uc2.twin.conflict === "CF-01" && untouched.uc2.twin.compare === "S1" && untouched.uc4.twin.lateMaterial === "true", { uc2: { ...untouched.uc2.twin, performed: untouched.uc2.performed }, uc4: { ...untouched.uc4.twin, performed: untouched.uc4.performed } })
-  const session = await page.evaluate(() => ({ down: [...document.querySelectorAll("section.panel")].filter((p) => /Source down|Unreachable/.test(p.querySelector(".phead")?.textContent ?? "")).map((p) => p.dataset.panel), messages: /(\d+) messages/.exec(document.body.innerText)?.[1] ?? null }))
-  check("long-session", "after more messages than the log keeps, every panel still reads as connected", session.down.length === 0 && Number(session.messages) >= 500, session)
   check("nothing-trips-the-pause", "quick sign-in, the persona switches and guide.perform never read as a person in a panel: nothing paused in any untouched run", all.every((u) => u.paused === 0), slim((u) => u.paused))
-  check("no-chain", "a finished use case stays: the bar offers Replay and the next use case, and nothing starts by itself", untouched.uc0.still && untouched.uc0.buttons.join() === "Replay,Next: UC1 Completions" && untouched.uc4.buttons.join() === "Replay", slim((u) => u.buttons))
+  check("no-chain", "a finished use case stays: the bar offers Replay alone, and nothing starts by itself", untouched.uc0.still && untouched.uc0.buttons.join() === "Replay", slim((u) => u.buttons))
   check("step-bar-steady", "within a step no control of the step bar moves, whatever its status says", all.every((u) => u.moved === 0), slim((u) => ({ movedSteps: u.moved, statuses: u.statuses })))
-  check("callout-clear", "on every step the callout stands clear of the control the beacon points at", covered.length >= 24 && covered.every((c) => c.px === 0), covered.filter((c) => c.px > 0).concat({ steps: covered.length }))
+  check("callout-clear", "on every step the callout stands clear of the control the beacon points at", covered.length >= 6 && covered.every((c) => c.px === 0), covered.filter((c) => c.px > 0).concat({ steps: covered.length }))
   check("countdown-quiet", "the countdown is never in the live region", all.every((u) => !u.spoke), null)
 
   // ---- what pauses it: the shell, a panel, Space; Play goes on with what was left -----------------------------------------------
@@ -1121,22 +1029,6 @@ try {
     await away()
   }
   check("turn-engaged-in-the-shell", "a key in the shell, the pointer on the step bar and the focus in it each stop the count too", Object.values(engagedBy).every((e) => e.was > 0 && e.stopped), engagedBy)
-
-  // ---- a control the app has not marked is never pressed --------------------------------------------------------------------------------------
-  await frameOf("twin").evaluate(() => {
-    const strip = () => document.querySelectorAll('[data-testid="overlay-materials"][data-guide-auto]').forEach((e) => e.removeAttribute("data-guide-auto"))
-    strip()
-    window.__strip = setInterval(strip, 50)
-  })
-  await begin("uc4", "autoplay")
-  await away()
-  const declinedTurn = await page.getByTestId("callout-turn").filter({ hasText: "Autoplay could not press this." }).waitFor({ timeout: 60_000 }).then(() => true, () => false)
-  const declined = { ask: await text("callout-ask"), status: await text("guide-status"), overlay: await overlayOn(), log: (await logLines()).filter((l) => l.includes('"declined"')).slice(-1).map((l) => l.slice(0, 160)) }
-  await shot("22-app-declined-1920.png")
-  await frameOf("twin").evaluate(() => clearInterval(window.__strip))
-  await f.twin.getByTestId("overlay-materials").click()
-  const wentOn = await stepIs(2, 6).then(() => true, () => false)
-  check("perform-declined", "asked for a control it has not marked, the 3D viewer presses nothing and says so; the step becomes the person's turn with its click, and goes on after it", declinedTurn && declined.status === "Your turn" && declined.overlay.pressed === "false" && declined.log.some((l) => l.includes("not-allowed")) && wentOn, { declinedTurn, ...declined, wentOn })
 
   // ---- reduced motion: no fill, no press; the seconds in words -----------------------------------------------------------------------------------
   await page.emulateMedia({ reducedMotion: "reduce" })

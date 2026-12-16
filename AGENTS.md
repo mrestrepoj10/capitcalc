@@ -4,6 +4,8 @@ capitcalc is a demo of a multi-panel orchestrated interface for capital-project 
 
 The requirements come from one document: `/home/exedev/projects/chevron-rfp/iFrame Proposal Draft suppliers.md` (the RFP). Read it before you build a feature. Every feature cites the RFP section that asks for it in `docs/TRACEABILITY.md`. A feature with no citation is parked, however good it is.
 
+`main` shows use case 0 only. All five use cases are on the branch `all-use-cases`; `docs/DECISIONS.md` (Use case 0 alone) says what was taken out and how to bring it back.
+
 Settled decisions are in `docs/DECISIONS.md`. Do not reopen them. The decision log is `docs/decisions.tsv` (one row per decision; append only).
 
 ## What we never compromise on

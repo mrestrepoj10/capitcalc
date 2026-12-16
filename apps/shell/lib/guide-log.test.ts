@@ -1,9 +1,11 @@
 import { createEnvelope, MessageId, PanelId, type Envelope, type LogEntry, type PayloadOf, type Topic } from "@capitcalc/contract"
 import { describe, expect, it } from "vitest"
 
-import { GUIDE, MATERIAL, PUMP_A, PUMP_B, runnable } from "./guide"
+import { GUIDE, PUMP_A, runnable, type Step } from "./guide"
 import { seenSince } from "./guide-log"
 
+const PUMP_B = "SCS-P-2101B"
+const MATERIAL = "SCS-PM-2101R"
 const SHELL = PanelId.parse("shell")
 const TWIN = PanelId.parse("twin")
 const TRACKING = PanelId.parse("tracking")
@@ -21,9 +23,11 @@ function session() {
   const select = (from: PanelId, id: string, to: PanelId[] = []) => add(from, "context.select", { target: { kind: "tag", id } as never, origin: from }, to)
   return { log, add, select }
 }
-const LATE = runnable(GUIDE[4]!)[0]!
-const PICK_MOTOR = runnable(GUIDE[4]!)[1]!
 const SELECT_PUMP = runnable(GUIDE[0]!)[0]!
+const motor = { kind: "tag", id: MATERIAL } as never
+/** An app's own control the guide may press, and a selection two panels are spotlit for: kinds of step UC0 has none of. */
+const LATE: Step = { ...SELECT_PUMP, at: { target: motor }, panels: ["twin", "tracking"], target: { panel: "twin", anchor: "late-material" }, auto: { kind: "perform", says: "show late material" }, done: { kind: "activated" } }
+const PICK_MOTOR: Step = { ...SELECT_PUMP, panels: ["tracking", "register"], auto: { kind: "select", at: { target: motor }, says: "selects it" }, done: { kind: "select", target: motor } }
 const LOOK = runnable(GUIDE[0]!)[1]!
 const read = (log: LogEntry[], step: typeof LATE, q: { act?: string; locate?: MessageId; since?: number; setUp?: string[] } = {}) =>
   seenSince(log, { since: q.since ?? 1000, step, act: q.act ?? null, locate: q.locate ?? null, setUp: (id) => !!q.setUp?.includes(id) })

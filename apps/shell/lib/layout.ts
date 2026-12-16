@@ -5,6 +5,7 @@ export type LayoutNode = string | { dir: "row" | "col"; kids: Array<{ size: numb
 
 import type { SelectionTarget } from "@capitcalc/contract"
 
+/** The ids the contract's shell.view names. `USE_CASES` lists the ones this build has: use case 0; the rest are on the branch `all-use-cases` (docs/DECISIONS.md). */
 export type UseCaseId = "uc0" | "uc1" | "uc2" | "uc3" | "uc4"
 
 export interface UseCase {
@@ -21,9 +22,8 @@ const row = (...kids: Array<[number, LayoutNode]>): LayoutNode => ({ dir: "row",
 const col = (...kids: Array<[number, LayoutNode]>): LayoutNode => ({ dir: "col", kids: kids.map(([size, node]) => ({ size, node })) })
 
 /**
- * The approved presets (design/mockups/pass-2), with the built panels' ids. UC0 starts in
- * Falkor Surface (RFP 3.1 step 1) and frames every built panel. Leaves for panels not built
- * yet (cms, schedule, findings, tracking) are pruned away until they register.
+ * The approved preset (design/mockups/pass-2), with the built panels' ids. UC0 starts in
+ * Falkor Surface (RFP 3.1 step 1).
  */
 export const USE_CASES: readonly UseCase[] = [
   {
@@ -32,44 +32,6 @@ export const USE_CASES: readonly UseCase[] = [
     name: "Core",
     long: "Connected project data",
     tree: col([0.5, row([0.36, "falkor"], [0.32, "twin"], [0.32, "pid"])], [0.5, row([0.5, "register"], [0.5, "docs"])]),
-  },
-  {
-    id: "uc1",
-    n: 1,
-    name: "Completions",
-    long: "Systems completion and commissioning",
-    tree: col([0.54, row([0.5, "twin"], [0.5, "cms"])], [0.46, row([0.6, "schedule"], [0.4, "docs"])]),
-    // RFP 3.2 step 5: the link goes to the outstanding items in the CMS, which are a tag's or a
-    // sub-system's check sheets; a document opened since (the awaited vendor document) is not one.
-    linkKinds: ["tag", "system"],
-  },
-  {
-    id: "uc2",
-    n: 2,
-    name: "4D",
-    long: "Critical path visualisation",
-    // At 1920 every panel gets at least its floor: register 844 of 840, tracking 825 of 820,
-    // Primavera 1075 of 880, so no app wraps or is cut; narrower screens scale the frames.
-    tree: col([0.55, row([0.57, "twin"], [0.43, "tracking"])], [0.45, row([0.56, "schedule"], [0.44, "register"])]),
-  },
-  {
-    id: "uc3",
-    n: 3,
-    name: "Validation",
-    long: "Engineering data validation",
-    // RFP 3.4 step 3: the finding beside the P&ID record, the datasheet in the DMS and the register.
-    // The findings panel states the ECL requirement and version; the ECL and 3D are one click away.
-    tree: row([0.34, "findings"], [0.66, col([0.5, row([0.5, "pid"], [0.5, "docs"])], [0.5, "register"])]),
-  },
-  {
-    id: "uc4",
-    n: 4,
-    name: "Materials",
-    long: "Tag and material status tracking",
-    // RFP 3.5 steps 1 to 5: the model coloured by late and at-risk material beside the tracking
-    // panel; the equipment tag in the register and its outstanding documents in the DMS below.
-    // Primavera's installation activity is in the tracking panel until a schedule panel exists.
-    tree: col([0.56, row([0.48, "twin"], [0.52, "tracking"])], [0.44, row([0.5, "register"], [0.5, "docs"])]),
   },
 ]
 

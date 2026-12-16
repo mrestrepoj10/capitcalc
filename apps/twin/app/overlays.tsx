@@ -4,7 +4,7 @@ import { Box, BoxDashed, CircleUser, Focus as FocusIcon, Home, LayoutGrid, Locat
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { getJson } from "@/lib/fetch"
-import { NO_STATUS, noStatusOf, OVERLAYS, overlayIds, paintOf, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Paint, type Scope, type Tally } from "@/lib/overlays"
+import { NO_STATUS, noStatusOf, OVERLAYS, paintOf, scopeLabel, type OverlayData, type OverlayId, type OverlayStatus, type Paint, type Scope, type Tally } from "@/lib/overlays"
 import { MARK_KINDS, MARKS, type MarkKind, type When } from "@/lib/schedule"
 import type { Scene } from "@/lib/viewer/scene"
 import type { ModelInfo, SearchHit, TagRecord, Viewpoint } from "@/lib/types"
@@ -149,11 +149,7 @@ export function Toolbar({
   prefs,
   onPrefs,
   onSignOut,
-  overlay,
-  onOverlay,
 }: {
-  overlay: OverlayId | null
-  onOverlay: (id: OverlayId) => void
   prefs: ViewerPrefs
   onPrefs: (change: Partial<ViewerPrefs>) => void
   persona: string
@@ -175,10 +171,6 @@ export function Toolbar({
       onClick={onClick}
       {...keyboardPress}
       data-testid={testId}
-      // The guide's ids: the 4D overlay leads to its controls while it is off; the material overlay is UC4's first control.
-      data-guide={testId === "overlay-schedule" && !pressed ? "look-ahead play conflict compare" : testId === "overlay-materials" ? "late-material" : undefined}
-      data-guide-lead={testId === "overlay-schedule" || undefined}
-      data-guide-auto={testId === "overlay-schedule" || testId === "overlay-materials" || undefined}
       className={cn("grid size-7 place-items-center rounded hover:bg-white/10", press, pressed && "bg-white/15 text-white")}
     >
       {icon}
@@ -195,11 +187,6 @@ export function Toolbar({
       {/* How the model answers a selection, from this panel or another: remembered in this browser. */}
       {button("Zoom to selection", <LocateFixed className="size-4" />, () => onPrefs({ zoomToSelection: !prefs.zoomToSelection }), prefs.zoomToSelection, "toggle-zoom")}
       {button("Ghost others", <BoxDashed className="size-4" />, () => onPrefs({ ghostOthers: !prefs.ghostOthers }), prefs.ghostOthers, "toggle-ghost")}
-      <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden />
-      {overlayIds.map((id) => {
-        const Icon = OVERLAYS[id].icon
-        return <span key={id}>{button(OVERLAYS[id].title, <Icon className="size-4" />, () => onOverlay(id), overlay === id, `overlay-${id}`)}</span>
-      })}
       <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden />
       <div className="relative">
         {button("Account", <CircleUser className="size-4" />, () => setMenu((m) => !m), menu)}
@@ -458,13 +445,7 @@ export function ContextCard({
               <Row label="Sub-system" value={record.subsystem} />
               {record.parentTag && <Row label="Parent" value={record.parentTag} />}
               {sheets && (
-                <LinkRow
-                  label="Check sheets"
-                  number={[sheets.B ? `${sheets.B} B` : null, sheets.A ? `${sheets.A} A` : null].filter(Boolean).join(", ")}
-                  meta="open in iPIMS CMS"
-                  onClick={onSelectEverywhere}
-                  testId="card-checksheets"
-                />
+                <Row label="Check sheets" value={[sheets.B ? `${sheets.B} B` : null, sheets.A ? `${sheets.A} A` : null].filter(Boolean).join(", ")} testId="card-checksheets" />
               )}
             </Section>
             <Section title="Documents by type" note="open in iPIMS DMS">
