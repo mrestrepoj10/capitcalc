@@ -93,6 +93,7 @@ export function Stage({
   spot,
   persona,
   signInFailures,
+  sources,
   tree,
   useCase,
   motion,
@@ -121,6 +122,8 @@ export function Stage({
   /** The persona the top bar names; a header names its own only where it differs. */
   persona: string | null
   signInFailures: ReadonlyMap<string, string>
+  /** Show sources: every header shows its website's address. */
+  sources: boolean
   tree: LayoutNode | null
   useCase: UseCase
   motion: LayoutMotion
@@ -400,6 +403,7 @@ export function Stage({
               chip={chips.get(panel.id) ?? { state: "idle" }}
               persona={persona}
               signInFailed={signInFailures.get(panel.id)}
+              sources={sources}
               health={health.get(panel.id) ?? { kind: "ok" }}
               actions={{ useCase, offStage, lastOnStage: onStage < 2, onRemove: () => onRemove(panel.id), onReplace: (incoming) => onReplace(panel.id, incoming), ...layoutActions(panel.id) }}
               onGrab={onStage > 1 && !stacked ? (e) => moving.start(panel.id, e) : undefined}

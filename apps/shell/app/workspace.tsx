@@ -70,6 +70,8 @@ export function Workspace({
   onSettings,
   trayOpen,
   onTray,
+  sources,
+  onSources,
   resetId,
   onReset,
 }: {
@@ -79,6 +81,9 @@ export function Workspace({
   onSettings: (next: ShellSettings) => void
   trayOpen: boolean
   onTray: (open: boolean) => void
+  /** Show sources: each panel header shows the address of the website it frames. */
+  sources: boolean
+  onSources: (on: boolean) => void
   /** Non-zero when this workspace was started by the tray's reset: every app is then asked to return to its seed. */
   resetId: number
   onReset: () => void
@@ -668,6 +673,7 @@ export function Workspace({
         spot={guide.view.spot}
         persona={topPersona}
         signInFailures={signInFailures}
+        sources={sources}
         tree={tree}
         useCase={useCase}
         motion={motion}
@@ -712,6 +718,8 @@ export function Workspace({
           reset={reset}
           onReset={onReset}
           onLink={setLink}
+          sources={sources}
+          onSources={onSources}
         />
       )}
     </div>

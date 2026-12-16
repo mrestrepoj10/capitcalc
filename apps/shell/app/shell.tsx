@@ -9,7 +9,8 @@ import { DEFAULT_SETTINGS, readSignInMode, settingsFor, type ShellSettings } fro
 const noSubscription = () => () => {}
 
 /**
- * Holds what outlives a reset: the presenter's settings and whether the tray is open. A reset
+ * Holds what outlives a reset: the presenter's settings, whether the tray is open, and whether the
+ * headers show their sources (kept for the session only: a reload starts with it off). A reset
  * starts a fresh workspace (a new broker, every use case at its preset, every frame loaded again,
  * no context) that asks each app to return to its seed through its own server.
  */
@@ -23,6 +24,7 @@ export function Shell({ allowlist }: { allowlist: PanelEntry[] }) {
     setSettings(settingsFor(kept))
   }
   const [trayOpen, setTrayOpen] = useState(false)
+  const [sources, setSources] = useState(false)
   const [resetId, setResetId] = useState(0)
   return (
     <Workspace
@@ -32,6 +34,8 @@ export function Shell({ allowlist }: { allowlist: PanelEntry[] }) {
       onSettings={setSettings}
       trayOpen={trayOpen}
       onTray={setTrayOpen}
+      sources={sources}
+      onSources={setSources}
       resetId={resetId}
       onReset={() => {
         clearStoredTrees()

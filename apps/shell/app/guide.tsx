@@ -623,7 +623,7 @@ function pointFor(guide: Guide, frames: Map<string, HTMLIFrameElement>, now: num
   if (!section) return null
   // The header's empty middle, so the beacon covers none of its words; the title if it has none.
   const header = () => {
-    const gap = section.querySelector(".phead > .grow")?.getBoundingClientRect()
+    const gap = section.querySelector(".phead .grow")?.getBoundingClientRect()
     const box = gap && gap.width >= 28 ? gap : section.querySelector(".ptitle")?.getBoundingClientRect()
     const c = box && centre(box)
     // The header itself is no control: only the beacon is kept clear.

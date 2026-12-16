@@ -5,6 +5,7 @@ import { useEffect, useState, type PointerEvent } from "react"
 
 import { MoveGrip, noNativeDrag } from "@/app/move"
 import { PanelMenu, type PanelActions } from "@/app/panel-menus"
+import { Address } from "@/app/sources"
 import { Tip } from "@/app/tip"
 import type { PanelEntry } from "@/app/workspace"
 import type { Chip } from "@/lib/context"
@@ -127,6 +128,7 @@ export function PanelHeader({
   states,
   persona,
   signInFailed,
+  sources,
   onGrab,
 }: {
   panel: PanelEntry
@@ -139,6 +141,8 @@ export function PanelHeader({
   persona: string | null
   /** Why this panel's last quick sign-in failed, if it did. */
   signInFailed?: string
+  /** Show sources: the address of the panel's website follows its title. */
+  sources?: boolean
   /** A press anywhere on the header but its buttons may become a drag that moves the panel; unset where there is nowhere to move it. */
   onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
@@ -147,18 +151,9 @@ export function PanelHeader({
   const quiet = persona !== null && (auth.key === "waiting" || (auth.key === "signed-in" && auth.label === persona))
   const word = signInFailed ? "failed" : chip.state === "not-shown" ? "not shown" : persona !== null && auth.key === "signed-out" ? "signed out" : null
   const hideWho = quiet || (persona !== null && auth.key === "signed-out")
-  return (
-    <header className="phead" onPointerDown={onGrab} onDragStart={noNativeDrag} tabIndex={onGrab && -1}>
-      {onGrab ? (
-        <Tip label="Drag to move">
-          <span className="pgrab" data-testid={`grab-${panel.id}`}>
-            <MoveGrip />
-            <span className="ptitle">{panel.title}</span>
-          </span>
-        </Tip>
-      ) : (
-        <span className="ptitle">{panel.title}</span>
-      )}
+  // After the title: with sources shown the address comes between them, and these make room for it (globals.css, .prest).
+  const rest = (
+    <>
       <Trust id={panel.id} state={state} health={health} />
       <SyncState id={panel.id} chip={chip} word={word} />
       <span className="grow" />
@@ -179,6 +174,28 @@ export function PanelHeader({
         </Tip>
       )}
       <PanelMenu panel={panel} actions={actions} states={states} />
+    </>
+  )
+  return (
+    <header className="phead" data-src={sources ? "" : undefined} onPointerDown={onGrab} onDragStart={noNativeDrag} tabIndex={onGrab && -1}>
+      {onGrab ? (
+        <Tip label="Drag to move">
+          <span className="pgrab" data-testid={`grab-${panel.id}`}>
+            <MoveGrip />
+            <span className="ptitle">{panel.title}</span>
+          </span>
+        </Tip>
+      ) : (
+        <span className="ptitle">{panel.title}</span>
+      )}
+      {sources ? (
+        <>
+          <Address panel={panel} />
+          <div className="prest">{rest}</div>
+        </>
+      ) : (
+        rest
+      )}
     </header>
   )
 }
