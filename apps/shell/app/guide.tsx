@@ -1,14 +1,19 @@
 "use client"
 
-import { PanelId, type Broker, type GuideAnchorId, type LogEntry, type MessageId, type PanelState, type PersonaKey } from "@capitcalc/contract"
-import { Check, ChevronLeft, ChevronRight, Compass, X } from "lucide-react"
+import { PanelId, type Broker, type GuideAnchorId, type LogEntry, type PanelState, type PersonaKey } from "@capitcalc/contract"
+import { Check, ChevronLeft, ChevronRight, Compass, Pause, Play, RotateCcw, X } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 
+import { useAutoplay } from "@/app/autoplay"
+import { announcement, CalloutCard, ModeSwitch, MODE_LINE, SegmentFill, StatusWord } from "@/app/guide-play"
 import { Tip } from "@/app/tip"
 import { PERSONAS } from "@/app/tray"
 import type { PanelEntry } from "@/app/workspace"
-import { atHolds, GUIDE, guideFor, move, personaOf, rfpLabel, runnable, sameTarget, start, tickKey, type At, type Move, type Run, type Step } from "@/lib/guide"
+import { atHolds, GUIDE, guideFor, move, personaOf, rfpLabel, runnable, sameTarget, skipped, start, tick, tickKey, type At, type Move, type Run, type Step } from "@/lib/guide"
+import { latestAnswer, latestLocate, seenSince, type Stray } from "@/lib/guide-log"
 import { USE_CASES, type UseCaseId } from "@/lib/layout"
+import { acted, planOf, type Mode } from "@/lib/play"
+import { readGuideMode, storeGuideMode } from "@/lib/settings"
 
 const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)"
 /** The beacon's glide between targets, across panels. */
@@ -17,6 +22,8 @@ const GLIDE_MS = 250
 const LOCATE_CAP_MS = 1500
 /** The beat between the event that completes a step and the next step. */
 const ADVANCE_MS = 200
+/** Hands-on: an action step with nothing done for this long gets a hint, and its callout back. */
+const IDLE_MS = 20_000
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const byKey = () => document.documentElement.dataset.input === "key"
 const label = (p: PersonaKey) => PERSONAS.find((x) => x.key === p)!.label
@@ -37,7 +44,6 @@ export interface GuideHost {
   switchPersona: (persona: PersonaKey) => void
   /** The persona a panel reports it is signed in as. */
   sessionOf: (panel: string) => string | null
-  addPanel: (panel: string) => void
   broker: Broker
   log: ReadonlyArray<LogEntry>
   states: ReadonlyMap<string, PanelState | undefined>
@@ -45,33 +51,6 @@ export interface GuideHost {
   allowlist: PanelEntry[]
   /** Counts each time Share context opens. */
   shareOpened: number
-}
-
-/** Where the beacon is asked to go: a control's box in a panel, that panel's header, a shell control. */
-interface Locate {
-  panel: string
-  anchor: string
-  request: MessageId
-  at: number
-}
-
-/** The request the guide sent, read back from the log: the shell's last guide.locate of this control. */
-function latestLocate(log: ReadonlyArray<LogEntry>, panel: string, anchor: string): Locate | null {
-  for (let i = log.length - 1; i >= 0; i--) {
-    const e = log[i]!
-    if (e.kind === "relayed" && e.envelope.topic === "guide.locate" && e.envelope.payload.anchor === anchor && e.to.some((to) => to === panel))
-      return { panel, anchor, request: e.envelope.id, at: e.at }
-  }
-  return null
-}
-
-/** The panel's latest answer to a locate: where the control is, or that it is not shown. */
-function latestAnswer(log: ReadonlyArray<LogEntry>, request: MessageId) {
-  for (let i = log.length - 1; i >= 0; i--) {
-    const e = log[i]!
-    if (e.kind === "relayed" && e.envelope.topic === "guide.anchor" && e.envelope.payload.request === request && e.envelope.payload.state !== "activated") return e.envelope.payload
-  }
-  return null
 }
 
 export interface GuideView {
@@ -94,6 +73,14 @@ export function useGuide(host: GuideHost) {
   const [skipIntros, setSkipIntros] = useState(false)
   /** The arrival whose control was used: its beacon stops pulsing. */
   const [usedAt, setUsedAt] = useState("")
+  /** The arrival whose control the app did not press when the guide asked. */
+  const [declinedAt, setDeclinedAt] = useState("")
+  /** The arrival that has had nothing happen for a while (Hands-on). */
+  const [idleAt, setIdleAt] = useState("")
+  const [stray, setStray] = useState<Stray | null>(null)
+  const [mode, setModeState] = useState<Mode>(readGuideMode)
+  /** What the last switch or Play says aloud. */
+  const [said, setSaid] = useState("")
   const hostRef = useRef(host)
   useLayoutEffect(() => {
     hostRef.current = host
@@ -112,20 +99,47 @@ export function useGuide(host: GuideHost) {
     setSeenUc(host.uc)
     if (run && !run.finished && run.uc !== host.uc) {
       setCalloutHidden(false)
-      setRun(start(host.uc))
+      setRun(start(host.uc, 0, "switch"))
     }
   }
+  // What a run has done stays ticked in the drawer for the session.
+  if (run?.done.some((i) => !ticks.has(tickKey(run.uc, i)))) setTicks(new Set([...ticks, ...run.done.map((i) => tickKey(run.uc, i))]))
 
   // ---- moving: a step change by key does not glide; every change shows the callout again ----
   const go = useCallback((m: Move) => {
     setCalloutHidden(false)
-    setRun((r) => (r ? move(r, m) : r))
+    // A look has nothing else to do it with: moving on from it is its event.
+    setRun((r) => (r ? move(m.kind === "next" && runnable(guideFor(r.uc))[r.step]?.done.kind === "next" ? tick(r, r.step) : r, m) : r))
   }, [])
-  const begin = useCallback((uc: UseCaseId, at = 0) => {
+  const stop = useCallback(() => {
+    setRun(null)
     setIntro(null)
-    setCalloutHidden(false)
-    setRun(start(uc, at))
   }, [])
+
+  // ---- who does it, and the panels it is about ----
+  const target = step?.target
+  const persona = run && step ? personaOf(guideFor(run.uc), step) : null
+  const targetPanel = target && "panel" in target ? target.panel : null
+  const signedIn = !targetPanel || !persona || host.sessionOf(targetPanel) === label(persona)
+  const needsSignIn = !host.topPersona && !signedIn
+  // A panel the presenter took off the stage is not waited for.
+  const silent = step?.panels.find((id) => host.states.has(id) && host.states.get(id)?.phase !== "connected") ?? null
+
+  // ---- autoplay: one clock, the same steps ----
+  const autoplay = mode === "autoplay"
+  const { player, play, waiting, toggle } = useAutoplay(autoplay && !!runKey, { connected: !silent, signedIn, quick: !!host.topPersona, covered: drawer || !!intro, calloutHidden }, () => {
+    setSaid("Playing.")
+    setCalloutHidden(false)
+  })
+  const begin = useCallback(
+    (uc: UseCaseId, at = 0) => {
+      player.send({ kind: "stop" })
+      setIntro(null)
+      setCalloutHidden(false)
+      setRun(start(uc, at))
+    },
+    [player]
+  )
   const openIntro = useCallback(
     (uc: UseCaseId) => {
       setDrawer(false)
@@ -134,33 +148,55 @@ export function useGuide(host: GuideHost) {
     },
     [skipIntros, begin]
   )
-  const stop = useCallback(() => {
-    setRun(null)
-    setIntro(null)
+  // Before the paint, so a new step never shows the last one's state.
+  useLayoutEffect(() => {
+    if (!autoplay || !run || !step || !runKey) {
+      player.send({ kind: "stop" })
+      return
+    }
+    const h = hostRef.current
+    player.arrive(planOf(step), !!h.topPersona || !targetPanel || h.sessionOf(targetPanel) === label(personaOf(guideFor(run.uc), step)))
+    if (run.via === "switch") player.send({ kind: "pause", by: "shell" })
+    // A new arrival only: the run also changes when a step is ticked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoplay, runKey, player])
+  const signInAs = useCallback((as: PersonaKey, panel: string | null) => {
+    const h = hostRef.current
+    const session = panel ? h.sessionOf(panel) : null
+    if (h.topPersona && (h.topPersona !== as || (session && session !== label(as)))) h.switchPersona(as)
   }, [])
+  const setMode = (to: Mode) => {
+    storeGuideMode(to)
+    setModeState(to)
+    setSaid(to === "autoplay" ? "Autoplay on. Space pauses." : "Hands-on. You do each step.")
+    if (to === "autoplay" && persona && runKey) signInAs(persona, targetPanel)
+  }
 
   // ---- arriving at a step: the use case, then the context it starts from, then who does it ----
-  const ignored = useRef(new Set<string>())
+  /** The selections that only put a step's context in place: never the presenter's, never the step's event. */
+  const setUp = useRef(new Set<string>())
+  /** The message the guide did this step with, if it did. */
+  const act = useRef<string | null>(null)
   const arrival = useRef<{ key: string; at: number }>({ key: "", at: 0 })
+  const putBack = useCallback((at: At | undefined) => {
+    const h = hostRef.current
+    if (at && !atHolds(at, h.context)) setUp.current.add(h.select(at))
+  }, [])
   useEffect(() => {
     if (!run || run.finished || !step) return
     const h = hostRef.current
     if (arrival.current.key === runKey) return
     arrival.current = { key: runKey, at: Date.now() }
+    act.current = null
     // The presenter's own action stands; any other arrival sets the context the step starts from.
-    const at = run.via === "done" ? undefined : step.at
+    const at = run.via === "done" && !autoplay ? undefined : step.at
     if (h.uc !== run.uc) h.showUseCase(run.uc, at)
-    else if (at && !atHolds(at, h.context)) ignored.current.add(h.select(at))
-    // A forward move keeps the persona the presenter has; a start, Back or a jump sets the step's.
-    const persona = personaOf(guideFor(run.uc), step)
-    if (run.via !== "next" && run.via !== "done" && h.topPersona && h.topPersona !== persona) h.switchPersona(persona)
-  }, [run, step, runKey])
+    else putBack(at)
+    // In Hands-on a forward move keeps the persona the presenter has; every other arrival sets the step's.
+    if (autoplay || (run.via !== "next" && run.via !== "done")) signInAs(personaOf(guideFor(run.uc), step), "panel" in step.target ? step.target.panel : null)
+  }, [run, step, runKey, autoplay, putBack, signInAs])
 
   // ---- where the beacon points: in Required sign-in, a step for another persona points at the app's own sign-in ----
-  const target = step?.target
-  const persona = run && step ? personaOf(guideFor(run.uc), step) : null
-  const targetPanel = target && "panel" in target ? target.panel : null
-  const needsSignIn = !!(targetPanel && persona && !host.topPersona && host.sessionOf(targetPanel) !== label(persona))
   const anchor = targetPanel && target && "panel" in target ? (needsSignIn ? "sign-in" : target.anchor) : undefined
   const targetState = targetPanel ? host.states.get(targetPanel) : undefined
   const listens = targetState?.phase === "connected" && targetState.manifest.subscribes.includes("guide.locate")
@@ -188,49 +224,100 @@ export function useGuide(host: GuideHost) {
   const locate = runKey && targetPanel && anchor ? latestLocate(host.log, targetPanel, anchor) : null
   const answer = locate ? latestAnswer(host.log, locate.request) : null
 
-  // ---- the event that completes the step; the next follows 200 ms later ----
+  // ---- what the log says happened: the step's event, the guide's own action answered, a person at work ----
   const completed = useRef("")
+  const heard = useRef(new Set<string>())
   const share = useRef(host.shareOpened)
   useEffect(() => {
     if (!run || run.finished || !step) return
     const key = arrival.current.key
-    if (completed.current === key) return
-    const since = arrival.current.at
-    let done = false
-    let activated = false
-    for (let i = host.log.length - 1; i >= 0; i--) {
-      const e = host.log[i]!
-      if (e.at < since) break
-      if (e.kind !== "relayed") continue
-      const env = e.envelope
-      if (env.topic === "guide.anchor" && locate && env.payload.request === locate.request && env.payload.state === "activated") activated = true
-      if (env.topic === "context.select" && step.done.kind === "select" && !ignored.current.has(env.id) && !hostRef.current.opening(env.id) && sameTarget(env.payload.target, step.done.target) && (!step.done.attribute || env.payload.attribute === step.done.attribute)) done = true
-    }
-    if (activated || (step.done.kind === "select" && done)) setUsedAt(runKey)
-    if (step.done.kind === "activated" && activated) done = true
-    if (step.done.kind === "share" && host.shareOpened !== share.current) done = true
+    const seen = seenSince(host.log, {
+      since: arrival.current.at,
+      step,
+      locate: locate?.request ?? null,
+      act: act.current,
+      setUp: (id) => setUp.current.has(id) || hostRef.current.opening(id),
+    })
+    const shared = host.shareOpened !== share.current
     share.current = host.shareOpened
-    if (!done) return
+    setStray((was) => (was?.id === seen.stray?.id ? was : seen.stray))
+    // A person at work pauses Autoplay first; if what they did was the step, it goes on below.
+    player.lookAtFocus()
+    for (const id of [seen.inPanel, seen.stray?.id]) {
+      if (!id || heard.current.has(id)) continue
+      heard.current.add(id)
+      player.person("panel")
+      setIdleAt("")
+    }
+    if (seen.declined) {
+      setDeclinedAt(runKey)
+      player.send({ kind: "declined" })
+    }
+    if (seen.acked || seen.performed) player.send({ kind: "settled" })
+    if (completed.current === key) return
+    const pressed = seen.activated || seen.performed
+    if (pressed || seen.selected) setUsedAt(runKey)
+    if (!(step.done.kind === "select" ? seen.selected : step.done.kind === "activated" ? pressed : step.done.kind === "share" && shared)) return
     completed.current = key
-    setTicks((t) => new Set(t).add(tickKey(run.uc, run.step)))
-    // Not cleared by the next log entry: only a step change (the check below) cancels it.
-    setTimeout(() => {
-      if (arrival.current.key === key) go({ kind: "done" })
-    }, ADVANCE_MS)
-  }, [host.log, host.shareOpened, run, step, locate, go, runKey])
+    setRun((r) => r && tick(r, run.step))
+    player.send({ kind: "done" })
+    // Autoplay moves on when the result has been seen. Not cleared by the next log entry: only a step change (the check below) cancels it.
+    if (!autoplay)
+      setTimeout(() => {
+        if (arrival.current.key === key) go({ kind: "done" })
+      }, ADVANCE_MS)
+  }, [host.log, host.shareOpened, run, step, locate, go, runKey, player, autoplay])
 
-  /** "Do this step": the persona first, then the shell's own action. Never inside an app. */
-  const doThis = useCallback(() => {
-    if (!run || !step) return
+  /** Does the step for the person: the shell's own selection, or the app's own control, asked for. Never a write. */
+  const doIt = () => {
+    if (!step) return
     const h = hostRef.current
-    const p = personaOf(guideFor(run.uc), step)
-    if (h.topPersona && h.topPersona !== p) h.switchPersona(p)
-    else if (h.topPersona && targetPanel && h.sessionOf(targetPanel) !== label(p)) h.switchPersona(p)
-    if (step.do?.kind === "select") h.select(step.do.at)
-    else if (step.do?.kind === "add-panel") h.addPanel(step.do.panel)
-  }, [run, step, targetPanel])
-  const personaDiffers = !!(host.topPersona && persona && (host.topPersona !== persona || (targetPanel && host.sessionOf(targetPanel) !== null && host.sessionOf(targetPanel) !== label(persona))))
-  const canDo = !!step && (!!step.do || personaDiffers)
+    if (step.auto.kind === "select") act.current = h.select(step.auto.at)
+    if (step.auto.kind !== "perform" || !("panel" in step.target)) return
+    const { panel, anchor } = step.target
+    const state = h.states.get(panel)
+    if (state?.phase === "connected" && state.manifest.subscribes.includes("guide.perform")) {
+      act.current = h.broker.send("guide.perform", { anchor: anchor as GuideAnchorId }, [PanelId.parse(panel)]).id
+    } else {
+      setDeclinedAt(runKey)
+      player.send({ kind: "declined" })
+    }
+  }
+  useLayoutEffect(() => {
+    player.handle({
+      act: doIt,
+      advance: () => {
+        if (!run) return
+        setCalloutHidden(false)
+        setRun((r) => (r ? move(tick(r, run.step), { kind: "done" }) : r))
+      },
+      skip: () => go({ kind: "next" }),
+      // Back where the pause found it: the step's context, or what its action selected.
+      rearrive: () => {
+        if (!step || !persona) return
+        const now = player.get()
+        putBack(step.auto.kind === "select" && now.kind === "playing" && acted(now.part) ? step.auto.at : step.at)
+        signInAs(persona, targetPanel)
+      },
+    })
+  })
+
+  // ---- Hands-on: an action step with nothing done for 20 s ----
+  const waitsForClick = !!step && step.ask.verb !== "look" && !used
+  useEffect(() => {
+    if (autoplay || !waitsForClick || idleAt === runKey) return
+    const t = setTimeout(() => {
+      setIdleAt(runKey)
+      setCalloutHidden(false)
+    }, IDLE_MS)
+    return () => clearTimeout(t)
+  }, [autoplay, waitsForClick, idleAt, runKey, stray])
+
+  const personaDiffers = !!(host.topPersona && persona && (host.topPersona !== persona || (targetPanel && host.sessionOf(targetPanel) !== null && !signedIn)))
+  /** What the step is about, when the person selected something else: named, never refused. */
+  const about = step?.done.kind === "select" ? step.done.target : step?.at?.target
+  const wrong = stray && about && !sameTarget(stray.target, about) ? { got: stray.target.id, about: about.id, canPutBack: !!step?.at } : null
+  const titleOf = (id: string | null) => host.allowlist.find((p) => p.id === id)?.title ?? ""
 
   const view: GuideView = { run, step, spot: step ? new Set(step.panels) : null }
   return {
@@ -246,9 +333,26 @@ export function useGuide(host: GuideHost) {
     locate,
     answer,
     needsSignIn,
-    persona,
-    canDo,
+    persona: persona && label(persona),
     personaDiffers,
+    mode,
+    setMode,
+    said,
+    /** Autoplay's clock and where it is; `manual` in Hands-on. */
+    player,
+    play,
+    waiting,
+    toggle,
+    /** A quick sign-in under way that the step waits for. */
+    signingIn: !!host.topPersona && !signedIn,
+    declined: !!runKey && declinedAt === runKey,
+    idle: !!runKey && idleAt === runKey,
+    wrong,
+    /** The titles the texts name: the step's panel, and a spotlit one that has not answered. */
+    panelTitle: titleOf(targetPanel),
+    silentTitle: titleOf(silent),
+    putBack: () => putBack(step?.at),
+    switchPersona: () => persona && signInAs(persona, targetPanel),
     setDrawer,
     openIntro,
     closeIntro: () => setIntro(null),
@@ -259,8 +363,12 @@ export function useGuide(host: GuideHost) {
     },
     go,
     stop,
-    doThis,
-    hideCallout: () => setCalloutHidden(true),
+    doIt,
+    /** Escape: it pauses too, so nothing plays on behind a hidden callout. */
+    hideCallout: () => {
+      setCalloutHidden(true)
+      player.person("escape")
+    },
     showCallout: () => setCalloutHidden(false),
   }
 }
@@ -377,6 +485,11 @@ export function IntroCard({ guide, panelsOf }: { guide: Guide; panelsOf: (uc: Us
         <p className="gintro-meta num" data-testid="guide-intro-meta">
           {runnable(g).length} steps · {panelsOf(uc)} panels
         </p>
+        <div className="gintro-mode">
+          <span id="gintro-mode">How to run it</span>
+          <ModeSwitch mode={guide.mode} onMode={guide.setMode} where="intro" />
+          <p data-testid="guide-mode-line">{MODE_LINE[guide.mode]}</p>
+        </div>
         <div className="gintro-actions">
           <button type="button" ref={startRef} className="gbtn strong pressable" data-testid="guide-intro-start" onClick={() => guide.begin(uc)}>
             Start
@@ -390,24 +503,30 @@ export function IntroCard({ guide, panelsOf }: { guide: Guide; panelsOf: (uc: Us
   )
 }
 
-// ---- the step bar: "UC0 · 3 of 7 · title · ‹ ›" over one segment per step ---------------------------------
+// ---- the step bar: "UC0 · 3 of 7 · title · ‹ ›" over one segment per step, and how the guide runs -----------
 export function StepBar({ guide }: { guide: Guide }) {
-  const { run, steps } = guide
+  const { run, steps, play } = guide
   if (!run) return null
   const g = guideFor(run.uc)
   const n = USE_CASES.find((u) => u.id === run.uc)!.n
   const next = USE_CASES.find((u) => u.n === n + 1)
+  const missed = skipped(run)
+  const tally = `${run.done.length} of ${steps.length} steps done${missed ? `, ${missed} skipped` : ""}`
   return (
     <nav className="stepbar" aria-label="Guide steps" data-testid="step-bar" data-finished={run.finished || undefined}>
       <span className="sb-uc mono">UC{n}</span>
       {run.finished ? (
         <>
-          <span className="sb-text" data-testid="step-bar-text">
-            · done · {g.title}
+          <span className="sb-text num" data-testid="step-bar-text">
+            · done · {g.title} · {tally}
           </span>
           <span className="grow" />
+          <button type="button" className="gbtn pressable" data-testid="guide-replay" onClick={() => guide.begin(run.uc)}>
+            <RotateCcw size={12} aria-hidden />
+            Replay
+          </button>
           {next && (
-            <button type="button" className="gbtn pressable" data-testid="guide-next-uc" onClick={() => guide.openIntro(next.id)}>
+            <button type="button" className="gbtn strong pressable" data-testid="guide-next-uc" onClick={() => guide.openIntro(next.id)}>
               Next: UC{next.n} {next.name}
               <ChevronRight size={13} aria-hidden />
             </button>
@@ -435,23 +554,43 @@ export function StepBar({ guide }: { guide: Guide }) {
                   className="sb-seg"
                   data-testid={`step-seg-${i}`}
                   data-current={i === run.step || undefined}
-                  data-done={guide.ticks.has(tickKey(run.uc, i)) || undefined}
+                  data-done={run.done.includes(i) || undefined}
+                  data-turn={(i === run.step && play.kind === "turn") || undefined}
                   aria-label={`Step ${i + 1}: ${s.title}`}
                   aria-current={i === run.step ? "step" : undefined}
                   onClick={() => guide.go({ kind: "jump", step: i })}
                 >
-                  <i />
+                  <i>{i === run.step && play.kind !== "manual" && <SegmentFill guide={guide} step={s} />}</i>
                 </button>
               </Tip>
             ))}
           </div>
+          {guide.mode === "autoplay" && (
+            <>
+              <StatusWord guide={guide} />
+              <button
+                type="button"
+                className="icon-btn sb-play"
+                data-testid="guide-play"
+                data-hidden={play.kind === "turn" || undefined}
+                aria-label={play.kind === "paused" ? "Resume autoplay" : "Pause autoplay"}
+                onClick={guide.toggle}
+              >
+                {play.kind === "paused" ? <Play size={11} fill="currentColor" aria-hidden /> : <Pause size={11} fill="currentColor" aria-hidden />}
+              </button>
+            </>
+          )}
         </>
       )}
+      <ModeSwitch mode={guide.mode} onMode={guide.setMode} where="bar" />
       <button type="button" className="icon-btn" aria-label="Exit the guide" data-testid="guide-exit" onClick={guide.stop}>
         <X size={14} />
       </button>
+      <span className="sr-only" aria-live="polite" data-testid="guide-live">
+        {run.finished ? `UC${n} done. ${tally}.` : announcement(guide)}
+      </span>
       <span className="sr-only" aria-live="polite">
-        {run.finished ? `UC${n} done` : `Step ${run.step + 1} of ${steps.length}: ${steps[run.step]!.say}`}
+        {play.kind === "paused" ? "Paused." : guide.said}
       </span>
     </nav>
   )
@@ -459,7 +598,9 @@ export function StepBar({ guide }: { guide: Guide }) {
 
 // ---- the beacon and its callout, over everything, pointing into the panels ----------------------------------
 
-type Point = { x: number; y: number; at: "control" | "header" | "shell" }
+type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">
+/** `box` is the control on screen, which the callout keeps clear of. */
+type Point = { x: number; y: number; at: "control" | "header" | "shell"; box: Box }
 
 /** The centre of an element's box on screen. */
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
@@ -475,7 +616,8 @@ function pointFor(guide: Guide, frames: Map<string, HTMLIFrameElement>, now: num
   const target = step.target
   if ("shell" in target) {
     const el = document.querySelector<HTMLElement>(`[data-guide="${target.shell}"]`)
-    return el ? { ...centre(el.getBoundingClientRect()), at: "shell" } : null
+    const box = el?.getBoundingClientRect()
+    return box ? { ...centre(box), at: "shell", box } : null
   }
   const section = document.querySelector<HTMLElement>(`.panel[data-panel="${target.panel}"]:not([data-hidden])`)
   if (!section) return null
@@ -483,7 +625,9 @@ function pointFor(guide: Guide, frames: Map<string, HTMLIFrameElement>, now: num
   const header = () => {
     const gap = section.querySelector(".phead > .grow")?.getBoundingClientRect()
     const box = gap && gap.width >= 28 ? gap : section.querySelector(".ptitle")?.getBoundingClientRect()
-    return box ? { ...centre(box), at: "header" as const } : null
+    const c = box && centre(box)
+    // The header itself is no control: only the beacon is kept clear.
+    return c ? { ...c, at: "header" as const, box: { left: c.x, right: c.x, top: c.y, bottom: c.y } } : null
   }
   const { locate, answer } = guide
   if (!locate) return header()
@@ -495,12 +639,47 @@ function pointFor(guide: Guide, frames: Map<string, HTMLIFrameElement>, now: num
       const scale = frame.offsetWidth ? box.width / frame.offsetWidth : 1
       const r = answer.rect
       const p = { x: box.left + (r.x + r.w / 2) * scale, y: box.top + (r.y + r.h / 2) * scale }
-      if (p.x >= body.left && p.x <= body.right && p.y >= body.top && p.y <= body.bottom) return { ...p, at: "control" }
+      // What of it shows: a list taller than its pane ends where the panel does.
+      const shown = {
+        left: Math.max(body.left, p.x - (r.w / 2) * scale),
+        right: Math.min(body.right, p.x + (r.w / 2) * scale),
+        top: Math.max(body.top, p.y - (r.h / 2) * scale),
+        bottom: Math.min(body.bottom, p.y + (r.h / 2) * scale),
+      }
+      if (p.x >= body.left && p.x <= body.right && p.y >= body.top && p.y <= body.bottom) return { ...p, at: "control", box: shown }
     }
     return header()
   }
   if (answer?.state === "not-shown" || now - locate.at > LOCATE_CAP_MS) return header()
   return "wait"
+}
+
+type Side = "left" | "right" | "below" | "above"
+const CALLOUT_W = 280
+/** Clear of the control, and of the beacon's rings on a small one. */
+const GAP = 14
+const RINGS = 24
+/** Over this width a control is a field or a list: the callout goes below or above it, near the beacon still. */
+const WIDE = 300
+
+/** Where a callout of height `h` goes: the first side of the control it fits on; beside the beacon when it fits on none. */
+function place({ x, y, at, box }: Point, h: number, floor: number, first?: Side): { side: Side; left: number; top: number } {
+  const ceiling = innerHeight - 44
+  const clampTop = (t: number) => Math.max(floor, Math.min(ceiling - h, t))
+  const alongX = Math.max(12, Math.min(innerWidth - CALLOUT_W - 12, x - 24))
+  const right = Math.max(box.right + GAP, x + RINGS)
+  const left = Math.min(box.left - GAP, x - RINGS) - CALLOUT_W
+  const below = Math.max(box.bottom + GAP, y + 20)
+  const above = Math.min(box.top - GAP, y - 20) - h
+  const fits: Record<Side, { side: Side; left: number; top: number } | null> = {
+    right: right + CALLOUT_W + 12 <= innerWidth ? { side: "right", left: right, top: clampTop(y - h / 2) } : null,
+    left: left >= 12 ? { side: "left", left, top: clampTop(y - h / 2) } : null,
+    below: below + h <= ceiling ? { side: "below", left: alongX, top: below } : null,
+    above: above >= floor ? { side: "above", left: alongX, top: above } : null,
+  }
+  const order: Side[] = at === "header" || box.right - box.left > WIDE ? ["below", "above", "right", "left"] : ["right", "left", "below", "above"]
+  for (const side of first ? [first, ...order] : order) if (fits[side]) return fits[side]
+  return x + RINGS + CALLOUT_W + 12 <= innerWidth ? { side: "right", left: x + RINGS, top: clampTop(y - h / 2) } : { side: "left", left: x - RINGS - CALLOUT_W, top: clampTop(y - h / 2) }
 }
 
 export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<Map<string, HTMLIFrameElement>> }) {
@@ -510,7 +689,7 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
   useLayoutEffect(() => {
     latest.current = guide
   })
-  const [landing, setLanded] = useState<{ key: string; x: number; y: number; side: "left" | "right" | "below" } | null>(null)
+  const [landing, setLanded] = useState<{ key: string; point: Point | null } | null>(null)
   /** Where the step bar ends: the callout never covers it. */
   const floor = () => (document.querySelector(".stepbar")?.getBoundingClientRect().bottom ?? 48) + 8
   /** Where the beacon is, kept across steps so the next step's beacon glides from here. */
@@ -539,7 +718,7 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
         current.current = null
         if (shownAt !== "none") {
           shownAt = "none"
-          setLanded({ key: stepKey, x: innerWidth / 2, y: -1, side: "below" })
+          setLanded({ key: stepKey, point: null })
         }
         return
       }
@@ -557,12 +736,10 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
       // The callout waits for the beacon to land and the panel to stop moving.
       const at = current.current!
       if (now - movedAt >= (glide ? GLIDE_MS : 0) + 30) {
-        const key = `${Math.round(at.x)}:${Math.round(at.y)}`
+        const key = [at.x, at.y, p.box.left, p.box.top, p.box.right, p.box.bottom].map(Math.round).join(":")
         if (shownAt !== key) {
           shownAt = key
-          // Under a header the callout hangs below it, over the panel's own top; beside a control, at its side.
-          const side = p.at === "header" ? "below" : at.x + 24 + 280 + 12 <= innerWidth ? "right" : at.x - 24 - 280 >= 12 ? "left" : "below"
-          setLanded({ key: stepKey, x: at.x, y: at.y, side })
+          setLanded({ key: stepKey, point: p })
         }
       }
     }
@@ -572,53 +749,39 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
 
   /** Where the beacon landed for this step; the callout waits for it. */
   const landed = landing?.key === stepKey ? landing : null
-  // Place the callout beside where the beacon landed; it enters from the beacon's side.
+  // Place the callout clear of the control the beacon landed on; it enters from the beacon's side. A card that
+  // grows or shrinks where it stands keeps its place, moved only as far as the window's edge asks.
+  const side = guide.step && "panel" in guide.step.target ? guide.step.target.side : undefined
+  const placed = useRef<{ landed: typeof landed; at: ReturnType<typeof place>; h: number } | null>(null)
   useLayoutEffect(() => {
     const el = callout.current
     if (!el || !landed) return
     const h = el.offsetHeight
-    const top = Math.max(floor(), Math.min(innerHeight - h - 44, landed.side === "below" ? landed.y + 20 : landed.y - h / 2))
-    const left =
-      landed.y < 0
-        ? innerWidth / 2 - 140
-        : landed.side === "right"
-          ? landed.x + 24
-          : landed.side === "left"
-            ? landed.x - 24 - 280
-            : Math.max(12, Math.min(innerWidth - 292, landed.x - 24))
-    el.style.transform = `translate(${Math.round(left)}px, ${Math.round(landed.y < 0 ? floor() : top)}px)`
-    el.dataset.side = landed.y < 0 ? "below" : landed.side
-  }, [landed])
+    if (placed.current?.landed === landed && placed.current.h === h) return
+    const was = placed.current?.landed === landed ? placed.current : null
+    let at = landed.point ? place(landed.point, h, floor(), side) : { side: "below" as const, left: innerWidth / 2 - CALLOUT_W / 2, top: floor() }
+    if (was && at.side === was.at.side) at = { ...at, top: at.side === "above" ? at.top : Math.max(floor(), Math.min(innerHeight - 44 - h, was.at.top)) }
+    placed.current = { landed, at, h }
+    el.style.transform = `translate(${Math.round(at.left)}px, ${Math.round(at.top)}px)`
+    el.dataset.side = at.side
+  })
 
   const { step, run } = guide
   if (!run || run.finished || !step) return null
   const open = !!landed && !guide.calloutHidden
-  const persona = guide.persona
+  const { play } = guide
+  // Pulsing means one thing: a click is wanted here. While the guide plays, the beacon stands still and presses.
+  const look = step.ask.verb === "look" || (play.kind !== "manual" && step.auto.kind === "look")
+  const ring = play.kind === "playing" || play.kind === "paused" ? (look ? "look" : "play") : look && play.kind !== "turn" ? "look" : "ask"
   return (
     <div className="guide-layer" data-testid="guide-layer">
-      <div className="beacon" ref={beacon} data-used={guide.used || undefined} data-testid="beacon" aria-hidden>
+      <div className="beacon" ref={beacon} data-used={guide.used || undefined} data-ring={ring} data-press={(play.kind === "playing" && play.part === "press") || undefined} data-testid="beacon" aria-hidden>
         <i className="ring outer" />
         <i className="ring inner" />
       </div>
       <div className="callout" ref={callout} data-open={open || undefined} inert={!open} data-testid="callout">
-        <div className="callout-card" role="dialog" aria-label={rfpLabel(step)}>
-          <p className="callout-rfp mono">{rfpLabel(step)}</p>
-          {guide.needsSignIn && persona && <p className="callout-signin">Sign in to this app as {label(persona)} with its own sign-in first.</p>}
-          <p className="callout-say">{step.say}</p>
-          <div className="callout-actions">
-            <button type="button" className="gbtn pressable" data-testid="callout-back" disabled={run.visited.length < 2} onClick={() => guide.go({ kind: "back" })}>
-              Back
-            </button>
-            <span className="grow" />
-            {guide.canDo && (
-              <button type="button" className="gbtn pressable" data-testid="callout-do" onClick={guide.doThis}>
-                Do this step
-              </button>
-            )}
-            <button type="button" className="gbtn strong pressable" data-testid="callout-next" onClick={() => guide.go({ kind: "next" })}>
-              Next
-            </button>
-          </div>
+        <div className="callout-card" role="dialog" aria-label={rfpLabel(step)} data-turn={play.kind === "turn" || undefined}>
+          <CalloutCard guide={guide} step={step} run={run} />
         </div>
       </div>
     </div>

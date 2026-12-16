@@ -36,6 +36,7 @@ export const Topic = z.enum([
   "shell.view",
   "guide.locate",
   "guide.anchor",
+  "guide.perform",
 ])
 export type Topic = z.infer<typeof Topic>
 
@@ -203,11 +204,27 @@ export type GuideRect = z.infer<typeof GuideRect>
 export const GuideLocate = z.strictObject({ anchor: GuideAnchorId.nullable() })
 export type GuideLocate = z.infer<typeof GuideLocate>
 
-/** A panel's answer to guide.locate, to the shell alone. `request` is the guide.locate's id. */
+/**
+ * The guide asks one panel to use one of its own controls. The panel decides: it presses only a
+ * control it marked as allowed itself, and never one that writes. A panel that does not subscribe
+ * is never asked.
+ */
+export const GuidePerform = z.strictObject({ anchor: GuideAnchorId })
+export type GuidePerform = z.infer<typeof GuidePerform>
+
+/**
+ * A panel's answer to the guide, to the shell alone. `request` is the id of the message it answers.
+ * To guide.locate: where the control is, each time a person used it, and `engaged`, that a person pressed
+ * a pointer or a key somewhere in the panel (never where or which; at most once a second), because
+ * the shell sees nothing of a second click in a frame that already has the focus. To guide.perform:
+ * `activated` once the control was used, or `declined` and why.
+ */
 export const GuideAnchor = z.discriminatedUnion("state", [
   z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("shown"), rect: GuideRect }),
   z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("not-shown") }),
   z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("activated") }),
+  z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("engaged") }),
+  z.strictObject({ request: MessageId, anchor: GuideAnchorId, state: z.literal("declined"), reason: z.enum(["not-allowed", "not-shown", "busy"]) }),
 ])
 export type GuideAnchor = z.infer<typeof GuideAnchor>
 
@@ -231,6 +248,7 @@ export const Envelope = z.discriminatedUnion("topic", [
   z.strictObject({ ...header, topic: z.literal("shell.view"), payload: View }),
   z.strictObject({ ...header, topic: z.literal("guide.locate"), payload: GuideLocate }),
   z.strictObject({ ...header, topic: z.literal("guide.anchor"), payload: GuideAnchor }),
+  z.strictObject({ ...header, topic: z.literal("guide.perform"), payload: GuidePerform }),
 ])
 export type Envelope = z.infer<typeof Envelope>
 export type PayloadOf<T extends Topic> = Extract<Envelope, { topic: T }>["payload"]

@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-15T15:35:30.647Z",
+  "ranAt": "2026-12-15T22:56:25.140Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:6300",
-    "register": "http://127.0.0.1:6401",
-    "docs": "http://127.0.0.2:6402",
-    "pid": "http://127.0.0.3:6403",
-    "twin": "http://127.0.0.4:6404",
-    "falkor": "http://127.0.0.5:6405",
-    "ecl": "http://127.0.0.6:6406",
-    "findings": "http://127.0.0.7:6407",
-    "cms": "http://127.0.0.8:6408",
-    "tracking": "http://127.0.0.9:6409",
-    "schedule": "http://127.0.0.10:6410"
+    "shell": "http://localhost:6400",
+    "register": "http://127.0.0.1:6501",
+    "docs": "http://127.0.0.2:6502",
+    "pid": "http://127.0.0.3:6503",
+    "twin": "http://127.0.0.4:6504",
+    "falkor": "http://127.0.0.5:6505",
+    "ecl": "http://127.0.0.6:6506",
+    "findings": "http://127.0.0.7:6507",
+    "cms": "http://127.0.0.8:6508",
+    "tracking": "http://127.0.0.9:6509",
+    "schedule": "http://127.0.0.10:6510"
   },
   "checks": [
     {
@@ -49,7 +49,7 @@
       "name": "Start on UC0 shows a centred card: the title, the RFP target outcome quoted, '7 steps · 5 panels', Start and Skip intro; it enters in 240 ms ease-out from scale 0.96 with opacity, the buttons 40 ms apart",
       "pass": true,
       "detail": {
-        "introText": "UC0 · RFP 3.1 Connected project data “Reduce time spent searching disconnected systems, and act within the source application from one interface.” 7 steps · 5 panels Start Skip intro",
+        "introText": "UC0 · RFP 3.1 Connected project data “Reduce time spent searching disconnected systems, and act within the source application from one interface.” 7 steps · 5 panels How to run it Hands-on Autoplay You do each step. The guide shows where to click. Start Skip intro",
         "entering": {
           "opacity": 0.876898,
           "scale": 0.995076,
@@ -72,31 +72,31 @@
         "segs": [
           {
             "current": true,
-            "w": 533
+            "w": 490
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           },
           {
             "current": false,
-            "w": 178
+            "w": 163
           }
         ]
       }
@@ -169,12 +169,12 @@
     },
     {
       "id": "advance-on-event",
-      "name": "step 1 offers Do this step (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
+      "name": "step 1 offers Do it for me (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
       "pass": true,
       "detail": {
         "do1": true,
-        "advancedMs": 8875,
-        "fromFalkor": "15:33:46.330 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
+        "advancedMs": 12303,
+        "fromFalkor": "22:39:39.509 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
       }
     },
     {
@@ -225,7 +225,7 @@
     },
     {
       "id": "do-only-shell",
-      "name": "step 2 (look at the 3D viewer) has no Do this step: the shell has nothing to do there",
+      "name": "step 2 (look at the 3D viewer) has no Do it for me: there is nothing to do there",
       "pass": true,
       "detail": {
         "do2": 0
@@ -286,12 +286,12 @@
         },
         "onHeader": {
           "at": "header",
-          "x": 593,
+          "x": 602,
           "y": 641,
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         },
-        "fallbackMs": 2
+        "fallbackMs": 4
       }
     },
     {
@@ -305,7 +305,7 @@
     },
     {
       "id": "advance-on-activation",
-      "name": "step 6 has no Do this step (the submit is the register's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
+      "name": "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
       "pass": true,
       "detail": {
         "do6": 0,
@@ -327,20 +327,21 @@
     },
     {
       "id": "persona-step",
-      "name": "step 7's Do this step switches every panel to Project reviewer through quick sign-in, the top bar names the reviewer, and the shell sent the panels nothing but sign-in commands (no action inside an app)",
+      "name": "step 7 offers Switch to Project reviewer, which signs every panel in as them through quick sign-in; the top bar names the reviewer, and the shell sent the panels nothing but sign-in commands (no action inside an app)",
       "pass": true,
       "detail": {
+        "switchTo": "Switch to Project reviewer",
         "topBar": "PR Project reviewer demo sign-in",
         "sent": [
-          "15:34:29.852 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "15:34:29.853 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
+          "22:40:26.208 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "22:40:26.208 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
         ]
       }
     },
@@ -360,7 +361,7 @@
     },
     {
       "id": "required-sign-in",
-      "name": "under Required sign-in the persona step points at the register's own sign-in, says to sign in there as Project reviewer, and offers no Do this step",
+      "name": "under Required sign-in the persona step points at the register's own sign-in, says to sign in there as Project reviewer, and offers no button that would do it",
       "pass": true,
       "detail": {
         "beacon": {
@@ -370,7 +371,7 @@
           "used": false,
           "transition": "none"
         },
-        "text": "RFP 3.1 · step 7 Sign in to this app as Project reviewer with its own sign-in first. As Project reviewer, edit an attribute in the register and submit it. The register's own server refuses it: read-only access. Back Next",
+        "text": "RFP 3.1 · step 7 Sign in to this app as Project reviewer with its own sign-in first. Edit any attribute and submit it. Expect a refusal As Project reviewer, edit an attribute in the register and submit it. The register's own server refuses it: read-only access. Back Skip",
         "doButton": 0,
         "signIn": {
           "x": 822.25,
@@ -421,6 +422,658 @@
         "placeholder": "Search tags",
         "placeholderWhole": true,
         "keycapInside": true
+      }
+    },
+    {
+      "id": "ask-line",
+      "name": "Hands-on leads the callout with what to do, 13 px at 600, over the reason at 12 px in muted ink",
+      "pass": true,
+      "detail": {
+        "action": {
+          "buttons": [
+            "Back",
+            "Do it for me",
+            "Skip"
+          ],
+          "rings": [
+            "beacon-ripple",
+            "beacon-breathe"
+          ],
+          "ring": "ask",
+          "say": "12px rgb(92, 92, 102)",
+          "ask": "13px 600"
+        },
+        "looks": {
+          "ask": "Look at the pump in the 3D viewer",
+          "buttons": [
+            "Back",
+            "Next*"
+          ],
+          "rings": [
+            "none",
+            "none"
+          ],
+          "ring": "look"
+        }
+      }
+    },
+    {
+      "id": "look-beacon-still",
+      "name": "the beacon pulses where a click is wanted and stands still, one ring, where there is only something to look at",
+      "pass": true,
+      "detail": {
+        "action": [
+          "beacon-ripple",
+          "beacon-breathe"
+        ],
+        "look": [
+          "none",
+          "none"
+        ]
+      }
+    },
+    {
+      "id": "no-strong-on-action",
+      "name": "an action step offers Back, Do it for me and Skip with none strong; a look offers Back and a strong Next",
+      "pass": true,
+      "detail": {
+        "action": [
+          "Back",
+          "Do it for me",
+          "Skip"
+        ],
+        "look": [
+          "Back",
+          "Next*"
+        ]
+      }
+    },
+    {
+      "id": "wrong-selection",
+      "name": "selecting another tag on a step says which tag the step is about and offers Put it back, which sets the step's context again and clears the line; the step stays",
+      "pass": true,
+      "detail": {
+        "wrong": "That selected SCS-P-2101B. This step is about SCS-P-2101A.Put it back",
+        "restored": true,
+        "cleared": true
+      }
+    },
+    {
+      "id": "idle-hint",
+      "name": "an action step with nothing done for 20 s brings its hidden callout back with a hint",
+      "pass": true,
+      "detail": {
+        "gone": true,
+        "hint": "Stuck? Do it for me does this step."
+      }
+    },
+    {
+      "id": "late-material-from-the-guide",
+      "name": "UC4 step 1's Do it for me switches the late-material overlay on: the shell sends the 3D viewer guide.perform, the viewer presses its own button and answers activated, and the step completes; asked again with it on, it stays on",
+      "pass": true,
+      "detail": {
+        "overlayBefore": {
+          "pressed": "false",
+          "legend": null
+        },
+        "overlayAfter": {
+          "pressed": "true",
+          "legend": "Late or at-risk material"
+        },
+        "overlayAgain": {
+          "pressed": "true",
+          "legend": "Late or at-risk material"
+        },
+        "performLog": [
+          "22:40:22.616 ✓ guide.anchor from register {\"request\":\"d2a10d06-9e26-45b5-8bf7-f31e1570c651\",\"anchor\":\"submit\",\"state\":\"activated\"}",
+          "22:42:28.984 ✓ guide.perform from shell to twin {\"anchor\":\"late-material\"} ",
+          "22:42:30.387 ✓ guide.anchor from twin {\"request\":\"6100a0f6-e07e-433e-a32f-b34835bb7753\",\"anchor\":\"late-material\",\"state\":\"activate"
+        ]
+      }
+    },
+    {
+      "id": "way-to-the-control",
+      "name": "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its Late and at risk tab, then the motor's row in the watch list (shot 27), where picking it completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
+      "pass": true,
+      "detail": {
+        "toList": true,
+        "toTab": true,
+        "listed": true,
+        "stayed": true,
+        "noneListed": true,
+        "toMark": true,
+        "toConflict": true
+      }
+    },
+    {
+      "id": "guide-and-stage",
+      "name": "a panel picked up by its header, or a seam pressed, pauses Autoplay; while the panel is carried the beacon and the callout are hidden, so no place to drop it is covered; Escape ends the drag and not the guide (shot 26)",
+      "pass": true,
+      "detail": {
+        "carried": {
+          "guide": [
+            "hidden",
+            "hidden"
+          ],
+          "status": "Paused",
+          "drop": "SmartPlant P&ID Swap with iPIMS DMS"
+        },
+        "put": {
+          "guide": [
+            "visible",
+            "visible"
+          ],
+          "status": "Paused",
+          "running": true,
+          "callout": true
+        },
+        "seamPressed": "Paused"
+      }
+    },
+    {
+      "id": "mode-switch",
+      "name": "the intro card's switch is a radio group, 'How the guide runs', Hands-on and Autoplay; its line says what each does and the card keeps its height",
+      "pass": true,
+      "detail": {
+        "before": {
+          "role": "radiogroup",
+          "label": "How the guide runs",
+          "on": "Hands-on",
+          "line": "You do each step. The guide shows where to click.",
+          "kept": "hands-on",
+          "h": 289
+        },
+        "after": {
+          "role": "radiogroup",
+          "label": "How the guide runs",
+          "on": "Autoplay",
+          "line": "The guide plays the looks and selections. At each write it stops for you to make it in the source app, and moves on if nobody does.",
+          "kept": "autoplay",
+          "h": 289
+        }
+      }
+    },
+    {
+      "id": "mode-remembered",
+      "name": "after a reload the intro card opens on Autoplay, kept in this browser",
+      "pass": true,
+      "detail": {
+        "role": "radiogroup",
+        "label": "How the guide runs",
+        "on": "Autoplay",
+        "line": "The guide plays the looks and selections. At each write it stops for you to make it in the source app, and moves on if nobody does.",
+        "kept": "autoplay",
+        "h": 289
+      }
+    },
+    {
+      "id": "turn-at-write",
+      "name": "with nobody at the machine Autoplay plays all five use cases through, and not one write request leaves for any source app",
+      "pass": true,
+      "detail": {
+        "writes": [
+          "POST register/api/changes"
+        ],
+        "done": {
+          "uc0": "88 s · done · Connected project data · 5 of 7 steps done, 2 skipped",
+          "uc1": "93 s · done · Systems completion and commissioning · 5 of 7 steps done, 2 skipped",
+          "uc2": "86 s · done · Critical path visualisation · 6 of 7 steps done, 1 skipped",
+          "uc3": "153 s · done · Engineering data validation · 3 of 10 steps done, 7 skipped",
+          "uc4": "78 s · done · Tag and material status tracking · 4 of 6 steps done, 2 skipped"
+        }
+      }
+    },
+    {
+      "id": "turn-moves-on",
+      "name": "each turn says 'Your turn', and with nobody there Autoplay moves on by itself after its reading time plus 8 s and counts the step as skipped, never as done",
+      "pass": true,
+      "detail": {
+        "uc0": [
+          {
+            "step": 6,
+            "ms": 21498,
+            "clock": 17200
+          },
+          {
+            "step": 7,
+            "ms": 17678,
+            "clock": 15500
+          }
+        ],
+        "uc1": [
+          {
+            "step": 6,
+            "ms": 17345,
+            "clock": 14100
+          },
+          {
+            "step": 7,
+            "ms": 16622,
+            "clock": 14400
+          }
+        ],
+        "uc2": [
+          {
+            "step": 7,
+            "ms": 15300,
+            "clock": 14700
+          }
+        ],
+        "uc3": [
+          {
+            "step": 4,
+            "ms": 16398,
+            "clock": 15700
+          },
+          {
+            "step": 5,
+            "ms": 18545,
+            "clock": 15500
+          },
+          {
+            "step": 6,
+            "ms": 16936,
+            "clock": 14800
+          },
+          {
+            "step": 7,
+            "ms": 18114,
+            "clock": 15000
+          },
+          {
+            "step": 8,
+            "ms": 19212,
+            "clock": 16200
+          },
+          {
+            "step": 9,
+            "ms": 16442,
+            "clock": 15700
+          },
+          {
+            "step": 10,
+            "ms": 16306,
+            "clock": 15900
+          }
+        ],
+        "uc4": [
+          {
+            "step": 5,
+            "ms": 16818,
+            "clock": 16100
+          },
+          {
+            "step": 6,
+            "ms": 17533,
+            "clock": 15000
+          }
+        ]
+      }
+    },
+    {
+      "id": "autoplay-look",
+      "name": "a look plays for its reading time and 1.5 s and counts as done",
+      "pass": true,
+      "detail": {
+        "uc0": "· done · Connected project data · 5 of 7 steps done, 2 skipped",
+        "uc1": "· done · Systems completion and commissioning · 5 of 7 steps done, 2 skipped",
+        "uc2": "· done · Critical path visualisation · 6 of 7 steps done, 1 skipped",
+        "uc3": "· done · Engineering data validation · 3 of 10 steps done, 7 skipped",
+        "uc4": "· done · Tag and material status tracking · 4 of 6 steps done, 2 skipped"
+      }
+    },
+    {
+      "id": "autoplay-select",
+      "name": "each of the shell's selections is played, and said to come from the shell",
+      "pass": true,
+      "detail": {
+        "uc0": [
+          true,
+          true
+        ],
+        "uc1": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "uc2": [
+          true
+        ],
+        "uc3": [
+          true,
+          true
+        ],
+        "uc4": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "autoplay-perform",
+      "name": "each harmless control is pressed by the 3D viewer itself when the guide asks, and the viewer shows it: the 1-month look-ahead, the schedule played off its data date, conflict CF-01 open, compared with S1, and the late-material overlay on",
+      "pass": true,
+      "detail": {
+        "uc2": {
+          "lookAhead": "true",
+          "day": "2026-12-21",
+          "compare": "S1",
+          "conflict": "CF-01",
+          "lateMaterial": "false",
+          "performed": [
+            {
+              "anchor": "look-ahead",
+              "said": true
+            },
+            {
+              "anchor": "play",
+              "said": true
+            },
+            {
+              "anchor": "conflict",
+              "said": true
+            },
+            {
+              "anchor": "compare",
+              "said": true
+            }
+          ]
+        },
+        "uc4": {
+          "lookAhead": null,
+          "day": null,
+          "compare": null,
+          "conflict": null,
+          "lateMaterial": "true",
+          "performed": [
+            {
+              "anchor": "late-material",
+              "said": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "long-session",
+      "name": "after more messages than the log keeps, every panel still reads as connected",
+      "pass": true,
+      "detail": {
+        "down": [],
+        "messages": "500"
+      }
+    },
+    {
+      "id": "nothing-trips-the-pause",
+      "name": "quick sign-in, the persona switches and guide.perform never read as a person in a panel: nothing paused in any untouched run",
+      "pass": true,
+      "detail": {
+        "uc0": 0,
+        "uc1": 0,
+        "uc2": 0,
+        "uc3": 0,
+        "uc4": 0
+      }
+    },
+    {
+      "id": "no-chain",
+      "name": "a finished use case stays: the bar offers Replay and the next use case, and nothing starts by itself",
+      "pass": true,
+      "detail": {
+        "uc0": [
+          "Replay",
+          "Next: UC1 Completions"
+        ],
+        "uc1": [
+          "Replay",
+          "Next: UC2 4D"
+        ],
+        "uc2": [
+          "Replay",
+          "Next: UC3 Validation"
+        ],
+        "uc3": [
+          "Replay",
+          "Next: UC4 Materials"
+        ],
+        "uc4": [
+          "Replay"
+        ]
+      }
+    },
+    {
+      "id": "step-bar-steady",
+      "name": "within a step no control of the step bar moves, whatever its status says",
+      "pass": true,
+      "detail": {
+        "uc0": {
+          "movedSteps": 0,
+          "statuses": [
+            "Playing",
+            "Your turn"
+          ]
+        },
+        "uc1": {
+          "movedSteps": 0,
+          "statuses": [
+            "Playing",
+            "Waiting",
+            "Your turn"
+          ]
+        },
+        "uc2": {
+          "movedSteps": 0,
+          "statuses": [
+            "Playing",
+            "Waiting",
+            "Your turn"
+          ]
+        },
+        "uc3": {
+          "movedSteps": 0,
+          "statuses": [
+            "Playing",
+            "Your turn"
+          ]
+        },
+        "uc4": {
+          "movedSteps": 0,
+          "statuses": [
+            "Playing",
+            "Waiting",
+            "Your turn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "callout-clear",
+      "name": "on every step the callout stands clear of the control the beacon points at",
+      "pass": true,
+      "detail": [
+        {
+          "steps": 29
+        }
+      ]
+    },
+    {
+      "id": "countdown-quiet",
+      "name": "the countdown is never in the live region",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "pause-shell-click",
+      "name": "a click in the workspace pauses it and says why, the segment stands still, and Play goes on from there",
+      "pass": true,
+      "detail": {
+        "byShell": {
+          "paused": true,
+          "why": "Paused: you used the workspace.",
+          "frozen": {
+            "from": 0.263,
+            "to": 0.263,
+            "still": true
+          }
+        },
+        "ranOn": {
+          "playing": true,
+          "moves": true
+        }
+      }
+    },
+    {
+      "id": "pause-panel-click",
+      "name": "a click inside a cross-site panel pauses it, seen as the frame taking the focus",
+      "pass": true,
+      "detail": {
+        "paused": true,
+        "why": "Paused: you clicked in a panel.",
+        "resumed": true
+      }
+    },
+    {
+      "id": "pause-space",
+      "name": "Space pauses and plays from the keyboard; an arrow moves a step and keeps playing",
+      "pass": true,
+      "detail": {
+        "paused": true,
+        "label": "Resume autoplay",
+        "resumed": true,
+        "arrowKeepsPlaying": true
+      }
+    },
+    {
+      "id": "hold-hover",
+      "name": "a pointer on the callout holds the clock, and it runs on by itself once the pointer leaves",
+      "pass": true,
+      "detail": {
+        "held": {
+          "from": 0.155,
+          "to": 0.155,
+          "still": true
+        },
+        "status": "Playing",
+        "runs": true
+      }
+    },
+    {
+      "id": "hold-hidden",
+      "name": "a hidden tab (its visibility state set by the test) holds the clock until it shows again",
+      "pass": true,
+      "detail": {
+        "held": {
+          "from": 0.2132,
+          "to": 0.2132,
+          "still": true
+        },
+        "runs": true
+      }
+    },
+    {
+      "id": "person-helps",
+      "name": "a person who does the step in the app while it plays pauses it with their click, and their selection sets it going again without Play",
+      "pass": true,
+      "detail": {
+        "helping": true
+      }
+    },
+    {
+      "id": "turn-continues",
+      "name": "the person's own submit completes the step: 'Done by you', then Autoplay goes on about 2.5 s later, the step ticked; the recorder that saw no write above sees this one",
+      "pass": true,
+      "detail": {
+        "movedOnMs": 2955,
+        "writes": [
+          "POST register/api/changes"
+        ],
+        "ticked": "true"
+      }
+    },
+    {
+      "id": "turn-waits-once-engaged",
+      "name": "a turn counts down in the callout and in its segment; a click in the panel stops the count for good, so someone typing is never cut off, however long they take; so does a second click in a panel that already had the focus, which the panel reports",
+      "pass": true,
+      "detail": {
+        "counting": {
+          "first": 17,
+          "fill": 0.947326,
+          "then": 14,
+          "fillThen": 0.803925
+        },
+        "engaged": {
+          "bar": "· 6 of 7 · Submit for approval",
+          "turn": "The guide never writes to a source app. Autoplay continues after your click.",
+          "fill": 0,
+          "typed": "125"
+        },
+        "sameFrame": {
+          "focusStays": "register",
+          "stillCounting": 14,
+          "bar": "· 7 of 7 · Read-only for the reviewer",
+          "log": [
+            "22:54:50.845 ✓ guide.anchor from register {\"request\":\"d562a2e5-e087-4e52-8c11-2b089ec4a9f7\",\"anchor\":\"edit\",\"state\":\"engaged\"} "
+          ]
+        }
+      }
+    },
+    {
+      "id": "turn-engaged-in-the-shell",
+      "name": "a key in the shell, the pointer on the step bar and the focus in it each stop the count too",
+      "pass": true,
+      "detail": {
+        "key": {
+          "was": 16,
+          "stopped": true
+        },
+        "pointer on the step bar": {
+          "was": 17,
+          "stopped": true
+        },
+        "focus": {
+          "was": 17,
+          "stopped": true
+        }
+      }
+    },
+    {
+      "id": "perform-declined",
+      "name": "asked for a control it has not marked, the 3D viewer presses nothing and says so; the step becomes the person's turn with its click, and goes on after it",
+      "pass": true,
+      "detail": {
+        "declinedTurn": true,
+        "ask": "Click Late or at-risk material in the 3D viewer",
+        "status": "Your turn",
+        "overlay": {
+          "pressed": "false",
+          "legend": null
+        },
+        "log": [
+          "22:55:34.706 ✓ guide.anchor from twin {\"request\":\"84b06da0-0f17-478a-8632-38eb11f5d064\",\"anchor\":\"late-material\",\"state\":\"declined\",\"reason\":\"not-allowed\"} "
+        ],
+        "wentOn": true
+      }
+    },
+    {
+      "id": "autoplay-reduced-motion",
+      "name": "with prefers-reduced-motion nothing fills, presses or glides and the status counts the seconds in words",
+      "pass": true,
+      "detail": {
+        "first": "Playing · 8 s",
+        "animations": 0,
+        "then": "Playing · 6 s"
+      }
+    },
+    {
+      "id": "autoplay-required-sign-in",
+      "name": "under Required sign-in the step is the person's turn to sign in to the app in its own window; once the app reports the session, the step plays",
+      "pass": true,
+      "detail": {
+        "status": true,
+        "beaconOnItsSignIn": true,
+        "band": "Your turn · sign in as Package engineer",
+        "ask": "Sign in to Falkor Surface in its own window",
+        "thenPlays": true
       }
     },
     {

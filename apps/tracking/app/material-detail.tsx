@@ -63,6 +63,8 @@ export function MaterialDetailView({
           onClick={onBack}
           className="press hover-muted shrink-0 rounded-[4px] px-1.5 leading-6 text-muted-foreground"
           data-testid="back"
+          data-guide="watch-list"
+          data-guide-lead
         >
           ← List
         </button>

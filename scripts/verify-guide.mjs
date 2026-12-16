@@ -14,14 +14,23 @@
 // from the shell or inside a panel; with reduced motion nothing glides or pulses; Required
 // sign-in points a persona step at the app's own sign-in.
 //
+// Then the two ways it runs. Hands-on: the ask, a beacon that moves only where a click is wanted, no
+// strong button on an action step, a wrong selection named and put back, a hint after 20 s, and the
+// app's own control pressed through guide.perform (UC4's late-material overlay). Autoplay: every use
+// case played with nobody at the machine, with no write request leaving for any source app; each
+// turn moving on by itself as skipped; and what pauses, holds and engages it.
+//
 //   node scripts/verify-guide.mjs           resets the register to its seed, starts every app, runs, stops them
 //   node scripts/verify-guide.mjs --reuse   uses servers already running on the origins below
+//   VERIFY_SHOTS_DIR=...                    also keeps a screenshot of every step Autoplay plays, 37 of them, there
 //   VERIFY_SHELL_ORIGIN=... (one VERIFY_<APP>_ORIGIN per app) VERIFY_ENV_FILE=... node scripts/verify-guide.mjs
 //
 // Writes screenshots and result.json to docs/evidence/guide/ (deployed: docs/evidence/deploy/<browser>/guide/).
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { GUIDE, runnable } from "../apps/shell/lib/guide.ts"
+import { planOf } from "../apps/shell/lib/play.ts"
 import { assertFree, browserName, deployed, devServers, evidenceDir, launchBrowser, ORIGINS, seed, thirdPartyCookiesBlocked, waitUp } from "./lib/dev-servers.mjs"
 
 const { shell: SHELL } = ORIGINS
@@ -232,7 +241,7 @@ try {
   const fade = await page.locator('[data-panel="pid"] > .frame').evaluate((e) => `${getComputedStyle(e).transitionProperty} ${getComputedStyle(e).transitionDuration}`)
   check("spotlight-hover", "hovering a dimmed panel lifts it back to full; leaving it dims it again, an opacity change of 200 ms", lifted === "1" && dimmedAgain === "0.55" && fade === "opacity 0.2s", { lifted, dimmedAgain, fade })
 
-  // ---- "Do this step" only where the shell can act; advancing on the real event ------------------------------
+  // ---- "Do it for me" only where the guide can act; advancing on the real event ------------------------------
   const do1 = await page.getByTestId("callout-do").isVisible()
   // The real event: a selection made in Falkor's own search.
   const search = f.falkor.getByTestId("falkor-search")
@@ -270,7 +279,7 @@ try {
   const fromFalkor = log1.find((l) => l.includes("context.select from falkor") && l.includes(PUMP_A))
   check(
     "advance-on-event",
-    "step 1 offers Do this step (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
+    "step 1 offers Do it for me (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
     do1 && fromFalkor,
     { do1, advancedMs, fromFalkor: fromFalkor?.slice(0, 120) }
   )
@@ -289,7 +298,7 @@ try {
   await twinDrawn()
   await shot("06-step-2-3d-1920.png")
   const do2 = await page.getByTestId("callout-do").count()
-  check("do-only-shell", "step 2 (look at the 3D viewer) has no Do this step: the shell has nothing to do there", do2 === 0, { do2 })
+  check("do-only-shell", "step 2 (look at the 3D viewer) has no Do it for me: there is nothing to do there", do2 === 0, { do2 })
 
   // ---- keys: → and ← from the shell move steps with no glide; Esc hides the callout ---------------------------
   await page.locator(".brand").click()
@@ -432,15 +441,16 @@ try {
   const log4 = await logLines()
   check(
     "advance-on-activation",
-    "step 6 has no Do this step (the submit is the register's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
+    "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
     do6 === 0 && lead?.at === "control" && onSubmit?.at === "control" && log4.some((l) => l.includes("guide.anchor from register") && l.includes('"activated"')) && Date.now() - submitAt < 20_000,
     { do6, lead, onSubmit }
   )
 
-  // ---- a persona step: Do this step signs every panel in as the reviewer, and the top bar shows it ---------------
+  // ---- a persona step: Switch to Project reviewer signs every panel in, and the top bar shows it ---------------
   await waitCallout()
   const sentBefore = (await logLines()).length
-  await page.getByTestId("callout-do").click()
+  const switchTo = await page.getByTestId("callout-persona").innerText()
+  await page.getByTestId("callout-persona").click()
   await signedInAs(UC0, "Project reviewer")
   const topBar = (await page.getByTestId("persona-switcher").innerText()).replace(/\s+/g, " ")
   await shot("10-step-7-reviewer-1920.png")
@@ -448,9 +458,9 @@ try {
   const onlyShell = sent.every((l) => l.includes("context.select") || (l.includes("shell.command") && l.includes('"sign-in"')) || l.includes("guide.locate"))
   check(
     "persona-step",
-    "step 7's Do this step switches every panel to Project reviewer through quick sign-in, the top bar names the reviewer, and the shell sent the panels nothing but sign-in commands (no action inside an app)",
-    /Project reviewer/.test(topBar) && onlyShell && sent.some((l) => l.includes('"project-reviewer"')),
-    { topBar, sent: sent.map((l) => l.slice(0, 110)) }
+    "step 7 offers Switch to Project reviewer, which signs every panel in as them through quick sign-in; the top bar names the reviewer, and the shell sent the panels nothing but sign-in commands (no action inside an app)",
+    switchTo === "Switch to Project reviewer" && /Project reviewer/.test(topBar) && onlyShell && sent.some((l) => l.includes('"project-reviewer"')),
+    { switchTo, topBar, sent: sent.map((l) => l.slice(0, 110)) }
   )
 
   // ---- reduced motion: no glide, no pulse, the callout only fades ------------------------------------------------
@@ -486,13 +496,13 @@ try {
   const required = {
     beacon: await beacon(),
     text: (await page.getByTestId("callout").innerText()).replace(/\s+/g, " "),
-    doButton: await page.getByTestId("callout-do").count(),
+    doButton: (await page.getByTestId("callout-do").count()) + (await page.getByTestId("callout-persona").count()),
     signIn: await f.register.locator('[data-guide~="sign-in"]').boundingBox(),
   }
   await shot("11-required-points-at-own-sign-in-1920.png")
   check(
     "required-sign-in",
-    "under Required sign-in the persona step points at the register's own sign-in, says to sign in there as Project reviewer, and offers no Do this step",
+    "under Required sign-in the persona step points at the register's own sign-in, says to sign in there as Project reviewer, and offers no button that would do it",
     required.beacon?.at === "control" && required.signIn && Math.abs(required.beacon.x - (required.signIn.x + required.signIn.width / 2)) <= 4 && /Sign in to this app as Project reviewer/.test(required.text) && required.doButton === 0,
     required
   )
@@ -587,6 +597,518 @@ try {
     room
   )
 
+  // ================ the two ways it runs ======================================================================
+  const text = async (id) => ((await page.getByTestId(id).count()) ? (await page.getByTestId(id).first().innerText()).replace(/\s+/g, " ").trim() : null)
+  const startGuide = async (uc) => {
+    if (await page.getByTestId("step-bar").count()) await page.getByTestId("guide-exit").click()
+    await page.getByTestId("guide-button").click()
+    await page.getByTestId(`guide-start-${uc}`).click()
+    await page.getByTestId("guide-intro").waitFor()
+  }
+  const begin = async (uc, mode) => {
+    await startGuide(uc)
+    await page.getByTestId(`guide-intro-${mode}`).click()
+    await page.getByTestId("guide-intro-start").click()
+    await waitCallout()
+  }
+  const askIs = (re) => page.getByTestId("callout-ask").filter({ hasText: re }).waitFor({ timeout: 20_000 })
+  const statusIs = (word, timeout = 15_000) => page.getByTestId("guide-status").filter({ hasText: word }).waitFor({ timeout }).then(() => true, () => false)
+  const buttons = () => page.locator(".callout-actions .gbtn").evaluateAll((els) => els.map((e) => `${e.textContent}${e.classList.contains("strong") ? "*" : ""}`))
+  const rings = () => page.locator('[data-testid="beacon"] .ring').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName))
+  /** How full the current segment is, 0 to 1. */
+  const filled = () => page.getByTestId("step-fill").evaluate((e) => new DOMMatrixReadOnly(getComputedStyle(e).transform).a)
+  const secondsLeft = async () => Number(/moves on in (\d+) s/.exec((await text("callout-turn")) ?? "")?.[1] ?? NaN)
+  /** Stands still for `ms`. */
+  const frozen = async (ms = 1200) => {
+    const from = await filled()
+    await page.waitForTimeout(ms)
+    const to = await filled()
+    return { from: +from.toFixed(4), to: +to.toFixed(4), still: Math.abs(to - from) < 0.002 }
+  }
+  /** The callout where it stays: a panel still drawing can move its control, and the callout with it. */
+  const settledCard = async () => {
+    for (let last = null, same = 0; same < 6; ) {
+      const box = await page.locator(".callout-card").boundingBox()
+      same = last && box && Math.abs(box.x - last.x) < 1 && Math.abs(box.y - last.y) < 1 ? same + 1 : 0
+      last = box
+      if (same >= 6) return box
+      await page.waitForTimeout(100)
+    }
+  }
+  /** The clock runs on: the segment moves within 5 s, the panels' answers waited for included. */
+  const runsOn = async () => {
+    const from = await filled()
+    return page.waitForFunction((f) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('[data-testid="step-fill"]')).transform).a - f) > 0.01, from, { timeout: 5000 }).then(() => true, () => false)
+  }
+  const away = () => page.mouse.move(60, 24, { steps: 4 }) // over the brand: no panel, no guide
+  const pickInBar = async (tag) => {
+    await page.keyboard.press("/")
+    await page.getByTestId("command-input").pressSequentially(tag, { delay: 10 })
+    await page.locator('[data-testid="command-input"][data-resolved="one"]').waitFor()
+    await page.keyboard.press("Enter")
+    await contextIs(tag)
+  }
+  /** Every request that could change something in a source app. Sign-in is each app's own and changes no record. */
+  const writes = []
+  page.on("request", (r) => {
+    const origin = new URL(r.url()).origin
+    const app = PANELS.find((a) => ORIGINS[a] === origin)
+    if (app && !["GET", "HEAD", "OPTIONS"].includes(r.method()) && !new URL(r.url()).pathname.startsWith("/api/auth/")) writes.push(`${r.method()} ${app}${new URL(r.url()).pathname}`)
+  })
+
+  // ---- Hands-on: the ask, the beacon, the buttons -------------------------------------------------------------
+  await begin("uc0", "hands-on")
+  await askIs(/Type SCS-P-2101A in Falkor's search and pick it/)
+  const action = { buttons: await buttons(), rings: await rings(), ring: await page.getByTestId("beacon").getAttribute("data-ring"), say: await page.locator(".callout-say").evaluate((e) => `${getComputedStyle(e).fontSize} ${getComputedStyle(e).color}`), ask: await page.getByTestId("callout-ask").evaluate((e) => `${getComputedStyle(e).fontSize} ${getComputedStyle(e).fontWeight}`) }
+  await shot("13-hands-on-type-1920.png")
+  await page.getByTestId("guide-next").click()
+  await stepIs(2, 7)
+  await waitCallout()
+  const looks = { ask: await text("callout-ask"), buttons: await buttons(), rings: await rings(), ring: await page.getByTestId("beacon").getAttribute("data-ring") }
+  await shot("14-hands-on-look-1920.png")
+  check("ask-line", "Hands-on leads the callout with what to do, 13 px at 600, over the reason at 12 px in muted ink", action.ask === "13px 600" && action.say === "12px rgb(92, 92, 102)" && looks.ask === "Look at the pump in the 3D viewer", { action, looks })
+  check("look-beacon-still", "the beacon pulses where a click is wanted and stands still, one ring, where there is only something to look at", action.ring === "ask" && action.rings.every((r) => r !== "none") && looks.ring === "look" && looks.rings.every((r) => r === "none"), { action: action.rings, look: looks.rings })
+  check("no-strong-on-action", "an action step offers Back, Do it for me and Skip with none strong; a look offers Back and a strong Next", action.buttons.join() === "Back,Do it for me,Skip" && looks.buttons.join() === "Back,Next*", { action: action.buttons, look: looks.buttons })
+
+  // ---- Hands-on: a selection the step is not about --------------------------------------------------------------
+  await pickInBar("SCS-P-2101B")
+  await page.getByTestId("callout-wrong").waitFor()
+  const wrong = await text("callout-wrong")
+  await page.waitForTimeout(250)
+  await shot("15-hands-on-wrong-selection-1920.png")
+  await page.getByTestId("callout-put-back").click()
+  const restored = await contextIs(PUMP_A)
+  const cleared = await page.getByTestId("callout-wrong").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false)
+  check("wrong-selection", "selecting another tag on a step says which tag the step is about and offers Put it back, which sets the step's context again and clears the line; the step stays", /That selected SCS-P-2101B\. This step is about SCS-P-2101A\. ?Put it back/.test(wrong) && restored && cleared && /^· 2 of 7/.test(await barText()), { wrong, restored, cleared })
+
+  // ---- Hands-on: nothing for 20 s ---------------------------------------------------------------------------------
+  await page.getByTestId("guide-back").click()
+  await stepIs(1, 7)
+  await waitCallout()
+  await page.locator(".brand").click()
+  await page.keyboard.press("Escape")
+  await page.waitForTimeout(300)
+  const gone = !(await calloutOpen())
+  await page.getByTestId("callout-idle").waitFor({ timeout: 25_000 })
+  await waitCallout()
+  check("idle-hint", "an action step with nothing done for 20 s brings its hidden callout back with a hint", gone && (await text("callout-idle")) === "Stuck? Do it for me does this step.", { gone, hint: await text("callout-idle") })
+
+  // ---- UC4 step 1 from the guide: the 3D viewer switches its own late-material overlay on -------------------------------
+  const overlayOn = () => frameOf("twin").evaluate(() => ({ pressed: document.querySelector('[data-testid="overlay-materials"]').getAttribute("aria-pressed"), legend: document.querySelector('[data-testid="overlay-legend"]')?.innerText.split("\n")[0] ?? null }))
+  await begin("uc4", "hands-on")
+  const overlayBefore = await overlayOn()
+  await page.getByTestId("callout-do").click()
+  await stepIs(2, 6)
+  await f.twin.getByTestId("overlay-legend").waitFor({ timeout: 30_000 })
+  const overlayAfter = await overlayOn()
+  await twinDrawn()
+  await shot("16-uc4-late-material-by-the-guide-1920.png")
+  const performLog = (await logLines()).filter((l) => /guide\.perform|"activated"/.test(l)).slice(-3)
+  // Asked again with it on: it stays on.
+  await page.getByTestId("guide-back").click()
+  await stepIs(1, 6)
+  await waitCallout()
+  await page.getByTestId("callout-do").click()
+  await stepIs(2, 6)
+  await page.waitForTimeout(1500)
+  const overlayAgain = await overlayOn()
+  check(
+    "late-material-from-the-guide",
+    "UC4 step 1's Do it for me switches the late-material overlay on: the shell sends the 3D viewer guide.perform, the viewer presses its own button and answers activated, and the step completes; asked again with it on, it stays on",
+    overlayBefore.pressed === "false" && overlayAfter.pressed === "true" && /late/i.test(overlayAfter.legend ?? "") && overlayAgain.pressed === "true" && performLog.some((l) => l.includes("guide.perform from shell to twin")) && performLog.some((l) => l.includes("guide.anchor from twin") && l.includes('"activated"')),
+    { overlayBefore, overlayAfter, overlayAgain, performLog: performLog.map((l) => l.slice(0, 130)) }
+  )
+
+  // ---- a step whose control is not on screen points at the way to it ---------------------------------------------------
+  /** The beacon comes to rest on it, to 4 px: the conflict's mark is 3 px high. */
+  const beaconOn = async (locator) => {
+    for (const until = Date.now() + 15_000; Date.now() < until; await page.waitForTimeout(200)) {
+      const b = await beacon()
+      const box = (await locator.count()) ? await locator.boundingBox() : null
+      if (b?.at === "control" && box && inside(b, { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 })) return true
+    }
+    return false
+  }
+  // UC4 opens on the motor, so tracking shows its history and not the watch list the step asks for.
+  await waitCallout()
+  const toList = await beaconOn(f.tracking.getByTestId("back"))
+  await f.tracking.getByTestId("back").click()
+  // Back goes to the tab tracking was on, here Sub-systems, left by UC1's system.
+  const toTab = await beaconOn(f.tracking.getByTestId("tab-watch"))
+  await f.tracking.getByTestId("tab-watch").click()
+  const listed = await beaconOn(f.tracking.locator('[data-testid="watch-list"] [data-tag="SCS-PM-2101R"]'))
+  await shot("27-hands-on-watch-list-1920.png")
+  const stayed = /· 2 of 6 ·/.test(await barText())
+  await f.tracking.locator('[data-tag="SCS-PM-2101R"]').first().click()
+  await stepIs(3, 6)
+  // UC2: the look-ahead has played to its end, where no conflict is listed.
+  await begin("uc2", "hands-on")
+  await page.getByTestId("callout-do").click()
+  await stepIs(2, 7)
+  await waitCallout()
+  await page.getByTestId("callout-do").click()
+  await stepIs(3, 7)
+  await f.twin.locator('[data-testid="scrub-play"][aria-pressed="false"]').waitFor({ timeout: 120_000 })
+  const noneListed = (await f.twin.getByTestId("conflict").count()) === 0
+  const mark = f.twin.getByTestId("scrub-conflict").first()
+  const toMark = await beaconOn(mark)
+  await twinDrawn()
+  await shot("25-hands-on-conflict-on-the-timeline-1920.png")
+  await mark.click({ force: true })
+  await f.twin.getByTestId("conflict-open").first().waitFor({ timeout: 30_000 })
+  const toConflict = await beaconOn(f.twin.getByTestId("conflict-open").first())
+  await f.twin.getByTestId("conflict-open").first().click()
+  await stepIs(4, 7)
+  check(
+    "way-to-the-control",
+    "Hands-on points at the way to a control that is not on screen: at UC4 step 2 tracking's List link, then its Late and at risk tab, then the motor's row in the watch list (shot 27), where picking it completes the step; at UC2 step 3 the conflict's mark on the timeline, then the conflict itself (shot 25)",
+    toList && toTab && listed && stayed && noneListed && toMark && toConflict,
+    { toList, toTab, listed, stayed, noneListed, toMark, toConflict }
+  )
+
+  // ---- a panel moved and a seam dragged while the guide plays ------------------------------------------------------------
+  await begin("uc0", "autoplay")
+  await page.getByTestId("guide-status").filter({ hasText: "Playing" }).waitFor({ timeout: 15_000 })
+  const shown = () => page.evaluate(() => [".beacon", ".callout"].map((s) => getComputedStyle(document.querySelector(s)).visibility))
+  const grip = await page.getByTestId("grab-pid").boundingBox()
+  const docsBox = await panelBox("docs")
+  await page.mouse.move(grip.x + 20, grip.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(docsBox.x + docsBox.width / 2, docsBox.y + docsBox.height / 2, { steps: 12 })
+  await page.waitForTimeout(300)
+  const carried = { guide: await shown(), status: await text("guide-status"), drop: await text("drop") }
+  await shot("26-panel-moved-while-the-guide-runs-1920.png")
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  const put = { guide: await shown(), status: await text("guide-status"), running: (await page.getByTestId("step-bar").count()) === 1, callout: await calloutOpen() }
+  await page.getByTestId("callout-resume").click()
+  await statusIs("Playing")
+  const divider = await page.getByRole("separator").first().boundingBox()
+  await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(200)
+  const seamPressed = await text("guide-status")
+  await page.mouse.up()
+  await page.getByTestId("guide-bar-hands-on").click() // as the checks before this left it
+  check(
+    "guide-and-stage",
+    "a panel picked up by its header, or a seam pressed, pauses Autoplay; while the panel is carried the beacon and the callout are hidden, so no place to drop it is covered; Escape ends the drag and not the guide (shot 26)",
+    carried.guide.every((v) => v === "hidden") && /Paused/.test(carried.status) && /Swap with iPIMS DMS/.test(carried.drop) && put.guide.every((v) => v === "visible") && put.running && put.callout && /Paused/.test(seamPressed),
+    { carried, put, seamPressed }
+  )
+
+  // ---- the switch, and what this browser keeps -----------------------------------------------------------------------
+  await startGuide("uc0")
+  const group = page.getByTestId("guide-mode-intro")
+  const choice = async () => ({ role: await group.getAttribute("role"), label: await group.getAttribute("aria-label"), on: await group.locator('[role="radio"][aria-checked="true"]').innerText(), line: await text("guide-mode-line"), kept: await page.evaluate(() => localStorage.getItem("capitcalc.guide.mode")), h: await page.locator(".gintro").evaluate((e) => e.offsetHeight) })
+  const before = await choice()
+  await page.getByTestId("guide-intro-autoplay").click()
+  const after = await choice()
+  await page.waitForTimeout(250)
+  await shot("17-intro-autoplay-1920.png")
+  check("mode-switch", "the intro card's switch is a radio group, 'How the guide runs', Hands-on and Autoplay; its line says what each does and the card keeps its height", before.role === "radiogroup" && before.label === "How the guide runs" && before.on === "Hands-on" && after.on === "Autoplay" && before.line !== after.line && before.h === after.h, { before, after })
+  seed("register") // step 6 above left a change pending: the story starts from the blank again
+  await page.reload()
+  await page.locator(".split").first().waitFor()
+  await signedInAs(UC0, "Package engineer")
+  await f.twin.getByTestId("viewer").waitFor({ timeout: 90_000 })
+  await startGuide("uc0")
+  const remembered = await choice()
+  await page.keyboard.press("Escape")
+  check("mode-remembered", "after a reload the intro card opens on Autoplay, kept in this browser", remembered.on === "Autoplay" && remembered.kept === "autoplay", remembered)
+
+  // ---- Autoplay with nobody at the machine, through every use case ---------------------------------------------------------
+  // A recorder in the shell's page: the step, its status, and where the step bar's controls are, ten times a second.
+  await page.evaluate(() => {
+    const q = (id) => document.querySelector(`[data-testid="${id}"]`)
+    const t = (id) => q(id)?.textContent.replace(/\s+/g, " ").trim() ?? null
+    window.__seen = []
+    setInterval(() => {
+      const bar = q("step-bar")
+      if (!bar) return
+      const s = { bar: t("step-bar-text"), status: t("guide-status"), ask: t("callout-ask"), need: t("callout-turn")?.replace(/\d+ s/, "N s") ?? null, paused: t("callout-paused"), live: t("guide-live"), at: ["guide-back", "guide-next", "guide-status", "guide-play", "guide-mode-bar", "guide-exit"].map((id) => (q(id) ? Math.round(q(id).getBoundingClientRect().x * 10) / 10 : null)).join(" ") }
+      const key = JSON.stringify(s)
+      if (window.__last !== key) window.__seen.push({ ms: Math.round(performance.now()), ...s })
+      window.__last = key
+    }, 100)
+  })
+  /** The step's control as it shows on the page: its box in the panel, cut to the panel's body. */
+  const controlBox = async (step) => {
+    if ("shell" in step.target) return page.locator(`[data-guide="${step.target.shell}"]`).first().boundingBox()
+    const { panel, anchor } = step.target
+    const inner = await frameOf(panel).evaluate((a) => {
+      const el = document.querySelector(`[data-guide~="${a}"]:not([data-guide-lead])`) ?? document.querySelector(`[data-guide~="${a}"]`)
+      const r = el?.getBoundingClientRect()
+      return r && r.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null
+    }, anchor)
+    if (!inner) return null
+    return page.locator(`[data-panel="${panel}"] iframe`).evaluate((el, i) => {
+      const r = el.getBoundingClientRect()
+      const k = r.width / el.offsetWidth
+      const body = el.closest(".frame").getBoundingClientRect()
+      const x = Math.max(body.left, r.x + i.x * k)
+      const y = Math.max(body.top, r.y + i.y * k)
+      return { x, y, width: Math.min(body.right, r.x + (i.x + i.w) * k) - x, height: Math.min(body.bottom, r.y + (i.y + i.h) * k) - y }
+    }, inner)
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+  const covered = []
+  const untouched = {}
+  writes.length = 0
+  for (const g of GUIDE) {
+    const steps = runnable(g)
+    if (await page.getByTestId("step-bar").count()) await page.getByTestId("guide-exit").click()
+    await page.evaluate(() => {
+      window.__seen = []
+      window.__last = null
+    })
+    await begin(g.uc, "autoplay")
+    await away()
+    const from = Date.now()
+    for (let i = 0; i < steps.length; i++) {
+      await page.getByTestId("step-bar-text").filter({ hasText: new RegExp(`· ${i + 1} of ${steps.length} ·`) }).waitFor({ timeout: 60_000 })
+      await waitCallout()
+      await page.waitForTimeout(900)
+      // Judged once the beacon has reached the control: one that has just come up in a panel moves the beacon and
+      // then the callout, a second late here while the 3D viewer repaints in software.
+      for (const until = Date.now() + 3000; Date.now() < until; await page.waitForTimeout(250)) {
+        const control = await controlBox(steps[i])
+        if (!control) break
+        const { card, ring, open } = await page.evaluate(() => {
+          const c = document.querySelector(".callout-card").getBoundingClientRect()
+          const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('[data-testid="beacon"]')).transform)
+          return { card: { x: c.x, y: c.y, width: c.width, height: c.height }, ring: { x: m.e, y: m.f }, open: document.querySelector('[data-testid="callout"]').hasAttribute("data-open") }
+        })
+        const there = open && inside(ring, control)
+        const px = Math.round(overlap(control, card))
+        if (!there || (px && Date.now() < until - 500)) continue
+        covered.push({ step: `${g.uc} ${i + 1}`, control: `${Math.round(control.width)}x${Math.round(control.height)}`, px })
+        break
+      }
+      if (process.env.VERIFY_SHOTS_DIR) await page.screenshot({ path: join(process.env.VERIFY_SHOTS_DIR, `${g.uc}-${i + 1}-1920.png`) })
+    }
+    await page.locator('[data-testid="step-bar"][data-finished]').waitFor({ timeout: 60_000 })
+    const tookS = Math.round((Date.now() - from) / 1000)
+    const done = await barText()
+    await page.waitForTimeout(g.uc === "uc0" ? 6000 : 400)
+    const turns = steps.filter((s) => s.auto.kind === "turn").length
+    const seen = await page.evaluate(() => window.__seen)
+    const log = await logLines()
+    const asked = log.filter((l) => l.includes("guide.perform from shell to twin")).map((l) => /"anchor":"([a-z-]+)"/.exec(l)[1])
+    // What the viewer itself shows for it, read inside its frame.
+    const twin = await frameOf("twin").evaluate(() => {
+      const q = (id) => document.querySelector(`[data-testid="${id}"]`)
+      return { lookAhead: q("range-month")?.getAttribute("aria-pressed") ?? null, day: q("scrub-date")?.dataset.day ?? null, compare: q("compare-select")?.value ?? null, conflict: document.querySelector('[data-testid="conflict"][data-open="true"]')?.dataset.conflict ?? null, lateMaterial: q("overlay-materials")?.getAttribute("aria-pressed") ?? null }
+    })
+    untouched[g.uc] = {
+      tookS,
+      done,
+      expected: `· done · ${g.title} · ${steps.length - turns} of ${steps.length} steps done, ${turns} skipped`,
+      still: (await barText()) === done && (await page.getByTestId("stage").getAttribute("data-use-case")) === g.uc,
+      buttons: await page.locator(".stepbar .gbtn").evaluateAll((els) => els.map((e) => e.textContent.trim())),
+      paused: seen.filter((s) => s.status === "Paused" || s.paused).length,
+      // How long each turn stood there before the guide moved on, from the step bar alone.
+      waitedMs: steps.flatMap((s, i) => {
+        if (s.auto.kind !== "turn") return []
+        const of = (n) => seen.find((x) => x.bar?.startsWith(`· ${n} of ${steps.length}`))?.ms
+        const until = i + 1 < steps.length ? of(i + 2) : seen.find((x) => x.bar?.startsWith("· done"))?.ms
+        const p = planOf(s)
+        return [{ step: i + 1, ms: until - of(i + 1), clock: p.read + 8000 }]
+      }),
+      performed: steps.filter((s) => s.auto.kind === "perform").map((s) => ({ anchor: s.target.anchor, said: seen.some((x) => x.bar?.includes(s.title) && x.ask === "The 3D viewer did it itself") })),
+      selected: steps.filter((s) => s.auto.kind === "select").map((s) => seen.some((x) => x.bar?.includes(s.title) && x.ask === "Selected from the shell")),
+      named: steps.map((s, i) => (s.auto.kind === "turn" ? seen.some((x) => x.status === "Your turn" && x.bar?.startsWith(`· ${i + 1} of`)) : true)),
+      // Per step, the places its controls stood in: one each, whatever the status said.
+      moved: steps.map((s, i) => new Set(seen.filter((x) => x.bar?.startsWith(`· ${i + 1} of ${steps.length}`)).map((x) => x.at)).size).filter((n) => n !== 1).length,
+      statuses: [...new Set(seen.map((x) => x.status).filter(Boolean))],
+      asked,
+      twin,
+      spoke: seen.some((x) => /moves on in|\d+ s\b.*moves/.test(x.live ?? "")),
+    }
+  }
+  const all = Object.values(untouched)
+  const slim = (pick) => Object.fromEntries(Object.entries(untouched).map(([uc, u]) => [uc, pick(u)]))
+  check("turn-at-write", "with nobody at the machine Autoplay plays all five use cases through, and not one write request leaves for any source app", writes.length === 0 && all.every((u) => u.done === u.expected), { writes, done: slim((u) => `${u.tookS} s ${u.done}`) })
+  check("turn-moves-on", "each turn says 'Your turn', and with nobody there Autoplay moves on by itself after its reading time plus 8 s and counts the step as skipped, never as done", all.every((u) => u.named.every(Boolean) && u.waitedMs.every((w) => w.ms >= w.clock - 100 && w.ms <= w.clock + 12_000)), slim((u) => u.waitedMs))
+  check("autoplay-look", "a look plays for its reading time and 1.5 s and counts as done", all.every((u) => u.done === u.expected), slim((u) => u.done))
+  check("autoplay-select", "each of the shell's selections is played, and said to come from the shell", all.every((u) => u.selected.every(Boolean)), slim((u) => u.selected))
+  check("autoplay-perform", "each harmless control is pressed by the 3D viewer itself when the guide asks, and the viewer shows it: the 1-month look-ahead, the schedule played off its data date, conflict CF-01 open, compared with S1, and the late-material overlay on", all.every((u) => u.performed.every((p) => p.said && u.asked.includes(p.anchor))) && untouched.uc2.twin.lookAhead === "true" && untouched.uc2.twin.day === "2026-12-21" && untouched.uc2.twin.conflict === "CF-01" && untouched.uc2.twin.compare === "S1" && untouched.uc4.twin.lateMaterial === "true", { uc2: { ...untouched.uc2.twin, performed: untouched.uc2.performed }, uc4: { ...untouched.uc4.twin, performed: untouched.uc4.performed } })
+  const session = await page.evaluate(() => ({ down: [...document.querySelectorAll("section.panel")].filter((p) => /Source down|Unreachable/.test(p.querySelector(".phead")?.textContent ?? "")).map((p) => p.dataset.panel), messages: /(\d+) messages/.exec(document.body.innerText)?.[1] ?? null }))
+  check("long-session", "after more messages than the log keeps, every panel still reads as connected", session.down.length === 0 && Number(session.messages) >= 500, session)
+  check("nothing-trips-the-pause", "quick sign-in, the persona switches and guide.perform never read as a person in a panel: nothing paused in any untouched run", all.every((u) => u.paused === 0), slim((u) => u.paused))
+  check("no-chain", "a finished use case stays: the bar offers Replay and the next use case, and nothing starts by itself", untouched.uc0.still && untouched.uc0.buttons.join() === "Replay,Next: UC1 Completions" && untouched.uc4.buttons.join() === "Replay", slim((u) => u.buttons))
+  check("step-bar-steady", "within a step no control of the step bar moves, whatever its status says", all.every((u) => u.moved === 0), slim((u) => ({ movedSteps: u.moved, statuses: u.statuses })))
+  check("callout-clear", "on every step the callout stands clear of the control the beacon points at", covered.length >= 24 && covered.every((c) => c.px === 0), covered.filter((c) => c.px > 0).concat({ steps: covered.length }))
+  check("countdown-quiet", "the countdown is never in the live region", all.every((u) => !u.spoke), null)
+
+  // ---- what pauses it: the shell, a panel, Space; Play goes on with what was left -----------------------------------------------
+  await begin("uc0", "autoplay")
+  await away()
+  await page.waitForTimeout(1200)
+  await page.locator(".brand").click()
+  const byShell = { paused: await statusIs("Paused"), why: await text("callout-paused"), frozen: await frozen() }
+  await shot("18-autoplay-paused-1920.png")
+  await page.getByTestId("guide-play").click()
+  await away()
+  const ranOn = { playing: await statusIs("Playing"), moves: await runsOn() }
+  check("pause-shell-click", "a click in the workspace pauses it and says why, the segment stands still, and Play goes on from there", byShell.paused && byShell.why === "Paused: you used the workspace." && byShell.frozen.still && ranOn.playing && ranOn.moves, { byShell, ranOn })
+  const pidAt = await panelBox("pid")
+  await page.mouse.click(pidAt.x + pidAt.width / 2, pidAt.y + pidAt.height - 30)
+  const byPanel = { paused: await statusIs("Paused"), why: await text("callout-paused") }
+  await page.getByTestId("callout-resume").click()
+  await away()
+  byPanel.resumed = await statusIs("Playing")
+  check("pause-panel-click", "a click inside a cross-site panel pauses it, seen as the frame taking the focus", byPanel.paused && byPanel.why === "Paused: you clicked in a panel." && byPanel.resumed, byPanel)
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.keyboard.press("Space")
+  const bySpace = { paused: await statusIs("Paused"), label: await page.getByTestId("guide-play").getAttribute("aria-label") }
+  await page.keyboard.press("Space")
+  bySpace.resumed = await statusIs("Playing")
+  await page.keyboard.press("ArrowRight")
+  await stepIs(2, 7)
+  bySpace.arrowKeepsPlaying = await statusIs("Playing")
+  check("pause-space", "Space pauses and plays from the keyboard; an arrow moves a step and keeps playing", bySpace.paused && bySpace.label === "Resume autoplay" && bySpace.resumed && bySpace.arrowKeepsPlaying, bySpace)
+
+  // ---- what holds it: a pointer on the callout, a hidden tab; it runs on by itself --------------------------------------------------
+  await waitCallout()
+  const cardAt = await settledCard()
+  await page.mouse.move(cardAt.x + 100, cardAt.y + 30, { steps: 5 })
+  await page.waitForTimeout(300)
+  const hover = { held: await frozen(), status: await text("guide-status") }
+  await away()
+  await page.waitForTimeout(300)
+  hover.runs = await runsOn()
+  check("hold-hover", "a pointer on the callout holds the clock, and it runs on by itself once the pointer leaves", hover.held.still && hover.status !== "Paused" && hover.runs, hover)
+  const visibility = (v) => page.evaluate((value) => Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value }), v)
+  await visibility("hidden")
+  await page.waitForTimeout(300)
+  const hiddenTab = { held: await frozen() }
+  await visibility("visible")
+  await page.waitForTimeout(300)
+  hiddenTab.runs = await runsOn()
+  check("hold-hidden", "a hidden tab (its visibility state set by the test) holds the clock until it shows again", hiddenTab.held.still && hiddenTab.runs, hiddenTab)
+
+  // ---- the person does a step themselves while it plays --------------------------------------------------------------------------------
+  await begin("uc0", "autoplay")
+  await away()
+  await search.click()
+  await search.fill("")
+  await search.pressSequentially(PUMP_A, { delay: 20 })
+  const helping = await statusIs("Paused")
+  await f.falkor.getByTestId(`hit-${PUMP_A}`).waitFor()
+  await search.press("ArrowDown")
+  await search.press("Enter")
+  await askIs(/Done by you/)
+  await stepIs(2, 7)
+  check("person-helps", "a person who does the step in the app while it plays pauses it with their click, and their selection sets it going again without Play", helping && (await statusIs("Playing")), { helping })
+
+  // ---- your turn: the first sign of a person stops the clock for good; their write goes on -------------------------------------------------
+  await page.getByTestId("step-seg-5").click()
+  await stepIs(6, 7)
+  await waitCallout()
+  await away()
+  await page.waitForTimeout(600)
+  const counting = { first: await secondsLeft(), fill: await filled() }
+  await shot("19-your-turn-counting-1920.png")
+  await page.waitForTimeout(2000)
+  counting.then = await secondsLeft()
+  counting.fillThen = await filled()
+  await f.register.getByTestId(`edit-button-${ATTR}`).click()
+  await page.getByTestId("callout-turn").filter({ hasText: "Autoplay continues after your click." }).waitFor({ timeout: 5000 })
+  await f.register.getByTestId(`edit-${ATTR}`).fill("125")
+  const clockMs = planOf(runnable(GUIDE[0])[5]).read + 8000
+  await page.waitForTimeout(clockMs + 1500) // longer than the whole countdown
+  const engaged = { bar: await barText(), turn: await text("callout-turn"), fill: await filled(), typed: await f.register.getByTestId(`edit-${ATTR}`).inputValue() }
+  await shot("20-your-turn-engaged-1920.png")
+  writes.length = 0
+  await f.register.getByTestId(`submit-${ATTR}`).click()
+  await askIs(/Done by you/)
+  const clickedAt = Date.now()
+  await shot("21-done-by-you-1920.png")
+  await stepIs(7, 7)
+  const result = { movedOnMs: Date.now() - clickedAt, writes: [...writes], ticked: await page.getByTestId("step-seg-5").getAttribute("data-done") }
+  check("turn-continues", "the person's own submit completes the step: 'Done by you', then Autoplay goes on about 2.5 s later, the step ticked; the recorder that saw no write above sees this one", result.movedOnMs > 1500 && result.movedOnMs < 5000 && result.writes.some((w) => /register/.test(w)) && result.ticked !== null, result)
+  // The register still has the focus: a click in it moves nothing the shell can see, so the register says it.
+  await waitCallout()
+  await signedInAs(["register"], "Project reviewer")
+  await page.waitForTimeout(1500)
+  const focusStays = await page.evaluate(() => document.activeElement?.closest("[data-panel]")?.dataset.panel ?? null)
+  const stillCounting = await secondsLeft()
+  await f.register.getByTestId("detail-tag").click()
+  await page.getByTestId("callout-turn").filter({ hasText: "Autoplay continues after your click." }).waitFor({ timeout: 5000 })
+  await page.waitForTimeout(planOf(runnable(GUIDE[0])[6]).read + 9500)
+  const sameFrame = { focusStays, stillCounting, bar: await barText(), log: (await logLines()).filter((l) => l.includes('"engaged"')).slice(-1).map((l) => l.slice(0, 140)) }
+  check(
+    "turn-waits-once-engaged",
+    "a turn counts down in the callout and in its segment; a click in the panel stops the count for good, so someone typing is never cut off, however long they take; so does a second click in a panel that already had the focus, which the panel reports",
+    counting.first > counting.then && counting.fillThen < counting.fill && /^· 6 of 7/.test(engaged.bar) && engaged.typed === "125" && engaged.fill === 0 && sameFrame.focusStays === "register" && sameFrame.stillCounting > 0 && /^· 7 of 7/.test(sameFrame.bar) && sameFrame.log.length === 1,
+    { counting, engaged, sameFrame }
+  )
+  const engagedBy = {}
+  for (const [by, act] of [
+    ["key", () => page.locator(".brand").evaluate(() => document.activeElement?.blur()).then(() => page.keyboard.press("Shift"))],
+    ["pointer on the step bar", async () => { const b = await page.getByTestId("step-bar-text").boundingBox(); await page.mouse.move(b.x + 20, b.y + 8, { steps: 3 }) }],
+    ["focus", () => page.getByTestId("guide-exit").focus().then(() => page.keyboard.press("Tab")).then(() => page.keyboard.press("Shift+Tab"))],
+  ]) {
+    await page.getByTestId("step-seg-5").click()
+    await stepIs(6, 7)
+    await waitCallout()
+    await away()
+    await page.waitForTimeout(500)
+    const was = await secondsLeft()
+    await act()
+    engagedBy[by] = { was, stopped: await page.getByTestId("callout-turn").filter({ hasText: "continues after your click" }).waitFor({ timeout: 3000 }).then(() => true, () => false) }
+    await away()
+  }
+  check("turn-engaged-in-the-shell", "a key in the shell, the pointer on the step bar and the focus in it each stop the count too", Object.values(engagedBy).every((e) => e.was > 0 && e.stopped), engagedBy)
+
+  // ---- a control the app has not marked is never pressed --------------------------------------------------------------------------------------
+  await frameOf("twin").evaluate(() => {
+    const strip = () => document.querySelectorAll('[data-testid="overlay-materials"][data-guide-auto]').forEach((e) => e.removeAttribute("data-guide-auto"))
+    strip()
+    window.__strip = setInterval(strip, 50)
+  })
+  await begin("uc4", "autoplay")
+  await away()
+  const declinedTurn = await page.getByTestId("callout-turn").filter({ hasText: "Autoplay could not press this." }).waitFor({ timeout: 60_000 }).then(() => true, () => false)
+  const declined = { ask: await text("callout-ask"), status: await text("guide-status"), overlay: await overlayOn(), log: (await logLines()).filter((l) => l.includes('"declined"')).slice(-1).map((l) => l.slice(0, 160)) }
+  await shot("22-app-declined-1920.png")
+  await frameOf("twin").evaluate(() => clearInterval(window.__strip))
+  await f.twin.getByTestId("overlay-materials").click()
+  const wentOn = await stepIs(2, 6).then(() => true, () => false)
+  check("perform-declined", "asked for a control it has not marked, the 3D viewer presses nothing and says so; the step becomes the person's turn with its click, and goes on after it", declinedTurn && declined.status === "Your turn" && declined.overlay.pressed === "false" && declined.log.some((l) => l.includes("not-allowed")) && wentOn, { declinedTurn, ...declined, wentOn })
+
+  // ---- reduced motion: no fill, no press; the seconds in words -----------------------------------------------------------------------------------
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await begin("uc0", "autoplay")
+  await away()
+  await page.waitForTimeout(400)
+  const calm = { first: await text("guide-status"), animations: await page.evaluate(() => [document.querySelector('[data-testid="step-fill"]'), ...document.querySelectorAll('[data-testid="beacon"], [data-testid="beacon"] .ring')].flatMap((e) => e.getAnimations()).length) }
+  await page.waitForTimeout(2200)
+  calm.then = await text("guide-status")
+  await shot("23-autoplay-reduced-motion-1920.png")
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const s = (t) => Number(/Playing · (\d+) s/.exec(t ?? "")?.[1] ?? NaN)
+  check("autoplay-reduced-motion", "with prefers-reduced-motion nothing fills, presses or glides and the status counts the seconds in words", calm.animations === 0 && s(calm.first) > s(calm.then), calm)
+
+  // ---- Required sign-in: each step waits for the app's own sign-in --------------------------------------------------------------------------------
+  await page.getByTestId("settings-button").click()
+  await page.getByTestId("signin-required").click()
+  await page.keyboard.press("Escape")
+  await status("falkor").filter({ hasNotText: "Signed in as" }).waitFor({ state: "attached", timeout: 30_000 })
+  await begin("uc0", "autoplay")
+  await away()
+  const ownButton = await page.waitForFunction(() => document.querySelector('[data-testid="beacon"]')?.dataset.at === "control", null, { timeout: 10_000 }).then(() => true, () => false)
+  await settledCard()
+  const own = { status: await statusIs("Your turn"), beaconOnItsSignIn: ownButton, band: await text("callout-band"), ask: await text("callout-ask") }
+  await shot("24-autoplay-required-sign-in-1920.png")
+  await page.getByTestId("settings-button").click()
+  await page.getByTestId("signin-ready").click()
+  await page.keyboard.press("Escape")
+  own.thenPlays = await askIs(/The guide selects/).then(() => true, () => false)
+  check("autoplay-required-sign-in", "under Required sign-in the step is the person's turn to sign in to the app in its own window; once the app reports the session, the step plays", own.status && own.beaconOnItsSignIn && own.band === "Your turn · sign in as Package engineer" && own.ask === "Sign in to Falkor Surface in its own window" && own.thenPlays, own)
+  await page.getByTestId("guide-exit").click()
+
   messageLog = await logLines()
   check("no-errors", "the shell logged no error and threw nothing while the guide ran", shellErrors.length === 0, shellErrors)
 } catch (error) {
@@ -595,6 +1117,7 @@ try {
 } finally {
   await browser?.close()
   servers.stop()
+  seed("register") // the submits above
 }
 
 writeFileSync(join(evidence, "message-log.json"), JSON.stringify(messageLog, null, 2) + "\n")
