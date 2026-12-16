@@ -53,7 +53,7 @@ export function ApprovalsView({
       </div>
       {result && (
         <div className="px-3 pb-2">
-          <Notice tone={result.status === 200 ? "ok" : "error"} testId="decision-result">
+          <Notice tone={result.status === 200 ? "ok" : "error"} testId="decision-result" guide="answer">
             <span data-status={result.status}>{result.message}</span>
           </Notice>
         </div>

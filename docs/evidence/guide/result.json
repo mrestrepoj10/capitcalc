@@ -1,21 +1,30 @@
 {
-  "ranAt": "2026-12-15T22:56:25.140Z",
+  "ranAt": "2026-12-16T12:13:47.184Z",
   "browser": "chromium 156.0.8078.4",
-  "thirdPartyCookiesBlocked": true,
+  "thirdPartyCookiesBlocked": false,
   "origins": {
-    "shell": "http://localhost:6400",
-    "register": "http://127.0.0.1:6501",
-    "docs": "http://127.0.0.2:6502",
-    "pid": "http://127.0.0.3:6503",
-    "twin": "http://127.0.0.4:6504",
-    "falkor": "http://127.0.0.5:6505",
-    "ecl": "http://127.0.0.6:6506",
-    "findings": "http://127.0.0.7:6507",
-    "cms": "http://127.0.0.8:6508",
-    "tracking": "http://127.0.0.9:6509",
-    "schedule": "http://127.0.0.10:6510"
+    "shell": "http://localhost:3200",
+    "register": "http://127.0.0.1:3301",
+    "docs": "http://127.0.0.2:3302",
+    "pid": "http://127.0.0.3:3303",
+    "twin": "http://127.0.0.4:3304",
+    "falkor": "http://127.0.0.5:3305",
+    "ecl": "http://127.0.0.6:3306",
+    "findings": "http://127.0.0.7:3307",
+    "cms": "http://127.0.0.8:3308",
+    "tracking": "http://127.0.0.9:3309",
+    "schedule": "http://127.0.0.10:3310"
   },
   "checks": [
+    {
+      "id": "search-retries",
+      "name": "when the first answer for the search index is a 502, the shell asks again by itself and the command bar finds a tag with no reload",
+      "pass": true,
+      "detail": {
+        "found": true,
+        "indexAsked": 2
+      }
+    },
     {
       "id": "drawer",
       "name": "the Guide button opens a drawer listing UC0 to UC4; each step quotes its RFP step number and text; 3.3 steps 7a and 8 and 3.5 steps 7 and 8 read 'not in this build'",
@@ -168,13 +177,32 @@
       }
     },
     {
+      "id": "callout-clear-of-matches",
+      "name": "Falkor's matches open under its search field with the callout beside the field, not over them",
+      "pass": true,
+      "detail": {
+        "hit": {
+          "left": 219.9375,
+          "top": 171.63125,
+          "right": 562.94296875,
+          "bottom": 194.91875
+        },
+        "callout": {
+          "left": 581,
+          "top": 88,
+          "right": 861,
+          "bottom": 259.5625
+        }
+      }
+    },
+    {
       "id": "advance-on-event",
       "name": "step 1 offers Do it for me (a shell selection); picking the pump in Falkor's own search completes it: the step bar moves to 2 of 7 (200 ms after the shell sees Falkor's selection; advancedMs includes the held glide frames)",
       "pass": true,
       "detail": {
         "do1": true,
-        "advancedMs": 12303,
-        "fromFalkor": "22:39:39.509 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
+        "advancedMs": 8146,
+        "fromFalkor": "11:57:49.812 ✓ context.select from falkor to register, docs, pid, twin, findings, cms, tracking, schedule {\"target\":{\"ki"
       }
     },
     {
@@ -185,14 +213,14 @@
         "glide": [
           {
             "t": 100,
-            "x": 483,
+            "x": 510,
             "y": 220,
             "from": {
               "x": 392,
               "y": 129
             },
             "to": {
-              "x": 813,
+              "x": 936,
               "y": 552
             },
             "duration": 250,
@@ -200,14 +228,14 @@
           },
           {
             "t": 175,
-            "x": 783,
+            "x": 898,
             "y": 522,
             "from": {
               "x": 392,
               "y": 129
             },
             "to": {
-              "x": 813,
+              "x": 936,
               "y": 552
             },
             "duration": 250,
@@ -216,8 +244,8 @@
         ],
         "end": {
           "at": "control",
-          "x": 797,
-          "y": 402,
+          "x": 941,
+          "y": 553,
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         }
@@ -279,7 +307,7 @@
       "detail": {
         "onControl": {
           "at": "control",
-          "x": 826,
+          "x": 687,
           "y": 1041,
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
@@ -291,7 +319,27 @@
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         },
-        "fallbackMs": 4
+        "fallbackMs": 7
+      }
+    },
+    {
+      "id": "look-ring-beside",
+      "name": "on the datasheet's value the ring stands beside the marked value, not over it",
+      "pass": true,
+      "detail": {
+        "mark": {
+          "left": 1644,
+          "top": 985.25,
+          "right": 1674,
+          "bottom": 1005.25
+        },
+        "ring": {
+          "at": "control",
+          "x": 1690,
+          "y": 995,
+          "used": false,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        }
       }
     },
     {
@@ -304,8 +352,55 @@
       }
     },
     {
+      "id": "write-answer-stays",
+      "name": "after Submit for approval the guide stays on step 6 until Next: its callout says to see what the register answered, beside the register's own 'Submitted for approval', and neither it nor the ring covers any of it",
+      "pass": true,
+      "detail": {
+        "bar": "· 6 of 7 · Submit for approval",
+        "next": "Next",
+        "answer": {
+          "left": 703.265625,
+          "top": 1071.5,
+          "right": 948,
+          "bottom": 1148
+        },
+        "callout": {
+          "left": 962,
+          "top": 967,
+          "right": 1242,
+          "bottom": 1155.953125
+        },
+        "ring": {
+          "at": "control",
+          "x": 687,
+          "y": 1111,
+          "used": true,
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        }
+      }
+    },
+    {
+      "id": "answer-not-scrolled-away",
+      "name": "step 7 points at a pencil already in view: the register does not scroll its 'Submitted for approval' away",
+      "pass": true,
+      "detail": {
+        "before": {
+          "left": 703.265625,
+          "top": 1071.5,
+          "right": 948,
+          "bottom": 1148
+        },
+        "now": {
+          "left": 703.265625,
+          "top": 1071.5,
+          "right": 948,
+          "bottom": 1148
+        }
+      }
+    },
+    {
       "id": "advance-on-activation",
-      "name": "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
+      "name": "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used completes the step",
       "pass": true,
       "detail": {
         "do6": 0,
@@ -318,10 +413,24 @@
         },
         "onSubmit": {
           "at": "control",
-          "x": 770,
-          "y": 1079,
+          "x": 937,
+          "y": 1041,
           "used": false,
           "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
+        }
+      }
+    },
+    {
+      "id": "callout-buttons-inside",
+      "name": "with Switch to Project reviewer shown every button of the callout is inside its card",
+      "pass": true,
+      "detail": {
+        "spill": [],
+        "cardBox": {
+          "left": 962,
+          "top": 873,
+          "right": 1242,
+          "bottom": 1076.5625
         }
       }
     },
@@ -333,15 +442,15 @@
         "switchTo": "Switch to Project reviewer",
         "topBar": "PR Project reviewer demo sign-in",
         "sent": [
-          "22:40:26.208 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
-          "22:40:26.208 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
+          "11:58:43.417 ✓ shell.command from shell to register {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.417 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.417 ✓ shell.command from shell to pid {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.417 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.418 ✓ shell.command from shell to falkor {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.418 ✓ shell.command from shell to findings {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.418 ✓ shell.command from shell to cms {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.418 ✓ shell.command from shell to tracking {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} ",
+          "11:58:43.418 ✓ shell.command from shell to schedule {\"command\":\"sign-in\",\"persona\":\"project-reviewer\"} "
         ]
       }
     },
@@ -369,7 +478,7 @@
           "x": 853,
           "y": 681,
           "used": false,
-          "transition": "none"
+          "transition": "transform 250ms cubic-bezier(0.77, 0, 0.175, 1)"
         },
         "text": "RFP 3.1 · step 7 Sign in to this app as Project reviewer with its own sign-in first. Edit any attribute and submit it. Expect a refusal As Project reviewer, edit an attribute in the register and submit it. The register's own server refuses it: read-only access. Back Skip",
         "doButton": 0,
@@ -525,9 +634,9 @@
           "legend": "Late or at-risk material"
         },
         "performLog": [
-          "22:40:22.616 ✓ guide.anchor from register {\"request\":\"d2a10d06-9e26-45b5-8bf7-f31e1570c651\",\"anchor\":\"submit\",\"state\":\"activated\"}",
-          "22:42:28.984 ✓ guide.perform from shell to twin {\"anchor\":\"late-material\"} ",
-          "22:42:30.387 ✓ guide.anchor from twin {\"request\":\"6100a0f6-e07e-433e-a32f-b34835bb7753\",\"anchor\":\"late-material\",\"state\":\"activate"
+          "11:58:29.834 ✓ guide.anchor from register {\"request\":\"f93c2e0a-5358-4e31-9116-f27feb00bc76\",\"anchor\":\"submit\",\"state\":\"activated\"}",
+          "12:00:23.414 ✓ guide.perform from shell to twin {\"anchor\":\"late-material\"} ",
+          "12:00:23.889 ✓ guide.anchor from twin {\"request\":\"1cf79191-d200-41ab-8e66-9688ef114db1\",\"anchor\":\"late-material\",\"state\":\"activate"
         ]
       }
     },
@@ -615,10 +724,10 @@
           "POST register/api/changes"
         ],
         "done": {
-          "uc0": "88 s · done · Connected project data · 5 of 7 steps done, 2 skipped",
-          "uc1": "93 s · done · Systems completion and commissioning · 5 of 7 steps done, 2 skipped",
-          "uc2": "86 s · done · Critical path visualisation · 6 of 7 steps done, 1 skipped",
-          "uc3": "153 s · done · Engineering data validation · 3 of 10 steps done, 7 skipped",
+          "uc0": "84 s · done · Connected project data · 5 of 7 steps done, 2 skipped",
+          "uc1": "90 s · done · Systems completion and commissioning · 5 of 7 steps done, 2 skipped",
+          "uc2": "84 s · done · Critical path visualisation · 6 of 7 steps done, 1 skipped",
+          "uc3": "155 s · done · Engineering data validation · 3 of 10 steps done, 7 skipped",
           "uc4": "78 s · done · Tag and material status tracking · 4 of 6 steps done, 2 skipped"
         }
       }
@@ -631,80 +740,80 @@
         "uc0": [
           {
             "step": 6,
-            "ms": 21498,
+            "ms": 19398,
             "clock": 17200
           },
           {
             "step": 7,
-            "ms": 17678,
+            "ms": 17095,
             "clock": 15500
           }
         ],
         "uc1": [
           {
             "step": 6,
-            "ms": 17345,
+            "ms": 16390,
             "clock": 14100
           },
           {
             "step": 7,
-            "ms": 16622,
+            "ms": 16972,
             "clock": 14400
           }
         ],
         "uc2": [
           {
             "step": 7,
-            "ms": 15300,
+            "ms": 15460,
             "clock": 14700
           }
         ],
         "uc3": [
           {
             "step": 4,
-            "ms": 16398,
+            "ms": 16250,
             "clock": 15700
           },
           {
             "step": 5,
-            "ms": 18545,
+            "ms": 17943,
             "clock": 15500
           },
           {
             "step": 6,
-            "ms": 16936,
+            "ms": 17188,
             "clock": 14800
           },
           {
             "step": 7,
-            "ms": 18114,
+            "ms": 18036,
             "clock": 15000
           },
           {
             "step": 8,
-            "ms": 19212,
+            "ms": 19043,
             "clock": 16200
           },
           {
             "step": 9,
-            "ms": 16442,
+            "ms": 16668,
             "clock": 15700
           },
           {
             "step": 10,
-            "ms": 16306,
+            "ms": 16322,
             "clock": 15900
           }
         ],
         "uc4": [
           {
             "step": 5,
-            "ms": 16818,
+            "ms": 16661,
             "clock": 16100
           },
           {
             "step": 6,
-            "ms": 17533,
+            "ms": 17424,
             "clock": 15000
           }
         ]
@@ -892,7 +1001,7 @@
       "pass": true,
       "detail": [
         {
-          "steps": 29
+          "steps": 25
         }
       ]
     },
@@ -911,8 +1020,8 @@
           "paused": true,
           "why": "Paused: you used the workspace.",
           "frozen": {
-            "from": 0.263,
-            "to": 0.263,
+            "from": 0.219,
+            "to": 0.219,
             "still": true
           }
         },
@@ -949,8 +1058,8 @@
       "pass": true,
       "detail": {
         "held": {
-          "from": 0.155,
-          "to": 0.155,
+          "from": 0.1535,
+          "to": 0.1535,
           "still": true
         },
         "status": "Playing",
@@ -963,8 +1072,8 @@
       "pass": true,
       "detail": {
         "held": {
-          "from": 0.2132,
-          "to": 0.2132,
+          "from": 0.197,
+          "to": 0.197,
           "still": true
         },
         "runs": true
@@ -983,7 +1092,7 @@
       "name": "the person's own submit completes the step: 'Done by you', then Autoplay goes on about 2.5 s later, the step ticked; the recorder that saw no write above sees this one",
       "pass": true,
       "detail": {
-        "movedOnMs": 2955,
+        "movedOnMs": 2781,
         "writes": [
           "POST register/api/changes"
         ],
@@ -997,9 +1106,9 @@
       "detail": {
         "counting": {
           "first": 17,
-          "fill": 0.947326,
+          "fill": 0.933747,
           "then": 14,
-          "fillThen": 0.803925
+          "fillThen": 0.787433
         },
         "engaged": {
           "bar": "· 6 of 7 · Submit for approval",
@@ -1012,7 +1121,7 @@
           "stillCounting": 14,
           "bar": "· 7 of 7 · Read-only for the reviewer",
           "log": [
-            "22:54:50.845 ✓ guide.anchor from register {\"request\":\"d562a2e5-e087-4e52-8c11-2b089ec4a9f7\",\"anchor\":\"edit\",\"state\":\"engaged\"} "
+            "12:12:12.904 ✓ guide.anchor from register {\"request\":\"0d1bdb48-accb-4daa-84f6-5e10b83c78eb\",\"anchor\":\"edit\",\"state\":\"engaged\"} "
           ]
         }
       }
@@ -1023,7 +1132,7 @@
       "pass": true,
       "detail": {
         "key": {
-          "was": 16,
+          "was": 15,
           "stopped": true
         },
         "pointer on the step bar": {
@@ -1049,7 +1158,7 @@
           "legend": null
         },
         "log": [
-          "22:55:34.706 ✓ guide.anchor from twin {\"request\":\"84b06da0-0f17-478a-8632-38eb11f5d064\",\"anchor\":\"late-material\",\"state\":\"declined\",\"reason\":\"not-allowed\"} "
+          "12:12:55.688 ✓ guide.anchor from twin {\"request\":\"71947fbb-6b9b-4994-b4a9-38f0c803598a\",\"anchor\":\"late-material\",\"state\":\"declined\",\"reason\":\"not-allowed\"} "
         ],
         "wentOn": true
       }
@@ -1059,9 +1168,9 @@
       "name": "with prefers-reduced-motion nothing fills, presses or glides and the status counts the seconds in words",
       "pass": true,
       "detail": {
-        "first": "Playing · 8 s",
+        "first": "Playing · 7 s",
         "animations": 0,
-        "then": "Playing · 6 s"
+        "then": "Playing · 5 s"
       }
     },
     {

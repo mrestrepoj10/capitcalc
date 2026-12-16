@@ -68,10 +68,19 @@ const guideControl = (selector: string) => document.querySelector<HTMLElement>(`
  */
 function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => void) {
   const selector = `[data-guide~="${anchor}"]`
+  let on: HTMLElement | null = null
+  // Where several controls would do ("edit" is every pencil), one already in view, and the same one from then on: no scroll takes away what the person reads.
+  const pick = () => {
+    const all = [...document.querySelectorAll<HTMLElement>(selector)]
+    const own = all.filter((el) => !el.hasAttribute("data-guide-lead"))
+    const pool = own.length ? own : all
+    if (!on || !pool.includes(on) || !on.getClientRects().length) on = pool.find(inView) ?? pool[0] ?? null
+    return on
+  }
   let last = ""
   let revealed: Element | null = null
   const look = () => {
-    const el = guideControl(selector)
+    const el = pick()
     // A control scrolled out of its pane is brought into view once, by the pane alone (never the shell's page).
     if (el && el !== revealed) {
       revealed = el
@@ -145,16 +154,26 @@ async function performAnchor(anchor: GuideAnchorId, handler: (() => void | Promi
   return { state: "activated" }
 }
 
+/** The nearest pane around the element that scrolls. */
+function paneOf(el: Element) {
+  for (let pane = el.parentElement; pane && pane !== document.body; pane = pane.parentElement)
+    if (pane.scrollHeight > pane.clientHeight && /(auto|scroll)/.test(getComputedStyle(pane).overflowY)) return pane
+  return null
+}
+
+/** Whole on screen, and inside its scrolling pane. */
+function inView(el: Element) {
+  const r = el.getBoundingClientRect()
+  const box = paneOf(el)?.getBoundingClientRect()
+  return r.width > 0 && r.height > 0 && r.top >= Math.max(0, box?.top ?? 0) && r.bottom <= Math.min(innerHeight, box?.bottom ?? innerHeight)
+}
+
 /** Scrolls the nearest scrolling pane so the element sits inside it; the frame's own document never scrolls. */
 function reveal(el: Element) {
-  const r = el.getBoundingClientRect()
-  for (let pane = el.parentElement; pane && pane !== document.body; pane = pane.parentElement) {
-    const { overflowY } = getComputedStyle(pane)
-    if (pane.scrollHeight <= pane.clientHeight || !/(auto|scroll)/.test(overflowY)) continue
-    const box = pane.getBoundingClientRect()
-    if (r.top < box.top || r.bottom > box.bottom) pane.scrollTop += r.top - box.top - (box.height - r.height) / 2
-    return
-  }
+  const pane = paneOf(el)
+  if (!pane) return
+  const [r, box] = [el.getBoundingClientRect(), pane.getBoundingClientRect()]
+  if (r.top < box.top || r.bottom > box.bottom) pane.scrollTop += r.top - box.top - (box.height - r.height) / 2
 }
 
 /**

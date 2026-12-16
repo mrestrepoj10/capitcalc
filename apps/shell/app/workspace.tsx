@@ -601,13 +601,25 @@ export function Workspace({
   const [index, setIndex] = useState<TagIndex | null>(null)
   const [indexError, setIndexError] = useState(false)
   useEffect(() => {
-    let live = true
-    fetch("/api/backbone")
-      .then((r) => (r.ok ? (r.json() as Promise<IndexPayload>) : Promise.reject(new Error(String(r.status)))))
-      .then((payload) => live && setIndex(buildIndex(payload)))
-      .catch(() => live && setIndexError(true))
+    const gone = new AbortController()
+    let timer = 0
+    // One failed answer is no outage: asked again after 1, 2, 4 and then every 8 seconds, and said to be unavailable from the second failure until it answers.
+    const ask = async (failures: number) => {
+      try {
+        const r = await fetch("/api/backbone", { signal: gone.signal })
+        if (!r.ok) throw new Error(String(r.status))
+        setIndex(buildIndex((await r.json()) as IndexPayload))
+        setIndexError(false)
+      } catch {
+        if (gone.signal.aborted) return
+        if (failures) setIndexError(true)
+        timer = window.setTimeout(() => void ask(failures + 1), Math.min(8000, 1000 * 2 ** failures))
+      }
+    }
+    void ask(0)
     return () => {
-      live = false
+      gone.abort()
+      clearTimeout(timer)
     }
   }, [])
 

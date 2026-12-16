@@ -252,7 +252,7 @@ export function FindingsApp({ shellOrigin, initialSession, initialRun }: { shell
               ))}
             </TabsList>
             {note && (
-              <div className={`flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 ${note.tone === "ok" ? "bg-ok-tint text-ok" : "bg-warn-tint text-warn"}`} role="status" data-testid="notice" data-tone={note.tone}>
+              <div className={`flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 ${note.tone === "ok" ? "bg-ok-tint text-ok" : "bg-warn-tint text-warn"}`} role="status" data-testid="notice" data-guide="answer" data-tone={note.tone}>
                 <span className="flex-1">{note.text}</span>
                 <button type="button" onClick={() => setNote(null)} aria-label="Dismiss" className="grid size-5 place-items-center rounded-[3px] hover:bg-background/60">
                   <X className="size-3" aria-hidden />

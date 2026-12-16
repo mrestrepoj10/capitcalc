@@ -96,9 +96,9 @@ const named = (title: string) => (/viewer$/.test(title) ? `the ${title}` : title
 const sentence = (text: string) => text[0]!.toUpperCase() + text.slice(1)
 
 /** The card's headline: what to do, or, while the guide plays, who does it and then who did. */
-function headline({ play, signingIn, persona, panelTitle }: Guide, step: Step): string {
+function headline({ play, signingIn, persona, panelTitle, wrote }: Guide, step: Step): string {
   if (play.kind === "turn") return play.need === "sign-in" ? `Sign in to ${named(panelTitle)} in its own window` : step.ask.text
-  if (play.kind === "manual") return step.ask.text
+  if (play.kind === "manual") return wrote ? `See what ${named(panelTitle)} answered` : step.ask.text
   if (play.part === "result") return "Done by you"
   if (signingIn) return `Signing in as ${persona} through each app's own sign-in`
   const { auto } = step
@@ -133,7 +133,7 @@ export function CalloutCard({ guide, step, run }: { guide: Guide; step: Step; ru
   const { play, player, persona, wrong } = guide
   const manual = play.kind === "manual"
   const turn = play.kind === "turn" ? play : null
-  const look = step.ask.verb === "look" || (!manual && step.auto.kind === "look")
+  const look = step.ask.verb === "look" || (manual ? guide.wrote : step.auto.kind === "look")
   const Icon = ICONS[look ? "look" : step.ask.verb]
   // Once the step is done there is nothing left to skip.
   const onward = look || guide.used ? "Next" : "Skip"
@@ -209,17 +209,17 @@ export function CalloutCard({ guide, step, run }: { guide: Guide; step: Step; ru
           )}
         </p>
       )}
+      {manual && step.auto.kind === "turn" && guide.personaDiffers && (
+        <button type="button" className="gbtn pressable callout-persona" data-testid="callout-persona" onClick={guide.switchPersona}>
+          Switch to {persona}
+        </button>
+      )}
       <div className="callout-actions">
         {back}
         <span className="grow" />
         {manual && canDo && !guide.used && (
           <button type="button" className="gbtn pressable" data-testid="callout-do" onClick={guide.doIt}>
             Do it for me
-          </button>
-        )}
-        {manual && step.auto.kind === "turn" && guide.personaDiffers && (
-          <button type="button" className="gbtn pressable" data-testid="callout-persona" onClick={guide.switchPersona}>
-            Switch to {persona}
           </button>
         )}
         {play.kind === "playing" && (
