@@ -1111,22 +1111,179 @@ html[data-input="key"] .pop {
 }
 /* As a panel narrows, the header gives up words in this order; the sync dot and its word stay. */
 @container panel (max-width: 720px) {
-  .trust .version {
+  .phead:not([data-src]) .trust .version {
     display: none;
   }
 }
 @container panel (max-width: 600px) {
-  .trust .long,
-  .who .name {
+  .phead:not([data-src]) :is(.trust .long, .who .name) {
     display: none;
   }
 }
 @container panel (max-width: 460px) {
-  .trust b {
+  .phead:not([data-src]) .trust b {
     display: none;
   }
   .trust {
     padding: 0 6px;
+  }
+}
+
+/* ---------- Show sources: each header names the website its frame is served from ---------- */
+/* A browser's address field in small: full radius, a lock when it is https, the host. It never
+   shrinks and is never cut; the rest of the header makes room for it. */
+.addr {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px 0 7px;
+  border-radius: 11px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font: 400 var(--t-11) / 22px var(--font-sans);
+  transition:
+    background-color var(--d-press) ease,
+    transform var(--d-press) var(--ease-out);
+}
+/* 24 px to hit. */
+.addr::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+}
+.addr svg {
+  flex: none;
+  margin: 0 -1px;
+}
+.addr .host b {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.addr:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .addr:hover {
+    background: var(--muted-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .addr {
+    transition: none;
+  }
+  .addr:active {
+    transform: none;
+  }
+}
+/* What follows the address is its own container, as wide as the room the title and the address
+   leave, so it gives way by that room and not by the panel's width: a short address costs less.
+   First the trust badge's words, then the persona's name. Then the title ellipses: it shrinks
+   a million times as readily as this row. Only when no title is left do the sync dot's word, the
+   avatar and the trust dot go, in that order; the sync dot and the menu always stay. */
+.prest {
+  /* The menu, the sync dot and the trust dot, with their gaps; the avatar and the sync dot's word where there are any. */
+  --rest: 66px;
+  flex: 1 1 var(--rest);
+  min-width: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  container: prest / inline-size;
+}
+.prest:has(> .who) {
+  --rest: 92px;
+}
+.prest:has(> .psync[data-word]) {
+  --rest: 132px;
+}
+.prest:has(> .who):has(> .psync[data-word]) {
+  --rest: 158px;
+}
+.phead[data-src] > :is(.pgrab, .ptitle) {
+  flex: 0 1000000 auto;
+  min-width: 0;
+}
+.phead[data-src] .pgrab {
+  /* The six dots are never cut. */
+  min-width: 22px;
+}
+.phead[data-src] .ptitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phead[data-src] .pgrab > .ptitle {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* Each threshold is the room its part needs beside the widest of the others, measured in Geist:
+   38 px for the sync dot and the menu, 28 for the trust dot, 66 for the sync dot's word, 140 for
+   a persona's name, 104 for the longest trust word. A header with no persona (the top bar names
+   it) keeps its words 140 px longer than one with. */
+@container prest (width < 416px) {
+  .prest:not(:has(> .who)) .trust .version {
+    display: none;
+  }
+}
+@container prest (width < 316px) {
+  .prest:not(:has(> .who)) .trust .long {
+    display: none;
+  }
+}
+@container prest (width < 216px) {
+  .prest:not(:has(> .who)) .trust b {
+    display: none;
+  }
+}
+@container prest (width < 556px) {
+  .prest:has(> .who) .trust .version {
+    display: none;
+  }
+}
+@container prest (width < 456px) {
+  .prest:has(> .who) .trust .long {
+    display: none;
+  }
+}
+@container prest (width < 356px) {
+  .prest:has(> .who) .trust b {
+    display: none;
+  }
+}
+@container prest (width < 272px) {
+  .who .name {
+    display: none;
+  }
+}
+/* Under its own --rest, so only once the title has gone. */
+@container prest (width < 158px) {
+  .prest:has(> .who) .psync .word {
+    display: none;
+  }
+}
+@container prest (width < 132px) {
+  .psync .word {
+    display: none;
+  }
+}
+@container prest (width < 92px) {
+  .who {
+    display: none;
+  }
+}
+@container prest (width < 66px) {
+  .trust {
+    display: none;
+  }
+}
+/* At the least width the longest address a deployed panel has (capitcalc-completions.vercel.app,
+   207 px) leaves 45 px: the sync dot and the menu. No ancestor is as wide as what the address
+   leaves the title, so this one goes by the panel's width, for every address. */
+@container panel (max-width: 300px) {
+  .phead[data-src] > :is(.pgrab, .ptitle) {
+    display: none;
   }
 }
 .frame {
@@ -2274,6 +2431,11 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
 .tray-split > .btn-sm:last-child {
   margin-left: -1px;
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.tray-sources {
+  font-size: var(--t-12);
+  font-weight: 500;
+  cursor: default;
 }
 .tray-hint {
   margin: 0;

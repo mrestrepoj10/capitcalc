@@ -110,7 +110,7 @@ export function useMove({
   }
 
   const start = (id: string, e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0 || !e.isPrimary || !tree || drag.current || (e.target as Element).closest("button")) return
+    if (e.button !== 0 || !e.isPrimary || !tree || drag.current || (e.target as Element).closest("button, a")) return
     const head = e.currentTarget
     const stage = head.closest<HTMLElement>(".stage")!
     // Escape reaches the shell while focus is in it. Where Firefox leaves it in an app's frame, the

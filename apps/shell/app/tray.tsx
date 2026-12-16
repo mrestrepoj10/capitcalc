@@ -8,6 +8,7 @@ import { ChevronDown, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import { authOf } from "@/app/panel-header"
+import { SourcesSwitch } from "@/app/sources"
 import type { CommandOutcome, PanelEntry } from "@/app/workspace"
 import type { Link, Presence } from "@/lib/presence"
 import { quickPersona, type QuickSignIn } from "@/lib/settings"
@@ -106,6 +107,8 @@ export function Tray({
   reset,
   onReset,
   onLink,
+  sources,
+  onSources,
 }: {
   onClose: () => void
   panels: PanelEntry[]
@@ -122,6 +125,8 @@ export function Tray({
   reset: ResetRun | null
   onReset: () => void
   onLink: (id: string, link: Link) => void
+  sources: boolean
+  onSources: (on: boolean) => void
 }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -221,6 +226,7 @@ export function Tray({
 
       <section className="tray-sec" aria-labelledby="tray-panels">
         <h6 id="tray-panels">Sessions, each app on its own origin, and source links</h6>
+        <SourcesSwitch on={sources} onChange={onSources} />
         <ul className="tray-list panels" data-testid="persona-sessions">
           {sessions.map(({ panel, auth }) => {
             const asked = personaRun?.targets.includes(panel.id)
