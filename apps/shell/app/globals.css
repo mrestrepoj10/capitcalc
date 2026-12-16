@@ -2487,6 +2487,8 @@ html[data-input="key"] :is(.switch, .switch-thumb) {
   color: var(--card);
   font: 400 var(--t-12) / 1.4 var(--font-sans);
   max-width: 320px;
+  /* A tip inside a panel header would take its nowrap, and a long one would run off the window. */
+  white-space: normal;
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--d-pop) var(--ease-out),
