@@ -13,7 +13,6 @@ import { AddPanel } from "@/app/panel-menus"
 import { PersonaSwitcher, SettingsButton } from "@/app/sign-in-controls"
 import { Stage, type LayoutMotion } from "@/app/stage"
 import { SyncRow } from "@/app/sync-row"
-import { Switcher } from "@/app/switcher"
 import { OPEN_LIST, PERSONAS, Tray, type PersonaRun, type QuickControls, type ResetRun } from "@/app/tray"
 import { toast, Toasts } from "@/components/ui/toast"
 import { chipFor, contextView, type Chip } from "@/lib/context"
@@ -550,7 +549,7 @@ export function Workspace({
     else if (guideOn) guide.hideCallout()
   }
 
-  // ---- keys: "/" and Cmd+K or Ctrl+K focus the command bar, 1 to 5 switch use case, the tray shortcut toggles the tray.
+  // ---- keys: "/" and Cmd+K or Ctrl+K focus the command bar, the tray shortcut toggles the tray.
   // Pressed in the shell they arrive here; pressed inside a panel, as a shell.shortcut message. ----
   const inputRef = useRef<HTMLInputElement>(null)
   function runShortcut(shortcut: Shortcut["shortcut"]) {
@@ -562,7 +561,7 @@ export function Workspace({
       // A drag's Escape pressed inside a panel is the drag's, as it is in the shell: bindDrag hears it on the document.
       if (document.querySelector(".stage[data-dragging]")) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
       else guideEscape()
-    } else switchTo(USE_CASES[Number(shortcut.slice(-1)) - 1]!.id)
+    }
   }
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (isTrayShortcut(e)) {
@@ -587,8 +586,6 @@ export function Workspace({
     } else if (e.key === "/") {
       e.preventDefault()
       runShortcut("command-bar")
-    } else if (/^[1-5]$/.test(e.key) && !t?.closest(".tray")) {
-      runShortcut(`use-case-${e.key}` as Shortcut["shortcut"])
     }
   })
   useEffect(() => {
@@ -651,7 +648,6 @@ export function Workspace({
           </span>
           <span className="brand-name">capitcalc</span>
         </div>
-        <Switcher active={uc} trees={trees} onSwitch={switchTo} />
         <CommandBar
           inputRef={inputRef}
           index={index}

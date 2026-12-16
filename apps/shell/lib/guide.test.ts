@@ -13,11 +13,11 @@ const rows = (file: string) =>
     .filter(Boolean)
     .map((l) => JSON.parse(l) as Record<string, unknown>)
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length
-const PANELS = ["register", "docs", "pid", "twin", "falkor", "ecl", "findings", "cms", "tracking", "schedule"]
+const PANELS = ["register", "docs", "pid", "twin", "falkor"]
 const all: Array<[string, Step]> = GUIDE.flatMap((g) => g.steps.map((s) => [g.uc, s] as [string, Step]))
 
 describe("the guide's steps", () => {
-  it("covers UC0 to UC4 in the switcher's order", () => {
+  it("covers every use case the workspace has", () => {
     expect(GUIDE.map((g) => g.uc)).toEqual(USE_CASES.map((u) => u.id))
   })
 
@@ -44,13 +44,11 @@ describe("the guide's steps", () => {
         if (s.auto.kind === "select") expect(s.done.kind === "select" && sameTarget(s.done.target, s.auto.at.target), where).toBe(true)
         if (s.auto.kind === "perform") expect(s.done.kind, where).toBe("activated")
       }
-    expect(GUIDE.map((g) => runnable(g).filter((s) => s.auto.kind === "turn").length)).toEqual([2, 2, 1, 7, 2])
+    expect(GUIDE.map((g) => runnable(g).filter((s) => s.auto.kind === "turn").length)).toEqual([2])
   })
 
-  it("lists the steps not in this build, as docs/tour/README.md does, and runs every other one", () => {
-    const notBuilt = all.filter(([, s]) => s.built === false).map(([, s]) => `${s.rfp} ${s.n}`)
-    expect(notBuilt).toEqual(["3.3 7a", "3.3 8", "3.5 7", "3.5 8"])
-    for (const g of GUIDE) for (const s of runnable(g)) expect(s.say.length, `${g.uc} ${rfpLabel(s)}`).toBeGreaterThan(0)
+  it("runs every step, each with its text", () => {
+    expect(all.every(([, s]) => s.built !== false && s.say.length > 0)).toBe(true)
   })
 
   it("spotlights 1 to 3 allowlisted panels per step and points at a panel it spotlights or at the shell", () => {
@@ -80,22 +78,12 @@ describe("the guide's steps", () => {
 describe("the context a use case opens on", () => {
   const tag = (id: string) => ({ target: { kind: "tag", id } }) as never
 
-  it("starts each story on its own context, never the use case before's: UC2 the spool, UC3 pump B, UC4 the motor", () => {
-    expect(GUIDE.map((g) => storyStart(g.uc)?.target)).toEqual([
-      undefined,
-      undefined,
-      { kind: "activity", id: "4102-I03" },
-      { kind: "tag", id: "SCS-P-2101B" },
-      { kind: "tag", id: "SCS-PM-2101R" },
-    ])
-  })
-
-  it("opens a use case on the context it last had, else on its story's start, else on none", () => {
-    expect(openingContext("uc4", {})?.target).toEqual({ kind: "tag", id: "SCS-PM-2101R" })
-    expect(openingContext("uc4", { uc4: tag("SCS-P-2101A"), uc3: tag("SCS-P-2101B") })?.target).toEqual({ kind: "tag", id: "SCS-P-2101A" })
-    expect(openingContext("uc1", { uc3: tag("SCS-P-2101B") })).toBeUndefined()
-    // Left with its context cleared, it opens on none, not on its story's start again.
-    expect(openingContext("uc4", { uc4: null })).toBeNull()
+  it("opens UC0 on the context it last had, else on none of its own: its first step makes the first selection", () => {
+    expect(storyStart("uc0")).toBeUndefined()
+    expect(openingContext("uc0", {})).toBeUndefined()
+    expect(openingContext("uc0", { uc0: tag("SCS-P-2101B") })?.target).toEqual({ kind: "tag", id: "SCS-P-2101B" })
+    // Left with its context cleared, it opens on none.
+    expect(openingContext("uc0", { uc0: null })).toBeNull()
   })
 })
 

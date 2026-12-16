@@ -773,8 +773,6 @@ export function TwinApp({
             onFit={flyToFocus}
             prefs={prefs}
             onPrefs={setViewerPrefs}
-            overlay={overlay?.id ?? null}
-            onOverlay={toggleOverlay}
             onSignOut={signOut}
           />
           {card && (
