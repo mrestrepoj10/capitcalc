@@ -121,7 +121,7 @@ describe("the timing", () => {
         expect(read).toBeLessThanOrEqual(10_000)
         if (s.say.length >= 59 && s.say.length <= 166) expect(Math.abs(read - 60 * s.say.length)).toBeLessThanOrEqual(50)
       }
-    expect(planOf({ ...runnable(GUIDE[0]!)[0]!, auto: { kind: "perform", says: "play", watch: 6000 } }).watch).toBe(6000)
+    expect(planOf(runnable(GUIDE[2]!)[1]!).watch).toBe(6000)
   })
 
   it("fills the segment as a step plays, empties it as a turn runs out, and is full in Hands-on", () => {

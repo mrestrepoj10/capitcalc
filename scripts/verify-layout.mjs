@@ -545,6 +545,41 @@ try {
       await keeps("Reset after a menu move")
     }
 
+    // ---- a use case switched by key in the middle of a drag -----------------------------------------------------------------------
+    {
+      const out = {}
+      for (const kind of ["move", "seam"]) {
+        if (kind === "move") {
+          await grab("twin")
+          await over("register", 0.5, 0.5)
+        } else {
+          const [x, y] = await pressSeam(s1, 0.3)
+          await page.mouse.move(x + 50, y, { steps: 4 })
+          await page.waitForTimeout(80)
+        }
+        await page.keyboard.press("2")
+        await page.waitForTimeout(150)
+        const uc1 = await boxes()
+        const state = { dragging: await dragging(), drop: await overlay("drop"), held: await overlay("held"), chips: await page.locator(".size-chip").count() }
+        await page.mouse.move(500, 500, { steps: 5 })
+        await page.mouse.up()
+        await page.waitForTimeout(150)
+        const still = await boxes()
+        out[kind] = { ...state, uc: await page.getByTestId("stage").getAttribute("data-use-case"), panels: Object.keys(uc1), unchanged: Object.keys(uc1).every((id) => sameRect(uc1[id], still[id], 0)), stored: Object.keys(await stored()) }
+        await page.keyboard.press("1")
+        await page.waitForTimeout(400)
+      }
+      const b = await boxes()
+      check(
+        "switch-mid-drag",
+        "key 2 in the middle of a move or a seam drag ends it: UC1 shows its own preset, the pointer moves nothing more, and UC1's layout is not written",
+        ["move", "seam"].every((k) => out[k].uc === "uc1" && out[k].dragging === null && !out[k].drop && !out[k].held && out[k].chips === 0 && out[k].unchanged && !out[k].stored.includes("uc1")) && sameRect(b.twin, { ...preset.twin, x: preset.twin.x + 50, w: preset.twin.w - 50 }),
+        out
+      )
+      await keeps("use-case switch mid-drag")
+      await reset()
+    }
+
     // ---- reduced motion --------------------------------------------------------------------------------------------------------------
     {
       await page.emulateMedia({ reducedMotion: "reduce" })

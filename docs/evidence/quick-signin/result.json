@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-16T14:05:35.737Z",
+  "ranAt": "2026-12-15T15:39:38.712Z",
   "browser": "chromium 156.0.8078.4",
   "thirdPartyCookiesBlocked": true,
   "origins": {
-    "shell": "http://localhost:3200",
-    "register": "http://127.0.0.1:3301",
-    "docs": "http://127.0.0.2:3302",
-    "pid": "http://127.0.0.3:3303",
-    "twin": "http://127.0.0.4:3304",
-    "falkor": "http://127.0.0.5:3305",
-    "ecl": "http://127.0.0.6:3306",
-    "findings": "http://127.0.0.7:3307",
-    "cms": "http://127.0.0.8:3308",
-    "tracking": "http://127.0.0.9:3309",
-    "schedule": "http://127.0.0.10:3310"
+    "shell": "http://localhost:6300",
+    "register": "http://127.0.0.1:6401",
+    "docs": "http://127.0.0.2:6402",
+    "pid": "http://127.0.0.3:6403",
+    "twin": "http://127.0.0.4:6404",
+    "falkor": "http://127.0.0.5:6405",
+    "ecl": "http://127.0.0.6:6406",
+    "findings": "http://127.0.0.7:6407",
+    "cms": "http://127.0.0.8:6408",
+    "tracking": "http://127.0.0.9:6409",
+    "schedule": "http://127.0.0.10:6410"
   },
   "checks": [
     {
@@ -21,15 +21,18 @@
       "name": "on first load (Ready, the default) every panel is signed in as Package engineer with no window: each app's own frame asked its own server for a one-time code and redeemed it there; the top bar reads 'PE Package engineer, demo sign-in'; the tray's quick sign-in is on",
       "pass": true,
       "detail": {
-        "readyMs": 2491,
+        "readyMs": 5403,
         "topBar": "PE Package engineer demo sign-in",
         "windows": 0,
         "codeCalls": [
-          "docs framed=true",
-          "pid framed=true",
           "twin framed=true",
+          "pid framed=true",
+          "register framed=true",
+          "tracking framed=true",
+          "cms framed=true",
           "falkor framed=true",
-          "register framed=true"
+          "docs framed=true",
+          "findings framed=true"
         ]
       }
     },
@@ -42,7 +45,10 @@
         "docs": null,
         "pid": null,
         "twin": null,
-        "falkor": null
+        "falkor": null,
+        "findings": null,
+        "cms": null,
+        "tracking": null
       }
     },
     {
@@ -50,13 +56,16 @@
       "name": "picking Approver in the top bar signs every panel in again as Approver with no window, each through its own server; the top bar names Approver and no header repeats it",
       "pass": true,
       "detail": {
-        "switchMs": 2758,
+        "switchMs": 2978,
         "topApprover": "A Approver demo sign-in",
         "quietApprover": {
           "register": null,
           "pid": null,
           "twin": null,
-          "falkor": null
+          "falkor": null,
+          "findings": null,
+          "cms": null,
+          "tracking": null
         }
       }
     },
@@ -67,13 +76,16 @@
       "detail": {
         "escapeKeepsTray": true,
         "windowsOpened": 0,
-        "allInMs": 1335,
-        "codeCalls": 12,
+        "allInMs": 1412,
+        "codeCalls": 21,
         "rows": {
           "register": "signed-in",
           "pid": "signed-in",
           "twin": "signed-in",
-          "falkor": "signed-in"
+          "falkor": "signed-in",
+          "findings": "signed-in",
+          "cms": "signed-in",
+          "tracking": "signed-in"
         }
       }
     },
@@ -124,6 +136,36 @@
               "sameSite": "None",
               "partitionKey": "http://localhost"
             }
+          ],
+          "findings": [
+            {
+              "name": "findings_session",
+              "domain": "127.0.0.7",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "cms": [
+            {
+              "name": "cms_session",
+              "domain": "127.0.0.8",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
+          ],
+          "tracking": [
+            {
+              "name": "tracking_session",
+              "domain": "127.0.0.9",
+              "httpOnly": true,
+              "secure": true,
+              "sameSite": "None",
+              "partitionKey": "http://localhost"
+            }
           ]
         }
       }
@@ -137,7 +179,10 @@
           "falkor": "signed-out",
           "twin": "signed-out",
           "pid": "signed-out",
-          "register": "signed-out"
+          "register": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
         },
         "registerTopLevel": "Signed out"
       }
@@ -151,8 +196,8 @@
           {
             "app": "docs",
             "framed": true,
-            "frameUrl": "http://127.0.0.2:3302/",
-            "topUrl": "http://localhost:3200/"
+            "frameUrl": "http://127.0.0.2:6402/",
+            "topUrl": "http://localhost:6300/"
           }
         ],
         "windows": 0
@@ -167,7 +212,10 @@
         "docs": null,
         "pid": null,
         "twin": null,
-        "falkor": null
+        "falkor": null,
+        "findings": null,
+        "cms": null,
+        "tracking": null
       }
     },
     {
@@ -190,16 +238,22 @@
           "twin",
           "pid",
           "register",
-          "docs"
+          "docs",
+          "findings",
+          "cms",
+          "tracking"
         ],
-        "signInCommands": 16,
-        "sample": "14:04:51.517 ✓ shell.command from shell to docs {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
+        "signInCommands": 25,
+        "sample": "15:38:49.781 ✓ shell.command from shell to twin {\"command\":\"sign-in\",\"persona\":\"package-engineer\"} ",
         "issued": {
           "falkor": 1,
           "twin": 1,
           "pid": 1,
           "register": 1,
-          "docs": 1
+          "docs": 1,
+          "findings": 1,
+          "cms": 1,
+          "tracking": 1
         }
       }
     },
@@ -213,10 +267,13 @@
           "twin": "signed-out",
           "pid": "signed-out",
           "register": "signed-out",
-          "docs": "signed-out"
+          "docs": "signed-out",
+          "findings": "signed-out",
+          "cms": "signed-out",
+          "tracking": "signed-out"
         },
         "cookiesLeft": [],
-        "endedResults": 5
+        "endedResults": 8
       }
     },
     {
@@ -235,9 +292,12 @@
           "docs": "?Signed out",
           "pid": "?Signed out",
           "twin": "?Signed out",
-          "falkor": "?Signed out"
+          "falkor": "?Signed out",
+          "findings": "?Signed out",
+          "cms": "?Signed out",
+          "tracking": "?Signed out"
         },
-        "windowUrl": "http://127.0.0.1:3301/signin",
+        "windowUrl": "http://127.0.0.1:6401/signin",
         "registerNamed": "PESigned in as Package engineer"
       }
     },
@@ -254,14 +314,14 @@
       "name": "every message the shell window received, the message log, every URL, every shell response, every console line (shell and frames) and the server logs are free of every sign-in code and session value minted in the run",
       "pass": true,
       "detail": {
-        "secretsSearchedFor": 27,
+        "secretsSearchedFor": 42,
         "searched": {
-          "shellInbox": 31,
-          "messageLog": 78,
-          "urls": 596,
-          "shellResponses": 63,
-          "console": 54,
-          "serverLog": 0
+          "shellInbox": 49,
+          "messageLog": 120,
+          "urls": 847,
+          "shellResponses": 65,
+          "console": 41,
+          "serverLog": 287
         },
         "leaks": []
       }

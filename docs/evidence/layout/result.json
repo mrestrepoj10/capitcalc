@@ -1,7 +1,7 @@
 {
   "browser": "chromium",
-  "thirdPartyCookiesBlocked": false,
-  "at": "2026-12-16T14:02:16.988Z",
+  "thirdPartyCookiesBlocked": true,
+  "at": "2026-12-15T21:26:28.596Z",
   "checks": [
     {
       "id": "handles",
@@ -474,6 +474,41 @@
       }
     },
     {
+      "id": "switch-mid-drag",
+      "name": "key 2 in the middle of a move or a seam drag ends it: UC1 shows its own preset, the pointer moves nothing more, and UC1's layout is not written",
+      "pass": true,
+      "detail": {
+        "move": {
+          "dragging": null,
+          "drop": null,
+          "held": null,
+          "chips": 0,
+          "uc": "uc1",
+          "panels": [
+            "docs",
+            "twin"
+          ],
+          "unchanged": true,
+          "stored": []
+        },
+        "seam": {
+          "dragging": null,
+          "drop": null,
+          "held": null,
+          "chips": 0,
+          "uc": "uc1",
+          "panels": [
+            "docs",
+            "twin"
+          ],
+          "unchanged": true,
+          "stored": [
+            "uc0"
+          ]
+        }
+      }
+    },
+    {
       "id": "reduced-motion",
       "name": "with reduced motion a drop snaps the panels into place, the seams change at once, and only the preview's opacity fades",
       "pass": true,
@@ -635,6 +670,12 @@
           },
           {
             "what": "Reset after a menu move",
+            "lost": [],
+            "saidHelloAgain": [],
+            "sameDomOrder": true
+          },
+          {
+            "what": "use-case switch mid-drag",
             "lost": [],
             "saidHelloAgain": [],
             "sameDomOrder": true

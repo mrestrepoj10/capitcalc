@@ -20,15 +20,6 @@ Settled on 2026-12-13 in a grilling session with the operator. Numbers (Q1 to Q4
 - **3D.** Autodesk APS viewer on the synthetic JIC model (`/home/exedev/projects/chevron-rfp/jic-model`, built by another session, which will message the APS URN). Placeholder scene until then. Swap to an open-source viewer is a stretch goal. (Q16)
 - **AI.** Scripted with `createChat()` from `@shadcn/helpers/ai-sdk`. Real AI SDK 7 plus AI Gateway is a later transport swap. AI appears only as extraction provenance. (Q10, Q11, Q43)
 
-## Use case 0 alone (2026-12-16)
-
-`main`, and so production, shows use case 0 only. The whole work, all five use cases, is the branch `all-use-cases`, cut from `main` at 47c7cf5. Text below about use cases 1 to 4 describes that branch.
-
-- **Taken out of `main`:** the presets, guide steps and allowlist entries of use cases 1 to 4 (`apps/shell`), the use-case switcher and its keys, the 3D viewer's completion, material and 4D buttons and its card's link to the CMS, and the P&ID's staged data drop.
-- **Left as it was:** the folders, Vercel projects and tables of the ECL, findings, CMS, tracking and schedule apps. The workspace does not frame them, but each still answers at its own address. The five apps of use case 0 read some of those tables (the 3D card's check sheets, the register's completion activities), and a project whose folder is gone fails its build on every push.
-- **To bring the others back:** revert the merge of the `uc0-only` pull request on `main`. Do not merge `all-use-cases` into `main`: git sees the removal as the newer change and keeps it.
-- **Verifiers:** `verify:guide`, `verify:uc0`, `verify:pid`, `verify:layout` and `verify:quick-signin` run on `main`. `verify:shell`, `verify:clear`, `verify:tray`, `verify:twin` and `verify:sources` drive the other use cases: run them, and the verifiers of the apps `main` does not frame, on `all-use-cases`.
-
 ## Hosting (deployed 2026-12-13)
 
 Each app is its own Vercel project in team `mrestrepoj10s-projects`, on its default production domain. Production domains are public under Standard Protection; preview deployments stay behind Vercel Authentication.
