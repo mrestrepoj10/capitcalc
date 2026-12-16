@@ -128,14 +128,14 @@ export function ToolButton({
 }
 
 /** A page-level notice inside a module, such as "sign in" or a refusal from the server. */
-export function Notice({ tone = "info", children, testId }: { tone?: "info" | "error" | "ok"; children: ReactNode; testId?: string }) {
+export function Notice({ tone = "info", children, testId, guide }: { tone?: "info" | "error" | "ok"; children: ReactNode; testId?: string; /** The guide's id for it: "answer" where this app's server answers a write. */ guide?: string }) {
   const tones = {
     info: "border-[var(--pims-border)] bg-[var(--pims-band)] text-[var(--pims-text)]",
     error: "border-[#e3b4ae] bg-[#fdf0ee] text-[var(--pims-danger)]",
     ok: "border-[#b7dfc0] bg-[#eef8f0] text-[#1f6b31]",
   }
   return (
-    <div role={tone === "error" ? "alert" : "status"} data-testid={testId} className={`rounded-[3px] border px-3 py-2 text-[13px] ${tones[tone]}`}>
+    <div role={tone === "error" ? "alert" : "status"} data-testid={testId} data-guide={guide} className={`rounded-[3px] border px-3 py-2 text-[13px] ${tones[tone]}`}>
       {children}
     </div>
   )

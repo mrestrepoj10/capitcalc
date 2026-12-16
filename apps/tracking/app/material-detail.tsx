@@ -569,6 +569,7 @@ function EscalationBox({
               className={message.ok ? "text-ok" : "text-bad"}
               role="status"
               data-testid="escalation-message"
+              data-guide="answer"
             >
               {message.text}
             </span>

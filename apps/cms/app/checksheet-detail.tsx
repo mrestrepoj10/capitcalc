@@ -53,7 +53,7 @@ export function ChecksheetDetail({
     <div>
       {outcome && (
         <div className="p-2">
-          <Notice tone={outcome.status === 200 ? "ok" : "error"} testId="complete-result">
+          <Notice tone={outcome.status === 200 ? "ok" : "error"} testId="complete-result" guide="answer">
             <span data-status={outcome.status}>{outcome.message}</span>
           </Notice>
         </div>

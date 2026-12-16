@@ -257,6 +257,7 @@ function ProgressForm({
         <p
           role="status"
           data-testid="update-message"
+          data-guide="answer"
           className={`rounded-[2px] border px-2 py-1 ${message.ok ? "border-[var(--p6-info-edge)] bg-[var(--p6-info-tint)]" : "border-[var(--p6-bad-edge)] bg-[var(--p6-bad-tint)] text-[var(--p6-bad-text)]"}`}
         >
           {message.text}

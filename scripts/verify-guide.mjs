@@ -68,6 +68,9 @@ try {
   page = await context.newPage()
   page.on("pageerror", (e) => String(e.stack).includes(SHELL) && shellErrors.push(String(e.stack).slice(0, 300)))
   page.on("console", (m) => m.type() === "error" && m.location().url.startsWith(SHELL) && shellErrors.push(m.text().slice(0, 300)))
+  // The search index's first answer is a failure, as a deployed one was once: the shell asks again by itself.
+  let indexAsked = 0
+  await page.route("**/api/backbone", (route) => (++indexAsked === 1 ? route.fulfill({ status: 502, json: { error: "the backbone is unavailable" } }) : route.continue()))
   await page.goto(SHELL)
   await page.locator(".split").first().waitFor()
   const f = Object.fromEntries(PANELS.map((app) => [app, page.frameLocator(`[data-panel="${app}"] iframe`)]))
@@ -127,6 +130,18 @@ try {
       [png.toString("base64"), at]
     )
   }
+  /** A box inside an app's frame, on the page: through the frame's scale, which Playwright leaves out. */
+  const boxIn = async (app, selector) => {
+    const b = await frameOf(app).evaluate((sel) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect()
+      return r && r.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null
+    }, selector)
+    const frame = await page.locator(`[data-panel="${app}"] iframe`).evaluate((el) => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, k: el.getBoundingClientRect().width / el.offsetWidth }))
+    return b && { left: frame.x + b.x * frame.k, top: frame.y + b.y * frame.k, right: frame.x + (b.x + b.w) * frame.k, bottom: frame.y + (b.y + b.h) * frame.k }
+  }
+  const boxOf = (selector) => page.locator(selector).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } })
+  const covers = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const ringBox = (b) => ({ left: b.x - 11, top: b.y - 11, right: b.x + 11, bottom: b.y + 11 })
   const inside = (p, box) => p && box && p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height
   /** The shell's log as the message log tab shows it. */
   const logLines = async () => {
@@ -138,6 +153,11 @@ try {
 
   await signedInAs(UC0, "Package engineer")
   await f.twin.getByTestId("viewer").waitFor({ timeout: 90_000 })
+  await page.getByTestId("command-input").fill(PUMP_A)
+  const found = await page.locator('[data-testid="command-input"][data-resolved="one"]').waitFor({ timeout: 20_000 }).then(() => true, () => false)
+  await page.getByTestId("command-input").fill("")
+  check("search-retries", "when the first answer for the search index is a 502, the shell asks again by itself and the command bar finds a tag with no reload", found && indexAsked >= 2, { found, indexAsked })
+  shellErrors.splice(0, shellErrors.length, ...shellErrors.filter((e) => !/502/.test(e)))
 
   // ---- the drawer: UC0 to UC4, each step quoting its RFP step, the steps not built marked ------------------
   await page.getByTestId("guide-button").click()
@@ -247,6 +267,9 @@ try {
   const search = f.falkor.getByTestId("falkor-search")
   await search.pressSequentially(PUMP_A, { delay: 20 })
   await f.falkor.getByTestId(`hit-${PUMP_A}`).waitFor()
+  const hits = { hit: await boxIn("falkor", `[data-testid="hit-${PUMP_A}"]`), callout: await boxOf(".callout-card") }
+  await shot("28-step-1-search-result-clear-1920.png")
+  check("callout-clear-of-matches", "Falkor's matches open under its search field with the callout beside the field, not over them", hits.hit && !covers(hits.hit, hits.callout), hits)
   await search.press("ArrowDown")
   // The glide to the 3D viewer: once it starts, held at 40% and 70% of its 250 ms for a frame each, then let go.
   const advanceFrom = Date.now()
@@ -405,7 +428,12 @@ try {
   await stepIs(4, 7)
   await page.getByTestId("callout-do").click() // a shell selection of the datasheet, with its attribute
   await stepIs(5, 7)
-  await f.docs.getByTestId("tag-context").or(f.docs.locator("body")).first().waitFor()
+  await f.docs.getByTestId(`highlight-${ATTR}`).waitFor()
+  await waitCallout()
+  await page.waitForTimeout(600) // the beacon's glide
+  const value = { mark: await boxIn("docs", `[data-testid="highlight-${ATTR}"]`), ring: await beacon() }
+  await shot("29-step-5-value-readable-1920.png")
+  check("look-ring-beside", "on the datasheet's value the ring stands beside the marked value, not over it", value.ring?.at === "control" && !covers(value.mark, ringBox(value.ring)), value)
   // The presenter wanders off: another tag from the command bar.
   await page.keyboard.press("/")
   await page.getByTestId("command-input").pressSequentially("SCS-P-2101B", { delay: 10 })
@@ -425,6 +453,9 @@ try {
   )
 
   // ---- the real event of an app's own control: the register's submit --------------------------------------------
+  // As high as most screens: the register shows three attributes, and no pencil whole once it has answered.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.waitForTimeout(800)
   await page.getByTestId("step-seg-5").click() // step 6, a jump
   await stepIs(6, 7)
   await waitCallout()
@@ -437,12 +468,36 @@ try {
   await shot("09-step-6-submit-1920.png")
   const submitAt = Date.now()
   await f.register.getByTestId(`submit-${ATTR}`).click()
+  const answerShown = f.register.getByTestId("submit-result").filter({ hasText: "Submitted for approval" })
+  await answerShown.waitFor()
+  await page.getByTestId("callout-ask").filter({ hasText: "See what iPIMS Asset Register answered" }).waitFor()
+  await page.waitForTimeout(3000) // long past the 200 ms a step used to move on after
+  const wait = { bar: await barText(), next: await page.getByTestId("callout-next").innerText(), answer: await boxIn("register", '[data-testid="submit-result"]'), callout: await boxOf(".callout-card"), ring: await beacon() }
+  await shot("30-step-6-answer-stays-1920.png")
+  check(
+    "write-answer-stays",
+    "after Submit for approval the guide stays on step 6 until Next: its callout says to see what the register answered, beside the register's own 'Submitted for approval', and neither it nor the ring covers any of it",
+    /^· 6 of 7/.test(wait.bar) && wait.next === "Next" && wait.answer && !covers(wait.answer, wait.callout) && wait.ring?.at === "control" && !covers(wait.answer, ringBox(wait.ring)),
+    wait
+  )
+  await page.getByTestId("callout-next").click()
   await stepIs(7, 7)
+  await waitCallout()
+  await page.waitForTimeout(800)
+  const kept = { before: wait.answer, now: await boxIn("register", '[data-testid="submit-result"]') }
+  const list = await frameOf("register").evaluate(() => {
+    let el = document.querySelector('[data-testid="submit-result"]')
+    const r = el.getBoundingClientRect()
+    while ((el = el.parentElement) && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)));
+    const p = el.getBoundingClientRect()
+    return { h: Math.round(r.height), seen: Math.round(Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top)) }
+  })
+  check("answer-not-scrolled-away", "at 1920x1080 step 7 points at the pencil nearest to what is in view: the register scrolls by no more than that takes, and at least two thirds of its 'Submitted for approval' stays on screen", list.seen >= (2 / 3) * list.h, { ...kept, list })
   const log4 = await logLines()
   check(
     "advance-on-activation",
-    "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used advances the guide",
-    do6 === 0 && lead?.at === "control" && onSubmit?.at === "control" && log4.some((l) => l.includes("guide.anchor from register") && l.includes('"activated"')) && Date.now() - submitAt < 20_000,
+    "step 6 has no Do it for me (the submit is a write, the person's own); the beacon leads from the pencil to Submit for approval, and the register's report that it was used completes the step",
+    do6 === 0 && lead?.at === "control" && onSubmit?.at === "control" && log4.some((l) => l.includes("guide.anchor from register") && l.includes('"activated"')) && Date.now() - submitAt < 40_000,
     { do6, lead, onSubmit }
   )
 
@@ -450,6 +505,10 @@ try {
   await waitCallout()
   const sentBefore = (await logLines()).length
   const switchTo = await page.getByTestId("callout-persona").innerText()
+  const cardBox = await boxOf(".callout-card")
+  const spill = await page.locator(".callout-card button").evaluateAll((els, c) => els.map((e) => ({ text: e.textContent, right: e.getBoundingClientRect().right })).filter((b) => b.right > c.right - 8), cardBox)
+  await shot("31-step-7-buttons-inside-1920.png")
+  check("callout-buttons-inside", "with Switch to Project reviewer shown every button of the callout is inside its card", spill.length === 0, { spill, cardBox })
   await page.getByTestId("callout-persona").click()
   await signedInAs(UC0, "Project reviewer")
   const topBar = (await page.getByTestId("persona-switcher").innerText()).replace(/\s+/g, " ")
@@ -463,6 +522,7 @@ try {
     { switchTo, topBar, sent: sent.map((l) => l.slice(0, 110)) }
   )
 
+  await page.setViewportSize({ width: 1920, height: 1200 })
   // ---- reduced motion: no glide, no pulse, the callout only fades ------------------------------------------------
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.getByTestId("guide-back").click()

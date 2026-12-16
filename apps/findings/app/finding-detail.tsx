@@ -243,7 +243,7 @@ export function FindingDetail({
             </div>
           )}
           {message && (
-            <p className={message.ok ? "text-ok" : "text-bad"} role="status" data-testid="review-message">
+            <p className={message.ok ? "text-ok" : "text-bad"} role="status" data-testid="review-message" data-guide="answer">
               {message.text}
             </p>
           )}

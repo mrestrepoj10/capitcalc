@@ -68,14 +68,27 @@ const guideControl = (selector: string) => document.querySelector<HTMLElement>(`
  */
 function watchAnchor(anchor: GuideAnchorId, report: (answer: GuideAnswer) => void) {
   const selector = `[data-guide~="${anchor}"]`
+  let on: HTMLElement | null = null
+  let several = false
+  // Where several controls would do ("edit" is every pencil), the one nearest to what is in view, and the same one from then on: no scroll takes away what the person reads.
+  const pick = () => {
+    const all = [...document.querySelectorAll<HTMLElement>(selector)]
+    const own = all.filter((el) => !el.hasAttribute("data-guide-lead"))
+    const pool = own.length ? own : all
+    if (!on || !pool.includes(on) || !on.getClientRects().length) {
+      several = pool.length > 1
+      on = pool.length ? pool.reduce((a, b) => (outOfView(b) < outOfView(a) ? b : a)) : null
+    }
+    return on
+  }
   let last = ""
   let revealed: Element | null = null
   const look = () => {
-    const el = guideControl(selector)
+    const el = pick()
     // A control scrolled out of its pane is brought into view once, by the pane alone (never the shell's page).
     if (el && el !== revealed) {
       revealed = el
-      reveal(el)
+      reveal(el, several)
     }
     const r = el?.getBoundingClientRect()
     const shown = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el!).visibility !== "hidden"
@@ -145,16 +158,28 @@ async function performAnchor(anchor: GuideAnchorId, handler: (() => void | Promi
   return { state: "activated" }
 }
 
-/** Scrolls the nearest scrolling pane so the element sits inside it; the frame's own document never scrolls. */
-function reveal(el: Element) {
+/** The nearest pane around the element that scrolls. */
+function paneOf(el: Element) {
+  for (let pane = el.parentElement; pane && pane !== document.body; pane = pane.parentElement)
+    if (pane.scrollHeight > pane.clientHeight && /(auto|scroll)/.test(getComputedStyle(pane).overflowY)) return pane
+  return null
+}
+
+/** How far the element is from being whole inside its scrolling pane: 0 when it is, and last of all when it has no box. */
+function outOfView(el: Element) {
   const r = el.getBoundingClientRect()
-  for (let pane = el.parentElement; pane && pane !== document.body; pane = pane.parentElement) {
-    const { overflowY } = getComputedStyle(pane)
-    if (pane.scrollHeight <= pane.clientHeight || !/(auto|scroll)/.test(overflowY)) continue
-    const box = pane.getBoundingClientRect()
-    if (r.top < box.top || r.bottom > box.bottom) pane.scrollTop += r.top - box.top - (box.height - r.height) / 2
-    return
-  }
+  if (!r.width || !r.height) return Infinity
+  const box = paneOf(el)?.getBoundingClientRect()
+  return Math.max(0, (box?.top ?? 0) - r.top, r.bottom - (box?.bottom ?? innerHeight))
+}
+
+/** Scrolls the nearest scrolling pane so the element sits in its middle, or only `justInside` it; the frame's own document never scrolls. */
+function reveal(el: Element, justInside: boolean) {
+  const pane = paneOf(el)
+  if (!pane) return
+  const [r, box] = [el.getBoundingClientRect(), pane.getBoundingClientRect()]
+  const [above, below] = [r.top - box.top, r.bottom - box.bottom]
+  if (above < 0 || below > 0) pane.scrollTop += justInside ? (above < 0 ? above : below) : above - (box.height - r.height) / 2
 }
 
 /**

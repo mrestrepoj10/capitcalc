@@ -20,7 +20,7 @@ const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)"
 const GLIDE_MS = 250
 /** With no answer from the panel by then, the beacon goes to the panel's header. */
 const LOCATE_CAP_MS = 1500
-/** The beat between the event that completes a step and the next step. */
+/** The beat between the event that completes a step and the next step. A write has none: its app's answer is the proof, and stays until the person moves on. */
 const ADVANCE_MS = 200
 /** Hands-on: an action step with nothing done for this long gets a hint, and its callout back. */
 const IDLE_MS = 20_000
@@ -196,8 +196,10 @@ export function useGuide(host: GuideHost) {
     if (autoplay || (run.via !== "next" && run.via !== "done")) signInAs(personaOf(guideFor(run.uc), step), "panel" in step.target ? step.target.panel : null)
   }, [run, step, runKey, autoplay, putBack, signInAs])
 
-  // ---- where the beacon points: in Required sign-in, a step for another persona points at the app's own sign-in ----
-  const anchor = targetPanel && target && "panel" in target ? (needsSignIn ? "sign-in" : target.anchor) : undefined
+  // ---- where the beacon points: in Required sign-in, a step for another persona points at the app's own sign-in;
+  // once the person has made a write, at what the app answered ----
+  const wrote = used && step?.auto.kind === "turn"
+  const anchor = targetPanel && target && "panel" in target ? (needsSignIn ? "sign-in" : wrote ? "answer" : target.anchor) : undefined
   const targetState = targetPanel ? host.states.get(targetPanel) : undefined
   const listens = targetState?.phase === "connected" && targetState.manifest.subscribes.includes("guide.locate")
   const located = useRef<string | null>(null)
@@ -262,7 +264,7 @@ export function useGuide(host: GuideHost) {
     setRun((r) => r && tick(r, run.step))
     player.send({ kind: "done" })
     // Autoplay moves on when the result has been seen. Not cleared by the next log entry: only a step change (the check below) cancels it.
-    if (!autoplay)
+    if (!autoplay && step.auto.kind !== "turn")
       setTimeout(() => {
         if (arrival.current.key === key) go({ kind: "done" })
       }, ADVANCE_MS)
@@ -330,6 +332,7 @@ export function useGuide(host: GuideHost) {
     ticks,
     calloutHidden,
     used,
+    wrote,
     locate,
     answer,
     needsSignIn,
@@ -602,6 +605,9 @@ type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">
 /** `box` is the control on screen, which the callout keeps clear of. */
 type Point = { x: number; y: number; at: "control" | "header" | "shell"; box: Box }
 
+/** Nothing to click: something to look at, or what the app answered to the person's write. */
+const isLook = ({ step, play, wrote }: Guide) => !!step && (wrote || (play.kind === "manual" ? step.ask.verb === "look" : play.kind !== "turn" && (step.ask.verb === "look" || step.auto.kind === "look")))
+
 /** The centre of an element's box on screen. */
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 
@@ -646,11 +652,17 @@ function pointFor(guide: Guide, frames: Map<string, HTMLIFrameElement>, now: num
         top: Math.max(body.top, p.y - (r.h / 2) * scale),
         bottom: Math.min(body.bottom, p.y + (r.h / 2) * scale),
       }
-      if (p.x >= body.left && p.x <= body.right && p.y >= body.top && p.y <= body.bottom) return { ...p, at: "control", box: shown }
+      if (p.x >= body.left && p.x <= body.right && p.y >= body.top && p.y <= body.bottom) {
+        // What is there to be read is never under the ring: it stands beside it, where the panel has room.
+        const [after, before] = [shown.right + LOOK_GAP, shown.left - LOOK_GAP]
+        const x = !isLook(guide) ? p.x : after + LOOK_GAP <= body.right ? after : before - LOOK_GAP >= body.left ? before : p.x
+        return { ...p, x, at: "control", box: shown }
+      }
     }
     return header()
   }
-  if (answer?.state === "not-shown" || now - locate.at > LOCATE_CAP_MS) return header()
+  // An app's answer comes from its server: until then the beacon stays where the person clicked.
+  if ((answer?.state === "not-shown" && !guide.wrote) || now - locate.at > LOCATE_CAP_MS) return header()
   return "wait"
 }
 
@@ -659,6 +671,8 @@ const CALLOUT_W = 280
 /** Clear of the control, and of the beacon's rings on a small one. */
 const GAP = 14
 const RINGS = 24
+/** From what there is to look at to the middle of the ring beside it. */
+const LOOK_GAP = 16
 /** Over this width a control is a field or a list: the callout goes below or above it, near the beacon still. */
 const WIDE = 300
 
@@ -771,8 +785,7 @@ export function GuideLayer({ guide, frames }: { guide: Guide; frames: RefObject<
   const open = !!landed && !guide.calloutHidden
   const { play } = guide
   // Pulsing means one thing: a click is wanted here. While the guide plays, the beacon stands still and presses.
-  const look = step.ask.verb === "look" || (play.kind !== "manual" && step.auto.kind === "look")
-  const ring = play.kind === "playing" || play.kind === "paused" ? (look ? "look" : "play") : look && play.kind !== "turn" ? "look" : "ask"
+  const ring = isLook(guide) ? "look" : play.kind === "playing" || play.kind === "paused" ? "play" : "ask"
   return (
     <div className="guide-layer" data-testid="guide-layer">
       <div className="beacon" ref={beacon} data-used={guide.used || undefined} data-ring={ring} data-press={(play.kind === "playing" && play.part === "press") || undefined} data-testid="beacon" aria-hidden>

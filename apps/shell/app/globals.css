@@ -3452,6 +3452,12 @@ button.gquote {
   color: var(--card);
   font-size: var(--t-12);
 }
+/* A row of its own: beside Back and Skip the longest persona's name runs out of the card. */
+.callout-persona {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 6px;
+}
 .callout-actions {
   display: flex;
   align-items: center;

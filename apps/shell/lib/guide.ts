@@ -12,7 +12,7 @@ import type { UseCaseId } from "@/lib/layout"
 export type ShellAnchor = "command-bar" | "share" | "persona" | "add-panel"
 
 /** Where the beacon points: a control a panel marks (its header if none, or none is shown), or a shell control. */
-export type Target = { panel: string; anchor?: string; /** Where the callout goes first, when beside the control it would cover what the control drives. */ side?: "above" } | { shell: ShellAnchor }
+export type Target = { panel: string; anchor?: string; /** Where the callout goes first, when its usual side would cover what the control drives. */ side?: "above" | "right" } | { shell: ShellAnchor }
 
 /** The shared context a step starts from: Back and jumps set it again, so every step lands consistent. */
 export interface At {
@@ -119,7 +119,8 @@ export const GUIDE: readonly GuideUseCase[] = [
         ask: { verb: "type", text: `Type ${PUMP_A} in Falkor's search and pick it` },
         auto: { kind: "select", at: { target: tag(PUMP_A) }, says: `selects ${PUMP_A}` },
         panels: ["falkor"],
-        target: { panel: "falkor", anchor: "search" },
+        // Its matches open under the search field.
+        target: { panel: "falkor", anchor: "search", side: "right" },
         done: { kind: "select", target: tag(PUMP_A) },
       },
       {

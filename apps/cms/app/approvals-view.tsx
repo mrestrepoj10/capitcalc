@@ -73,7 +73,7 @@ export function ApprovalsView({
       {!canApprove && <p className="px-3 pb-2 text-[var(--pims-muted)]">You can view the queue. Approving needs the approver role.</p>}
       {result && (
         <div className="px-3 pb-2">
-          <Notice tone={result.status === 200 ? "ok" : "error"} testId="decision-result">
+          <Notice tone={result.status === 200 ? "ok" : "error"} testId="decision-result" guide="answer">
             <span data-status={result.status}>{result.message}</span>
           </Notice>
         </div>
